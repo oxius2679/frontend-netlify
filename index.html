@@ -2136,7 +2136,8 @@
     <script src="evm.js"></script>
   <script src="automations.js"></script>
     <script src="reportes-ejecutivos.js"></script>
-
+  <script src="health-predictive.js"></script>
+     
     <script src="hermes-x-completo.js"></script>
  
     <script src="ia-avanzada.js"></script>
@@ -25946,13 +25947,102 @@ canvas { max-width: 400px !important; max-height: 350px !important; height: auto
         </div>
     </div>
     
-    <div class="status-banner">
-        <div class="status-icon">${statusIcon}</div>
-        <div class="status-content">
-            <div class="status-title">${statusText}</div>
-            <div class="status-description">${es ? 'Estado actual del proyecto basado en el avance de tareas' : 'Current project status based on task progress'}</div>
-        </div>
+   <div class="status-banner">
+    <div class="status-icon">${statusIcon}</div>
+    <div class="status-content">
+        <div class="status-title">${statusText}</div>
+        <div class="status-description">${es ? 'Estado actual del proyecto basado en el avance de tareas' : 'Current project status based on task progress'}</div>
     </div>
+</div>
+
+${(() => {
+    try {
+        const _projects = JSON.parse(localStorage.getItem('projects'));
+        const _idx = parseInt(localStorage.getItem('currentProjectIndex')) || 0;
+        const _proyecto = _projects[_idx];
+        if (!_proyecto || !_proyecto.tasks) return '';
+        
+        const _tareas = _proyecto.tasks;
+        const _fechasInicio = _tareas.map(t => new Date(t.startDate)).filter(d => !isNaN(d));
+        const _fechaInicio = _fechasInicio.length > 0 ? new Date(Math.min(..._fechasInicio)) : null;
+        const _fechasFin = _tareas.map(t => new Date(t.deadline)).filter(d => !isNaN(d));
+        const _fechaFin = _fechasFin.length > 0 ? new Date(Math.max(..._fechasFin)) : null;
+        if (!_fechaInicio || !_fechaFin) return '';
+        
+        const _hoy = new Date();
+        const _tiempoTotal = _fechaFin - _fechaInicio;
+        const _tiempoTranscurrido = _hoy - _fechaInicio;
+        const _porcentajeTiempo = Math.max(0, Math.min(100, (_tiempoTranscurrido / _tiempoTotal) * 100));
+        const _tareasCompletadas = _tareas.filter(t => t.status === 'Completada' || t.status === 'completed' || t.progress === 100).length;
+        const _horasTotales = _tareas.reduce((sum, t) => sum + (parseFloat(t.estimatedTime) || 0), 0);
+        const _horasTrabajadas = _tareas.reduce((sum, t) => sum + (parseFloat(t.timeLogged) || 0), 0);
+        const _eficiencia = _tareas.length > 0 ? (_tareasCompletadas / _tareas.length) * 100 : 0;
+        const _desviacion = _porcentajeTiempo - _eficiencia;
+        
+        let _predictiveColor = '#dc2626';
+        let _predictiveIcon = '🚨';
+        let _predictiveTitle = es ? 'ALERTA PREDICTIVA' : 'PREDICTIVE ALERT';
+        let _predictiveMessage = es 
+            ? `La eficiencia del proyecto está ${_desviacion.toFixed(1)} puntos porcentuales por debajo del tiempo transcurrido. Se requiere acción inmediata en la ruta crítica.`
+            : `Project efficiency is ${_desviacion.toFixed(1)} percentage points below elapsed time. Immediate action required on the critical path.`;
+        
+        if (_desviacion <= 5) {
+            _predictiveColor = '#10b981';
+            _predictiveIcon = '✅';
+            _predictiveTitle = es ? 'SALUD ÓPTIMA' : 'OPTIMAL HEALTH';
+            _predictiveMessage = es 
+                ? 'El avance está alineado con el tiempo transcurrido. Continuar con el ritmo actual.'
+                : 'Progress is aligned with elapsed time. Continue with current pace.';
+        } else if (_desviacion <= 15) {
+            _predictiveColor = '#f59e0b';
+            _predictiveIcon = '⚠️';
+            _predictiveTitle = es ? 'PREVISIÓN DE RIESGO' : 'RISK FORECAST';
+            _predictiveMessage = es 
+                ? `Aunque el proyecto cumple fechas actuales, la eficiencia va ${_desviacion.toFixed(1)} puntos por debajo del tiempo transcurrido. Monitorear de cerca.`
+                : `Although the project meets current deadlines, efficiency is ${_desviacion.toFixed(1)} points below elapsed time. Monitor closely.`;
+        }
+        
+        return `
+        <div class="predictive-health-banner" style="
+            background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+            border: 1px solid ${_predictiveColor}66;
+            border-radius: 12px;
+            padding: 20px 24px;
+            margin: 20px 0;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        ">
+            <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,0.1);">
+                <div style="width: 40px; height: 40px; background: linear-gradient(135deg, ${_predictiveColor} 0%, ${_predictiveColor}99 100%); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 20px; box-shadow: 0 2px 8px ${_predictiveColor}66;">${_predictiveIcon}</div>
+                <div>
+                    <div style="font-size: 14px; font-weight: 700; color: #f8fafc; letter-spacing: 0.5px;">${_predictiveTitle}</div>
+                    <div style="font-size: 11px; color: #94a3b8; margin-top: 2px;">${es ? 'Análisis predictivo basado en EVM' : 'EVM-based predictive analysis'}</div>
+                </div>
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 16px;">
+                <div style="background: rgba(15, 23, 42, 0.6); padding: 12px 16px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.05);">
+                    <div style="font-size: 11px; color: #94a3b8; margin-bottom: 4px;">${es ? 'Tiempo Transcurrido' : 'Elapsed Time'}</div>
+                    <div style="font-size: 20px; font-weight: 700; color: #60a5fa;">${_porcentajeTiempo.toFixed(1)}%</div>
+                </div>
+                <div style="background: rgba(15, 23, 42, 0.6); padding: 12px 16px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.05);">
+                    <div style="font-size: 11px; color: #94a3b8; margin-bottom: 4px;">${es ? 'Eficiencia Real' : 'Real Efficiency'}</div>
+                    <div style="font-size: 20px; font-weight: 700; color: ${_predictiveColor};">${_eficiencia.toFixed(1)}%</div>
+                </div>
+                <div style="background: rgba(15, 23, 42, 0.6); padding: 12px 16px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.05);">
+                    <div style="font-size: 11px; color: #94a3b8; margin-bottom: 4px;">${es ? 'Desviación' : 'Deviation'}</div>
+                    <div style="font-size: 20px; font-weight: 700; color: ${_predictiveColor};">${_desviacion.toFixed(1)}%</div>
+                </div>
+            </div>
+            <div style="background: ${_predictiveColor}14; border-left: 3px solid ${_predictiveColor}; padding: 12px 16px; border-radius: 6px; font-size: 13px; color: #e2e8f0; line-height: 1.6;">
+                <strong style="color: ${_predictiveColor};">${_predictiveIcon} ${_predictiveTitle}:</strong> ${_predictiveMessage}
+            </div>
+        </div>
+        `;
+    } catch(e) {
+        console.warn('⚠️ Error al generar banner predictivo:', e);
+        return '';
+    }
+})()}
     
     <div class="content">
         <div class="kpi-grid">
@@ -35046,6 +35136,287 @@ console.log('📌 MutationObserver como respaldo');
     console.log('   📌 Si sigue bloqueando: window.KILL_LOOP() → recarga');
 })();
 </script>
+<!-- ============================================================ -->
+<!-- 🛡️ FIX DEFINITIVO: ELIMINACIÓN POR ID (IGNORA ÍNDICES DEL DOM) -->
+<!-- ============================================================ -->
+<script>
+(function() {
+    console.log('🛡️ [FIX DEFINITIVO] Instalando eliminación por ID...');
+    
+    // 1. Sobrescribir funciones globales de borrado para interceptar cualquier llamada
+    window.deleteProject = async function(projectIdOrIndex) {
+        await eliminarProyectoPorID(projectIdOrIndex);
+    };
+    
+    window.deleteProjectFromMenu = async function(projectIdOrIndex) {
+        await eliminarProyectoPorID(projectIdOrIndex);
+    };
 
+    // 2. Función central robusta que busca por ID, no por índice
+    async function eliminarProyectoPorID(projectIdOrIndex) {
+        let projectId = String(projectIdOrIndex);
+        let project = null;
+        
+        // Intentar buscar por índice primero (por compatibilidad con llamadas antiguas)
+        const idx = parseInt(projectIdOrIndex);
+        if (!isNaN(idx) && window.projects && window.projects[idx]) {
+            project = window.projects[idx];
+            projectId = String(project.id);
+        } else {
+            // Si no, buscar directamente por ID en el array
+            project = window.projects?.find(p => String(p.id) === projectId);
+        }
+
+        if (!project) {
+            console.warn('⚠️ [FIX] Proyecto no encontrado en memoria. Limpiando DOM de todos modos...');
+            document.querySelectorAll(`[onclick*="'${projectIdOrIndex}'"], [onclick*="${projectIdOrIndex}"], [data-project-id="${projectIdOrIndex}"]`)
+                .forEach(el => el.closest('li, .project-item')?.remove());
+            return;
+        }
+
+        if (!confirm(`¿Estás seguro de eliminar permanentemente "${project.name}"?`)) {
+            return;
+        }
+
+        console.log(`🗑️ [FIX] Eliminando proyecto: "${project.name}" (ID: ${projectId})`);
+
+        try {
+            const token = localStorage.getItem('authToken');
+            const clienteId = localStorage.getItem('clienteId');
+
+            // 1. Eliminar del backend
+            const res = await fetch(`https://mi-sistema-proyectos-backend-4.onrender.com/api/projects/${projectId}`, {
+                method: 'DELETE',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`
+                },
+                body: JSON.stringify({ clienteId })
+            });
+
+            if (res.ok) {
+                console.log('✅ [FIX] Backend confirmó la eliminación.');
+                
+                // 2. Eliminar del array local (usando filter para evitar problemas de índices)
+                window.projects = window.projects.filter(p => String(p.id) !== String(projectId));
+                
+                // 3. Guardar en localStorage INMEDIATAMENTE (evita que el auto-save lo reverta)
+                localStorage.setItem('projects', JSON.stringify(window.projects));
+                
+                // 4. Eliminar del DOM inmediatamente con animación
+                document.querySelectorAll(`[onclick*="'${projectId}'"], [onclick*="${projectId}"], [data-project-id="${projectId}"]`)
+                    .forEach(el => {
+                        const li = el.closest('li, .project-item, .sidebar-project');
+                        if (li) {
+                            li.style.transition = 'opacity 0.3s, transform 0.3s';
+                            li.style.opacity = '0';
+                            li.style.transform = 'translateX(-20px)';
+                            setTimeout(() => li.remove(), 300);
+                        }
+                    });
+
+                // 5. Forzar re-renderizado de las vistas
+                if (typeof renderProjects === 'function') setTimeout(renderProjects, 350);
+                if (typeof renderProjectList === 'function') setTimeout(renderProjectList, 350);
+                
+                alert('✅ Proyecto eliminado correctamente');
+            } else {
+                const err = await res.json().catch(() => ({}));
+                alert('❌ Error del servidor: ' + (err.error || 'No se pudo eliminar'));
+            }
+        } catch (error) {
+            console.error('❌ [FIX] Error de red:', error);
+            alert('❌ Error de conexión al intentar eliminar');
+        }
+    }
+
+    // 3. Interceptar clicks en el sidebar (Fase de captura para bloquear scripts viejos)
+    document.addEventListener('click', function(e) {
+        const btn = e.target.closest('[onclick*="deleteProject"], button.delete-btn, .delete-project-btn');
+        if (!btn) return;
+        
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation(); // Detiene otros scripts que causan el guardado de 9 proyectos
+        
+        console.log('🚨 [FIX] Click interceptado. Buscando ID...');
+        
+        const projectItem = btn.closest('li, .project-item, .sidebar-project');
+        let projectId = projectItem?.getAttribute('data-project-id') || projectItem?.getAttribute('data-id');
+        
+        if (!projectId) {
+            const onclick = btn.getAttribute('onclick') || '';
+            const match = onclick.match(/deleteProject\w*\s*\(\s*['"]?([^'")\s]+)['"]?\s*\)/);
+            if (match) projectId = match[1];
+        }
+        
+        if (!projectId && projectItem) {
+            const texto = projectItem.textContent.replace(/🗑️|Eliminar|Delete|Borrar/gi, '').trim();
+            const encontrado = window.projects?.find(p => texto.includes(p.name) || p.name.includes(texto));
+            if (encontrado) projectId = String(encontrado.id);
+        }
+        
+        if (projectId) {
+            console.log(`🎯 [FIX] ID extraído: ${projectId}. Ejecutando eliminación...`);
+            eliminarProyectoPorID(projectId);
+        } else {
+            console.error('❌ [FIX] No se pudo determinar el ID del proyecto.');
+            alert('⚠️ No se pudo identificar el proyecto.');
+        }
+    }, true); // true = fase de captura (se ejecuta ANTES que cualquier otro script)
+    
+    console.log('✅ [FIX DEFINITIVO] Instalado. El borrado ahora funciona por ID.');
+})();
+</script>
+<script>
+  (function ordenEliminacionProyectos() {
+    if (window.__ordenEliminacionProyectos) return;
+    window.__ordenEliminacionProyectos = true;
+
+    const BLACKLIST_KEY = '__proyectosEliminadosPermanente';
+
+    const getBlacklist = () => {
+      try {
+        return new Set(JSON.parse(localStorage.getItem(BLACKLIST_KEY) || '[]'));
+      } catch (_) {
+        return new Set();
+      }
+    };
+
+    const saveBlacklist = (set) => {
+      try {
+        localStorage.setItem(BLACKLIST_KEY, JSON.stringify([...set]));
+      } catch (_) {}
+    };
+
+    const isBlocked = (p, set) => {
+      if (!p || !set.size) return false;
+      const id = String(p.id ?? p._id ?? '').trim();
+      const name = String(p.name ?? '').trim().toLowerCase();
+      return (id && set.has(`id:${id}`)) || (name && set.has(`name:${name}`));
+    };
+
+    const cleanNow = () => {
+      const set = getBlacklist();
+      if (!set.size) return;
+
+      const filterArr = (arr) => {
+        if (!Array.isArray(arr)) return arr;
+        const next = arr.filter((item) => !isBlocked(item, set));
+        if (next.length !== arr.length) {
+          arr.length = 0;
+          arr.push(...next);
+        }
+        return arr;
+      };
+
+      filterArr(window.projects);
+      try {
+        if (typeof projects !== 'undefined' && Array.isArray(projects)) {
+          filterArr(projects);
+        }
+      } catch (_) {}
+
+      try {
+        const raw = JSON.parse(localStorage.getItem('projects') || '[]');
+        if (Array.isArray(raw)) {
+          const next = raw.filter((item) => !isBlocked(item, set));
+          if (next.length !== raw.length) {
+            localStorage.setItem('projects', JSON.stringify(next));
+            window.projects = next;
+          }
+        }
+      } catch (_) {}
+
+      const listEl = document.getElementById('projectList');
+      if (listEl) {
+        listEl.querySelectorAll('.project-item, li, div').forEach((el) => {
+          if (el.parentElement !== listEl && !el.classList.contains('project-item')) return;
+          const text = (el.textContent || '').trim().toLowerCase();
+          const aid = String(el.dataset?.projectId || el.dataset?.id || '').trim();
+          const hitId = aid && set.has(`id:${aid}`);
+          const hitName = [...set].some(
+            (k) => k.startsWith('name:') && k.slice(5) && text.includes(k.slice(5))
+          );
+          if (hitId || hitName) el.remove();
+        });
+      }
+    };
+
+    const guardRender = () => {
+      const fn = window.renderProjectList;
+      if (typeof fn !== 'function' || fn.__guardApplied) return;
+      let busy = false;
+      const wrapped = function (...args) {
+        cleanNow();
+        if (busy) return null;
+        busy = true;
+        try {
+          return fn.apply(this, args);
+        } catch (err) {
+          if (err && err.name === 'RangeError') return null;
+          throw err;
+        } finally {
+          busy = false;
+          cleanNow();
+        }
+      };
+      wrapped.__guardApplied = true;
+      window.renderProjectList = wrapped;
+    };
+
+    const origSetItem = localStorage.setItem.bind(localStorage);
+    localStorage.setItem = function (key, val) {
+      if (key === 'projects') {
+        const set = getBlacklist();
+        if (set.size) {
+          try {
+            const parsed = JSON.parse(val);
+            if (Array.isArray(parsed)) {
+              val = JSON.stringify(parsed.filter((item) => !isBlocked(item, set)));
+            }
+          } catch (_) {}
+        }
+      }
+      return origSetItem(key, val);
+    };
+
+    const origConfirm = window.confirm.bind(window);
+    window.confirm = function (msg) {
+      const accepted = origConfirm(msg);
+      if (accepted && typeof msg === 'string' && /eliminar permanentemente/i.test(msg)) {
+        const m = msg.match(/"([^"]+)"/);
+        const name = m ? m[1].trim() : '';
+        if (name) {
+          const set = getBlacklist();
+          const src =
+            Array.isArray(window.projects) && window.projects.length
+              ? window.projects
+              : JSON.parse(localStorage.getItem('projects') || '[]');
+          const found = src.find(
+            (p) => String(p.name || '').trim().toLowerCase() === name.toLowerCase()
+          );
+          const id = found?.id ?? found?._id;
+          if (id !== undefined && id !== null && String(id).trim() && String(id) !== 'undefined') {
+            set.add(`id:${String(id).trim()}`);
+          }
+          set.add(`name:${name.toLowerCase()}`);
+          saveBlacklist(set);
+          setTimeout(cleanNow, 50);
+          setTimeout(cleanNow, 400);
+        }
+      }
+      return accepted;
+    };
+
+    guardRender();
+    cleanNow();
+    setInterval(() => {
+      guardRender();
+      cleanNow();
+    }, 500);
+  })();
+</script>
+</body>
 </html>
  
