@@ -1340,20 +1340,11 @@
     
     const totalEstimatedHours = tasks.reduce((sum, t) => sum + (Number(t.estimatedTime) || 0), 0);
     const totalLoggedHours = tasks.reduce((sum, t) => sum + (Number(t.timeLogged) || 0), 0);
-    
-const earnedHours = tasks.reduce((sum, t) => {
-    const estimated = Math.max(0, Number(t.estimatedTime) || 0);
-    const logged = Math.max(0, Number(t.timeLogged) || 0);
-
-    if (t.status === 'completed')
-        return sum + estimated;
-
-    if (t.status === 'inProgress')
-        return sum + Math.min(estimated, logged);
-
-    return sum;
-}, 0);
-
+    const earnedHours = tasks.reduce((sum, t) => {
+      if (t.status === 'completed') return sum + (Number(t.estimatedTime) || 0);
+      if (t.status === 'inProgress') return sum + ((Number(t.estimatedTime) || 0) * (Number(t.progress) || 0) / 100);
+      return sum;
+    }, 0);
 
     const variableCosts = totalEstimatedHours * costPerHour;
     
