@@ -345,7 +345,7 @@ function normalizeProjectMetrics(rawP) {
 var INITIAL_PROJECTS = [
   normalizeProjectMetrics({
     id:'papelito', name:'papelito', client:'Cliente Interno',
-    budget:4083, actualCost:1300, earnedValue:2505, plannedValue:1825,
+    budget:4083, actualCost:1300, earnedValue:1300, plannedValue:1550,
     margin:25, roi:28, health:'aceptable', opStatus:'activo', phase:'Ejecución', phaseProgress:32, operHealth:'aceptable',
     startDate:'2026-06-01', endDate:'2027-01-20', criticalPath:true,
     milestones:[{name:'Inicio proyecto',date:'2026-06-01',status:'done'},{name:'Instalación de equipos',date:'2026-09-15',status:'done'},{name:'Cierre proyecto',date:'2027-01-20',status:'pending'}],
@@ -391,7 +391,7 @@ function evmFor(p){
   var EAC_tipico = CPI > 0 ? BAC / CPI : BAC;
   var denomMixto = CPI * SPI;
   var EAC_mixto = denomMixto > 0 ? AC + (Math.max(0, BAC - EV) / denomMixto) : EAC_tipico;
-  var EAC = EAC_tipico;
+  var EAC = CPI > 0 ? BAC / CPI : BAC;
   var ETC = Math.max(0, EAC - AC);
   var VAC = BAC - EAC;
   var denomTCPI = (BAC - AC);
@@ -748,7 +748,7 @@ function renderCOO(){
       kpi('VAC_h',(vacH>=0?'+':'')+fH(vacH),isEn?'Hours variance':'Variación horas',vacH>=0?'#34d399':'#ef4444')+
     '</div>'+
     '<div class="box"><div class="box-t"><span>📅</span> '+(isEn?"Gantt Chart":"Diagrama de Gantt")+'</div><div class="gantt-wrapper"><div class="gantt-chart" id="ganttChart"></div></div></div>'+
-    '<div class="box"><div class="box-t"><span>🔥</span> '+(isEn?"Burndown by Project":"Burndown por Proyecto")+'</div><div class="selector-bar"><label style="font-size:11px;color:#94a3b8;font-weight:700;">'+(isEn?'Project:':'Proyecto:')+'</label><select id="burnProjSelect" onchange="updateBurndown()">'+PROJECTS.map(p=>'<option value="'+p.id+'"'+(String(p.id)===String(currentBurndownProject)?' selected':'')+'>'+transClient(p.client)+' — '+p.name.substring(0,40)+'</option>').join('')+'</select><div style="margin-left:auto;display:flex;gap:6px;"><button id="btnBurnHours" class="toggle-btn '+(currentBurnView==='hours'?'on':'')+'" onclick="setBurnView('hours')">'+(isEn?'Hours':'Horas')+'</button><button id="btnBurnPct" class="toggle-btn '+(currentBurnView==='pct'?'on':'')+'" onclick="setBurnView('pct')">%</button></div></div><div style="height:280px;"><canvas id="cBurn"></canvas></div><div id="burndownInfo" style="margin-top:14px;padding:14px;background:rgba(0,0,0,0.3);border-radius:10px;font-size:12px;color:#cbd5e1;"></div></div>';
+    '<div class="box"><div class="box-t"><span>🔥</span> '+(isEn?"Burndown by Project":"Burndown por Proyecto")+'</div><div class="selector-bar"><label style="font-size:11px;color:#94a3b8;font-weight:700;">'+(isEn?'Project:':'Proyecto:')+'</label><select id="burnProjSelect" onchange="updateBurndown()">'+PROJECTS.map(p=>'<option value="'+p.id+'"'+(String(p.id)===String(currentBurndownProject)?' selected':'')+'>'+transClient(p.client)+' — '+p.name.substring(0,40)+'</option>').join('')+'</select><div style="margin-left:auto;display:flex;gap:6px;"><button id="btnBurnHours" class="toggle-btn '+(currentBurnView==='hours'?'on':'')+'" onclick="setBurnView(&#39;hours&#39;)">'+(isEn?'Hours':'Horas')+'</button><button id="btnBurnPct" class="toggle-btn '+(currentBurnView==='pct'?'on':'')+'" onclick="setBurnView(&#39;pct&#39;)">%</button></div></div><div style="height:280px;"><canvas id="cBurn"></canvas></div><div id="burndownInfo" style="margin-top:14px;padding:14px;background:rgba(0,0,0,0.3);border-radius:10px;font-size:12px;color:#cbd5e1;"></div></div>';
 
   setTimeout(function(){drawGantt();drawBurndown();},100);
 }
@@ -843,7 +843,7 @@ function renderBI(){
         kpi('CPI / SPI',e.CPI.toFixed(2)+' / '+e.SPI.toFixed(2),isEn?'Exact EVM indices':'Índices EVM exactos','#fbbf24')+
       '</div>'+
     '</div>'+
-    '<div class="box"><div class="box-t"><span>🤖</span> '+(isEn?'AI Assistant · Virtual PM':'Asistente IA · PM Virtual')+'</div><div class="chat"><div class="chat-h"><div class="ico"><i class="fas fa-robot"></i></div><div><div class="n">PM Virtual · Zacky AI</div><div class="st">'+(isEn?'Online':'En línea')+' · '+PROJECTS.length+' '+(isEn?'projects':'proyectos')+'</div></div></div><div class="chat-m" id="chatM"><div class="msg bot">'+(isEn?'Hello. I use the exact EVM numbers shown in CFO.':'Hola. Utilizo los mismos valores EVM exactos que ves en CFO.')+'<div class="m">'+(isEn?'Now':'Ahora')+'</div></div></div><div class="chat-i"><button class="chat-b file" onclick="document.getElementById('chatFile').click()"><i class="fas fa-paperclip"></i></button><input type="file" id="chatFile" style="display:none" onchange="handleFile(this)"><input type="text" class="chat-in" id="chatIn" placeholder="'+(isEn?'Ask about the portfolio...':'Pregunta sobre el portafolio...')+'" onkeypress="if(event.key===\'Enter\')sendChat()"><button class="chat-b mic" id="chatMic" onclick="toggleMic()"><i class="fas fa-microphone"></i></button><button class="chat-b send" onclick="sendChat()"><i class="fas fa-paper-plane"></i></button></div></div></div>';
+    '<div class="box"><div class="box-t"><span>🤖</span> '+(isEn?'AI Assistant · Virtual PM':'Asistente IA · PM Virtual')+'</div><div class="chat"><div class="chat-h"><div class="ico"><i class="fas fa-robot"></i></div><div><div class="n">PM Virtual · Zacky AI</div><div class="st">'+(isEn?'Online':'En línea')+' · '+PROJECTS.length+' '+(isEn?'projects':'proyectos')+'</div></div></div><div class="chat-m" id="chatM"><div class="msg bot">'+(isEn?'Hello. I use the exact EVM numbers shown in CFO.':'Hola. Utilizo los mismos valores EVM exactos que ves en CFO.')+'<div class="m">'+(isEn?'Now':'Ahora')+'</div></div></div><div class="chat-i"><button class="chat-b file" onclick="document.getElementById(&#39;chatFile&#39;).click()"><i class="fas fa-paperclip"></i></button><input type="file" id="chatFile" style="display:none" onchange="handleFile(this)"><input type="text" class="chat-in" id="chatIn" placeholder="'+(isEn?'Ask about the portfolio...':'Pregunta sobre el portafolio...')+'" onkeypress="if(event.key===\'Enter\')sendChat()"><button class="chat-b mic" id="chatMic" onclick="toggleMic()"><i class="fas fa-microphone"></i></button><button class="chat-b send" onclick="sendChat()"><i class="fas fa-paper-plane"></i></button></div></div></div>';
 }
 
 function renderGRC(){
