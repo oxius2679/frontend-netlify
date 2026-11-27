@@ -1354,7 +1354,29 @@
     const AC = totalLoggedHours * costPerHour;
     const EV = earnedHours * costPerHour;
     const CPI = AC > 0 ? EV / AC : 1;
-    const SPI = BAC > 0 ? EV / BAC : 1;
+    const SPI = variableCosts > 0
+    ? EV / variableCosts
+    : 0;
+
+
+console.log('🏛️ CFO · EVM original');
+
+console.table({
+    totalEstimatedHours,
+    totalLoggedHours,
+    earnedHours,
+    costPerHour,
+    fixedCosts,
+    overheadMultiplier,
+    BAC,
+    PV: variableCosts,
+    EV,
+    AC,
+    CPI,
+    SPI,
+    EAC: CPI > 0 ? BAC / CPI : BAC
+});
+
 
     return { 
       BAC, PV: variableCosts, EV, AC, CPI, SPI, 
