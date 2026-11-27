@@ -1340,11 +1340,20 @@
     
     const totalEstimatedHours = tasks.reduce((sum, t) => sum + (Number(t.estimatedTime) || 0), 0);
     const totalLoggedHours = tasks.reduce((sum, t) => sum + (Number(t.timeLogged) || 0), 0);
-    const earnedHours = tasks.reduce((sum, t) => {
-      if (t.status === 'completed') return sum + (Number(t.estimatedTime) || 0);
-      if (t.status === 'inProgress') return sum + ((Number(t.estimatedTime) || 0) * (Number(t.progress) || 0) / 100);
-      return sum;
-    }, 0);
+    
+const earnedHours = tasks.reduce((sum, t) => {
+    const estimated = Math.max(0, Number(t.estimatedTime) || 0);
+    const logged = Math.max(0, Number(t.timeLogged) || 0);
+
+    if (t.status === 'completed')
+        return sum + estimated;
+
+    if (t.status === 'inProgress')
+        return sum + Math.min(estimated, logged);
+
+    return sum;
+}, 0);
+
 
     const variableCosts = totalEstimatedHours * costPerHour;
     
@@ -1354,29 +1363,7 @@
     const AC = totalLoggedHours * costPerHour;
     const EV = earnedHours * costPerHour;
     const CPI = AC > 0 ? EV / AC : 1;
-    const SPI = variableCosts > 0
-    ? EV / variableCosts
-    : 0;
-
-
-console.log('🏛️ CFO · EVM original');
-
-console.table({
-    totalEstimatedHours,
-    totalLoggedHours,
-    earnedHours,
-    costPerHour,
-    fixedCosts,
-    overheadMultiplier,
-    BAC,
-    PV: variableCosts,
-    EV,
-    AC,
-    CPI,
-    SPI,
-    EAC: CPI > 0 ? BAC / CPI : BAC
-});
-
+    const SPI = BAC > 0 ? EV / BAC : 1;
 
     return { 
       BAC, PV: variableCosts, EV, AC, CPI, SPI, 
