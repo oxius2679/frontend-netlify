@@ -1,3 +1,166 @@
+// ============================================================================
+// 🛡️ FIX DEFINITIVO: FORMATO DE TABLA EN "SEGUIMIENTO DE HORAS"
+// Convierte el texto plano desordenado en una tabla HTML real.
+// Utiliza un MutationObserver para sobrevivir al Polling de la app.
+// ============================================================================
+(function blindarTablaSeguimientoHoras() {
+    console.log('%c🛡️ Instalando FIX DEFINITIVO para "Seguimiento de Horas"...', 'color: #8b5cf6; font-weight: bold; font-size: 14px;');
+
+    // Función que hace la magia
+    function procesarTabla() {
+        // 1. Buscar el título de la sección
+        const titulos = Array.from(document.querySelectorAll('h1, h2, h3, h4, h5, div, span')).filter(el => 
+            el.textContent.trim() === 'Seguimiento de Horas' || 
+            (el.textContent.includes('Seguimiento de Horas') && el.children.length === 0)
+        );
+
+        if (titulos.length === 0) return; // La sección no está en pantalla (quizás estamos en otra vista)
+
+        const titulo = titulos[0];
+        
+        // 2. Encontrar el contenedor principal (la tarjeta oscura)
+        let contenedor = titulo.parentElement;
+        let intentos = 0;
+        while (contenedor && intentos < 6) {
+            const bg = window.getComputedStyle(contenedor).backgroundColor;
+            if (bg.includes('rgb') && !bg.includes('255, 255, 255')) {
+                const rgb = bg.match(/\d+/g);
+                if (rgb && parseInt(rgb[0]) < 50 && parseInt(rgb[1]) < 50 && parseInt(rgb[2]) < 50) {
+                    break; // Es el fondo oscuro de la tarjeta
+                }
+            }
+            contenedor = contenedor.parentElement;
+            intentos++;
+        }
+
+        if (!contenedor) return;
+
+        // 3. ¿Ya está arreglada esta instancia? Evitar duplicados
+        if (contenedor.querySelector('.fix-tabla-seguimiento-aplicado')) return;
+
+        // 4. Buscar el bloque de texto plano (Lucas, María Laura, etc.)
+        const elementosTexto = Array.from(contenedor.querySelectorAll('*')).filter(el => {
+            const txt = el.textContent || '';
+            return (txt.includes('Lucas') || txt.includes('María Laura')) && 
+                   (txt.includes('5.00') || txt.includes('8.00')) &&
+                   el.children.length < 3;
+        });
+
+        if (elementosTexto.length === 0) return; // Aún no ha cargado los datos
+
+        const textoSucio = elementosTexto[0];
+        console.log('✅ [FIX TABLA] Sección detectada. Transformando a formato tabla...');
+
+        // 5. Extraer los datos del texto plano
+        const rawText = textoSucio.textContent.replace(/\s+/g, ' ').trim();
+        const partes = rawText.split(/(\d{2}\/\d{2}\/\d{4})/);
+        
+        const filas = [];
+        for (let i = 0; i < partes.length - 1; i += 2) {
+            let bloque = partes[i].trim();
+            const fecha = partes[i+1];
+            if (!bloque) continue;
+
+            const matchNumeros = bloque.match(/([\d\.]+)\s+([\d\.]+)\s*$/);
+            let horas = '-', promedio = '-';
+            if (matchNumeros) {
+                horas = matchNumeros[1];
+                promedio = matchNumeros[2];
+                bloque = bloque.replace(matchNumeros[0], '').trim();
+            }
+
+            let nombre = '', proyecto = '';
+            if (bloque.startsWith('Sin asignar')) {
+                nombre = 'Sin asignar';
+                proyecto = bloque.replace('Sin asignar', '').trim();
+            } else if (bloque.includes('María Laura')) {
+                nombre = 'María Laura';
+                proyecto = bloque.replace('María Laura', '').trim();
+            } else if (bloque.includes('Lucas')) {
+                nombre = 'Lucas';
+                proyecto = bloque.replace('Lucas', '').trim();
+            } else {
+                const p = bloque.split(' ');
+                nombre = p[0];
+                proyecto = p.slice(1).join(' ');
+            }
+            filas.push({ nombre, proyecto, horas, promedio, fecha });
+        }
+
+        if (filas.length === 0) return;
+
+        // 6. Crear el HTML de la tabla
+        const tablaHTML = `
+            <div class="fix-tabla-seguimiento-aplicado" style="margin-top: 15px; background: rgba(255,255,255,0.02); border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); overflow: hidden; width: 100%;">
+                <table style="width: 100%; border-collapse: collapse; font-family: 'Inter', system-ui, sans-serif; font-size: 13px; color: #e2e8f0;">
+                    <thead>
+                        <tr style="background: #2563eb; border-bottom: 1px solid rgba(255,255,255,0.2);">
+                            <th style="padding: 12px 15px; text-align: left; color: white; font-weight: 600;">ASIGNADO</th>
+                            <th style="padding: 12px 15px; text-align: left; color: white; font-weight: 600;">PROYECTO</th>
+                            <th style="padding: 12px 15px; text-align: center; color: white; font-weight: 600;">HORAS</th>
+                            <th style="padding: 12px 15px; text-align: center; color: white; font-weight: 600;">PROMEDIO/DÍA</th>
+                            <th style="padding: 12px 15px; text-align: center; color: white; font-weight: 600;">ÚLTIMO REGISTRO</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${filas.map((f, i) => `
+                            <tr style="border-bottom: 1px solid rgba(255,255,255,0.05); background: ${i % 2 === 0 ? 'transparent' : 'rgba(255,255,255,0.03)'};">
+                                <td style="padding: 12px 15px; font-weight: 500; color: #f8fafc;">${f.nombre}</td>
+                                <td style="padding: 12px 15px; color: #94a3b8;">${f.proyecto}</td>
+                                <td style="padding: 12px 15px; text-align: center; font-weight: bold; color: #10b981;">${f.horas}</td>
+                                <td style="padding: 12px 15px; text-align: center; color: #f59e0b;">${f.promedio}</td>
+                                <td style="padding: 12px 15px; text-align: center; color: #cbd5e1;">${f.fecha}</td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            </div>
+        `;
+
+        // 7. Reemplazar visualmente el texto sucio y la cabecera vieja
+        const cabecerasAzules = Array.from(contenedor.querySelectorAll('div')).filter(el => 
+            el.textContent.includes('ASIGNADO') && el.textContent.includes('PROYECTO')
+        );
+        if (cabecerasAzules.length > 0) cabecerasAzules[0].style.display = 'none';
+        
+        textoSucio.style.display = 'none';
+        
+        const wrapper = document.createElement('div');
+        wrapper.innerHTML = tablaHTML;
+        textoSucio.parentNode.insertBefore(wrapper.firstElementChild, textoSucio.nextSibling);
+
+        console.log('%c✅ [FIX TABLA] Tabla generada correctamente.', 'color: #10b981; font-weight: bold;');
+    }
+
+    // 8. EL OBSERVADOR (MutationObserver)
+    // En lugar de un setInterval que corre siempre, esto solo se activa cuando el DOM cambia
+    const observer = new MutationObserver((mutations) => {
+        // Solo ejecutar si hay cambios en el DOM (inserciones de nodos)
+        let hayCambios = false;
+        for (let m of mutations) {
+            if (m.addedNodes.length > 0) {
+                hayCambios = true;
+                break;
+            }
+        }
+        if (hayCambios) {
+            // Usamos setTimeout para esperar a que el renderizado termine
+            setTimeout(procesarTabla, 100);
+        }
+    });
+
+    // Observar todo el body en busca de cambios
+    observer.observe(document.body, { childList: true, subtree: true });
+
+    // Ejecución inicial por si la sección ya está en pantalla
+    setTimeout(procesarTabla, 1000);
+
+    console.log('%c✅ FIX DEFINITIVO instalado. La tabla se arreglará automáticamente.', 'color: #10b981; font-weight: bold; background: #064e3b; padding: 6px; border-radius: 4px;');
+})();
+
+
+
+
 
 // ============================================================================
 // 🔥 FIX PERMANENTE: DRAG & DROP KANBAN ROBUSTO (Versión Producción)
@@ -53228,6 +53391,10 @@ function updateTimeTrackingChart(data) {
     });
     console.log("📊 Gráfica de seguimiento actualizada.");
 }
+
+
+
+
 
 // --- CONFIGURACIÓN DE EVENT LISTENERS PARA EL MÓDULO ---
 // Este bloque se puede colocar junto con otros event listeners de tu aplicación,
