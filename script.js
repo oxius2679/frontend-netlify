@@ -5798,17 +5798,27 @@ function renderKanbanTasks(tasks = null) {
     };
     // ===========================================
 
-    // Paso 1: Verificar lo básico
-    if (!projects || currentProjectIndex === undefined) {
-        console.error('❌ No hay proyectos o índice');
-        console.log('   projects:', projects);
-        console.log('   currentProjectIndex:', currentProjectIndex);
-        return;
-    }
+        // Paso 1: Verificar lo básico y limpiar datos residuales.
+    const project =
+        Array.isArray(projects) &&
+        typeof currentProjectIndex !== 'undefined'
+            ? projects[currentProjectIndex]
+            : null;
 
-    const project = projects[currentProjectIndex];
-    if (!project || !project.tasks) {
-        console.error('❌ No hay proyecto o tareas');
+    if (!project || !Array.isArray(project.tasks)) {
+        [
+            'pendingList',
+            'inProgressList',
+            'completedList',
+            'overdueList'
+        ].forEach(id => {
+            const columna = document.getElementById(id);
+            if (columna) {
+                columna.innerHTML = '';
+            }
+        });
+
+        console.log('Kanban limpio: no hay proyecto activo.');
         return;
     }
 
@@ -45609,15 +45619,27 @@ function renderKanbanTasks(tasks = null) {
     };
     // ===========================================
 
-    // Paso 1: Verificar lo básico
-    if (!projects || currentProjectIndex === undefined) {
-        console.error('❌ No hay proyectos o índice');
-        return;
-    }
+        // Paso 1: Verificar lo básico y limpiar datos residuales.
+    const project =
+        Array.isArray(projects) &&
+        typeof currentProjectIndex !== 'undefined'
+            ? projects[currentProjectIndex]
+            : null;
 
-    const project = projects[currentProjectIndex];
-    if (!project || !project.tasks) {
-        console.error('❌ No hay proyecto o tareas');
+    if (!project || !Array.isArray(project.tasks)) {
+        [
+            'pendingList',
+            'inProgressList',
+            'completedList',
+            'overdueList'
+        ].forEach(id => {
+            const columna = document.getElementById(id);
+            if (columna) {
+                columna.innerHTML = '';
+            }
+        });
+
+        console.log('Kanban limpio: no hay proyecto activo.');
         return;
     }
 
