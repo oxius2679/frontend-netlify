@@ -48035,6 +48035,7 @@ function renderProjects() {
         if (window.originalProjects && window.originalProjects.length > 0) {
             projects = [...window.originalProjects];
         }
+               sincronizarSelectoresProyectosIA4D();
         renderProjectList(projects);
         return;
     }
@@ -48061,16 +48062,77 @@ function renderProjects() {
     console.log(`📊 Proyectos originales: ${projects.length}`);
     console.log(`📊 Proyectos visibles: ${proyectosFiltrados.length}`);
     
+        sincronizarSelectoresProyectosIA4D();
     renderProjectList(proyectosFiltrados);
+}
+
+// Sincronizar los selectores de proyectos del Centro de Comando IA4D.
+function sincronizarSelectoresProyectosIA4D() {
+    if (!Array.isArray(projects)) return;
+
+    const selectores = [
+        'selectProyectoInvitacion',
+        'equipoProyectoSelect',
+        'selectorDocumentoProject'
+    ];
+
+    selectores.forEach(id => {
+        const select = document.getElementById(id);
+        if (!select) return;
+
+        const opcionesActuales = Array.from(select.options)
+            .filter(op => op.value !== '')
+            .map(op => [op.value, op.text]);
+
+        const opcionesNuevas = projects.map((p, i) => [
+            String(i),
+            String(p.name)
+        ]);
+
+        if (
+            JSON.stringify(opcionesActuales) ===
+            JSON.stringify(opcionesNuevas)
+        ) {
+            return;
+        }
+
+        const placeholder = Array.from(select.options)
+            .find(op => op.value === '');
+
+        const textoInicial = placeholder
+            ? placeholder.text
+            : 'Seleccionar proyecto...';
+
+        select.options.length = 0;
+        select.add(new Option(textoInicial, ''));
+
+        projects.forEach((p, i) => {
+            select.add(new Option(String(p.name), String(i)));
+        });
+
+        select.value = '';
+
+        if (id === 'equipoProyectoSelect') {
+            if (typeof cargarEquipoProyecto === 'function') {
+                cargarEquipoProyecto();
+            }
+        }
+    });
 }
 
 // ✅ FUNCIÓN AUXILIAR PARA RENDERIZAR LA LISTA
 function renderProjectList(proyectosAMostrar) {
     const projectListContainer = document.getElementById('projectList');
     if (!projectListContainer) return;
-    
+    if (!Array.isArray(proyectosAMostrar)) return;
+
+    // Eliminar menus contextuales antiguos trasladados al body.
+    document.querySelectorAll(
+        'body > .project-context-menu[id^="project-menu-"]'
+    ).forEach(menu => menu.remove());
+
+    // Reconstruir el menu lateral con los proyectos vigentes.
     projectListContainer.innerHTML = '';
-    
     if (proyectosAMostrar.length === 0) {
         projectListContainer.innerHTML = `
             <li style="color: #95a5a6; text-align: center; padding: 20px; list-style: none;">

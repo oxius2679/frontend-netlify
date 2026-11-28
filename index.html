@@ -34871,27 +34871,58 @@ console.log('📌 MutationObserver como respaldo');
         if (window.renderProjectList.__clean) return;
 
         const orig = window.renderProjectList;
-        let lastSig = '';
+        let lastSig = null;
 
-        window.renderProjectList = function() {
+        window.renderProjectList = function(proyectosAMostrar) {
+            if (!Array.isArray(proyectosAMostrar)) {
+                return;
+            }
+
             const lang = localStorage.getItem('preferredLanguage') || 'es';
-            const projects = window.projects || [];
-            const activeIdx = (typeof window.currentProjectIndex === 'number')
-                ? window.currentProjectIndex : -1;
 
-            // Firma: idioma + proyecto activo + proyectos (id, nombre, # tareas)
-            // Si CUALQUIERA cambia → re-render. Si TODO igual → skip.
-            const sig = [
+            const activeIdx =
+                typeof currentProjectIndex === 'number'
+                    ? currentProjectIndex
+                    : window.currentProjectIndex ?? -1;
+
+            const menu = document.getElementById('projectList');
+
+            if (!menu) return;
+
+            const sig = JSON.stringify([
                 lang,
                 activeIdx,
-                projects.length,
-                projects.map(p => `${p.id||''}:${p.name||''}:${(p.tasks||[]).length}`).join('§')
-            ].join('|');
+                proyectosAMostrar.map(p => [
+                    p.id,
+                    p.name,
+                    (p.tasks || []).length
+                ])
+            ]);
 
-            if (sig === lastSig) return null;
-            lastSig = sig;
-            return orig.apply(this, arguments);
+            const elementosMenu =
+                menu.querySelectorAll('.project-item').length;
+
+            if (
+                sig === lastSig &&
+                elementosMenu === proyectosAMostrar.length
+            ) {
+                return null;
+            }
+
+            const resultado = orig.apply(this, arguments);
+
+            if (
+                menu.querySelectorAll('.project-item').length ===
+                proyectosAMostrar.length
+            ) {
+                lastSig = sig;
+            } else {
+                lastSig = null;
+            }
+
+            return resultado;
         };
+
         window.renderProjectList.__clean = true;
     }
     protectRenderProjectList();
@@ -35075,23 +35106,10 @@ console.log('📌 MutationObserver como respaldo');
     // 8. renderProjectList → firma CON idioma (bug de v7 corregido)
     // ══════════════════════════════════════════════════════════
     function protectRenderList() {
-        if (typeof window.renderProjectList !== 'function') return;
-        if (window.renderProjectList.__fixDef) return;
-        const orig = window.renderProjectList;
-        let lastSig = '';
-        window.renderProjectList = function() {
-            const lang = localStorage.getItem('preferredLanguage') || 'es';
-            const projects = window.projects || [];
-            const activeIdx = typeof window.currentProjectIndex === 'number' ? window.currentProjectIndex : -1;
-            const sig = [
-                lang, activeIdx, projects.length,
-                projects.map(p => `${p.id||''}:${p.name||''}:${(p.tasks||[]).length}`).join('§')
-            ].join('|');
-            if (sig === lastSig) return null;
-            lastSig = sig;
-            return orig.apply(this, arguments);
-        };
-        window.renderProjectList.__fixDef = true;
+        // La optimizacion del menu lateral se gestiona
+        // exclusivamente desde protectRenderProjectList().
+        // Evitar envoltorios duplicados y firmas independientes.
+        return;
     }
 
     // ══════════════════════════════════════════════════════════
@@ -35168,11 +35186,14 @@ console.log('📌 MutationObserver como respaldo');
         }
 
         if (!project) {
-            console.warn('⚠️ [FIX] Proyecto no encontrado en memoria. Limpiando DOM de todos modos...');
-            document.querySelectorAll(`[onclick*="'${projectIdOrIndex}'"], [onclick*="${projectIdOrIndex}"], [data-project-id="${projectIdOrIndex}"]`)
-                .forEach(el => el.closest('li, .project-item')?.remove());
-            return;
-        }
+    console.warn('Proyecto no encontrado en memoria.');
+
+    if (typeof renderProjects === 'function') {
+        renderProjects();
+    }
+
+    return;
+}
 
         if (!confirm(`¿Estás seguro de eliminar permanentemente "${project.name}"?`)) {
             return;
@@ -35197,27 +35218,72 @@ console.log('📌 MutationObserver como respaldo');
             if (res.ok) {
                 console.log('✅ [FIX] Backend confirmó la eliminación.');
                 
-                // 2. Eliminar del array local (usando filter para evitar problemas de índices)
-                window.projects = window.projects.filter(p => String(p.id) !== String(projectId));
-                
-                // 3. Guardar en localStorage INMEDIATAMENTE (evita que el auto-save lo reverta)
-                localStorage.setItem('projects', JSON.stringify(window.projects));
-                
-                // 4. Eliminar del DOM inmediatamente con animación
-                document.querySelectorAll(`[onclick*="'${projectId}'"], [onclick*="${projectId}"], [data-project-id="${projectId}"]`)
-                    .forEach(el => {
-                        const li = el.closest('li, .project-item, .sidebar-project');
-                        if (li) {
-                            li.style.transition = 'opacity 0.3s, transform 0.3s';
-                            li.style.opacity = '0';
-                            li.style.transform = 'translateX(-20px)';
-                            setTimeout(() => li.remove(), 300);
-                        }
-                    });
+                                                // 2. Conservar la identidad del proyecto activo.
+                const listaAnterior =
+                    typeof projects !== 'undefined' && Array.isArray(projects)
+                        ? projects
+                        : window.projects;
 
-                // 5. Forzar re-renderizado de las vistas
-                if (typeof renderProjects === 'function') setTimeout(renderProjects, 350);
-                if (typeof renderProjectList === 'function') setTimeout(renderProjectList, 350);
+                const indiceAnterior =
+                    typeof currentProjectIndex === 'number'
+                        ? currentProjectIndex
+                        : window.currentProjectIndex ?? 0;
+
+                const proyectoActivoId =
+                    listaAnterior[indiceAnterior]?.id;
+
+                // 3. Sincronizar los arrays locales.
+                const conservarProyecto = p =>
+                    String(p.id) !== String(projectId);
+
+                const proyectosActualizados =
+                    window.projects.filter(conservarProyecto);
+
+                if (typeof projects !== 'undefined' && Array.isArray(projects)) {
+                    projects.length = 0;
+                    projects.push(...proyectosActualizados);
+                    window.projects = projects;
+                } else {
+                    window.projects = proyectosActualizados;
+                }
+
+                if (Array.isArray(window.originalProjects)) {
+                    window.originalProjects =
+                        window.originalProjects.filter(conservarProyecto);
+                }
+
+                // 4. Restaurar la seleccion por ID, no por indice.
+                let nuevoIndice = proyectosActualizados.findIndex(
+                    p => String(p.id) === String(proyectoActivoId)
+                );
+
+                if (nuevoIndice < 0) nuevoIndice = 0;
+
+                if (typeof currentProjectIndex !== 'undefined') {
+                    currentProjectIndex = nuevoIndice;
+                }
+
+                window.currentProjectIndex = nuevoIndice;
+
+                localStorage.setItem(
+                    'currentProjectIndex',
+                    String(nuevoIndice)
+                );
+
+                localStorage.setItem(
+                    'projects',
+                    JSON.stringify(window.projects)
+                );
+
+                // 5. Reconstruir el menu y los selectores.
+                if (typeof renderProjects === 'function') {
+                    renderProjects();
+                }
+
+                // 6. Reconciliar con el backend mediante v5.2.
+                if (typeof window.forceRefreshFromBackend === 'function') {
+                    await window.forceRefreshFromBackend();
+                }
                 
                 alert('✅ Proyecto eliminado correctamente');
             } else {
