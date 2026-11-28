@@ -1,7 +1,6 @@
 // ═══════════════════════════════════════════════════════════════
-// 🏛️ COLABORACIÓN EN TIEMPO REAL v5.1 — CORREGIDA
-// Cambio ÚNICO: sección 2 (el "portero" ahora filtra, no bloquea todo)
-// Todo lo demás (secciones 1,3,4,5,6,7) queda IDÉNTICO al original.
+// 🏛️ COLABORACIÓN EN TIEMPO REAL v5.2 — PROTECCIÓN DE ELIMINACIONES
+// Filtrado por cuenta, sincronización y selección segura.
 // ═══════════════════════════════════════════════════════════════
 (function ColaboracionTiempoRealV5() {
   'use strict';
@@ -12,7 +11,7 @@
   }
   window.__COLAB_V5_FINAL = true;
 
-  console.log('%c🏛️ Colab v5.1 CORREGIDA Iniciada', 'color:#10b981;font-weight:bold;background:#000;padding:6px 12px;font-size:14px;');
+  console.log('%c🏛️ Colab v5.2 PROTEGIDA Iniciada', 'color:#10b981;font-weight:bold;background:#000;padding:6px 12px;font-size:14px;');
 
   // ─────────────────────────────────────────────
   // 1. HELPERS
@@ -22,11 +21,11 @@
   const getSocket     = () => window.tiempoRealSocket;
 
   const getCanonicalProjectId = () => {
-    const p = window.projects?.[window.currentProjectIndex];
-    return p?.id ? String(p.id) : null;
+    const p = window.projects?.[getSelectedIndex()];
+    return p?.id && !isDeleted(p) ? String(p.id) : null;
   };
 
-  const getProject = () => window.projects?.[window.currentProjectIndex];
+  const getProject = () => window.projects?.[getSelectedIndex()];
   const cloneDeep  = o => JSON.parse(JSON.stringify(o));
 
   // ─────────────────────────────────────────────
@@ -40,86 +39,127 @@
     } catch (e) { return null; }
   };
 
-  // Une window.projects + el array global 'projects' (evita el desync Kanban/menú)
-  const unifyProjects = () => {
-    const wp = Array.isArray(window.projects) ? window.projects : [];
-    const gp = getGlobalProjects();
-    if (!gp || gp === wp) return wp;
-    const ids = new Set(wp.map(p => String(p && p.id)));
-    const merged = wp.slice();
-    gp.forEach(p => {
-      if (p && !ids.has(String(p.id))) { merged.push(p); ids.add(String(p.id)); }
-    });
-    return merged;
+  const getSelectedIndex = () => {
+    try { if (typeof currentProjectIndex !== 'undefined') return currentProjectIndex; } catch (e) {}
+    return Number(window.currentProjectIndex) || 0;
   };
-
-  const syncArrays = (arr) => {
-    try { window.projects = arr; } catch (e) {}
-    const gp = getGlobalProjects();
-    if (gp && gp !== arr) { gp.length = 0; gp.push(...arr); }
-    try { localStorage.setItem('projects', JSON.stringify(arr)); } catch (e) {}
-  };
-
   const esMio = (p) => {
-    if (!p) return false;
-    if (p.esColaborativo || p.isCollaborative) return false;
+    if (!p || p.esColaborativo || p.isCollaborative) return false;
     const yo = String(localStorage.getItem('clienteId') || '');
     return String(p.clienteId || p.clienteIdOrigen || yo) === yo;
   };
-
+  const deletedByClient = new Map();
+  const deletedIds = () => {
+    const key = getClientId();
+    if (!deletedByClient.has(key)) deletedByClient.set(key, new Set());
+    return deletedByClient.get(key);
+  };
+  const rememberDeleted = data => {
+    for (const id of (Array.isArray(data.deletedProjectIds) ? data.deletedProjectIds : [])) deletedIds().add(String(id));
+    for (const id of (Array.isArray(data.blockedProjectIds) ? data.blockedProjectIds : [])) deletedIds().add(String(id));
+  };
+  const isDeleted = p => !!p && esMio(p) && deletedIds().has(String(p.id));
+  const active = arr => (Array.isArray(arr) ? arr : []).filter(p => p && !isDeleted(p));
+  const unifyProjects = () => {
+    const wp = active(window.projects);
+    const gp = active(getGlobalProjects());
+    const ids = new Set(wp.filter(p => p.id != null).map(p => String(p.id)));
+    return [...wp, ...gp.filter(p => p.id != null ? !ids.has(String(p.id)) : !wp.includes(p))];
+  };
+  const syncArrays = (arr) => {
+    const clean = active(arr);
+    const gp = getGlobalProjects();
+    if (gp) { gp.length = 0; gp.push(...clean); window.projects = gp; }
+    else window.projects = clean;
+    if (Array.isArray(window.originalProjects) && window.originalProjects.length) {
+      window.originalProjects = clean.slice();
+    }
+    localStorage.setItem('projects', JSON.stringify(clean));
+    return clean;
+  };
+  const setSelection = (arr, selected) => {
+    let idx = selected ? arr.findIndex(p => selected.id != null ? String(p.id) === String(selected.id) : p === selected) : -1;
+    if (idx < 0) idx = 0;
+    try { if (typeof currentProjectIndex !== 'undefined') currentProjectIndex = idx; } catch (e) {}
+    window.currentProjectIndex = idx;
+    localStorage.setItem('currentProjectIndex', String(idx));
+    const p = arr[idx];
+    for (const id of ['projectName','projectNameList','projectNameCalendar','projectNameGantt','projectNameReports','projectNameDashboard']) {
+      const el = document.getElementById(id);
+      if (el) el.textContent = p?.name || 'Sin proyecto';
+    }
+    const total = document.getElementById('totalProjectTime');
+    if (total) total.textContent = `${p?.totalProjectTime || 0} horas`;
+  };
+  const repaint = (arr, selected, menu) => {
+    setSelection(arr, selected);
+    if (menu && typeof window.renderProjects === 'function') window.renderProjects();
+    if (typeof window.refreshCurrentView === 'function') window.refreshCurrentView();
+    else if (typeof window.renderKanbanTasks === 'function') window.renderKanbanTasks();
+  };
+  const endpoint = 'https://mi-sistema-proyectos-backend-4.onrender.com/api/projects';
+  let saving = 0, refreshing = false, lastMenu = null, saveEpoch = 0;
+  const menuKey = arr => JSON.stringify(arr.map(p => [p.id, p.name, p.esColaborativo, p.colaboradores]));
   const disableConflictingSystems = () => {
-    // 2.1. safeSave: guarda local TODO; al backend SOLO lo propio
-    window.safeSave = async function (clienteId) {
-      const yo = String(localStorage.getItem('clienteId') || '');
-      const all = unifyProjects();
-
-      // Sellar clienteId en proyectos propios nuevos que no lo tengan
-      all.forEach(p => {
-        if (p && !p.clienteId && !p.esColaborativo && !p.isCollaborative) p.clienteId = yo;
-      });
-
-      syncArrays(all);
-
-      const mios = all.filter(esMio);
+    window.safeSave = async function () {
+      const yo = localStorage.getItem('clienteId');
       const token = localStorage.getItem('authToken');
-      if (token && yo) {
-        try {
-          const res = await fetch('https://mi-sistema-proyectos-backend-4.onrender.com/api/projects', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
-            body: JSON.stringify({
-              projects: mios,
-              currentProjectIndex: window.currentProjectIndex || 0,
-              clienteId: yo
-            })
-          });
-          if (res.ok) console.log('✅ [v5.1] Guardado en backend: ' + mios.length + ' proyecto(s) propio(s)');
-          else console.warn('⚠️ [v5.1] Backend respondió ' + res.status);
-        } catch (e) {
-          console.warn('⚠️ [v5.1] Sin conexión — guardado local OK');
+      if (!yo || !token) return false;
+      const selected = getProject();
+      const all = unifyProjects();
+      all.forEach(p => { if (esMio(p) && !p.clienteId) p.clienteId = yo; });
+      syncArrays(all);
+      setSelection(all, selected);
+      saving++; saveEpoch++;
+      try {
+        const res = await fetch(endpoint, {
+          method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+          body: JSON.stringify({ projects: all.filter(esMio), currentProjectIndex: getSelectedIndex(), clienteId: yo })
+        });
+        if (!res.ok) { console.warn('[v5.2] Error guardado HTTP', res.status); return false; }
+        const data = await res.json();
+        if (data.success !== true || localStorage.getItem('clienteId') !== yo) return false;
+        rememberDeleted(data);
+        const current = getProject();
+        const clean = syncArrays(unifyProjects());
+        if (Array.isArray(data.blockedProjectIds) && data.blockedProjectIds.length) {
+          repaint(clean, current, true);
+          lastMenu = menuKey(clean);
         }
-      }
-      return true;
+        console.log('[v5.2] Guardado confirmado:', data.projectsCount);
+        return true;
+      } catch (e) { console.warn('[v5.2] Guardado remoto no confirmado', e); return false; }
+      finally { saving--; }
     };
-
-    // 2.2. forceRefreshFromBackend: NUNCA se bloquea (un GET solo lee).
-    //      Tras refrescar, sincroniza window.projects con el array del polling.
-    const origForceRefresh = window.forceRefreshFromBackend;
     window.forceRefreshFromBackend = async function () {
-      const r = await origForceRefresh?.apply(this, arguments);
-      const gp = getGlobalProjects();
-      if (gp && Array.isArray(gp)) {
-        const wp = Array.isArray(window.projects) ? window.projects : [];
-        const ids = new Set(gp.map(p => String(p && p.id)));
-        const pendientes = wp.filter(p => p && !ids.has(String(p.id)) && esMio(p));
-        syncArrays([...gp, ...pendientes]);
-      }
-      return r;
+      const yo = localStorage.getItem('clienteId');
+      const token = localStorage.getItem('authToken');
+      if (!yo || !token || refreshing || saving) return;
+      refreshing = true;
+      const epoch = saveEpoch;
+      const before = JSON.stringify(unifyProjects());
+      try {
+        const res = await fetch(endpoint + '?clienteId=' + encodeURIComponent(yo), {
+          cache: 'no-store', headers: { Authorization: 'Bearer ' + token }
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (localStorage.getItem('clienteId') !== yo || !Array.isArray(data.projects) || !Array.isArray(data.deletedProjectIds)) return;
+        const selected = getProject();
+        const local = unifyProjects();
+        const changed = saving || epoch !== saveEpoch || JSON.stringify(local) !== before;
+        rememberDeleted(data);
+        const remote = active(data.projects);
+        const ids = new Set(remote.filter(p => p.id != null).map(p => String(p.id)));
+        const pending = local.filter(p => esMio(p) && p.id != null && !ids.has(String(p.id)));
+        const next = syncArrays(changed ? local : [...remote, ...pending]);
+        const key = menuKey(next);
+        repaint(next, selected, key !== lastMenu);
+        lastMenu = key;
+      } catch (e) { console.warn('[v5.2] Error de refresco', e); }
+      finally { refreshing = false; }
     };
-
-    // 2.3. updateLocalStorage: lo local NUNCA se bloquea (ya no se envuelve).
-
-    console.log('✅ [v5.1] Protección colaborativa: filtro por dueño (no bloqueo total)');
+    console.log('[v5.2] Protección de eliminaciones activa');
   };
 
   disableConflictingSystems();
@@ -275,7 +315,7 @@
     });
 
     s.on('project-created', (data) => {
-      if (!data.project) return;
+      if (!data.project || isDeleted(data.project)) return;
       if (data.clienteId && data.clienteId !== getClientId()) return;
       if (window.projects.some(p => String(p.id) === String(data.project.id))) return;
 
@@ -285,7 +325,7 @@
     });
 
     s.on('project-updated', (data) => {
-      if (!data.project) return;
+      if (!data.project || isDeleted(data.project)) return;
       if (data.clienteId && data.clienteId !== getClientId()) return;
 
       const idx = window.projects.findIndex(p => String(p.id) === String(data.project.id));
@@ -395,5 +435,5 @@
     return proj ? { project: cloneDeep(proj), projectName: proj.name } : {};
   });
 
-  console.log('%c✅ COLABORACIÓN v5.1 CORREGIDA ACTIVA', 'color:#10b981;font-weight:bold;font-size:14px;background:#000;padding:6px 12px;');
+  console.log('%c✅ COLABORACIÓN v5.2 PROTEGIDA ACTIVA', 'color:#10b981;font-weight:bold;font-size:14px;background:#000;padding:6px 12px;');
 })();
