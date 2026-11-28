@@ -1,5 +1,4 @@
-/**
- * ============================================================
+ ============================================================
  *  🧠 DATA SCIENCE EVM — VIP EXECUTIVE ANALYTICS ENGINE v1.0
  * ============================================================
  *  Archivo externo 100% autocontenido.
@@ -601,15 +600,24 @@
       const overlay = document.querySelector('.vip-blue-overlay');
       if (!overlay) return null;
 
-      // KPIs desde el DOM (los valores ya renderizados)
+      // KPIs desde el DOM (codigo exacto y valor numerico original)
       const getVal = (labelText) => {
+        const target = labelText.trim().toUpperCase();
         const kpis = overlay.querySelectorAll('.vip-blue-kpi');
         for (const k of kpis) {
-          const label = k.querySelector('.vip-blue-kpi-label')?.textContent || '';
-          if (label.toUpperCase().includes(labelText)) {
-            const v = k.querySelector('.vip-blue-kpi-value')?.textContent || '0';
-            return parseFloat(v.replace(/[^\d.-]/g, '')) || 0;
+          const label = (k.querySelector('.vip-blue-kpi-label')?.textContent || '')
+            .trim().toUpperCase();
+          const code = label.split(/[^A-Z]+/)[0];
+          if (code !== target) continue;
+          const node = k.querySelector('.vip-blue-kpi-value');
+          if (!node) return 0;
+          const raw = node.getAttribute('data-count');
+          if (raw !== null && raw.trim() !== '') {
+            const numeric = Number(raw);
+            if (Number.isFinite(numeric)) return numeric;
           }
+          const v = node.textContent || '0';
+          return parseFloat(v.replace(/[^\d.-]/g, '')) || 0;
         }
         return 0;
       };
