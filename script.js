@@ -1,3 +1,9 @@
+
+
+
+
+
+
 // ============================================================================
 // 🛡️ FIX DEFINITIVO: FORMATO DE TABLA EN "SEGUIMIENTO DE HORAS"
 // Convierte el texto plano desordenado en una tabla HTML real.
@@ -75376,7 +75382,7 @@ function generarProyectoIA(e) {
     btn.innerHTML = '<span style="opacity:0;">⚡</span> Generando... <span style="opacity:0;">⚡</span>';
     btn.disabled = true;
     
-    setTimeout(() => {
+        setTimeout(async () => {
         const texto = prompt.toLowerCase();
         let nombre = '';
         let tareas = [];
@@ -75478,19 +75484,111 @@ function generarProyectoIA(e) {
             deadline: new Date(Date.now() + 30*24*60*60*1000).toISOString().split('T')[0]
         }));
         
-        projects.push({
-            name: nombre,
-            description: prompt,
-            totalProjectTime: tareas.reduce((s,t) => s + t.hours, 0),
-            tasks
-        });
-        
-        localStorage.setItem('projects', JSON.stringify(projects));
-        if (typeof renderProjects === 'function') renderProjects();
-        renderCentroComandoIA();
-        alert(`✅ Proyecto "${nombre}" creado con ${tasks.length} tareas`);
-        btn.innerHTML = '🚀 Generar';
-        btn.disabled = false;
+               // ============================================
+        // CREACION IA 4D CON IDENTIDAD Y PERSISTENCIA
+        // ============================================
+        try {
+            const clienteId = localStorage.getItem('clienteId');
+            const token = localStorage.getItem('authToken');
+
+            if (!clienteId || !token) {
+                alert('❌ No hay una sesión activa.');
+                return;
+            }
+
+            if (typeof window.safeSave !== 'function' ||
+                !String(window.safeSave).includes('[v5.2]')) {
+                alert('❌ El sistema de guardado v5.2 no está disponible.');
+                return;
+            }
+
+            let proyectoId = Date.now();
+
+            const listas = [
+                projects,
+                window.projects,
+                window.originalProjects
+            ].filter(Array.isArray);
+
+            while (listas.some(lista =>
+                lista.some(p =>
+                    String(p.id) === String(proyectoId)
+                )
+            )) {
+                proyectoId++;
+            }
+
+            const nuevoProyecto = {
+                id: proyectoId,
+                name: nombre,
+                description: prompt,
+                totalProjectTime: tareas.reduce(
+                    (s, t) => s + t.hours, 0
+                ),
+                tasks: tasks,
+                clienteId: clienteId,
+                createdAt: new Date().toISOString(),
+                esColaborativo: false,
+                colaboradores: []
+            };
+
+            projects.push(nuevoProyecto);
+
+            const guardado = await window.safeSave(clienteId);
+
+            if (guardado !== true) {
+                console.warn(
+                    '[IA 4D] Guardado remoto no confirmado:',
+                    proyectoId
+                );
+
+                alert(
+                    '⚠️ El proyecto se ha generado localmente, ' +
+                    'pero el servidor no ha confirmado su guardado. ' +
+                    'No lo generes de nuevo hasta verificarlo.'
+                );
+
+                return;
+            }
+
+            const proyectoConfirmado = projects.find(
+                p => String(p.id) === String(proyectoId)
+            );
+
+            if (!proyectoConfirmado) {
+                alert('⚠️ El proyecto no está disponible tras el guardado.');
+                return;
+            }
+
+            if (typeof renderProjects === 'function') {
+                renderProjects();
+            }
+
+            renderCentroComandoIA();
+
+            console.log('[IA 4D] Proyecto guardado:', {
+                id: proyectoId,
+                nombre: nombre,
+                tareas: tasks.length
+            });
+
+            alert(
+                `✅ Proyecto "${nombre}" creado con ` +
+                `${tasks.length} tareas y guardado en el servidor`
+            );
+
+        } catch (error) {
+            console.error('[IA 4D] Error de creación:', error);
+
+            alert(
+                '❌ Error durante la creación del proyecto. ' +
+                'Comprueba su estado antes de volver a generarlo.'
+            );
+
+        } finally {
+            btn.innerHTML = '🚀 Generar';
+            btn.disabled = false;
+        }
     }, 1500);
 }
 // ============================================
