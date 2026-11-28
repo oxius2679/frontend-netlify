@@ -1540,16 +1540,11 @@ health: (function(){
       }
       
       // Recalcular TOTALS
-      if (typeof window.calculateTotals === 'function') {
-        window.calculateTotals();
-      } else if (typeof window.TOTALS !== 'undefined') {
-        window.TOTALS = {
-          budget: realProjects.reduce((s, p) => s + p.budget, 0),
-          actualCost: realProjects.reduce((s, p) => s + p.actualCost, 0),
-          earnedValue: realProjects.reduce((s, p) => s + p.earnedValue, 0),
-          plannedValue: realProjects.reduce((s, p) => s + p.plannedValue, 0)
-        };
-      }
+if (typeof window.calcTotals === 'function') {
+    window.calcTotals();
+} else {
+    throw new Error('CFO: La función calcTotals no está disponible');
+}
 
       console.log(`✅ ${realProjects.length} proyectos reales inyectados en el demo.`);
       console.log('📊 Proyectos:', realProjects.map(p => p.name));
