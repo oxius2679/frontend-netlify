@@ -433,46 +433,75 @@
   // ══════════════════════════════════════════════════════════
   // FETCH INTERCEPTOR
   // ══════════════════════════════════════════════════════════
-  function installFetchInterceptor() {
+    function installFetchInterceptor() {
     if (typeof window.fetch !== 'function') return;
     state.originalMethods.fetch = window.fetch;
 
-    window.fetch = function (input, init) {
-      try {
-        let url = typeof input === 'string' ? input : (input && input.url) || '';
-        let hostname = '';
-        try { hostname = new URL(url, location.origin).hostname; } catch (e) {}
+    const TRUSTED_API_ORIGIN =
+      'https://mi-sistema-proyectos-backend-4.onrender.com';
 
-        if (hostname && !CONFIG.ALLOWED_FETCH_DOMAINS.some(d => hostname.endsWith(d))) {
-          warn(`Fetch a dominio no permitido: ${hostname}`);
+    window.fetch = function (input, init) {
+      let nextInit;
+
+      try {
+        const isRequest =
+          typeof Request !== 'undefined' &&
+          input instanceof Request;
+
+        const rawUrl = isRequest
+          ? input.url
+          : String(input);
+
+        const targetUrl = new URL(rawUrl, document.baseURI);
+
+        const isTrustedBackend =
+          targetUrl.origin === TRUSTED_API_ORIGIN;
+
+        const isAllowedDomain =
+          CONFIG.ALLOWED_FETCH_DOMAINS.includes(
+            targetUrl.hostname
+          );
+
+        if (!isAllowedDomain &&
+            targetUrl.origin !== location.origin) {
+          warn(`Fetch a dominio no permitido: ${targetUrl.hostname}`);
         }
 
-        init = init || {};
-        init.headers = init.headers || {};
+        nextInit = { ...(init || {}) };
 
-        const hasAuth = (init.headers instanceof Headers && init.headers.has('Authorization')) ||
-          (typeof init.headers === 'object' && !(init.headers instanceof Headers) &&
-            Object.keys(init.headers).some(k => k.toLowerCase() === 'authorization'));
+        const originalHeaders =
+          nextInit.headers !== undefined
+            ? nextInit.headers
+            : (isRequest ? input.headers : undefined);
 
-        if (!hasAuth) {
+        const headers = new Headers(originalHeaders);
+
+        // JWT de la plataforma: solo para el backend autorizado.
+        if (isTrustedBackend && !headers.has('Authorization')) {
           const token = window.SecureTokenStore.get();
+
           if (token) {
-            if (init.headers instanceof Headers) {
-              init.headers.set('Authorization', `Bearer ${token}`);
-            } else {
-              init.headers['Authorization'] = `Bearer ${token}`;
-            }
+            headers.set('Authorization', `Bearer ${token}`);
           }
         }
 
-        if (!init.cache) init.cache = 'no-store';
+        nextInit.headers = headers;
 
-        return state.originalMethods.fetch.call(this, input, init);
-      } catch (e) {
+        if (!nextInit.cache) {
+          nextInit.cache = 'no-store';
+        }
+
+      } catch (error) {
+        warn('Error preparando petición segura:', error);
+
+        // No añadir credenciales si no se pudo validar el destino.
         return state.originalMethods.fetch.call(this, input, init);
       }
+
+      return state.originalMethods.fetch.call(this, input, nextInit);
     };
-    log('Interceptor fetch instalado');
+
+    log('Interceptor fetch instalado con protección JWT por origen');
   }
 
   // ══════════════════════════════════════════════════════════
