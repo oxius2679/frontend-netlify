@@ -605,10 +605,15 @@
     // ========== 4. CALCULAR SPI ==========
     function calcularSPI(evm) {
         const PV = evm.PV || evm.BAC;
-        const EV = evm.EV;
-        if (PV === 0) return { spi: 1, interpretacion: 'Sin datos suficientes', estado: 'neutral', color: '#93c5fd' };
+const EV = evm.EV;
+if (PV === 0) return {
+    spi: 1,
+    interpretacion: 'Sin datos suficientes',
+    estado: 'neutral',
+    color: '#93c5fd'
+};       
 
-        const spi = EV / PV;
+ const spi = EV / PV;
         let interpretacion, estado, color;
 
         if (spi >= 1.05)      { interpretacion = '🚀 ADELANTADO - Vas más rápido de lo planeado';  estado='excelente'; color='#22d3ee'; }
@@ -724,19 +729,21 @@
         const projectIndex = parseInt(ganttContainer?.dataset?.projectIndex) || window.currentProjectIndex || 0;
         const tasks = window.projects?.[projectIndex]?.tasks || [];
 
-        // --- Normalizar EVM ---
-        const BAC = +evm.BAC || 1;
-        const EV  = +evm.EV  || 0;
-        const AC  = +evm.AC  || 0;
-        const PV  = +evm.PV  || BAC;
-        const CPI = +evm.CPI || (AC > 0 ? EV / AC : 1);
-        const SPI_num = PV > 0 ? EV / PV : 1;
+        
+       // --- Normalizar EVM ---
+const BAC = +evm.BAC || 1;
+const EV  = +evm.EV  || 0;
+const AC  = +evm.AC  || 0;
+const PV  = +evm.PV  || BAC;
+const CPI = +evm.CPI || (AC > 0 ? EV / AC : 1);
+const SPI_num = PV > 0 ? EV / PV : 1;
 
-        const EAC = CPI > 0 ? BAC / CPI : BAC;
-        const ETC = Math.max(0, EAC - AC);
-        const VAC = BAC - EAC;
-        const pctComplete = BAC > 0 ? (EV / BAC) * 100 : 0;
-        const eficiencia = (CPI * 100).toFixed(1);
+const EAC = CPI > 0 ? BAC / CPI : BAC;
+const ETC = Math.max(0, EAC - AC);
+const VAC = BAC - EAC;
+const pctComplete = BAC > 0 ? (EV / BAC) * 100 : 0;
+const eficiencia = (CPI * 100).toFixed(1);
+
 
         // --- Estados ---
         const spiData  = calcularSPI(evm);
