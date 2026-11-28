@@ -3521,31 +3521,76 @@ window.addEventListener('load', function () {
 // ============================================
 (function interceptTranscriptorFetch() {
     'use strict';
+
     const originalFetch = window.fetch;
+
+    const TRUSTED_TRANSCRIPTOR_ORIGIN =
+        'https://mi-sistema-proyectos-backend-4.onrender.com';
+
+    const TRANSCRIPTOR_PATH = '/api/transcribe-meeting';
+
     window.fetch = function(input, init) {
-        const url = typeof input === 'string' ? input : input.url;
-        // Si es la petición de transcripción, añadir token
-        if (url && url.includes('/api/transcribe-meeting')) {
-            init = init || {};
-            init.headers = init.headers || {};
-            const token = localStorage.getItem('authToken');
-            if (token) {
-                init.headers.Authorization = 'Bearer ' + token;
-            }
-            // Añadir clienteId si es FormData
-            if (init.body instanceof FormData) {
-                const clienteId = localStorage.getItem('clienteId');
-                if (clienteId && !init.body.has('clienteId')) {
-                    init.body.append('clienteId', clienteId);
-                }
+        let targetUrl;
+
+        try {
+            const rawUrl =
+                typeof Request !== 'undefined' &&
+                input instanceof Request
+                    ? input.url
+                    : String(input);
+
+            targetUrl = new URL(rawUrl, document.baseURI);
+        } catch (error) {
+            return originalFetch.call(this, input, init);
+        }
+
+        const isTrustedTranscriptor =
+            targetUrl.origin === TRUSTED_TRANSCRIPTOR_ORIGIN &&
+            targetUrl.pathname === TRANSCRIPTOR_PATH;
+
+        // No incorporar credenciales a otros destinos.
+        if (!isTrustedTranscriptor) {
+            return originalFetch.call(this, input, init);
+        }
+
+        const nextInit = { ...(init || {}) };
+
+        // Conservar los encabezados originales.
+        const originalHeaders =
+            nextInit.headers !== undefined
+                ? nextInit.headers
+                : (
+                    typeof Request !== 'undefined' &&
+                    input instanceof Request
+                        ? input.headers
+                        : undefined
+                );
+
+        const headers = new Headers(originalHeaders);
+
+        // Mantener la autenticación del transcriptor.
+        const token = localStorage.getItem('authToken');
+
+        if (token) {
+            headers.set('Authorization', 'Bearer ' + token);
+        }
+
+        nextInit.headers = headers;
+
+        // Mantener el envío de audio y clienteId.
+        if (nextInit.body instanceof FormData) {
+            const clienteId = localStorage.getItem('clienteId');
+
+            if (clienteId && !nextInit.body.has('clienteId')) {
+                nextInit.body.append('clienteId', clienteId);
             }
         }
-        return originalFetch.call(this, input, init);
+
+        return originalFetch.call(this, input, nextInit);
     };
-    console.log('✅ Interceptor de fetch para transcriptor instalado.');
+
+    console.log('✅ Interceptor de fetch para transcriptor instalado con protección por origen.');
 })();
-
-
 
 // ═══════════════════════════════════════════════════
 // FIX: Pausar traducciones durante drag & drop
