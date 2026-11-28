@@ -1,13 +1,14 @@
- ============================================================
- *  🧠 DATA SCIENCE EVM — VIP EXECUTIVE ANALYTICS ENGINE v1.0
- * ============================================================
- *  Archivo externo 100% autocontenido.
- *  NO modifica tu código existente. NO toca el dashboard EVM.
- *  Solo añade un botón "🧠 IA Analytics" y un overlay aparte.
+ /**
+ * ========================================================
+ * 🧠 DATA SCIENCE EVM — VIP EXECUTIVE ANALYTICS ENGINE v1.0
+ * ========================================================
+ * Archivo externo 100% autocontenido.
+ * NO modifica tu código existente. NO toca el dashboard EVM.
+ * Solo añade un botón "🧠 IA Analytics" y un overlay aparte.
  *
- *  Uso en index.html (antes de </body>):
- *      <script src="data-science-evm.js"></script>
- * ============================================================
+ * Uso en index.html (antes de </body>):
+ *   <script src="data-science-evm.js"></script>
+ * ========================================================
  */
 (function () {
   'use strict';
