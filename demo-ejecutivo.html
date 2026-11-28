@@ -1409,9 +1409,13 @@ function calculateEVMCosts(tasks, costConfig) {
 
     try {
       console.log('📡 Conectando al backend...');
-      const res = await fetch(`${API_BASE}/api/user/projects`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
+     const res = await fetch(`${API_BASE}/api/user/projects`, {
+    method: 'GET',
+    cache: 'no-store',
+    headers: {
+        'Authorization': `Bearer ${token}`
+    }
+});
       
       if (!res.ok) {
         throw new Error(`Error HTTP: ${res.status}`);
