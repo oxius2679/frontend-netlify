@@ -6164,6 +6164,69 @@ window.setLanguage = function(lang) {
             `;
         };
 
+                // Actualizar exclusivamente el portfolio IA4D.
+        window.actualizarPortfolioIA4D = function() {
+            const metricas = document.getElementById(
+                'ia4dPortfolioMetrics'
+            );
+
+            const estrategicos = document.getElementById(
+                'ia4dProyectosEstrategicos'
+            );
+
+            if (!metricas || !estrategicos) return;
+            if (!Array.isArray(projects)) return;
+
+            const totalProyectos = projects.length;
+
+            const totalTareas = projects.reduce(
+                (s, p) => s + (p.tasks?.length || 0), 0
+            );
+
+            const completadas = projects.reduce(
+                (s, p) => s + (
+                    p.tasks?.filter(
+                        t => t.status === 'completed'
+                    ).length || 0
+                ), 0
+            );
+
+            const atrasadas = projects.reduce(
+                (s, p) => s + (
+                    p.tasks?.filter(
+                        t => t.deadline &&
+                        new Date(t.deadline) < new Date() &&
+                        t.status !== 'completed'
+                    ).length || 0
+                ), 0
+            );
+
+            const eficiencia = totalTareas > 0
+                ? Math.round((completadas / totalTareas) * 100)
+                : 0;
+
+            const htmlMetricas = [
+                kpiCard('📂', totalProyectos, _t('inicio_kpi_proyectos'), 'ACTIVE', '#8b5cf6', '#8b5cf6'),
+                kpiCard('📋', totalTareas, _t('inicio_kpi_tareas'), 'TOTAL', '#3b82f6', '#3b82f6'),
+                kpiCard('🏆', completadas, _t('inicio_kpi_completadas'), eficiencia + '%', GOLD, GOLD),
+                kpiCard('⚠️', atrasadas, _t('inicio_kpi_alertas'), 'CRITICAL', '#ef4444', '#ef4444')
+            ].join('');
+
+            const htmlEstrategicos = projects.map(
+                (p, i) => projectCard(p, i)
+            ).join('');
+
+            if (metricas.__ia4dHTML !== htmlMetricas) {
+                metricas.innerHTML = htmlMetricas;
+                metricas.__ia4dHTML = htmlMetricas;
+            }
+
+            if (estrategicos.__ia4dHTML !== htmlEstrategicos) {
+                estrategicos.innerHTML = htmlEstrategicos;
+                estrategicos.__ia4dHTML = htmlEstrategicos;
+            }
+        };
+
         // Input style
         const inputStyle = `background:rgba(0,0,0,0.5); border:1px solid rgba(212,175,55,0.25); border-radius:12px; padding:15px 20px; color:#ffffff; font-size:14px; font-family:${FONT_SANS}; width:100%; box-sizing:border-box; transition:all .3s;`;
 
@@ -6219,10 +6282,10 @@ window.setLanguage = function(lang) {
                     </div>
                 </div>
 
-                <!-- ═══ 2. PORTFOLIO METRICS ═══ -->
+                                <!-- ═══ 2. PORTFOLIO METRICS ═══ -->
                 <div class="vip-fade" style="${sectionStyle(0.1)}">
                     ${sectionHeader('📊', 'Portfolio Metrics', 'Real-time strategic performance indicators')}
-                    <div style="display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:18px;">
+                    <div id="ia4dPortfolioMetrics" style="display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:18px;">
                         ${kpiCard('📂', totalProyectos, _t('inicio_kpi_proyectos'), 'ACTIVE', '#8b5cf6', '#8b5cf6')}
                         ${kpiCard('📋', totalTareas, _t('inicio_kpi_tareas'), 'TOTAL', '#3b82f6', '#3b82f6')}
                         ${kpiCard('🏆', completadas, _t('inicio_kpi_completadas'), eficiencia + '%', GOLD, GOLD)}
@@ -6241,11 +6304,11 @@ window.setLanguage = function(lang) {
                     </div>
                 </div>
 
-                <!-- ═══ 4. ACTIVE PORTFOLIO ═══ -->
+                                <!-- ═══ 4. ACTIVE PORTFOLIO ═══ -->
                 <div class="vip-fade" style="${sectionStyle(0.2)}">
                     ${sectionHeader('📁', _t('inicio_proyectos_titulo'), 'Your active strategic initiatives')}
-                    <div style="display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:18px;">
-                        ${projects.slice(0,6).map((p,i) => projectCard(p, i)).join('')}
+                    <div id="ia4dProyectosEstrategicos" style="display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:18px;">
+                        ${projects.map((p,i) => projectCard(p, i)).join('')}
                     </div>
                 </div>
 

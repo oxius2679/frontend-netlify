@@ -44634,6 +44634,14 @@ async function forceRefreshFromBackend() {
 
 // Función para refrescar la vista actual
 function refreshCurrentView() {
+    // Actualizar portfolio IA4D tras sincronizar los datos.
+    if (typeof window.actualizarPortfolioIA4D === 'function') {
+        try {
+            window.actualizarPortfolioIA4D();
+        } catch (error) {
+            console.warn('Error refrescando portfolio IA4D:', error);
+        }
+    }
     console.log('🔄 Refrescando vista actual...');
     
     // Determinar qué vista está activa
@@ -48070,6 +48078,14 @@ function renderProjects() {
 function sincronizarSelectoresProyectosIA4D() {
     if (!Array.isArray(projects)) return;
 
+    // Actualizar metricas y proyectos estrategicos IA4D.
+    if (typeof window.actualizarPortfolioIA4D === 'function') {
+        try {
+            window.actualizarPortfolioIA4D();
+        } catch (error) {
+            console.warn('Error actualizando portfolio IA4D:', error);
+        }
+    }
     const selectores = [
         'selectProyectoInvitacion',
         'equipoProyectoSelect',
