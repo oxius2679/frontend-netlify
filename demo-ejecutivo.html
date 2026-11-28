@@ -1318,52 +1318,85 @@
   }
 
   // 3. Calcular EVM en EUROS (CFO)
-      function calculateEVMCosts(tasks, costConfig) {
-    // 🔥 FORZAMOS LOS VALORES POR DEFECTO DE TU SISTEMA ORIGINAL
-    // Si no hay configuración, asume €50/h, 15% Overhead y €2300 de Costos Fijos
+function calculateEVMCosts(tasks, costConfig) {
+
+    // Configuración por defecto compatible con VIP BLUE
     const config = costConfig || {
-      costPerHour: 50,
-      overheadPercentage: 15, 
-      fixedCosts: 2300
+        costPerHour: 50,
+        overheadPercentage: 15,
+        fixedCosts: 2000
     };
 
     const costPerHour = Number(config.costPerHour) || 50;
     const overheadRaw = Number(config.overheadPercentage) || 0;
-    const overheadMultiplier = overheadRaw > 1 ? (overheadRaw / 100) : overheadRaw;
-    
+    const overheadMultiplier = overheadRaw / 100;
+
     let fixedCosts = 0;
+
     if (Array.isArray(config.fixedCosts)) {
-      fixedCosts = config.fixedCosts.reduce((sum, c) => sum + (Number(c.amount) || Number(c.monto) || 0), 0);
+        fixedCosts = config.fixedCosts.reduce(
+            (sum, c) => sum + (
+                Number(c.amount) || Number(c.monto) || 0
+            ), 0
+        );
     } else if (typeof config.fixedCosts === 'number') {
-      fixedCosts = config.fixedCosts;
+        fixedCosts = config.fixedCosts;
     }
-    
-    const totalEstimatedHours = tasks.reduce((sum, t) => sum + (Number(t.estimatedTime) || 0), 0);
-    const totalLoggedHours = tasks.reduce((sum, t) => sum + (Number(t.timeLogged) || 0), 0);
+
+    const totalEstimatedHours = tasks.reduce(
+        (sum, t) => sum + (Number(t.estimatedTime) || 0), 0
+    );
+
+    const totalLoggedHours = tasks.reduce(
+        (sum, t) => sum + (Number(t.timeLogged) || 0), 0
+    );
+
     const earnedHours = tasks.reduce((sum, t) => {
-      if (t.status === 'completed') return sum + (Number(t.estimatedTime) || 0);
-      if (t.status === 'inProgress') return sum + ((Number(t.estimatedTime) || 0) * (Number(t.progress) || 0) / 100);
-      return sum;
+
+        const est = Number(t.estimatedTime) || 0;
+        const logged = Number(t.timeLogged) || 0;
+        const status = t.status || 'pending';
+
+        if (status === 'completed') {
+            return sum + est;
+        }
+
+        if (
+            status === 'inProgress' ||
+            status === 'rezagado' ||
+            status === 'overdue' ||
+            status === 'retrasado'
+        ) {
+            return sum + est * Math.min(1, logged / (est || 1));
+        }
+
+        return sum;
+
     }, 0);
 
     const variableCosts = totalEstimatedHours * costPerHour;
-    
-    // FÓRMULA MAESTRA: Variables + Fijos + Overhead
-    const BAC = variableCosts + fixedCosts + (variableCosts * overheadMultiplier);
-    
+
+    // FÓRMULA MAESTRA UNIFICADA CON VIP BLUE
+    const BAC = variableCosts + fixedCosts +
+        ((variableCosts + fixedCosts) * overheadMultiplier);
+
     const AC = totalLoggedHours * costPerHour;
     const EV = earnedHours * costPerHour;
     const CPI = AC > 0 ? EV / AC : 1;
-    const SPI = BAC > 0 ? EV / BAC : 1;
+    const SPI = variableCosts > 0 ? EV / variableCosts : 1;
 
-    return { 
-      BAC, PV: variableCosts, EV, AC, CPI, SPI, 
-      EAC: CPI > 0 ? BAC / CPI : BAC, 
-      ETC: (CPI > 0 ? BAC / CPI : BAC) - AC, 
-      VAC: BAC - (CPI > 0 ? BAC / CPI : BAC) 
+    return {
+        BAC,
+        PV: variableCosts,
+        EV,
+        AC,
+        CPI,
+        SPI,
+        EAC: CPI > 0 ? BAC / CPI : BAC,
+        ETC: (CPI > 0 ? BAC / CPI : BAC) - AC,
+        VAC: BAC - (CPI > 0 ? BAC / CPI : BAC)
     };
-  }
-
+}
   // 4. FUNCIÓN PRINCIPAL: Cargar y reemplazar datos
   async function loadAndInjectData() {
     console.log('🚀 Iniciando carga de proyectos reales...');
