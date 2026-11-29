@@ -29625,34 +29625,33 @@ function mostrarPortadaConImagen() {
         if (tiempo <= 0) clearInterval(timerInterval);
     }, 1000);
     
-    // Después de 8 segundos
+
+// START-04C: Transición directa sin fondo intermedio.
     setTimeout(() => {
         const screen = document.getElementById('welcomePortadaInicial');
         if (screen) {
-            screen.style.transition = 'opacity 0.5s';
-            screen.style.opacity = '0';
-            setTimeout(() => {
-                screen.remove();
-                if (mainContainer) mainContainer.style.visibility = 'visible';
-                if (header) header.style.visibility = 'visible';
-                
-                if (!window.authToken) {
-                    console.log("⚠️ No hay sesión activa. Mostrando pantalla de login.");
-                    showLoginScreen();
-                } else {
-                    console.log("✅ Sesión activa detectada. Inicializando sistema...");
-                    if (typeof safeLoad === 'function') {
-                        safeLoad().then(() => {
-                            if (typeof renderProjects === 'function') renderProjects();
-                            if (typeof selectProject === 'function') selectProject(currentProjectIndex);
-                            if (typeof checkOverdueTasks === 'function') checkOverdueTasks();
-                        });
-                    }
+            if (mainContainer) mainContainer.style.visibility = 'visible';
+            if (header) header.style.visibility = 'visible';
+
+            screen.remove();
+
+            if (!window.authToken) {
+                console.log("⚠️ No hay sesión activa. Mostrando pantalla de login.");
+                showLoginScreen();
+            } else {
+                console.log("✅ Sesión activa detectada. Inicializando sistema...");
+                if (typeof safeLoad === 'function') {
+                    safeLoad().then(() => {
+                        if (typeof renderProjects === 'function') renderProjects();
+                        if (typeof selectProject === 'function') selectProject(currentProjectIndex);
+                        if (typeof checkOverdueTasks === 'function') checkOverdueTasks();
+                    });
                 }
-            }, 500);
+            }
         }
     }, 8000);
 }
+
 
 // Ejecutar la portada inmediatamente
 if (document.readyState === 'loading') {
