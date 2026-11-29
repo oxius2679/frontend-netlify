@@ -77318,27 +77318,22 @@ console.log('📝 Para configurar Slack, usa:');
 // ===================================================
 function initSlackNotifications() {
   console.log('🔔 Inicializando sistema de notificaciones Slack...');
-  
+
   // Verificar que SlackNotifier está disponible
   if (!window.SlackNotifier) {
     console.error('❌ SlackNotifier no encontrado');
     return false;
   }
-  
-  // Probar conexión (opcional)
-  setTimeout(() => {
-    if (confirm('¿Activar notificaciones a Slack?')) {
-      SlackNotifier.test();
-    }
-  }, 5000);
-  
+
+  // START-01B: Inicialización silenciosa.
+  // No solicitar confirmaciones ni realizar pruebas
+  // de conexión automáticamente durante el arranque.
+
   return true;
 }
 
 // Inicializar después de cargar todo
 setTimeout(initSlackNotifications, 3000);
-
-
 
 
 
