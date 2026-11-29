@@ -45590,8 +45590,6 @@ function getActiveView() {
 
 
 
-
-
 /******************************
  * FUNCIONES DE RENDERIZADO
  ******************************/
@@ -51563,41 +51561,72 @@ function deleteSubtask(taskId, subtaskId) {
 /***********************
  * INICIALIZACIÓN FINAL *
  ***********************/
-// LIC-02: Recuperacion segura de la vista guardada
-(function restaurarVistaGuardada() {
+// LIC-02G: Restaurar la vista despues de inicializar el sistema.
+(function programarRestauracionVistaGuardada() {
     const vistaGuardada = localStorage.getItem('activeView') || 'board';
 
-    const vistaNormalizada = vistaGuardada
-        .replace(/^show/i, '')
-        .replace(/view$/i, '')
-        .toLowerCase();
+    function restaurarVistaGuardada() {
+        const vistaNormalizada = vistaGuardada
+            .replace(/^show/i, '')
+            .replace(/view$/i, '')
+            .toLowerCase();
 
-    const vistasDisponibles = [
-        'board', 'list', 'calendar', 'timeAllocation',
-        'reports', 'dashboard', 'dashboard4d',
-        'profitability', 'ganttPro', 'cambios',
-        'hitos', 'recursos', 'costos', 'control',
-        'reuniones', 'storytelling', 'automatizacion',
-        'archivo', 'transferencia', 'checklist',
-        'portal', 'encuestas', 'calidad', 'acciones',
-        'riesgosMatriz', 'desempeno', 'habilidades',
-        'reconocimientos', 'scrum', 'inicio'
-    ];
+        const vistasDisponibles = [
+            'board', 'list', 'calendar', 'timeAllocation',
+            'reports', 'dashboard', 'dashboard4d',
+            'profitability', 'ganttPro', 'cambios',
+            'hitos', 'recursos', 'costos', 'control',
+            'reuniones', 'storytelling', 'automatizacion',
+            'archivo', 'transferencia', 'checklist',
+            'portal', 'encuestas', 'calidad', 'acciones',
+            'riesgosMatriz', 'desempeno', 'habilidades',
+            'reconocimientos', 'scrum', 'inicio'
+        ];
 
-    const vistaSolicitada = vistasDisponibles.find(
-        vista => vista.toLowerCase() === vistaNormalizada
-    ) || 'board';
+        const vistaSolicitada = vistasDisponibles.find(
+            vista => vista.toLowerCase() === vistaNormalizada
+        ) || 'board';
 
-    // Navegacion mediante las comprobaciones existentes.
-    showView(vistaSolicitada);
+        try {
+            if (typeof window.showView !== 'function') {
+                console.warn('[LIC-02G] Navegacion no disponible');
+                return;
+            }
 
-    const destino = document.getElementById(vistaSolicitada + 'View');
+            window.showView(vistaSolicitada);
 
-    // Si la vista no se ha activado, recuperar Kanban.
-    if (!destino || !destino.classList.contains('active')) {
-        showView('board');
+            const destino = document.getElementById(
+                vistaSolicitada + 'View'
+            );
+
+            if (!destino || !destino.classList.contains('active')) {
+                window.showView('board');
+            }
+
+            console.log(
+                '[LIC-02G] Restauracion de vista completada:',
+                localStorage.getItem('activeView')
+            );
+        } catch (error) {
+            console.error(
+                '[LIC-02G] Error restaurando vista:',
+                error
+            );
+        }
+    }
+
+    if (document.readyState === 'complete') {
+        setTimeout(restaurarVistaGuardada, 0);
+    } else {
+        window.addEventListener(
+            'load',
+            restaurarVistaGuardada,
+            { once: true }
+        );
     }
 })();
+
+
 // Verificar tareas rezagadas cada minuto
 setInterval(checkOverdueTasks, 60000);
 
