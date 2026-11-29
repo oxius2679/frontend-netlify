@@ -76572,11 +76572,13 @@ window.pmRiesgos = pmRiesgos;
 window.pmTendencias = pmTendencias;
 window.pmForecast = pmForecast;
 window.abrirTranscriptorAgent = abrirTranscriptorAgent;
-window.programarReunionIA = programarReunionIA;
+
+// JS-01: Retirada de exportacion inexistente.
+// programarReunionIA no tiene implementacion disponible.
+
 window.abrirAnalistaAgent = abrirAnalistaAgent;
 window.abrirAsistentePersonal = abrirAsistentePersonal;
 window.preguntarAsistente = preguntarAsistente;
-
 console.log('✅ CENTRO DE COMANDO IA 4D ÉLITE CARGADO');
 console.log(`📊 Proyectos: ${projects?.length || 0}`);
 
