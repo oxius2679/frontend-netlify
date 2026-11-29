@@ -72786,48 +72786,34 @@ const estilos4D = `
 // ============================================
 // 4. GUARDAR REFERENCIA ORIGINAL Y MODIFICAR showView
 // ============================================
+// LIC-02D: Unificar la navegacion mediante showView original
 const originalShowViewFn = window.showView;
 
-window.showView = function(view) {
-  // ==========================================
-  // 🎯 FILTRO PARA GANTT BÁSICO (PLAN ELITE)
-  // ==========================================
-  // CORRECCIÓN: Se cambió 'viewName' por 'view' para que coincida con el parámetro
-  if (view === 'gantt' || view === 'ganttPro') {
-    const userPlan = localStorage.getItem('userPlan') || 'free';
-    if (userPlan === 'elite') {
-      console.log('🎯 Plan Elite detectado: Redirigiendo a Gantt Básico');
-      if (typeof window.showBasicGantt === 'function') {
-        window.showBasicGantt();
-        return; // ⛔ DETIENE AQUÍ. No carga el Gantt Ejecutivo.
-      }
-    }
-  }
-  // ==========================================
-  
-  console.log('🧭 Navegando a vista:', view);
-  
-  // 🔓 VERIFICACIÓN DE LICENCIA DESACTIVADA (Los usuarios FREE pueden ver todas las vistas durante la prueba)
-  
-  // Vista de inicio (Centro de Comando IA)
-  if (view === 'inicio') {
-    if (typeof renderCentroComandoIA === 'function') {
-      renderCentroComandoIA();
-    }
-    setTimeout(() => {
-      document.querySelectorAll('div').forEach(div => {
-        if (div.textContent && div.textContent.includes('Oxi')) {
-          div.remove();
+window.showView = function(view, ...args) {
+
+    // Conservar el Gantt Basico para el plan Elite.
+    if (view === 'gantt' || view === 'ganttPro') {
+        const userPlan = localStorage.getItem('userPlan') || 'free';
+
+        if (userPlan === 'elite') {
+            console.log('Plan Elite: Redirigiendo a Gantt Basico');
+
+            if (typeof window.showBasicGantt === 'function') {
+                return window.showBasicGantt();
+            }
         }
-      });
-    }, 100);
-  } else {
-    // Llamar a la función original para el resto de las vistas
-    if (typeof originalShowViewFn === 'function') {
-      originalShowViewFn(view);
     }
-  }
-};// ============================================
+
+    // Todas las demas vistas, incluido el Centro de Comando,
+    // deben pasar por la navegacion original y sus permisos.
+    if (typeof originalShowViewFn === 'function') {
+        return originalShowViewFn.apply(this, [view, ...args]);
+    }
+
+    console.warn('LIC-02D: Funcion original showView no disponible');
+};
+
+// ============================================
 // 5. FUNCIONES DE DRAG & DROP MEJORADAS
 // ============================================
 function handleDragStart(e) {
