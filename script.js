@@ -35088,7 +35088,7 @@ function createProjectSelector() {
               <div style="font-weight: bold; margin-bottom: 5px; font-size: 16px;">${project.name}</div>
               <div style="color: #95a5a6; font-size: 13px;">
                 ${project.tasks ? project.tasks.length : 0} tareas • 
-                ${getProjectProgress(project)}% completado
+                ${Array.isArray(project.tasks) && project.tasks.length > 0 ? Math.round((project.tasks.filter(t => t && t.status === 'completed').length / project.tasks.length) * 100) : 0}% completado
               </div>
             </div>
             <div style="
