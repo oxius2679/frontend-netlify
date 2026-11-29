@@ -77992,43 +77992,13 @@ agregarTooltipsATareas();
         row.style.animation = `slideInRow 0.4s ease-out forwards`;
         row.style.animationDelay = `${index * 0.05}s`;
         
-               const estadoText = getStatusText(task.status);
-
-        // I18N-LIST-03: Recuperar traducciones originales.
-        const lang = localStorage.getItem('preferredLanguage') || 'es';
-
-        const prioridadOriginal = String(
-          task.priority || 'media'
-        ).trim().toLowerCase();
-
-        const prioridadNormalizada =
-          prioridadOriginal === 'alta' || prioridadOriginal === 'high'
-            ? 'alta'
-            : prioridadOriginal === 'baja' || prioridadOriginal === 'low'
-              ? 'baja'
-              : 'media';
-
-        const traduccionesPrioridad = {
-          es: {
-            baja: 'Baja',
-            media: 'Media',
-            alta: 'Alta'
-          },
-          en: {
-            baja: 'Low',
-            media: 'Medium',
-            alta: 'High'
-          }
-        };
-
-        const priorityText =
-          (traduccionesPrioridad[lang] || traduccionesPrioridad.es)
-            [prioridadNormalizada];
-
+        const estadoText = getStatusText(task.status);
+        const priorityText = capitalizeFirstLetter(task.priority);
+        
         // Formatear fechas
         const startDate = task.startDate ? formatDate(task.startDate) : '--/--/----';
         const deadline = task.deadline ? formatDate(task.deadline) : '--/--/----';
-
+        
         row.innerHTML = `
           <td class="data-cell task-name-cell" title="${task.name || '-'}">
             <div class="task-name-content">${task.name || '-'}</div>
@@ -78040,7 +78010,7 @@ agregarTooltipsATareas();
           </td>
           <td class="data-cell assignee-cell" title="${task.assignee || '-'}">${task.assignee || '-'}</td>
           <td class="data-cell priority-cell">
-            <div class="priority-pill priority-${prioridadNormalizada}">${priorityText}</div>
+            <div class="priority-pill priority-${task.priority}">${priorityText}</div>
           </td>
         `;
         
@@ -78201,10 +78171,10 @@ document.addEventListener('DOMContentLoaded', () => {
   const style = document.createElement('style');
   style.id = 'estilos-finales';
   style.textContent = `
-       /* PRIORIDAD BAJA - COLOR ORIGINAL */
+    /* PRIORIDAD BAJA */
     .task-data-row .priority-pill.priority-baja,
     .priority-pill.priority-baja {
-      background: #2ecc71 !important;
+      background: #95a5a6 !important;
       color: white !important;
       border-radius: 12px !important;
       padding: 4px 10px !important;
