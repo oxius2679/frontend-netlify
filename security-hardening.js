@@ -413,19 +413,157 @@
       }
     }
 
-    window.sanitizeHTML = sanitizeHTML;
+      window.sanitizeHTML = sanitizeHTML;
+
+    // SEC-DOM-01: Sanitizacion con contexto de tabla.
+    // Conserva filas y celdas sin desactivar DOMPurify.
+    function sanitizeHTMLWithContext(html, element) {
+      if (typeof html !== 'string') {
+        return sanitizeHTML(html);
+      }
+
+      if (html === '') return '';
+
+      const tag = element.tagName;
+
+      const contexts = {
+        TR: {
+          prefix: '<table><tbody><tr>',
+          suffix: '</tr></tbody></table>',
+          selector: 'table > tbody > tr'
+        },
+        TBODY: {
+          prefix: '<table><tbody>',
+          suffix: '</tbody></table>',
+          selector: 'table > tbody'
+        },
+        THEAD: {
+          prefix: '<table><thead>',
+          suffix: '</thead></table>',
+          selector: 'table > thead'
+        },
+        TFOOT: {
+          prefix: '<table><tfoot>',
+          suffix: '</tfoot></table>',
+          selector: 'table > tfoot'
+        },
+        TABLE: {
+          prefix: '<table>',
+          suffix: '</table>',
+          selector: 'table'
+        },
+        COLGROUP: {
+          prefix: '<table><colgroup>',
+          suffix: '</colgroup></table>',
+          selector: 'table > colgroup'
+        }
+      };
+
+      const context = contexts[tag];
+
+      if (!context) {
+        return sanitizeHTML(html);
+      }
+
+      // No utilizar el fallback de expresiones regulares
+      // para reconstruir fragmentos de tablas.
+      if (!hasDOMPurify) {
+        return '';
+      }
+
+      try {
+        const wrapped =
+          context.prefix + html + context.suffix;
+
+        const sanitized = window.DOMPurify.sanitize(
+          wrapped,
+          {
+            ALLOWED_TAGS: [
+              'table','thead','tbody','tfoot','tr','th','td',
+              'caption','colgroup','col',
+              'a','b','i','u','em','strong','span','div',
+              'p','br','hr','ul','ol','li',
+              'h1','h2','h3','h4','h5','h6',
+              'img','svg','path','circle','rect','line',
+              'polyline','polygon','g','defs',
+              'linearGradient','stop','marker','text','tspan',
+              'button','input','select','option',
+              'textarea','label','form',
+              'canvas','video','audio','source',
+              'figure','figcaption',
+              'header','footer','section','article',
+              'aside','nav','main',
+              'code','pre','blockquote','cite','abbr',
+              'time','small','mark','del','ins',
+              'sub','sup','kbd','samp','var','wbr',
+              'details','summary'
+            ],
+            ALLOWED_ATTR: [
+              'class','id','style','title','alt',
+              'src','href','width','height','draggable',
+              'role','type','value','placeholder','name',
+              'for','colspan','rowspan','viewBox',
+              'fill','stroke','stroke-width',
+              'd','cx','cy','r','x','y',
+              'x1','y1','x2','y2','points','transform',
+              'offset','stop-color','stop-opacity',
+              'gradientUnits','markerWidth','markerHeight',
+              'refX','refY','orient',
+              'target','rel','download',
+              'min','max','step','pattern','required',
+              'disabled','readonly','checked','selected',
+              'multiple','rows','cols','autocomplete',
+              'contenteditable','tabindex',
+              'lang','dir','hidden','open'
+            ],
+            ALLOW_DATA_ATTR: true,
+            ALLOW_ARIA_ATTR: true,
+            ALLOW_UNKNOWN_PROTOCOLS: false,
+            FORBID_TAGS: [
+              'script','iframe','object','embed','base'
+            ],
+            RETURN_DOM_FRAGMENT: true
+          }
+        );
+
+        const container = sanitized.querySelector(
+          context.selector
+        );
+
+        if (!container) {
+          return '';
+        }
+
+        return state.originalMethods.innerHTMLGetter.call(
+          container
+        );
+
+      } catch (e) {
+        warn('Error sanitizando fragmento de tabla:', e);
+        return '';
+      }
+    }
 
     try {
       Object.defineProperty(Element.prototype, 'innerHTML', {
         configurable: true,
-        get() { return state.originalMethods.innerHTMLGetter.call(this); },
+        get() {
+          return state.originalMethods.innerHTMLGetter.call(this);
+        },
         set(html) {
-          const safe = sanitizeHTML(html);
-          return state.originalMethods.innerHTMLSetter.call(this, safe);
+          const safe = sanitizeHTMLWithContext(html, this);
+
+          return state.originalMethods.innerHTMLSetter.call(
+            this,
+            safe
+          );
         }
       });
+
       log('Protección XSS instalada');
-    } catch (e) {
+      log('SEC-DOM-01: Contexto de tablas protegido');
+
+      } catch (e) {
       warn('No se pudo instalar protección XSS:', e);
     }
   }
