@@ -51563,19 +51563,41 @@ function deleteSubtask(taskId, subtaskId) {
 /***********************
  * INICIALIZACIÓN FINAL *
  ***********************/
-// Verificar si hay vista activa en el localStorage
-const activeView = localStorage.getItem('activeView') || 'board';
-showView(activeView);
+// LIC-02: Recuperacion segura de la vista guardada
+(function restaurarVistaGuardada() {
+    const vistaGuardada = localStorage.getItem('activeView') || 'board';
 
-// Guardar la vista activa cuando cambia
-Object.values(viewButtons).forEach(button => {
-  if (button) {
-    button.addEventListener('click', () => {
-      localStorage.setItem('activeView', button.id.replace('show', '').toLowerCase());
-    });
-  }
-});
+    const vistaNormalizada = vistaGuardada
+        .replace(/^show/i, '')
+        .replace(/view$/i, '')
+        .toLowerCase();
 
+    const vistasDisponibles = [
+        'board', 'list', 'calendar', 'timeAllocation',
+        'reports', 'dashboard', 'dashboard4d',
+        'profitability', 'ganttPro', 'cambios',
+        'hitos', 'recursos', 'costos', 'control',
+        'reuniones', 'storytelling', 'automatizacion',
+        'archivo', 'transferencia', 'checklist',
+        'portal', 'encuestas', 'calidad', 'acciones',
+        'riesgosMatriz', 'desempeno', 'habilidades',
+        'reconocimientos', 'scrum', 'inicio'
+    ];
+
+    const vistaSolicitada = vistasDisponibles.find(
+        vista => vista.toLowerCase() === vistaNormalizada
+    ) || 'board';
+
+    // Navegacion mediante las comprobaciones existentes.
+    showView(vistaSolicitada);
+
+    const destino = document.getElementById(vistaSolicitada + 'View');
+
+    // Si la vista no se ha activado, recuperar Kanban.
+    if (!destino || !destino.classList.contains('active')) {
+        showView('board');
+    }
+})();
 // Verificar tareas rezagadas cada minuto
 setInterval(checkOverdueTasks, 60000);
 
@@ -71230,18 +71252,23 @@ function showView(view) {
     // ============================================
     // ✅ PERMITIR ACCESO - LÓGICA NORMAL
     // ============================================
-    const ganttProView = document.getElementById('ganttProView');
-    if (ganttProView) ganttProView.style.display = 'none';
-
-    document.querySelectorAll('.view-content').forEach(v => v.classList.remove('active'));
-
+        // LIC-02: Validar el destino antes de cambiar la vista.
     const targetView = document.getElementById(view + 'View');
+
     if (!targetView) {
         console.warn('❌ Vista no encontrada:', view + 'View');
         return;
     }
 
+    const ganttProView = document.getElementById('ganttProView');
+    if (ganttProView) ganttProView.style.display = 'none';
+
+    document.querySelectorAll('.view-content').forEach(v => v.classList.remove('active'));
+
     targetView.classList.add('active');
+
+    // Persistir exclusivamente una vista autorizada y activada.
+    localStorage.setItem('activeView', view);
 
     Object.entries(viewButtons || {}).forEach(([key, btn]) => {
         if (btn) btn.classList.toggle("active", key === view);
