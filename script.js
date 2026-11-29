@@ -52762,9 +52762,10 @@ if (evmCtx) {
           }
         }
       },
-      scales: {
+            scales: {
         y: {
           beginAtZero: true,
+          grace: '15%',
           grid: { color: 'rgba(255,255,255,0.05)' },
           ticks: { color: '#94a3b8', font: { size: 10 } }
         },
