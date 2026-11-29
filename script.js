@@ -79022,29 +79022,32 @@ function openTaskModalWithDate(dateStr) {
 // 👁️ OBSERVADOR PARA ACTUALIZAR CALENDARIO CUANDO CAMBIAN DATOS
 // ================================================
 
+// JS-06A: Actualizacion del calendario sin modificar Array.prototype.
 function setupCalendarAutoUpdate() {
-    // Observar cambios en el array de proyectos
-    const originalPush = Array.prototype.push;
-    Array.prototype.push = function(...items) {
-        const result = originalPush.apply(this, items);
-        forceRefreshCalendar();
-        return result;
-    };
-    
-    // También observar cuando se modifica localStorage
+    if (window.__calendarAutoUpdateInitialized) return;
+
+    window.__calendarAutoUpdateInitialized = true;
+
     window.addEventListener('storage', function(e) {
-        if (e.key === 'projects') {
+        if (e.key !== 'projects') return;
+        if (e.storageArea !== localStorage) return;
+
+        const calendarView = document.getElementById('calendarView');
+
+        if (!calendarView || !calendarView.classList.contains('active')) {
+            return;
+        }
+
+        if (typeof forceRefreshCalendar === 'function') {
             forceRefreshCalendar();
         }
     });
-    
-    console.log('✅ Actualización automática del calendario configurada');
+
+    console.log('[JS-06A] Actualizacion segura del calendario configurada');
 }
 
-// Llamar después de cargar
+// Llamar despues de cargar
 setTimeout(setupCalendarAutoUpdate, 1000);
-
-
 
 
 
