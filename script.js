@@ -60488,22 +60488,10 @@ window.retrainDurationModel = async function() {
 window.addEventListener('load', () => {
   console.log('🧩 Reforzando botones críticos...');
 
-  // 1️⃣ Botón de menú (toggleSidebar)
-  const menuBtn = document.querySelector('#toggleSidebarBtn');
-  if (menuBtn) {
-    menuBtn.addEventListener('click', e => {
-      e.preventDefault();
-      const sidebar = document.querySelector('aside');
-      if (sidebar) {
-        sidebar.classList.toggle('hidden');
-        console.log('📂 Menú lateral alternado manualmente');
-      }
-    });
-  } else {
-    console.warn('⚠️ No se encontró botón de menú (#toggleSidebarBtn)');
-  }
+  // MENU-02: El botón Menú conserva su controlador principal.
+  // Evitar una segunda alternancia de visibilidad del sidebar.
 
-  // 2️⃣ Botón Guardar
+   // 2️⃣ Botón Guardar
   const saveBtn = document.querySelector('button.btn-save');
   if (saveBtn) {
     saveBtn.addEventListener('click', e => {
