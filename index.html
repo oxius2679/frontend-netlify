@@ -8437,53 +8437,72 @@ window.setLanguage = function(lang) {
     console.log('🔧 Instalando corrección para título de Distribución de Tareas...');
 
     // Función que traduce el título específico
+       // STATUS-07A: Traducir sin destruir componentes del reporte.
     function traducirTituloDistribucion() {
         const container = document.getElementById('reportsView');
-        if (!container) {
-            // Si la vista no existe, esperar
-            return;
+
+        if (!container) return false;
+
+        if (
+            container.classList.contains('hidden') ||
+            container.style.display === 'none'
+        ) {
+            return false;
         }
 
-        // Verificar si la vista está visible
-        if (container.classList.contains('hidden') || container.style.display === 'none') {
-            return;
+        const lang =
+            localStorage.getItem('preferredLanguage') || 'es';
+
+        const traduccion =
+            window.translations?.[lang]?.reports_distribucion_titulo;
+
+        if (
+            typeof traduccion !== 'string' ||
+            !traduccion.trim()
+        ) {
+            return false;
         }
 
-        const lang = localStorage.getItem('preferredLanguage') || 'es';
-        const traduccion = window.translations[lang]?.reports_distribucion_titulo;
-        if (!traduccion) {
-            console.warn('⚠️ No se encontró traducción para reports_distribucion_titulo');
-            return;
-        }
+        const tituloExacto =
+            /^(\s*)(?:(📊|📈|📉|🎯|📋|🚨|⏱️?|📂|👥|💬|💡|⚡|🔍|✅|🔄|⚠️?|\uFFFD|[\uD800-\uDBFF])\s*)?(Distribución de Tareas|Task Distribution)(\s*)$/iu;
 
-        // Buscar cualquier elemento que contenga "Distribución de Tareas" o "Task Distribution"
-        const elementos = container.querySelectorAll('h3, h4, div[style*="font-size"], span, p, div[style*="font-weight"]');
+        const elementos = container.querySelectorAll(
+            'h3, h4, div[style*="font-size"], span, p, div[style*="font-weight"]'
+        );
+
         let encontrado = false;
 
         elementos.forEach(el => {
-            const txt = el.textContent.trim();
-            if (txt.includes('Distribución de Tareas') || txt.includes('Task Distribution')) {
-                // Mantener el emoji si existe
-                const emoji = txt.match(/^[📊📈📉🎯📋🚨⏱️📂👥💬💡⚡🔍✅🔄⚠️]/);
-                el.textContent = emoji ? emoji[0] + ' ' + traduccion : traduccion;
-                encontrado = true;
-                console.log(`✅ Título de Distribución traducido a: "${el.textContent}"`);
-            }
-        });
+            Array.from(el.childNodes).forEach(nodo => {
+                if (nodo.nodeType !== Node.TEXT_NODE) return;
 
-        if (!encontrado) {
-            // Si no se encuentra, intentar con un selector más específico
-            const h3s = container.querySelectorAll('h3');
-            h3s.forEach(h3 => {
-                const txt = h3.textContent.trim();
-                if (txt.includes('Distribución') || txt.includes('Distribution')) {
-                    const emoji = txt.match(/^[📊📈📉🎯📋🚨⏱️📂👥💬💡⚡🔍✅🔄⚠️]/);
-                    h3.textContent = emoji ? emoji[0] + ' ' + traduccion : traduccion;
-                    encontrado = true;
-                    console.log(`✅ Título de Distribución (h3) traducido a: "${h3.textContent}"`);
+                const texto = nodo.nodeValue || '';
+                const coincidencia = texto.match(tituloExacto);
+
+                if (!coincidencia) return;
+
+                encontrado = true;
+
+                let icono = coincidencia[2] || '';
+
+                if (
+                    icono === '\uFFFD' ||
+                    /^[\uD800-\uDBFF]$/.test(icono)
+                ) {
+                    icono = '📊';
+                }
+
+                const nuevoTexto =
+                    coincidencia[1] +
+                    (icono ? icono + ' ' : '') +
+                    traduccion.trim() +
+                    coincidencia[4];
+
+                if (texto !== nuevoTexto) {
+                    nodo.nodeValue = nuevoTexto;
                 }
             });
-        }
+        });
 
         return encontrado;
     }
