@@ -71220,18 +71220,12 @@ function showView(view) {
         
         showNotification(msg, 'error');
         
-        // Si es free o elite y la vista es premium, mostrar modal de upgrade
-        if (userPlan === 'free' || userPlan === 'elite') {
-            setTimeout(() => {
-                if (typeof window.licenseManager !== 'undefined' && 
-                    typeof window.licenseManager.bloquearSistema === 'function') {
-                    window.licenseManager.bloquearSistema();
-                }
-            }, 1000);
-        }
-        
-        return; // ⛔ DETENER NAVEGACIÓN
-    }
+                 // Una restriccion de plan no implica que la prueba haya expirado.
+      // El aviso anterior informa del plan requerido.
+      // No mostrar el modal de expiracion por una vista no autorizada.
+
+      return; // DETENER NAVEGACION NO AUTORIZADA
+  }
     
     // ============================================
     // ✅ PERMITIR ACCESO - LÓGICA NORMAL
