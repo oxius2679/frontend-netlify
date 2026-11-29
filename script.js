@@ -60048,17 +60048,8 @@ function generateStatusReportPDF() {
 // Asegurar que esté en el ámbito global
 window.generateStatusReportPDF = generateStatusReportPDF;
 
-
-
-
-document.addEventListener('DOMContentLoaded', function() {
-    setTimeout(() => {
-        if (window.SystemAssistant && window.SystemAssistant.init) {
-            window.SystemAssistant.init();
-        }
-    }, 4000);
-});
-
+// OXI-02C: Eliminada la inicializacion duplicada del asistente.
+// Se conserva la inicializacion original de SystemAssistant.
 
 // ============================================================
 // 🧠 FIX DEFINITIVO DEL ASISTENTE VISUAL
