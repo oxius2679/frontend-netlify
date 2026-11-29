@@ -1387,11 +1387,90 @@
       background: #3498db;
       border-radius: 3px;
     }
-    .progress-text {
+        .progress-text {
       font-size: 11px;
       color: #666;
       text-align: center;
     }
+  </style>
+
+  <!-- HEADER-05A: Cabecera corporativa responsive -->
+  <style id="headerResponsivePermanent">
+
+        header:has(> .header-actions) {
+            box-sizing: border-box !important;
+            padding: 8px 12px !important;
+            gap: 8px !important;
+            height: auto !important;
+            flex-wrap: wrap !important;
+        }
+
+        header > .logo {
+            display: flex !important;
+            align-items: center !important;
+            gap: 10px !important;
+            flex-shrink: 0 !important;
+        }
+
+        header > .logo img {
+            height: 48px !important;
+            width: auto !important;
+        }
+
+        header > .logo span {
+            font-size: 18px !important;
+            margin: 0 !important;
+            line-height: 1.2 !important;
+        }
+
+        header > .header-actions {
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            flex-wrap: wrap !important;
+            gap: 6px !important;
+            min-width: 0 !important;
+        }
+
+        header .header-actions > button {
+            box-sizing: border-box !important;
+            height: 34px !important;
+            min-height: 34px !important;
+            padding: 6px 10px !important;
+            font-size: 12px !important;
+            white-space: nowrap !important;
+        }
+
+        header #configButton {
+            margin: 0 !important;
+            flex-shrink: 0 !important;
+        }
+
+        @media (max-width: 1450px) {
+            header > .logo {
+                order: 0 !important;
+                margin-right: auto !important;
+            }
+
+            header > #optimizar-ahora-btn {
+                order: 1 !important;
+            }
+
+            header > #boardUltimateBtn {
+                order: 2 !important;
+            }
+
+            header > #configButton {
+                order: 3 !important;
+            }
+
+            header > .header-actions {
+                order: 4 !important;
+                flex: 1 0 100% !important;
+                justify-content: center !important;
+            }
+        }
+
   </style>
 </head>
 
