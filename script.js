@@ -62185,47 +62185,44 @@ function addGanttToSidebarMenu() {
     if (sidebar && !sidebarFound) {
       console.log(`✅ Menú lateral encontrado: ${selector}`);
       
-      // Crear elemento del menú para Gantt
+         // Crear elemento del menú para Gantt
+      // GANTT-02: Diseño compacto sin contenedores anidados.
       const menuItem = document.createElement('li');
       menuItem.style.cssText = `
         margin: 10px 0;
         list-style: none;
+        padding: 0 !important;
+        background: transparent !important;
+        box-sizing: border-box;
       `;
-      
+
       const menuLink = document.createElement('a');
       menuLink.href = '#';
-      menuLink.innerHTML = `
-        <div style="
-          display: flex;
-          align-items: center;
-          gap: 12px;
-          padding: 12px 15px;
-          color: white;
-          text-decoration: none;
-          border-radius: 8px;
-          transition: all 0.3s ease;
-          background: rgba(52, 152, 219, 0.1);
-          border-left: 4px solid #3498db;
-        ">
-          <div style="
-            width: 24px;
-            height: 24px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 18px;
-            color: #3498db;
-          ">
-            📊
-          </div>
-          <div>
-            <div style="font-weight: 600; font-size: 15px;">Gantt Ejecutivo</div>
-            <div style="font-size: 11px; color: #95a5a6; margin-top: 2px;">
-              Vista completa de proyectos
-            </div>
-          </div>
-        </div>
+      menuLink.style.cssText = `
+        display: flex !important;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        min-width: 0;
+        min-height: 43px;
+        box-sizing: border-box;
+        padding: 12px 16px;
+        color: white;
+        font-size: 14px;
+        font-weight: 600;
+        line-height: 19px;
+        text-decoration: none !important;
+        border-radius: 8px;
+        background: rgba(52, 152, 219, 0.1);
+        border-left: 4px solid #3498db;
+        transition: all 0.3s ease;
+        cursor: pointer;
       `;
+
+      menuLink.textContent =
+        localStorage.getItem('preferredLanguage') === 'en'
+          ? '📊 Executive Gantt'
+          : '📊 Gantt Ejecutivo';
       
             // Evento click para abrir el Gantt
       menuLink.addEventListener('click', function(e) {
