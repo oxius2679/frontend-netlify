@@ -77134,11 +77134,8 @@ async function eliminarTodasTranscripciones() {
     } catch (error) { console.error(error); alert('❌ Error'); }
 }
 
-// ==================== INICIALIZAR ====================
-document.addEventListener('DOMContentLoaded', () => {
-    setTimeout(cargarTranscripciones, 1500);
-});
-
+// START-03C: No abrir el modal de Teams durante DOMContentLoaded.
+// Conservar la apertura voluntaria desde la interfaz.
 
 // ==================== OBTENER USUARIO COMPLETO CON CLIENTEID ====================
 function getCurrentUserCompleto() {
@@ -77160,14 +77157,7 @@ function getCurrentUserCompleto() {
 
 
 
-// ===== PARCHE TEMPORAL PARA TRANSCRIPCIONES =====
-setTimeout(() => {
-    if (localStorage.getItem('clienteId')) {
-        cargarTranscripciones();
-    }
-}, 3000);
-
-
+// START-03C: Retirado el parche de apertura automatica de Teams.
 
 
 
@@ -77421,15 +77411,7 @@ console.log('✅ ACTUALIZACIÓN AUTOMÁTICA INSTALADA');
 
 
 
-// ===== CARGAR TRANSCRIPCIONES AUTOMÁTICAMENTE =====
-setTimeout(() => {
-    if (localStorage.getItem('clienteId')) {
-        cargarTranscripciones();
-    }
-}, 2000);
-
-
-
+// START-03C: Evitar la apertura automatica duplicada de Teams.
 
 
 
