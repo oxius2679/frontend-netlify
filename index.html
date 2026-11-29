@@ -29575,77 +29575,123 @@ console.log('📌 MutationObserver como respaldo');
         return localStorage.getItem('preferredLanguage') || 'es';
     }
 
+
+    // LIC-02A: Traduccion sin mutaciones repetitivas
     function translateTimeAllocationView() {
         const lang = getCurrentLang();
         const t = translations[lang] || translations.es;
+        let cambios = 0;
 
-        // 1. Traducir todas las etiquetas con data-i18n
-        document.querySelectorAll('#timeAllocationView [data-i18n]').forEach(el => {
-            const key = el.getAttribute('data-i18n');
-            if (t[key] !== undefined) {
-                // Si el elemento tiene nodos de texto mixtos (ej: label con select dentro), 
-                // reemplazar solo el texto del nodo que contiene la etiqueta
-                const childNodes = el.childNodes;
-                for (let node of childNodes) {
-                    if (node.nodeType === Node.TEXT_NODE && node.textContent.trim() !== '') {
-                        // Si el texto contiene ":" lo conservamos, pero reemplazamos la parte de la etiqueta
-                        // Mejor reemplazar todo el texto del nodo por la traducción + ":" si es una etiqueta
-                        const isLabel = key === 'year' || key === 'month' || key === 'project' || key === 'assignedTo';
-                        if (isLabel) {
-                            node.textContent = t[key] + ' ';
-                        } else {
-                            node.textContent = t[key];
-                        }
-                    }
-                }
-                // Si no hay nodos de texto (ej: un input sin texto), no hacemos nada
+        function actualizarTexto(elemento, texto) {
+            if (elemento && elemento.textContent !== texto) {
+                elemento.textContent = texto;
+                cambios++;
             }
-        });
-
-        // 2. Traducir los <option value="all"> en los selects de la vista
-        document.querySelectorAll('#timeAllocationView select option[value="all"]').forEach(opt => {
-            opt.textContent = t.all;
-        });
-
-        // 3. Traducir el botón "Aplicar Filtros" (tiene data-i18n="applyFilters")
-        const applyBtn = document.querySelector('#timeAllocationView button[data-i18n="applyFilters"]');
-        if (applyBtn) {
-            applyBtn.textContent = t.applyFilters;
         }
 
-        // 4. (Opcional) Traducir el mes "Desconocido" si aparece
-        document.querySelectorAll('#timeAllocationView select option').forEach(opt => {
-            if (opt.textContent === 'Desconocido' || opt.textContent === 'Unknown') {
-                opt.textContent = t.unknown;
+        // 1. Traducir etiquetas conservando sus elementos internos
+        document.querySelectorAll('#timeAllocationView [data-i18n]').forEach(el => {
+            const key = el.getAttribute('data-i18n');
+
+            if (t[key] === undefined) return;
+
+            const isLabel = key === 'year' ||
+                            key === 'month' ||
+                            key === 'project' ||
+                            key === 'assignedTo';
+
+            const texto = isLabel ? t[key] + ' ' : t[key];
+
+            for (const node of el.childNodes) {
+                if (node.nodeType === Node.TEXT_NODE &&
+                    node.textContent.trim() !== '') {
+                    actualizarTexto(node, texto);
+                }
             }
         });
 
-        console.log(`🌐 Traducción de filtros de horas aplicada: ${lang.toUpperCase()}`);
+        // 2. Traducir la opcion Todos / All
+        document.querySelectorAll(
+            '#timeAllocationView select option[value="all"]'
+        ).forEach(opt => {
+            actualizarTexto(opt, t.all);
+        });
+
+        // 3. Traducir el boton Aplicar Filtros
+        const applyBtn = document.querySelector(
+            '#timeAllocationView button[data-i18n="applyFilters"]'
+        );
+
+        actualizarTexto(applyBtn, t.applyFilters);
+
+        // 4. Traducir opciones desconocidas
+        document.querySelectorAll(
+            '#timeAllocationView select option'
+        ).forEach(opt => {
+            if (opt.textContent === 'Desconocido' ||
+                opt.textContent === 'Unknown') {
+                actualizarTexto(opt, t.unknown);
+            }
+        });
+
+        // Registrar solamente traducciones que produzcan cambios
+        if (cambios > 0) {
+            console.log(
+                'LIC-02A: Traduccion de filtros aplicada:',
+                lang.toUpperCase(),
+                'Cambios:',
+                cambios
+            );
+        }
+    }
+
+    // Evitar acumulacion de traducciones pendientes
+    let traduccionPendiente = false;
+
+    function programarTraduccion() {
+        if (traduccionPendiente) return;
+
+        traduccionPendiente = true;
+
+        setTimeout(() => {
+            try {
+                translateTimeAllocationView();
+            } finally {
+                traduccionPendiente = false;
+            }
+        }, 100);
     }
 
     // Ejecutar al cargar
     translateTimeAllocationView();
 
-    // Escuchar el evento de cambio de idioma
-    document.addEventListener('languageChanged', function() {
-        // Dar un pequeño retraso para que otros cambios se apliquen
-        setTimeout(translateTimeAllocationView, 100);
-    });
+    // Escuchar cambios de idioma
+    document.addEventListener(
+        'languageChanged',
+        programarTraduccion
+    );
 
-    // También observar mutaciones por si los selects se recargan dinámicamente
+    // Observar cambios dinamicos sin generar un ciclo continuo
     const observer = new MutationObserver(function(mutations) {
-        for (let mut of mutations) {
-            if (mut.addedNodes.length > 0) {
-                // Si se agregan nuevos selects o opciones, retraducir
-                setTimeout(translateTimeAllocationView, 50);
-                break;
-            }
+        const hayNodosNuevos = mutations.some(
+            mut => mut.addedNodes.length > 0
+        );
+
+        if (hayNodosNuevos) {
+            programarTraduccion();
         }
     });
+
     const timeView = document.getElementById('timeAllocationView');
+
     if (timeView) {
-        observer.observe(timeView, { childList: true, subtree: true });
+        observer.observe(timeView, {
+            childList: true,
+            subtree: true
+        });
     }
+
+
 
     // Forzar traducción cuando la vista se activa (por si se cambia de pestaña)
     const originalShowView = window.showView;
