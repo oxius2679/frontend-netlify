@@ -72524,25 +72524,18 @@ function createGlobalDashboard4D() {
 
 
 
-// Asegurar que la vista de inicio sea la primera al cargar
+// LIC-02C: Respetar la vista recuperada y autorizada
 document.addEventListener('DOMContentLoaded', function() {
-    // 1. Ocultar todas las vistas
-    document.querySelectorAll('.view-content').forEach(view => {
-        view.classList.remove('active');
-    });
-    
-    // 2. Mostrar SOLO la vista de inicio
-    const inicioView = document.getElementById('inicioView');
-    if (inicioView) {
-        inicioView.classList.add('active');
-    }
-    
-    // 3. Cargar los datos de proyectos
+
+    // La navegacion y recuperacion de vistas corresponde a LIC-02.
+    // No activar directamente el Centro de Comando.
+    // No sobrescribir la vista seleccionada por el usuario.
+
+    // Conservar la carga original de datos y estadisticas.
     loadProjects();
     loadStatistics();
 
 });
-
 
 
 
