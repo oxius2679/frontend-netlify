@@ -57800,27 +57800,33 @@ if (typeof updateTranslations === 'function') {
     console.log('✅ Traducciones actualizadas para el asistente');
 }
     
-    // Animación de entrada
-    setTimeout(() => {
-        const assistant = document.getElementById('systemAssistant');
-        if (assistant) {
-            assistant.style.transform = 'translateY(0)';
-            assistant.style.opacity = '1';
-        }
-    }, 100);
+      // OXI-01D: Mantener el asistente cerrado durante el arranque.
+    const assistant = document.getElementById('systemAssistant');
+
+    if (assistant) {
+        assistant.style.transform = 'translateY(100px)';
+        assistant.style.opacity = '0';
+        assistant.style.pointerEvents = 'none';
+    }
+
+    this.isVisible = false;
 },
     
-    toggleAssistant: function() {
+        toggleAssistant: function() {
         const assistant = document.getElementById('systemAssistant');
-        if (assistant) {
-            if (this.isVisible) {
-                assistant.style.transform = 'translateY(100px)';
-                assistant.style.opacity = '0';
-            } else {
-                assistant.style.transform = 'translateY(0)';
-                assistant.style.opacity = '1';
-            }
-            this.isVisible = !this.isVisible;
+
+        if (!assistant) return;
+
+        if (this.isVisible) {
+            assistant.style.transform = 'translateY(100px)';
+            assistant.style.opacity = '0';
+            assistant.style.pointerEvents = 'none';
+            this.isVisible = false;
+        } else {
+            assistant.style.transform = 'translateY(0)';
+            assistant.style.opacity = '1';
+            assistant.style.pointerEvents = 'auto';
+            this.isVisible = true;
         }
     },
     
