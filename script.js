@@ -62186,13 +62186,15 @@ function addGanttToSidebarMenu() {
       console.log(`✅ Menú lateral encontrado: ${selector}`);
       
          // Crear elemento del menú para Gantt
-      // GANTT-02: Diseño compacto sin contenedores anidados.
+            // GANTT-02E: Unificar diseño con las vistas del proyecto.
       const menuItem = document.createElement('li');
       menuItem.style.cssText = `
-        margin: 10px 0;
+        margin: 8px 12px !important;
         list-style: none;
         padding: 0 !important;
-        background: transparent !important;
+        background: linear-gradient(45deg, #1d4ed8, #6366f1) !important;
+        border: none !important;
+        border-radius: 12px !important;
         box-sizing: border-box;
       `;
 
@@ -62201,28 +62203,37 @@ function addGanttToSidebarMenu() {
       menuLink.style.cssText = `
         display: flex !important;
         align-items: center;
-        justify-content: center;
+        justify-content: flex-start;
+        gap: 12px;
         width: 100%;
         min-width: 0;
-        min-height: 43px;
+        min-height: 50.4px;
         box-sizing: border-box;
-        padding: 12px 16px;
+        padding: 14px 20px;
         color: white;
         font-size: 14px;
-        font-weight: 600;
-        line-height: 19px;
+        font-weight: 500;
+        line-height: 22.4px;
         text-decoration: none !important;
-        border-radius: 8px;
-        background: rgba(52, 152, 219, 0.1);
-        border-left: 4px solid #3498db;
+        border-radius: 12px;
+        background: transparent;
+        border: none;
         transition: all 0.3s ease;
         cursor: pointer;
       `;
 
-      menuLink.textContent =
+      const ganttIcon = document.createElement('i');
+      ganttIcon.className = 'fas fa-chart-bar';
+      ganttIcon.setAttribute('aria-hidden', 'true');
+
+      const ganttLabel = document.createElement('span');
+      ganttLabel.textContent =
         localStorage.getItem('preferredLanguage') === 'en'
-          ? '📊 Executive Gantt'
-          : '📊 Gantt Ejecutivo';
+          ? 'Executive Gantt'
+          : 'Gantt Ejecutivo';
+
+      menuLink.appendChild(ganttIcon);
+      menuLink.appendChild(ganttLabel);
       
             // Evento click para abrir el Gantt
       menuLink.addEventListener('click', function(e) {
