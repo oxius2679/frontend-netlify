@@ -78291,12 +78291,15 @@ document.addEventListener('DOMContentLoaded', () => {
 // 🚀 DESACTIVAR FUNCIÓN ORIGINAL Y ACTIVAR NUEVA
 // ================================================
 
-// Guardar referencia a la función original
+// STATUS-08: Conservar el reporte ejecutivo original.
 const generateReportsOriginal = generateReports;
 
-// Reemplazar con nuestra nueva función
-window.generateReports = function(tasks = null) {
-      
+// Restaurar la implementación ejecutiva completa.
+window.generateReports = generateReportsOriginal;
+
+// Conservar la versión reducida como referencia,
+// sin sustituir el reporte ejecutivo original.
+const generateReportsReduced = function(tasks = null) {
   console.log("📊 NUEVO REPORTE EJECUTIVO ACTIVADO");
   
   // Obtener datos
