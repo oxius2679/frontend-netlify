@@ -57841,67 +57841,90 @@ if (typeof updateTranslations === 'function') {
     },
     
 
+        // OXI-03A: Bienvenida ejecutiva bilingue y unica.
     showWelcomeMessage: function() {
- if (this._welcomeShown) return;
-    const lang = localStorage.getItem('preferredLanguage') || 'es';
-    const saludo = lang === 'en' 
-        ? "Hey! I'm Oxi! 🚀 Ready to do awesome things today?" 
-        : "¡Hey! ¡Soy Oxi! 🚀 ¿Listo para hacer cosas increíbles hoy?";
-    this.addMessage('assistant', saludo);
-},
+        if (this._welcomeShown) return;
+        if (!document.getElementById('chatMessages')) return;
+
+        const lang = localStorage.getItem('preferredLanguage') || 'es';
+
+        const saludo = lang === 'en'
+            ? "Welcome to OXI Executive AI. I am your project management copilot. I can help you review project status, navigate your workspace and prepare reports. What would you like to review today?"
+            : "Bienvenido a OXI Executive AI. Soy tu copiloto de direccion de proyectos. Puedo ayudarte a consultar el estado de tus proyectos, navegar por el sistema y preparar informes. ¿Que necesitas revisar hoy?";
+
+        this._welcomeShown = true;
+        this.addMessage('assistant', saludo);
+    },
     
-    addMessage: function(sender, message) {
+       // OXI-03B: Renderizado seguro y almacenamiento independiente.
+    addMessage: function(sender, message, persist = true) {
         const chatMessages = document.getElementById('chatMessages');
         if (!chatMessages) return;
-        
+        if (typeof message !== 'string') return;
+
         const messageDiv = document.createElement('div');
-        messageDiv.style.marginBottom = '15px';
-        messageDiv.style.display = 'flex';
-        messageDiv.style.gap = '10px';
-        
+
+        Object.assign(messageDiv.style, {
+            marginBottom: '15px',
+            display: 'flex',
+            gap: '10px',
+            alignItems: 'flex-start'
+        });
+
+        const bubble = document.createElement('div');
+
+        Object.assign(bubble.style, {
+            padding: '12px 15px',
+            borderRadius: '14px',
+            maxWidth: '85%',
+            overflowWrap: 'anywhere',
+            whiteSpace: 'pre-wrap',
+            fontSize: '14px',
+            lineHeight: '1.6',
+            color: '#f1f5f9'
+        });
+
+        bubble.textContent = message;
+
         if (sender === 'user') {
             messageDiv.style.flexDirection = 'row-reverse';
-            messageDiv.innerHTML = `
-                <div style="
-                    background: #667eea;
-                    color: white;
-                    padding: 12px 15px;
-                    border-radius: 18px;
-                    max-width: 80%;
-                    word-wrap: break-word;
-                    font-size: 14px;
-                ">${message}</div>
-            `;
+            bubble.style.background = '#1d4ed8';
+            bubble.style.border = '1px solid #3b82f6';
         } else {
-            messageDiv.innerHTML = `
-                <div style="
-                    font-size: 20px;
-                    margin-top: 5px;
-                ">${this.personalities[this.personality].avatar}</div>
-                <div style="
-                    background:#1e293b;
-                    padding: 12px 15px;
-                    border-radius: 18px;
-                    max-width: 80%;
-                    word-wrap: break-word;
-                    font-size: 14px;
-                    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-                    border: 1px solid #e0e0e0;
-                ">${message}</div>
-            `;
+            const avatar = document.createElement('div');
+
+            avatar.textContent = 'OXI';
+
+            Object.assign(avatar.style, {
+                fontSize: '10px',
+                fontWeight: '700',
+                color: '#e8c66a',
+                background: '#172b48',
+                border: '1px solid #d4af37',
+                borderRadius: '8px',
+                padding: '7px 5px',
+                flexShrink: '0'
+            });
+
+            bubble.style.background = '#1e293b';
+            bubble.style.border = '1px solid #334155';
+
+            messageDiv.appendChild(avatar);
         }
-        
+
+        messageDiv.appendChild(bubble);
         chatMessages.appendChild(messageDiv);
         chatMessages.scrollTop = chatMessages.scrollHeight;
-        
-        // Guardar en historial
-        this.conversationHistory.push({
-            sender: sender,
-            message: message,
-            timestamp: new Date().toISOString()
-        });
-        
-        this.saveConversationHistory();
+
+        if (persist && !this._restoringHistory) {
+            this.conversationHistory.push({
+                sender: sender,
+                message: message,
+                timestamp: new Date().toISOString()
+            });
+
+            this.saveConversationHistory();
+        }
     },
     
     sendMessage: function() {
@@ -58097,27 +58120,22 @@ else if (lowerMessage.includes('crear proyecto') || lowerMessage.includes('nuevo
         }
     },
     
+      // OXI-03C: Historial temporal en memoria.
+    // No recuperar conversaciones compartidas entre usuarios.
     saveConversationHistory: function() {
-        try {
-            localStorage.setItem('assistantConversation', JSON.stringify(this.conversationHistory));
-        } catch (e) {
-            console.log('No se pudo guardar el historial');
-        }
+        // La conversacion permanece en memoria durante la sesion.
+        // Persistencia desactivada hasta implementar aislamiento.
     },
-    
+
     loadConversationHistory: function() {
-        try {
-            const saved = localStorage.getItem('assistantConversation');
-            if (saved) {
-                this.conversationHistory = JSON.parse(saved);
-                // Cargar últimos 10 mensajes
-                const recent = this.conversationHistory.slice(-10);
-                recent.forEach(msg => {
-                    this.addMessage(msg.sender, msg.message);
-                });
-            }
-        } catch (e) {
-            console.log('No se pudo cargar el historial');
+        this.conversationHistory = [];
+        this._welcomeShown = false;
+        this._restoringHistory = false;
+
+        const chatMessages = document.getElementById('chatMessages');
+
+        if (chatMessages) {
+            chatMessages.textContent = '';
         }
     }
 };
