@@ -28922,17 +28922,8 @@ setInterval(verificarNuevasTareas, 3000);
         console.log('⚠️ No se pudo generar clienteId');
     }
     
-    // Cargar transcripciones después de 3 segundos
-    setTimeout(() => {
-        if (localStorage.getItem('clienteId')) {
-            console.log('⏰ Cargando transcripciones...');
-            if (typeof cargarTranscripciones === 'function') {
-                cargarTranscripciones();
-            } else {
-                console.log('❌ Función cargarTranscripciones no encontrada');
-            }
-        }
-    }, 3000);
+       // START-03G: Conservar la inicialización del clienteId
+    // sin abrir automáticamente el modal de Teams.
 })();
 
 
