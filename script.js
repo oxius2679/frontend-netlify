@@ -33938,13 +33938,6 @@ console.log('🟠 DATASET REAL FINAL:', data.trabajoReal);
       
         },
 
-
-
-
-
-
-
-
         {
           label: 'Scope Creep',
           data: burndownData.scopeCreep,
@@ -78452,32 +78445,49 @@ window.generateReports = function(tasks = null) {
     </div>
   `;
 
- // Crear nuevo gráfico
+// COR-EST-03: Separar el canvas de la instancia Chart.js.
+const distributionCanvas = document.getElementById('nuevoGrafico');
+
 setTimeout(() => {
-  const ctx = document.getElementById('nuevoGrafico')?.getContext('2d');
-  if (ctx) {
-    if (window.nuevoGrafico) window.nuevoGrafico.destroy();
-    window.nuevoGrafico = new Chart(ctx, {
-      type: 'doughnut',
-      data: {
-        labels: ['Completadas', 'Progreso', 'Pendientes', 'Rezagadas'],
-        datasets: [{
-          data: [stats.completed, stats.inProgress, stats.pending, stats.overdue],
-          backgroundColor: ['#2ecc71', '#008090', '#f1c40f', '#ef4444'],
-          borderWidth: 0
-        }]
-      },
-      options: {
-        cutout: '70%',
-        plugins: { legend: { display: false } }
-      }
-    });
+  if (!distributionCanvas || !distributionCanvas.isConnected) return;
+
+  if (document.getElementById('nuevoGrafico') !== distributionCanvas) return;
+
+  if (typeof window.Chart !== 'function') return;
+
+  const ctx = distributionCanvas.getContext('2d');
+  if (!ctx) return;
+
+  const previousChart = window.__projectDistributionChart;
+
+  if (previousChart && typeof previousChart.destroy === 'function') {
+    previousChart.destroy();
   }
+
+  const existingChart = window.Chart.getChart(distributionCanvas);
+
+  if (existingChart) {
+    existingChart.destroy();
+  }
+
+  window.__projectDistributionChart = new window.Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: ['Completadas', 'Progreso', 'Pendientes', 'Rezagadas'],
+      datasets: [{
+        data: [stats.completed, stats.inProgress, stats.pending, stats.overdue],
+        backgroundColor: ['#2ecc71', '#008090', '#f1c40f', '#ef4444'],
+        borderWidth: 0
+      }]
+    },
+    options: {
+      cutout: '70%',
+      plugins: { legend: { display: false } }
+    }
+  });
 }, 100);
 
 };
-
-
 
 
 
