@@ -57659,27 +57659,54 @@ window.SystemAssistant = {
 
         // OXI-06G: Executive Command Center.
         const oxi = this;
-        const en = localStorage.getItem('preferredLanguage') === 'en';
-        const tr = (es, eng) => en ? eng : es;
 
-        const modules = [
-            ['fa-chart-pie', 'Executive Briefing',
-                tr('Resumen estrategico del proyecto', 'Strategic project overview')],
-            ['fa-shield-alt', 'Risk Intelligence',
-                tr('Riesgos y alertas tempranas', 'Risks and early warnings')],
-            ['fa-chart-line', 'EVM Intelligence',
-                tr('Rendimiento y desviaciones', 'Performance and variances')],
-            ['fa-calendar-alt', 'Schedule Analysis',
-                tr('Cronograma y ruta critica', 'Schedule and critical path')],
-            ['fa-coins', 'Cost Intelligence',
-                tr('Presupuesto y previsiones', 'Budget and forecasts')],
-            ['fa-lightbulb', 'Strategic Advisor',
-                tr('Recomendaciones ejecutivas', 'Executive recommendations')],
-            ['fa-users', 'Resource Intelligence',
-                tr('Capacidad y carga del equipo', 'Team capacity and workload')],
-            ['fa-file-alt', 'Executive Reports',
-                tr('Informes para direccion', 'Management reports')]
+        // OXI-09I: Consultar el idioma vigente en cada traduccion.
+        const isOxiEnglish = () =>
+            localStorage.getItem('preferredLanguage') === 'en';
+
+        const tr = (es, eng) => isOxiEnglish() ? eng : es;
+
+               // OXI-09J: Diccionario bilingue de modulos ejecutivos.
+        const oxiModuleDictionary = [
+            ['fa-chart-pie',
+                'Resumen Ejecutivo', 'Executive Briefing',
+                'Resumen estratégico del proyecto',
+                'Strategic project overview'],
+            ['fa-shield-alt',
+                'Inteligencia de Riesgos', 'Risk Intelligence',
+                'Riesgos y alertas tempranas',
+                'Risks and early warnings'],
+            ['fa-chart-line',
+                'Inteligencia EVM', 'EVM Intelligence',
+                'Rendimiento y desviaciones',
+                'Performance and variances'],
+            ['fa-calendar-alt',
+                'Análisis del Cronograma', 'Schedule Analysis',
+                'Cronograma y ruta crítica',
+                'Schedule and critical path'],
+            ['fa-coins',
+                'Inteligencia de Costes', 'Cost Intelligence',
+                'Presupuesto y previsiones',
+                'Budget and forecasts'],
+            ['fa-lightbulb',
+                'Asesor Estratégico', 'Strategic Advisor',
+                'Recomendaciones ejecutivas',
+                'Executive recommendations'],
+            ['fa-users',
+                'Inteligencia de Recursos', 'Resource Intelligence',
+                'Capacidad y carga del equipo',
+                'Team capacity and workload'],
+            ['fa-file-alt',
+                'Informes Ejecutivos', 'Executive Reports',
+                'Informes para dirección',
+                'Management reports']
         ];
+
+        const modules = oxiModuleDictionary.map(module => [
+            module[0],
+            tr(module[1], module[2]),
+            tr(module[3], module[4])
+        ]);
 
         const assistantHTML = `
         <div id="systemAssistant" style="
@@ -58404,6 +58431,213 @@ window.SystemAssistant = {
                // OXI-08B: Exponer la actualizacion directa del contexto ejecutivo.
         oxi.refreshExecutiveContext = refreshContext;
 
+               // OXI-09K: Actualizar los modulos sin reconstruir el asistente.
+        const refreshOxiLanguage = () => {
+            assistant.querySelectorAll('button[data-oxi-module]')
+                .forEach(button => {
+                    const index = Number(button.dataset.oxiModule);
+                    const module = oxiModuleDictionary[index];
+
+                    if (!module) return;
+
+                    const title = button.children[1];
+                    const description = button.children[2];
+
+                    const translatedTitle = tr(module[1], module[2]);
+                    const translatedDescription = tr(module[3], module[4]);
+
+                    if (title && title.textContent !== translatedTitle) {
+                        title.textContent = translatedTitle;
+                    }
+
+                    if (description && description.textContent !== translatedDescription) {
+                        description.textContent = translatedDescription;
+                    }
+                });
+        };
+
+                // OXI-09K2: Internacionalizacion de la interfaz ejecutiva.
+        const refreshOxiInterfaceLanguage = () => {
+            const setText = (element, es, eng) => {
+                if (!element) return;
+
+                const value = tr(es, eng);
+
+                if (element.textContent !== value) {
+                    element.textContent = value;
+                }
+            };
+
+            const setLabel = (element, es, eng) => {
+                if (!element) return;
+
+                const value = ' ' + tr(es, eng);
+
+                const textNode = Array.from(element.childNodes)
+                    .find(node =>
+                        node.nodeType === 3 &&
+                        node.textContent.trim()
+                    );
+
+                if (textNode) {
+                    if (textNode.nodeValue !== value) {
+                        textNode.nodeValue = value;
+                    }
+                } else {
+                    element.appendChild(
+                        document.createTextNode(value)
+                    );
+                }
+            };
+
+            const find = selector =>
+                assistant.querySelector(selector);
+
+            assistant.lang = isOxiEnglish() ? 'en' : 'es';
+
+            refreshOxiLanguage();
+
+            setText(
+                find('#assistantName')?.nextElementSibling,
+                'INTELIGENCIA AVANZADA DE PROYECTOS',
+                'ADVANCED PROJECT INTELLIGENCE'
+            );
+
+            setText(
+                find('#assistantStatus'),
+                '● Sistema operativo',
+                '● System operational'
+            );
+
+            setText(
+                find('#oxiExecutiveScroll > div:nth-child(1) > span:first-child'),
+                'CENTRO DE COMANDO EJECUTIVO',
+                'EXECUTIVE COMMAND CENTER'
+            );
+
+            setText(
+                find('#oxiExecutiveScroll > div:nth-child(1) > span:last-child'),
+                'EDICIÓN PREMIUM',
+                'PREMIUM EDITION'
+            );
+
+            setLabel(
+                find('#oxiExecutiveScroll > div:nth-child(2) > div:first-child'),
+                'CONTEXTO DEL PROYECTO ACTIVO',
+                'ACTIVE PROJECT CONTEXT'
+            );
+
+            setText(
+                find('#oxiExecutiveTotal')?.nextElementSibling,
+                'Tareas',
+                'Tasks'
+            );
+
+            setText(
+                find('#oxiExecutiveProgress')?.nextElementSibling,
+                'Completado',
+                'Completed'
+            );
+
+            setText(
+                find('#oxiExecutiveOverdue')?.nextElementSibling,
+                'Rezagadas',
+                'Overdue'
+            );
+
+            setText(
+                find('#oxiExecutiveScroll > div:nth-child(3) > div:first-child'),
+                'Tu inteligencia. Tu ventaja estratégica.',
+                'Your intelligence. Your strategic advantage.'
+            );
+
+            setText(
+                find('#oxiExecutiveScroll > div:nth-child(3) > div:last-child'),
+                'Inteligencia ejecutiva para comprender, anticipar y dirigir tus proyectos.',
+                'Executive intelligence to understand, anticipate and manage your projects.'
+            );
+
+            setLabel(
+                find('#oxiExecutiveConversation > summary'),
+                'Conversación y herramientas',
+                'Conversation and tools'
+            );
+
+            setText(
+                find('[data-oxi-action="cambiar vista"]'),
+                'Cambiar vista',
+                'Change view'
+            );
+
+            setText(
+                find('[data-oxi-action="estadisticas"]'),
+                'Estadísticas',
+                'Statistics'
+            );
+
+            setText(
+                find('[data-oxi-action="crear proyecto"]'),
+                'Nuevo proyecto',
+                'New project'
+            );
+
+            setText(
+                find('[data-oxi-action="ayuda"]'),
+                'Ayuda',
+                'Help'
+            );
+
+            input.placeholder = tr(
+                'Pregunta a OXI sobre tus proyectos...',
+                'Ask OXI about your projects...'
+            );
+
+            input.setAttribute(
+                'aria-label',
+                tr('Consulta a OXI', 'Ask OXI')
+            );
+
+            setLabel(
+                find('#oxiExecutiveVoice'),
+                'Comando de Voz OXI',
+                'OXI Voice Command'
+            );
+
+            setLabel(
+                send,
+                'Consultar',
+                'Ask OXI'
+            );
+
+            setText(
+                find('#oxiExecutiveFooter > div:last-child'),
+                'TECNOLOGÍA DE INTELIGENCIA EJECUTIVA',
+                'EXECUTIVE INTELLIGENCE TECHNOLOGY'
+            );
+
+            const maximize = find('#oxiExecutiveMaximize');
+            const minimize = find('#oxiExecutiveMinimize');
+
+            if (maximize) {
+                maximize.title = assistant.dataset.expanded === 'true'
+                    ? tr('Restaurar', 'Restore')
+                    : tr('Maximizar', 'Maximize');
+            }
+
+            if (minimize) {
+                minimize.title = tr('Minimizar', 'Minimize');
+            }
+
+            refreshContext();
+        };
+
+        document.addEventListener(
+            'languageChanged',
+            refreshOxiInterfaceLanguage
+        );
+
+        refreshOxiInterfaceLanguage();
+
         assistant.addEventListener('pointerenter', refreshContext);
         assistant.addEventListener('focusin', refreshContext);
 
@@ -58422,21 +58656,29 @@ window.SystemAssistant = {
                         return;
                     }
 
+                                        // OXI-09K3: Respuestas en el idioma vigente.
                     oxi.addMessage('assistant',
-                        'Executive Briefing\n\n' +
+                        tr(
+                            oxiModuleDictionary[0][1],
+                            oxiModuleDictionary[0][2]
+                        ) + '\n\n' +
                         String(data.project.name || '') + '\n' +
-                        tr('Tareas: ','Tasks: ') + data.total + '\n' +
-                        tr('Completadas: ','Completed: ') + data.completed + '\n' +
-                        tr('Avance: ','Progress: ') + data.progress + '%\n' +
-                        tr('Rezagadas: ','Overdue: ') + data.overdue
+                        tr('Tareas: ', 'Tasks: ') + data.total + '\n' +
+                        tr('Completadas: ', 'Completed: ') + data.completed + '\n' +
+                        tr('Avance: ', 'Progress: ') + data.progress + '%\n' +
+                        tr('Rezagadas: ', 'Overdue: ') + data.overdue
                     );
                     return;
                 }
 
+                const selectedModule = oxiModuleDictionary[index];
+
+                if (!selectedModule) return;
+
                 oxi.addMessage('assistant',
-                    modules[index][1] + '\n\n' +
+                    tr(selectedModule[1], selectedModule[2]) + '\n\n' +
                     tr(
-                        'Modulo pendiente de integracion analitica.',
+                        'Módulo pendiente de integración analítica.',
                         'Module pending analytical integration.'
                     )
                 );
@@ -58614,22 +58856,32 @@ window.SystemAssistant = {
         }
     },
     
+        // OXI-10A: Punto unico de envio de mensajes.
     sendMessage: function() {
         const input = document.getElementById('assistantInput');
+
+        if (!input) return;
+
         const message = input.value.trim();
-        
+
         if (!message) return;
-        
-        // Agregar mensaje del usuario
+
+        // Mostrar y persistir el mensaje del usuario.
         this.addMessage('user', message);
+
+        // Limpiar el campo de entrada.
         input.value = '';
-        
 
+        // Preparar mensaje compatible con el procesador extendido.
+        const structuredMessage = {
+            type: 'user',
+            content: message,
+            timestamp: new Date().toISOString()
+        };
 
-
-        // Procesar mensaje
+        // Procesar el mensaje una sola vez.
         setTimeout(() => {
-            this.processMessage(message);
+            this.processMessage(structuredMessage);
         }, 500);
     },
     
@@ -58968,28 +59220,25 @@ function initializeVoiceSystem() {
                     }
                 };
                 
+                                // OXI-10A: Envio unificado de mensajes de voz.
                 this.recognition.onresult = (event) => {
                     const transcript = event.results[0][0].transcript;
                     console.log("🗣️ Comando detectado:", transcript);
-                    
+
                     // Restaurar botón
                     voiceBtn.style.background = '#9b59b6';
                     voiceBtn.innerHTML = '🎤 Comando de Voz';
                     this.isListening = false;
-                    
-                    // Enviar al SystemAssistant
+
+                    // Enviar al SystemAssistant una sola vez.
                     if (window.SystemAssistant) {
                         const input = document.getElementById('assistantInput');
                         if (input) {
                             input.value = transcript;
-                            // Mostrar en el chat
-                            window.SystemAssistant.addMessage('user', transcript);
-                            // Enviar después de un breve delay
-                            setTimeout(() => {
-                                if (typeof window.SystemAssistant.sendMessage === 'function') {
-                                    window.SystemAssistant.sendMessage();
-                                }
-                            }, 1000);
+
+                            if (typeof window.SystemAssistant.sendMessage === 'function') {
+                                window.SystemAssistant.sendMessage();
+                            }
                         }
                     }
                 };
@@ -59100,22 +59349,38 @@ console.log("🔧 Extendiendo sistema de comandos del asistente...");
 const originalProcessMessage = window.SystemAssistant.processMessage;
 
 // Extender la función processMessage con comandos adicionales
+// OXI-10A: Normalizacion del procesamiento de mensajes.
 window.SystemAssistant.processMessage = function(message) {
+
+    // Convertir mensajes de texto al formato estructurado.
+    if (typeof message === 'string') {
+        message = {
+            type: 'user',
+            content: message,
+            timestamp: new Date().toISOString()
+        };
+    }
+
     console.log("📨 Mensaje recibido por el asistente:", message);
-    
-    if (message.type === 'user') {
+
+    // Validar el formato antes de procesar comandos.
+    if (
+        message &&
+        message.type === 'user' &&
+        typeof message.content === 'string'
+    ) {
         const userMessage = message.content.toLowerCase().trim();
         console.log("🔍 Analizando comando del usuario:", userMessage);
-        
+
         // Procesar comandos específicos
         const commandResponse = processAssistantCommand(userMessage);
-        
+
         if (commandResponse) {
             console.log("✅ Comando reconocido:", commandResponse);
-            
+
             // Agregar respuesta del asistente
             this.addMessage('assistant', commandResponse.message);
-            
+
             // Ejecutar acción después de un breve delay
             if (commandResponse.action) {
                 setTimeout(() => {
@@ -59131,12 +59396,11 @@ window.SystemAssistant.processMessage = function(message) {
             return; // Detener el procesamiento original
         }
     }
-    
+
     // Si no es un comando reconocido, usar el procesamiento original
     console.log("ℹ️ Usando procesamiento original del asistente");
     originalProcessMessage.call(this, message);
 };
-
 // Sistema de procesamiento de comandos
 function processAssistantCommand(message) {
     console.log("🎯 Procesando comando:", message);
@@ -59373,62 +59637,11 @@ function addAssistantTestButton() {
 // Agregar el botón de prueba
 setTimeout(addAssistantTestButton, 2000);
 
-// === CORRECCIÓN PARA MENSAJES DE VOZ Y CHAT DIRECTOS ===
-console.log("🔧 Corrigiendo procesamiento de mensajes directos...");
+// === OXI-10A: ELIMINACION DE INTERCEPTORES REDUNDANTES ===
+// addMessage conserva su responsabilidad de mostrar y persistir mensajes.
+// sendMessage centraliza el envio de mensajes del usuario.
+// processMessage normaliza y procesa los mensajes recibidos.
 
-// Interceptar el addMessage original para manejar mensajes de texto simples
-const originalAddMessage = window.SystemAssistant.addMessage;
-
-window.SystemAssistant.addMessage = function(type, content) {
-    console.log(`💬 Mensaje agregado - Tipo: ${type}, Contenido:`, content);
-    
-    // Si es un mensaje de usuario como texto simple, convertirlo a objeto estructurado
-    if (type === 'user' && typeof content === 'string') {
-        console.log("🔄 Convirtiendo mensaje de texto a objeto estructurado...");
-        
-        const structuredMessage = {
-            type: 'user',
-            content: content,
-            timestamp: new Date().toISOString()
-        };
-        
-        // Procesar el mensaje estructurado
-        setTimeout(() => {
-            this.processMessage(structuredMessage);
-        }, 100);
-    }
-    
-    // Llamar a la función original
-    return originalAddMessage.call(this, type, content);
-};
-
-// También interceptar el sendMessage para mensajes del input del chat
-const originalSendMessage = window.SystemAssistant.sendMessage;
-
-if (originalSendMessage) {
-    window.SystemAssistant.sendMessage = function() {
-        const input = document.getElementById('assistantInput');
-        if (input && input.value.trim()) {
-            const userMessage = input.value.trim();
-            console.log("📤 Mensaje enviado desde input:", userMessage);
-            
-            // Crear mensaje estructurado
-            const structuredMessage = {
-                type: 'user', 
-                content: userMessage,
-                timestamp: new Date().toISOString()
-            };
-            
-            // Procesar el mensaje
-            this.processMessage(structuredMessage);
-            
-            // Limpiar input
-            input.value = '';
-        }
-    };
-}
-
-console.log("✅ Interceptores de mensajes instalados correctamente");
 
 // Función para forzar el procesamiento de cualquier texto
 window.forceProcessMessage = function(text) {
@@ -60413,23 +60626,21 @@ function displayAssistantResponse(message) {
 
 // 7. INICIALIZACIÓN COMPLETA
 function initializeAssistant() {
+    // OXI-09T1: Respetar el asistente ejecutivo premium.
+    if (document.getElementById('oxiExecutiveModules')) {
+        return;
+    }
+
     console.log('🚀 Inicializando asistente general...');
-    
 
     fixAssistantInput();
     fixAssistantSendButton();
 
-
-    // Reparar elementos
-    fixAssistantInput();
-    fixAssistantSendButton();
-    
     // Agregar estilos si es necesario
     addAssistantStyles();
-    
+
     console.log('✅ Asistente general inicializado correctamente');
 }
-
 // 8. ESTILOS PARA EL CHAT
 function addAssistantStyles() {
     if (document.getElementById('assistant-styles')) return;
@@ -60779,7 +60990,12 @@ setTimeout(() => {
 
   // 2️⃣ Detectar el input y botón internos del chat flotante
   function connectInternalAssistant() {
-        // OXI-06F: Identificar el boton de consulta sin afectar otros controles.
+    // OXI-09T2: No conectar eventos antiguos al asistente ejecutivo.
+    if (document.getElementById('oxiExecutiveModules')) {
+      return true;
+    }
+
+    // OXI-06F: Identificar el boton de consulta sin afectar otros controles.
     const internalInput = document.querySelector('#systemAssistant input#assistantInput');
     const internalButton = document.getElementById('oxiExecutiveSend') ||
         document.querySelector('#systemAssistant button[onclick*="SystemAssistant.sendMessage"]');
@@ -60816,7 +61032,6 @@ setTimeout(() => {
     console.log("🚀 Asistente visual completamente operativo ✅");
     return true;
   }
-
   // 5️⃣ Intentar conexión varias veces (por si el asistente se renderiza tarde)
   let tries = 0;
   const maxTries = 10;

@@ -17657,17 +17657,23 @@ function traducirTexto(texto) {
 function traducirContenido(container) {
     if (getLang() === 'es' || !container) return 0;
     let cambios = 0;
-    
+
     const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT, {
         acceptNode: function(node) {
             if (!node.parentElement) return NodeFilter.FILTER_REJECT;
+
+            // OXI-09Q2: Excluir OXI del traductor TRAD_FILTERS.
+            if (node.parentElement.closest('#systemAssistant')) {
+                return NodeFilter.FILTER_REJECT;
+            }
+
             const tag = node.parentElement.tagName.toLowerCase();
             if (tag === 'script' || tag === 'style') return NodeFilter.FILTER_REJECT;
             if (node.textContent.trim().length === 0) return NodeFilter.FILTER_REJECT;
             return NodeFilter.FILTER_ACCEPT;
         }
     }, false);
-    
+
     let node;
     while (node = walker.nextNode()) {
         const original = node.textContent;
@@ -17679,7 +17685,6 @@ function traducirContenido(container) {
     }
     return cambios;
 }
-
 // ============================================================
 // 1. INTERCEPTAR funciones de filtros
 // ============================================================
@@ -28919,37 +28924,54 @@ console.log('📌 MutationObserver como respaldo');
     // ============================================================
     // PARCHEAR SystemAssistant (solo interceptar addMessage y métodos de respuesta)
     // ============================================================
-    function patchSystemAssistant() {
+        function patchSystemAssistant() {
         const asst = window.SystemAssistant;
-        if (!asst) return false;
 
-        // 1. Interceptar addMessage para traducir mensajes del asistente
+        if (!asst || typeof asst.addMessage !== 'function') {
+            return false;
+        }
+
+        // OXI-09O: Evitar interceptaciones acumulativas.
+        if (asst.__oxiLegacyTranslationPatched === true) {
+            return true;
+        }
+
+        // Conservar todos los argumentos originales de addMessage.
         const originalAddMessage = asst.addMessage;
-        asst.addMessage = function(sender, message) {
+
+        asst.addMessage = function(sender, message, ...args) {
             if (sender === 'assistant' && typeof message === 'string') {
                 message = translate(message);
             }
-            return originalAddMessage.call(this, sender, message);
+
+            return originalAddMessage.call(
+                this, sender, message, ...args
+            );
         };
 
-        // 2. Parchear métodos que generan respuestas (para que devuelvan texto traducido)
         const methods = [
             'handleCreateProject', 'handleViewChange', 'handleShowStats',
             'handleGenerateReport', 'showHelp', 'howAreYou',
             'generateIntelligentResponse', 'showWelcomeMessage'
         ];
+
         methods.forEach(method => {
             if (typeof asst[method] === 'function') {
                 const original = asst[method];
+
                 asst[method] = function(...args) {
                     let result = original.apply(this, args);
+
                     if (typeof result === 'string') {
                         result = translate(result);
                     }
+
                     return result;
                 };
             }
         });
+
+        asst.__oxiLegacyTranslationPatched = true;
 
         console.log('✅ SystemAssistant parcheado (traducción de respuestas).');
         return true;
@@ -28990,6 +29012,7 @@ console.log('📌 MutationObserver como respaldo');
                 }
             };
 
+                        // OXI-10A: Envio unificado de mensajes de voz.
             this.recognition.onresult = function(event) {
                 const transcript = event.results[0][0].transcript;
                 if (voiceBtn) {
@@ -28997,16 +29020,16 @@ console.log('📌 MutationObserver como respaldo');
                     voiceBtn.innerHTML = '🎤 Comando de Voz';
                 }
                 self.isListening = false;
+
+                // Enviar al SystemAssistant una sola vez.
                 if (window.SystemAssistant) {
                     const input = document.getElementById('assistantInput');
                     if (input) {
                         input.value = transcript;
-                        window.SystemAssistant.addMessage('user', transcript);
-                        setTimeout(() => {
-                            if (typeof window.SystemAssistant.sendMessage === 'function') {
-                                window.SystemAssistant.sendMessage();
-                            }
-                        }, 1000);
+
+                        if (typeof window.SystemAssistant.sendMessage === 'function') {
+                            window.SystemAssistant.sendMessage();
+                        }
                     }
                 }
             };
