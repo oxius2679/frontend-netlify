@@ -57774,7 +57774,7 @@ window.SystemAssistant = {
                 border-bottom:1px solid #665431;
                 background:linear-gradient(120deg,#142c4b,#0a1425);
             ">
-                <div id="assistantAvatar" style="
+                               <div id="assistantAvatar" style="
                     width:58px;
                     height:58px;
                     flex-shrink:0;
@@ -57788,7 +57788,180 @@ window.SystemAssistant = {
                     box-shadow:0 0 18px rgba(82,151,240,.35),
                         inset 0 0 12px rgba(218,181,99,.25);
                 ">
-                    <i class="fas fa-brain"></i>
+                    <style>
+                        #assistantAvatar .oxi-neural-orbits {
+                            transform-origin:50% 50%;
+                            animation:oxiNeuralRotation 18s linear infinite;
+                        }
+
+                        #assistantAvatar .oxi-neural-core {
+                            transform-origin:50% 50%;
+                            animation:oxiNeuralPulse 3s ease-in-out infinite;
+                        }
+
+                        #assistantAvatar .oxi-neural-nodes {
+                            animation:oxiNeuralGlow 4s ease-in-out infinite;
+                        }
+
+                        @keyframes oxiNeuralRotation {
+                            from { transform:rotate(0deg); }
+                            to { transform:rotate(360deg); }
+                        }
+
+                        @keyframes oxiNeuralPulse {
+                            0%,100% {
+                                opacity:.75;
+                                transform:scale(.88);
+                            }
+                            50% {
+                                opacity:1;
+                                transform:scale(1.12);
+                            }
+                        }
+
+                        @keyframes oxiNeuralGlow {
+                            0%,100% { opacity:.65; }
+                            50% { opacity:1; }
+                        }
+
+                        @media (prefers-reduced-motion:reduce) {
+                            #assistantAvatar .oxi-neural-orbits,
+                            #assistantAvatar .oxi-neural-core,
+                            #assistantAvatar .oxi-neural-nodes {
+                                animation:none;
+                            }
+                        }
+                    </style>
+
+                    <svg xmlns="http://www.w3.org/2000/svg"
+                        width="48" height="48"
+                        viewBox="0 0 100 100"
+                        aria-hidden="true"
+                        focusable="false"
+                        style="display:block;pointer-events:none;">
+
+                        <defs>
+                            <radialGradient id="oxiNeuralSphereGradient">
+                                <stop offset="0%" stop-color="#2679d8" stop-opacity=".55"/>
+                                <stop offset="55%" stop-color="#102d62" stop-opacity=".65"/>
+                                <stop offset="100%" stop-color="#030b19" stop-opacity=".9"/>
+                            </radialGradient>
+
+                            <radialGradient id="oxiNeuralCoreGradient">
+                                <stop offset="0%" stop-color="#ffffff"/>
+                                <stop offset="20%" stop-color="#fff0b5"/>
+                                <stop offset="45%" stop-color="#e8bc62"/>
+                                <stop offset="70%" stop-color="#359dff" stop-opacity=".65"/>
+                                <stop offset="100%" stop-color="#1688ff" stop-opacity="0"/>
+                            </radialGradient>
+
+                            <linearGradient id="oxiNeuralOrbitGradient"
+                                x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#207fff"/>
+                                <stop offset="35%" stop-color="#8edbff"/>
+                                <stop offset="65%" stop-color="#f3d48b"/>
+                                <stop offset="100%" stop-color="#357dff"/>
+                            </linearGradient>
+
+                            <filter id="oxiNeuralLight"
+                                x="-50%" y="-50%"
+                                width="200%" height="200%">
+                                <feGaussianBlur stdDeviation="1.8"
+                                    result="blur"/>
+                                <feMerge>
+                                    <feMergeNode in="blur"/>
+                                    <feMergeNode in="SourceGraphic"/>
+                                </feMerge>
+                            </filter>
+                        </defs>
+
+                        <circle cx="50" cy="50" r="46"
+                            fill="url(#oxiNeuralSphereGradient)"
+                            stroke="#518ed8"
+                            stroke-width=".7"/>
+
+                        <g fill="none"
+                            stroke="#549eea"
+                            stroke-width=".65"
+                            opacity=".35">
+                            <ellipse cx="50" cy="50" rx="45" ry="19"/>
+                            <ellipse cx="50" cy="50" rx="45" ry="34"/>
+                            <ellipse cx="50" cy="50" rx="19" ry="45"/>
+                            <ellipse cx="50" cy="50" rx="34" ry="45"/>
+                        </g>
+
+                        <g class="oxi-neural-orbits">
+
+                            <g fill="none"
+                                stroke="url(#oxiNeuralOrbitGradient)"
+                                stroke-width="1.3"
+                                filter="url(#oxiNeuralLight)">
+
+                                <ellipse cx="50" cy="50" rx="44" ry="16"
+                                    transform="rotate(25 50 50)"/>
+
+                                <ellipse cx="50" cy="50" rx="44" ry="19"
+                                    transform="rotate(85 50 50)"/>
+
+                                <ellipse cx="50" cy="50" rx="44" ry="15"
+                                    transform="rotate(145 50 50)"/>
+
+                                <ellipse cx="50" cy="50" rx="43" ry="29"
+                                    transform="rotate(-35 50 50)"/>
+
+                                <ellipse cx="50" cy="50" rx="42" ry="30"
+                                    transform="rotate(55 50 50)"/>
+                            </g>
+
+                            <g stroke="#82c8ff"
+                                stroke-width=".85"
+                                opacity=".65"
+                                fill="none">
+                                <path d="M15 35 L35 14 L65 18 L85 38
+                                    L84 67 L60 86 L29 79 L15 35"/>
+                                <path d="M15 35 L50 50 L85 38
+                                    M35 14 L50 50 L60 86
+                                    M65 18 L50 50 L29 79
+                                    M84 67 L50 50"/>
+                                <path d="M35 14 L85 38 L60 86
+                                    L15 35 L65 18 L84 67
+                                    L29 79 L35 14"/>
+                            </g>
+
+                            <g class="oxi-neural-nodes"
+                                filter="url(#oxiNeuralLight)">
+
+                                <g fill="#a7e4ff">
+                                    <circle cx="15" cy="35" r="2"/>
+                                    <circle cx="65" cy="18" r="2"/>
+                                    <circle cx="84" cy="67" r="2.2"/>
+                                    <circle cx="29" cy="79" r="2"/>
+                                    <circle cx="46" cy="9" r="1.5"/>
+                                    <circle cx="92" cy="49" r="1.5"/>
+                                    <circle cx="8" cy="55" r="1.5"/>
+                                </g>
+
+                                <g fill="#ffe2a0">
+                                    <circle cx="35" cy="14" r="2.4"/>
+                                    <circle cx="85" cy="38" r="2.5"/>
+                                    <circle cx="60" cy="86" r="2.5"/>
+                                    <circle cx="23" cy="58" r="1.8"/>
+                                    <circle cx="72" cy="73" r="1.8"/>
+                                    <circle cx="76" cy="25" r="1.5"/>
+                                </g>
+                            </g>
+                        </g>
+
+                        <g class="oxi-neural-core">
+                            <circle cx="50" cy="50" r="23"
+                                fill="url(#oxiNeuralCoreGradient)"/>
+                            <circle cx="50" cy="50" r="5"
+                                fill="#fff4cc"
+                                filter="url(#oxiNeuralLight)"/>
+                            <circle cx="50" cy="50" r="2.4"
+                                fill="#ffffff"/>
+                        </g>
+                    </svg>
                 </div>
 
                 <div style="flex:1;min-width:0;">
