@@ -22999,17 +22999,27 @@ window.open = function(url, name, features) {
                 if (win.document.body && win.document.body.innerHTML.length > 100) {
                     const contenido = win.document.body.innerHTML;
                     
-                    if (contenido.includes('Reporte Ejecutivo') || 
+                                       if (contenido.includes('Reporte Ejecutivo') ||
                         contenido.includes('Executive Report') ||
                         contenido.includes('REPORTE EJECUTIVO')) {
-                        
+
+                        // OXI-11C: Proteger informes nativos bilingues.
+                        if (
+                            win.document.documentElement.getAttribute(
+                                'data-oxi-native-bilingual'
+                            ) === 'true'
+                        ) {
+                            clearInterval(intervalo);
+                            return;
+                        }
+
                         // Traducir SOLO textos (NO toca canvas)
                         const cambios = traducirTextosSeguro(win.document);
-                        
+
                         if (cambios > 0) {
                             console.log(`✅ Reporte traducido: ${cambios} textos (sin destruir canvas)`);
                         }
-                        
+
                         clearInterval(intervalo);
                     }
                 }
@@ -26026,9 +26036,9 @@ window.generarReporteBoardVIP = function() {
         prioridad: es ? 'Prioridad' : 'Priority',
         asignado: es ? 'Asignado' : 'Assignee',
         estimado: es ? 'Est.' : 'Est.',
-        registrado: es ? 'Log' : 'Log',
+        registrado: es ? 'Reg.' : 'Logged',
         inicio: es ? 'Inicio' : 'Start',
-        deadline: es ? 'Deadline' : 'Deadline',
+        deadline: es ? 'Vencimiento' : 'Deadline',
         completada: es ? 'Completada' : 'Completed',
         enProgresoEst: es ? 'En Progreso' : 'In Progress',
         pendiente: es ? 'Pendiente' : 'Pending',
@@ -26039,8 +26049,8 @@ window.generarReporteBoardVIP = function() {
         derechos: es ? 'Todos los derechos reservados' : 'All rights reserved'
     };
     
-    const html = `<!DOCTYPE html>
-<html lang="${es ? 'es' : 'en'}">
+        const html = `<!DOCTYPE html>
+<html lang="${es ? 'es' : 'en'}" data-oxi-native-bilingual="true">
 <head>
 <meta charset="UTF-8">
 <title>★ ${es ? 'REPORTE EJECUTIVO VIP' : 'VIP EXECUTIVE REPORT'} ★ - ${project.name}</title>
@@ -26132,7 +26142,7 @@ canvas { max-width: 400px !important; max-height: 350px !important; height: auto
     <div class="header">
         <div class="vip-badge">${es ? 'REPORTE EJECUTIVO VIP' : 'VIP EXECUTIVE REPORT'}</div>
         <h1>${project.name}</h1>
-        <div class="project-name">${es ? 'Reporte Ejecutivo del Board' : 'Board Executive Report'}</div>
+        <div class="project-name">${es ? 'Reporte Ejecutivo del Consejo' : 'Board Executive Report'}</div>
         <div class="header-meta">
             <span>📅 ${fecha}</span>
             <span> ${hora}</span>
@@ -26268,7 +26278,7 @@ ${(() => {
                         <div class="assignee-avatar">${a.name.charAt(0).toUpperCase()}</div>
                         <div class="assignee-info">
                             <div class="assignee-name">👤 ${a.name}</div>
-                            <div class="assignee-tasks">${a.count} ${L.tareas}</div>
+                            <div class="assignee-tasks">${a.count} ${a.count === 1 ? (es ? 'tarea' : 'task') : L.tareas}</div>
                         </div>
                     </div>
                 `).join('')}
@@ -26302,9 +26312,19 @@ ${(() => {
                             
                             return `<tr>
                                 <td><strong>${i + 1}</strong></td>
-                                <td><strong>${t.name || t.title || 'Sin título'}</strong></td>
+                                <td><strong>${t.name || t.title || (es ? 'Sin título' : 'Untitled')}</strong></td>
                                 <td><span class="status-badge status-${statusClass}">${statusText}</span></td>
-                                <td>${t.priority || 'Low'}</td>
+                                <td>${({
+                                    baja: es ? 'Baja' : 'Low',
+                                    low: es ? 'Baja' : 'Low',
+                                    media: es ? 'Media' : 'Medium',
+                                    medium: es ? 'Media' : 'Medium',
+                                    alta: es ? 'Alta' : 'High',
+                                    high: es ? 'Alta' : 'High',
+                                    crítica: es ? 'Crítica' : 'Critical',
+                                    critica: es ? 'Crítica' : 'Critical',
+                                    critical: es ? 'Crítica' : 'Critical'
+                                })[String(t.priority || 'low').trim().toLowerCase()] || t.priority}</td>
                                 <td>👤 ${t.assignee || (es ? 'Sin asignar' : 'Unassigned')}</td>
                                 <td>${(t.estimatedTime || 0)}h</td>
                                 <td>${(t.timeLogged || 0)}h</td>
@@ -32267,7 +32287,7 @@ console.log('📌 MutationObserver como respaldo');
         const horaActual = new Date().toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
 
         // HTML (el resto permanece igual, pero ahora los encabezados usan T('Origen') y T('Destino'))
-        const html = `<!DOCTYPE html>
+                   const html = `<!DOCTYPE html>
 <html lang="${es ? 'es' : 'en'}">
 <head>
     <meta charset="UTF-8">
