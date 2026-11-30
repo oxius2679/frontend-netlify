@@ -26394,20 +26394,23 @@ new Chart(document.getElementById('statusChart'), {
 function buscarYFijarBoton() {
     const botones = document.querySelectorAll('button');
     let botonEncontrado = null;
-    
+
     botones.forEach(btn => {
+        // Respetar los eventos propios del asistente OXI
+        if (btn.closest('#systemAssistant')) return;
+
         const texto = btn.textContent.toLowerCase();
         if (texto.includes('executive report') || texto.includes('reporte ejecutivo')) {
             botonEncontrado = btn;
         }
     });
-    
+
     if (botonEncontrado && !botonEncontrado.__vipFijado) {
         console.log('✅ Botón Executive Report encontrado, fijando...');
-        
+
         const nuevoBoton = botonEncontrado.cloneNode(true);
         botonEncontrado.parentNode.replaceChild(nuevoBoton, botonEncontrado);
-        
+
         nuevoBoton.addEventListener('click', function(e) {
             e.preventDefault();
             e.stopPropagation();
@@ -26416,12 +26419,11 @@ function buscarYFijarBoton() {
                 window.generarReporteBoardVIP();
             }
         });
-        
+
         nuevoBoton.__vipFijado = true;
         console.log('✅ Botón fijado correctamente');
     }
 }
-
 if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', buscarYFijarBoton);
 } else {
