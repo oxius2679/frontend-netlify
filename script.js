@@ -58671,17 +58671,721 @@ window.SystemAssistant = {
                     return;
                 }
 
+                              // OXI-11A: Integracion analitica ejecutiva bilingue.
                 const selectedModule = oxiModuleDictionary[index];
 
                 if (!selectedModule) return;
 
-                oxi.addMessage('assistant',
-                    tr(selectedModule[1], selectedModule[2]) + '\n\n' +
-                    tr(
-                        'Módulo pendiente de integración analítica.',
-                        'Module pending analytical integration.'
+                if (!data.project || !Array.isArray(data.tasks)) {
+                    oxi.addMessage('assistant',
+                        tr(
+                            'Selecciona primero un proyecto.',
+                            'Select a project first.'
+                        )
+                    );
+                    return;
+                }
+
+                const tasks = data.tasks.filter(Boolean);
+
+                const lines = [
+                    tr(selectedModule[1], selectedModule[2]),
+                    '',
+                    String(data.project.name || ''),
+                    ''
+                ];
+
+                if (!tasks.length) {
+                    lines.push(tr(
+                        'El proyecto no contiene tareas.',
+                        'The project contains no tasks.'
+                    ));
+
+                    oxi.addMessage('assistant', lines.join('\n'));
+                    return;
+                }
+
+                const unavailable = tr(
+                    'No disponible',
+                    'Not available'
+                );
+
+                const validNumber = value =>
+                    value !== null &&
+                    value !== undefined &&
+                    value !== '' &&
+                    Number.isFinite(Number(value));
+
+                const fmt = value =>
+                    validNumber(value)
+                        ? Number(value).toFixed(2)
+                        : unavailable;
+
+                const metric = (es, en, value) => {
+                    lines.push(tr(es, en) + ': ' + value);
+                };
+
+                const taskName = task =>
+                    String(task.name || task.title ||
+                        tr('Sin nombre', 'Unnamed'));
+
+                const safeAnalysis = callback => {
+                    try {
+                        return callback();
+                    } catch (error) {
+                        console.warn('OXI-11A:', error);
+                        return null;
+                    }
+                };
+
+                const now = new Date();
+
+                const pending = tasks.filter(t =>
+                    t.status !== 'completed'
+                );
+
+                const overdue = pending.filter(t =>
+                    t.status === 'overdue' ||
+                    (t.deadline && new Date(t.deadline) < now)
+                );
+
+                const inProgress = tasks.filter(t =>
+                    t.status === 'inProgress'
+                );
+
+                const upcoming = pending.filter(t => {
+                    if (!t.deadline) return false;
+
+                    const days =
+                        (new Date(t.deadline) - now) / 86400000;
+
+                    return days >= 0 && days <= 7;
+                });
+
+                const highPriority = pending.filter(t =>
+                    t.priority === 'alta' ||
+                    t.priority === 'high' ||
+                    t.critical === true
+                );
+
+                const assigneeName = task =>
+                    String(task.assignee ||
+                        task['Asignado a:'] || '').trim();
+
+                const unassigned = pending.filter(t =>
+                    !assigneeName(t) ||
+                    /^(sin asignar|unassigned)$/i.test(
+                        assigneeName(t)
                     )
                 );
+
+                const evm = safeAnalysis(() =>
+                    typeof getEVMMetricsFromSystem === 'function'
+                        ? getEVMMetricsFromSystem(tasks, now)
+                        : null
+                );
+
+                const cpi = evm && evm.ac > 0
+                    ? evm.cpi : null;
+
+                const spi = evm && evm.pv > 0
+                    ? evm.spi : null;
+
+                const taskIds = new Set(
+                    tasks.map(t => String(t.id))
+                );
+
+                const validDependencies =
+                    taskIds.size === tasks.length &&
+                    tasks.every(t =>
+                        t.id != null &&
+                        validNumber(t.estimatedTime) &&
+                        Number(t.estimatedTime) >= 0 &&
+                        (!t.dependencies ||
+                            (Array.isArray(t.dependencies) &&
+                            t.dependencies.every(d =>
+                                taskIds.has(String(d))
+                            )))
+                    );
+
+                const criticalPath = safeAnalysis(() =>
+                    validDependencies &&
+                    typeof calculateCriticalPath === 'function'
+                        ? calculateCriticalPath(tasks)
+                        : null
+                );
+
+                const criticalPending =
+                    Array.isArray(criticalPath)
+                        ? criticalPath.filter(t =>
+                            t.status !== 'completed')
+                        : [];
+
+                const resources = safeAnalysis(() =>
+                    typeof calculateResourceAllocation === 'function'
+                        ? calculateResourceAllocation(
+                            tasks.map(t => ({
+                                ...t,
+                                assignee: assigneeName(t) ||
+                                    'Sin asignar',
+                                estimatedTime:
+                                    Number(t.estimatedTime) || 0,
+                                timeLogged:
+                                    Number(t.timeLogged) || 0
+                            }))
+                        )
+                        : null
+                );
+
+                const costConfig = safeAnalysis(() => {
+                    const key = data.project.id
+                        ? 'p_' + data.project.id
+                        : 'idx_' + currentProjectIndex;
+
+                    const raw = localStorage.getItem(
+                        'evmCostConfig_' + key
+                    );
+
+                    return raw ? JSON.parse(raw) : null;
+                });
+
+                const hourlyRate =
+                    costConfig &&
+                    validNumber(costConfig.costPerHour) &&
+                    Number(costConfig.costPerHour) > 0
+                        ? Number(costConfig.costPerHour)
+                        : null;
+
+                const budget =
+                    costConfig &&
+                    validNumber(costConfig.budget) &&
+                    Number(costConfig.budget) > 0
+                        ? Number(costConfig.budget)
+                        : null;
+
+                const laborCost =
+                    hourlyRate !== null &&
+                    evm && validNumber(evm.ac)
+                        ? evm.ac * hourlyRate
+                        : null;
+
+                const laborForecast =
+                    hourlyRate !== null &&
+                    evm && evm.bac > 0 && cpi > 0 &&
+                    validNumber(evm.eac)
+                        ? evm.eac * hourlyRate
+                        : null;
+
+                const money = value =>
+                    validNumber(value)
+                        ? fmt(value) + ' EUR'
+                        : unavailable;
+
+                const showTasks = list => {
+                    list.slice(0, 5).forEach(task => {
+                        lines.push('• ' + taskName(task));
+                    });
+
+                    if (list.length > 5) {
+                        lines.push(
+                            tr('Otras tareas: ', 'Other tasks: ') +
+                            (list.length - 5)
+                        );
+                    }
+                };
+
+                const recommendations = [];
+
+                if (overdue.length > 0) {
+                    recommendations.push(tr(
+                        'Priorizar la recuperación de las tareas rezagadas.',
+                        'Prioritize recovery of overdue tasks.'
+                    ));
+                }
+
+                if (criticalPending.length > 0) {
+                    recommendations.push(tr(
+                        'Supervisar las tareas pendientes de la ruta crítica.',
+                        'Monitor unfinished critical path tasks.'
+                    ));
+                }
+
+                if (validNumber(cpi) && cpi < 1) {
+                    recommendations.push(tr(
+                        'Revisar el consumo de horas y las estimaciones.',
+                        'Review hour consumption and estimates.'
+                    ));
+                }
+
+                if (validNumber(spi) && spi < 1) {
+                    recommendations.push(tr(
+                        'Revisar las dependencias y preparar un plan de recuperación del cronograma.',
+                        'Review dependencies and prepare a schedule recovery plan.'
+                    ));
+                }
+
+                if (unassigned.length > 0) {
+                    recommendations.push(tr(
+                        'Asignar responsables a las tareas pendientes sin asignación.',
+                        'Assign owners to unfinished unassigned tasks.'
+                    ));
+                }
+
+                if (upcoming.length > 0) {
+                    recommendations.push(tr(
+                        'Confirmar la disponibilidad de recursos para los próximos vencimientos.',
+                        'Confirm resource availability for upcoming deadlines.'
+                    ));
+                }
+
+                if (recommendations.length === 0) {
+                    recommendations.push(tr(
+                        'Mantener el seguimiento y verificar periódicamente los indicadores disponibles.',
+                        'Continue monitoring and periodically verify available indicators.'
+                    ));
+                }
+
+                const showRecommendations = () => {
+                    lines.push('');
+                    lines.push(tr(
+                        'RECOMENDACIONES EJECUTIVAS',
+                        'EXECUTIVE RECOMMENDATIONS'
+                    ));
+
+                    recommendations.forEach((rec, i) => {
+                        lines.push((i + 1) + '. ' + rec);
+                    });
+                };
+
+                const showEVM = () => {
+                    if (!evm || !(evm.bac > 0)) {
+                        lines.push(tr(
+                            'No hay datos suficientes para calcular EVM.',
+                            'Insufficient data to calculate EVM.'
+                        ));
+                        return;
+                    }
+
+                    metric(
+                        'Presupuesto base BAC',
+                        'Baseline budget BAC',
+                        fmt(evm.bac) + ' h'
+                    );
+
+                    metric(
+                        'Valor planificado PV',
+                        'Planned value PV',
+                        fmt(evm.pv) + ' h'
+                    );
+
+                    metric(
+                        'Valor ganado EV',
+                        'Earned value EV',
+                        fmt(evm.ev) + ' h'
+                    );
+
+                    metric(
+                        'Coste real AC en horas',
+                        'Actual cost AC in hours',
+                        fmt(evm.ac) + ' h'
+                    );
+
+                    metric('CPI', 'CPI', fmt(cpi));
+                    metric('SPI', 'SPI', fmt(spi));
+
+                    metric(
+                        'Desviación CV',
+                        'Cost variance CV',
+                        fmt(evm.cv) + ' h'
+                    );
+
+                    metric(
+                        'Desviación SV',
+                        'Schedule variance SV',
+                        fmt(evm.sv) + ' h'
+                    );
+
+                    metric(
+                        'Estimación al finalizar EAC',
+                        'Estimate at completion EAC',
+                        cpi > 0
+                            ? fmt(evm.eac) + ' h'
+                            : unavailable
+                    );
+
+                    metric(
+                        'Estimación restante ETC',
+                        'Estimate to complete ETC',
+                        cpi > 0
+                            ? fmt(evm.etc) + ' h'
+                            : unavailable
+                    );
+
+                    metric(
+                        'Desviación prevista VAC',
+                        'Variance at completion VAC',
+                        cpi > 0
+                            ? fmt(evm.vac) + ' h'
+                            : unavailable
+                    );
+                };
+
+                const showCosts = () => {
+                    metric(
+                        'Tarifa por hora',
+                        'Hourly rate',
+                        hourlyRate !== null
+                            ? money(hourlyRate) + '/h'
+                            : unavailable
+                    );
+
+                    metric(
+                        'Presupuesto monetario',
+                        'Monetary budget',
+                        money(budget)
+                    );
+
+                    metric(
+                        'Coste laboral estimado acumulado',
+                        'Estimated labor cost to date',
+                        money(laborCost)
+                    );
+
+                    metric(
+                        'Previsión de coste laboral',
+                        'Labor cost forecast',
+                        money(laborForecast)
+                    );
+
+                    lines.push('');
+                    lines.push(tr(
+                        'Estimación laboral basada en horas y tarifa. No incluye costes fijos ni indirectos.',
+                        'Labor estimate based on hours and rate. Excludes fixed costs and overhead.'
+                    ));
+
+                    if (hourlyRate === null) {
+                        lines.push(tr(
+                            'No existe una tarifa específica disponible para este proyecto.',
+                            'No project-specific hourly rate is available.'
+                        ));
+                    }
+                };
+
+                switch (index) {
+
+                    // 1. INTELIGENCIA DE RIESGOS
+                    case 1: {
+                        const risks = safeAnalysis(() =>
+                            typeof analyzeAdvancedRisks === 'function'
+                                ? analyzeAdvancedRisks(tasks)
+                                : null
+                        );
+
+                        metric(
+                            'Tareas rezagadas',
+                            'Overdue tasks',
+                            overdue.length
+                        );
+
+                        metric(
+                            'Tareas de alta prioridad o críticas pendientes',
+                            'Unfinished high-priority or critical tasks',
+                            highPriority.length
+                        );
+
+                        metric(
+                            'Vencimientos próximos (7 días)',
+                            'Upcoming deadlines (7 days)',
+                            upcoming.length
+                        );
+
+                        metric(
+                            'Tareas pendientes sin responsable',
+                            'Unfinished unassigned tasks',
+                            unassigned.length
+                        );
+
+                        metric(
+                            'Alertas del motor avanzado',
+                            'Advanced engine alerts',
+                            Array.isArray(risks)
+                                ? risks.length : unavailable
+                        );
+
+                        if (Array.isArray(risks)) {
+                            risks.forEach(risk => {
+                                const labels = {
+                                    RESOURCE_OVERLOAD: tr(
+                                        'Concentración de carga de trabajo',
+                                        'Workload concentration'
+                                    ),
+                                    DEPENDENCY_BOTTLENECK: tr(
+                                        'Cuello de botella en dependencias',
+                                        'Dependency bottleneck'
+                                    ),
+                                    SCHEDULE_OVERDUE: tr(
+                                        'Vencimientos superados',
+                                        'Missed deadlines'
+                                    )
+                                };
+
+                                lines.push(
+                                    '• ' +
+                                    (labels[risk.type] || risk.type)
+                                );
+                            });
+                        }
+
+                        if (overdue.length) {
+                            lines.push('');
+                            lines.push(tr(
+                                'TAREAS QUE REQUIEREN ATENCIÓN',
+                                'TASKS REQUIRING ATTENTION'
+                            ));
+
+                            showTasks(overdue);
+                        }
+
+                        showRecommendations();
+                        break;
+                    }
+
+                    // 2. INTELIGENCIA EVM
+                    case 2:
+                        showEVM();
+                        showRecommendations();
+                        break;
+
+                    // 3. ANALISIS DEL CRONOGRAMA
+                    case 3: {
+                        metric(
+                            'Tareas totales',
+                            'Total tasks',
+                            tasks.length
+                        );
+
+                        metric(
+                            'Tareas completadas',
+                            'Completed tasks',
+                            data.completed
+                        );
+
+                        metric(
+                            'Tareas en progreso',
+                            'Tasks in progress',
+                            inProgress.length
+                        );
+
+                        metric(
+                            'Tareas rezagadas',
+                            'Overdue tasks',
+                            overdue.length
+                        );
+
+                        metric(
+                            'Próximos vencimientos (7 días)',
+                            'Upcoming deadlines (7 days)',
+                            upcoming.length
+                        );
+
+                        metric(
+                            'Tareas en ruta crítica',
+                            'Critical path tasks',
+                            Array.isArray(criticalPath) &&
+                            criticalPath.length
+                                ? criticalPath.length
+                                : unavailable
+                        );
+
+                        metric('SPI', 'SPI', fmt(spi));
+
+                        const deadlines = tasks
+                            .filter(t => t.deadline)
+                            .map(t => new Date(t.deadline))
+                            .filter(d => Number.isFinite(d.getTime()));
+
+                        if (deadlines.length) {
+                            const plannedEnd = new Date(
+                                Math.max(...deadlines.map(d =>
+                                    d.getTime()))
+                            );
+
+                            metric(
+                                'Último vencimiento planificado',
+                                'Latest planned deadline',
+                                plannedEnd.toLocaleDateString(
+                                    tr('es-ES', 'en-GB')
+                                )
+                            );
+                        }
+
+                        if (criticalPending.length) {
+                            lines.push('');
+                            lines.push(tr(
+                                'RUTA CRÍTICA PENDIENTE',
+                                'UNFINISHED CRITICAL PATH'
+                            ));
+
+                            showTasks(criticalPending);
+                        }
+
+                        showRecommendations();
+                        break;
+                    }
+
+                    // 4. INTELIGENCIA DE COSTES
+                    case 4:
+                        showCosts();
+                        showRecommendations();
+                        break;
+
+                    // 5. ASESOR ESTRATEGICO
+                    case 5:
+                        metric(
+                            'Tareas completadas (%)',
+                            'Completed tasks (%)',
+                            data.progress + '%'
+                        );
+
+                        metric(
+                            'Tareas rezagadas',
+                            'Overdue tasks',
+                            overdue.length
+                        );
+
+                        metric('CPI', 'CPI', fmt(cpi));
+                        metric('SPI', 'SPI', fmt(spi));
+
+                        showRecommendations();
+                        break;
+
+                    // 6. INTELIGENCIA DE RECURSOS
+                    case 6: {
+                        const assigned = Array.isArray(resources)
+                            ? resources.filter(r =>
+                                !/^(sin asignar|unassigned)$/i
+                                    .test(r.name))
+                            : null;
+
+                        metric(
+                            'Recursos identificados',
+                            'Identified resources',
+                            assigned
+                                ? assigned.length : unavailable
+                        );
+
+                        metric(
+                            'Tareas pendientes sin responsable',
+                            'Unfinished unassigned tasks',
+                            unassigned.length
+                        );
+
+                        if (assigned) {
+                            lines.push('');
+                            lines.push(tr(
+                                'DISTRIBUCIÓN DE RECURSOS',
+                                'RESOURCE DISTRIBUTION'
+                            ));
+
+                            assigned
+                                .sort((a, b) => b.tasks - a.tasks)
+                                .forEach(resource => {
+                                    lines.push('');
+                                    lines.push(resource.name);
+
+                                    metric(
+                                        'Tareas asignadas',
+                                        'Assigned tasks',
+                                        resource.tasks
+                                    );
+
+                                    metric(
+                                        'Horas estimadas',
+                                        'Estimated hours',
+                                        fmt(resource.estimated)
+                                    );
+
+                                    metric(
+                                        'Horas registradas',
+                                        'Logged hours',
+                                        fmt(resource.logged)
+                                    );
+                                });
+                        }
+
+                        lines.push('');
+                        lines.push(tr(
+                            'La capacidad disponible requiere datos de disponibilidad individual.',
+                            'Available capacity requires individual availability data.'
+                        ));
+
+                        showRecommendations();
+                        break;
+                    }
+
+                    // 7. INFORMES EJECUTIVOS
+                    case 7:
+                        metric(
+                            'Fecha del informe',
+                            'Report date',
+                            now.toLocaleDateString(
+                                tr('es-ES', 'en-GB')
+                            )
+                        );
+
+                        metric(
+                            'Total de tareas',
+                            'Total tasks',
+                            tasks.length
+                        );
+
+                        metric(
+                            'Completadas',
+                            'Completed',
+                            data.completed
+                        );
+
+                        metric(
+                            'Avance por tareas completadas',
+                            'Progress by completed tasks',
+                            data.progress + '%'
+                        );
+
+                        metric(
+                            'Rezagadas',
+                            'Overdue',
+                            overdue.length
+                        );
+
+                        metric(
+                            'Pendientes sin responsable',
+                            'Unfinished unassigned tasks',
+                            unassigned.length
+                        );
+
+                        lines.push('');
+                        lines.push(tr(
+                            'RENDIMIENTO EVM',
+                            'EVM PERFORMANCE'
+                        ));
+
+                        showEVM();
+
+                        lines.push('');
+                        lines.push(tr(
+                            'SITUACIÓN ECONÓMICA',
+                            'FINANCIAL OVERVIEW'
+                        ));
+
+                        showCosts();
+                        showRecommendations();
+                        break;
+
+                    default:
+                        return;
+                }
+
+                oxi.addMessage('assistant', lines.join('\n'));
             });
         });
 
