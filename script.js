@@ -57641,178 +57641,494 @@ window.SystemAssistant = {
     }, 3000);
 },
     
-    createAssistantUI: function() {
-    if (document.getElementById('systemAssistant')) return;
-    
-    const assistantHTML = `
+       createAssistantUI: function() {
+        if (document.getElementById('systemAssistant')) return;
+
+        // OXI-06G: Executive Command Center.
+        const oxi = this;
+        const en = localStorage.getItem('preferredLanguage') === 'en';
+        const tr = (es, eng) => en ? eng : es;
+
+        const modules = [
+            ['fa-chart-pie', 'Executive Briefing',
+                tr('Resumen estrategico del proyecto', 'Strategic project overview')],
+            ['fa-shield-alt', 'Risk Intelligence',
+                tr('Riesgos y alertas tempranas', 'Risks and early warnings')],
+            ['fa-chart-line', 'EVM Intelligence',
+                tr('Rendimiento y desviaciones', 'Performance and variances')],
+            ['fa-calendar-alt', 'Schedule Analysis',
+                tr('Cronograma y ruta critica', 'Schedule and critical path')],
+            ['fa-coins', 'Cost Intelligence',
+                tr('Presupuesto y previsiones', 'Budget and forecasts')],
+            ['fa-lightbulb', 'Strategic Advisor',
+                tr('Recomendaciones ejecutivas', 'Executive recommendations')],
+            ['fa-users', 'Resource Intelligence',
+                tr('Capacidad y carga del equipo', 'Team capacity and workload')],
+            ['fa-file-alt', 'Executive Reports',
+                tr('Informes para direccion', 'Management reports')]
+        ];
+
+        const assistantHTML = `
         <div id="systemAssistant" style="
-            position: fixed;
-            bottom: 20px;
-            right: 20px;
-            width: 350px;
-            background: #0f172a;
-            border-radius: 20px;
-            box-shadow: 0 10px 40px rgba(0,0,0,0.5);
-            z-index: 10000;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            border: 2px solid #3b82f6;
-            overflow: hidden;
-            transform: translateY(100px);
-            opacity: 0;
-            transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position:fixed;
+            bottom:16px;
+            right:16px;
+            width:440px;
+            max-width:calc(100vw - 32px);
+            max-height:calc(100vh - 32px);
+            box-sizing:border-box;
+            background:linear-gradient(145deg,#102039,#070e1c 65%);
+            border:1px solid #b99a57;
+            border-radius:18px;
+            box-shadow:0 20px 65px rgba(0,0,0,.65);
+            color:#f1f5f9;
+            font-family:'Segoe UI',Tahoma,sans-serif;
+            z-index:10000;
+            overflow-y:auto;
+            transform:translateY(100px);
+            opacity:0;
+            pointer-events:none;
+            transition:opacity .25s,transform .25s;
         ">
 
-        
-             <!-- Header -->
-
             <div style="
-                background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%);
-                padding: 20px;
-                color: white;
-                position: relative;
+                display:flex;
+                align-items:center;
+                gap:12px;
+                padding:18px 15px;
+                border-bottom:1px solid #665431;
+                background:linear-gradient(120deg,#142c4b,#0a1425);
             ">
-                <div style="display: flex; align-items: center; gap: 15px;">
-                    <div id="assistantAvatar" style="
-                        font-size: 40px;
-                        filter: drop-shadow(0 4px 8px rgba(0,0,0,0.2));
-                        cursor: pointer;
-                    ">🤖</div>
-                    <div>
-                        <div style="font-size: 18px; font-weight: bold;" id="assistantName">Oxi</div>
-                        <div style="font-size: 12px; opacity: 0.8;" id="assistantStatus" data-i18n="assistantStatus">Conectado</div>
+                <div id="assistantAvatar" style="
+                    width:58px;
+                    height:58px;
+                    flex-shrink:0;
+                    border-radius:50%;
+                    display:grid;
+                    place-items:center;
+                    color:#f3d48b;
+                    font-size:29px;
+                    border:1px solid #c5a15c;
+                    background:radial-gradient(circle,#285687,#081322 75%);
+                    box-shadow:0 0 18px rgba(82,151,240,.35),
+                        inset 0 0 12px rgba(218,181,99,.25);
+                ">
+                    <i class="fas fa-brain"></i>
+                </div>
+
+                <div style="flex:1;min-width:0;">
+                    <div id="assistantName" style="
+                        color:#e9c77d;
+                        font-size:21px;
+                        font-weight:700;
+                        line-height:1.2;
+                    ">OXI Executive AI</div>
+
+                    <div style="
+                        font-size:8px;
+                        letter-spacing:1.6px;
+                        color:#b5c3d8;
+                        margin-top:5px;
+                    ">ADVANCED PROJECT INTELLIGENCE</div>
+
+                    <div id="assistantStatus" style="
+                        color:#52d6a0;
+                        font-size:11px;
+                        margin-top:7px;
+                    ">● ${tr('Sistema operativo','System operational')}</div>
+                </div>
+
+                <div style="display:flex;gap:6px;align-self:flex-start;">
+                    <button type="button" id="oxiExecutiveMaximize"
+                        title="${tr('Maximizar','Maximize')}"
+                        style="background:#17263c;border:1px solid #526078;
+                        border-radius:6px;color:#e9c77d;width:27px;
+                        height:27px;padding:0;cursor:pointer;">
+                        <i class="fas fa-expand"></i>
+                    </button>
+
+                    <button type="button" id="oxiExecutiveMinimize"
+                        title="${tr('Minimizar','Minimize')}"
+                        style="background:#17263c;border:1px solid #526078;
+                        border-radius:6px;color:#e9c77d;width:27px;
+                        height:27px;padding:0;cursor:pointer;">−</button>
+                </div>
+            </div>
+
+            <div style="padding:15px;">
+
+                <div style="
+                    display:flex;
+                    align-items:center;
+                    justify-content:space-between;
+                    gap:8px;
+                    flex-wrap:wrap;
+                    margin-bottom:13px;
+                ">
+                    <span style="color:#e5c47c;font-size:10px;
+                        letter-spacing:1.4px;font-weight:700;">
+                        EXECUTIVE COMMAND CENTER
+                    </span>
+                    <span style="color:#e5c47c;font-size:9px;
+                        border:1px solid #74613c;border-radius:4px;
+                        padding:4px 7px;">
+                        ${tr('EDICION PREMIUM','PREMIUM EDITION')}
+                    </span>
+                </div>
+
+                <div style="
+                    background:linear-gradient(130deg,#162942,#101b2d);
+                    border:1px solid #6c5936;
+                    border-radius:11px;
+                    padding:13px;
+                ">
+                    <div style="color:#b5a174;font-size:9px;
+                        letter-spacing:1.3px;margin-bottom:7px;">
+                        <i class="fas fa-layer-group"></i>
+                        ${tr('CONTEXTO DEL PROYECTO ACTIVO','ACTIVE PROJECT CONTEXT')}
+                    </div>
+
+                    <div id="oxiExecutiveProject" style="
+                        font-size:17px;font-weight:700;
+                        overflow-wrap:anywhere;margin-bottom:12px;
+                    ">${tr('Sin proyecto seleccionado','No project selected')}</div>
+
+                    <div style="display:grid;
+                        grid-template-columns:repeat(3,minmax(0,1fr));
+                        text-align:center;gap:8px;">
+
+                        <div>
+                            <div id="oxiExecutiveTotal"
+                                style="font-size:23px;font-weight:700;">—</div>
+                            <div style="font-size:10px;color:#aabbd0;">
+                                ${tr('Tareas','Tasks')}
+                            </div>
+                        </div>
+
+                        <div style="border-left:1px solid #35445a;
+                            border-right:1px solid #35445a;">
+                            <div id="oxiExecutiveProgress"
+                                style="font-size:23px;font-weight:700;color:#e9c77d;">—</div>
+                            <div style="font-size:10px;color:#aabbd0;">
+                                ${tr('Completado','Completed')}
+                            </div>
+                        </div>
+
+                        <div>
+                            <div id="oxiExecutiveOverdue"
+                                style="font-size:23px;font-weight:700;color:#f08080;">—</div>
+                            <div style="font-size:10px;color:#aabbd0;">
+                                ${tr('Rezagadas','Overdue')}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="height:5px;background:#29394f;
+                        border-radius:5px;margin-top:12px;overflow:hidden;">
+                        <div id="oxiExecutiveProgressBar" style="
+                            width:0%;height:100%;
+                            background:linear-gradient(90deg,#98753a,#f1d38c);
+                            border-radius:5px;
+                        "></div>
                     </div>
                 </div>
-                <button onclick="window.SystemAssistant.toggleAssistant()" style="
-                    position: absolute;
-                    top: 15px;
-                    right: 15px;
-                    background: rgba(255,255,255,0.2);
-                    border: none;
-                    color: white;
-                    border-radius: 50%;
-                    width: 30px;
-                    height: 30px;
-                    cursor: pointer;
-                    font-size: 16px;
-                ">−</button>
-            </div>
 
-            
-            <!-- Chat Container -->
-            <div id="assistantChat" style="
-                height: 300px;
-                overflow-y: auto;
-                padding: 20px;
-                background: #0a0a1a;
-            ">
-                <div id="chatMessages">
-                    <!-- Mensajes aparecerán aquí -->
+                <div style="padding:17px 1px 13px;">
+                    <div style="font-size:19px;font-weight:700;color:#efd18d;">
+                        ${tr('Tu inteligencia. Tu ventaja estrategica.',
+                        'Your intelligence. Your strategic advantage.')}
+                    </div>
+                    <div style="font-size:11px;color:#aabbd0;
+                        line-height:1.6;margin-top:6px;">
+                        ${tr(
+                            'Inteligencia ejecutiva para comprender, anticipar y dirigir tus proyectos.',
+                            'Executive intelligence to understand, anticipate and manage your projects.'
+                        )}
+                    </div>
+                </div>
+
+                <div id="oxiExecutiveModules" style="
+                    display:grid;
+                    grid-template-columns:repeat(2,minmax(0,1fr));
+                    gap:9px;
+                ">
+                    ${modules.map((module,index) => `
+                        <button type="button" data-oxi-module="${index}"
+                            style="
+                                display:block;
+                                width:100%;
+                                min-width:0;
+                                min-height:86px;
+                                text-align:left;
+                                white-space:normal;
+                                padding:11px;
+                                border:1px solid #354760;
+                                border-radius:10px;
+                                background:linear-gradient(145deg,#192d47,#101b2e);
+                                color:#f1f5f9;
+                                cursor:pointer;
+                                box-sizing:border-box;
+                            ">
+                            <div style="display:flex;justify-content:space-between;
+                                align-items:center;margin-bottom:8px;">
+                                <i class="fas ${module[0]}"
+                                    style="font-size:18px;color:#dcb76d;"></i>
+                                <i class="fas fa-chevron-right"
+                                    style="font-size:10px;color:#9e875a;"></i>
+                            </div>
+                            <div style="font-size:12px;font-weight:700;
+                                line-height:1.3;">${module[1]}</div>
+                            <div style="font-size:10px;color:#a5b5cc;
+                                line-height:1.4;margin-top:4px;">${module[2]}</div>
+                        </button>
+                    `).join('')}
+                </div>
+
+                <details id="oxiExecutiveConversation"
+                    style="margin-top:12px;border:1px solid #354760;
+                    border-radius:9px;background:#0a1424;">
+
+                    <summary style="padding:10px;color:#c4d1e4;
+                        font-size:11px;cursor:pointer;">
+                        <i class="fas fa-comments"></i>
+                        ${tr('Conversacion y herramientas','Conversation and tools')}
+                    </summary>
+
+                    <div id="assistantChat" style="padding:10px;">
+                        <div id="chatMessages" style="
+                            max-height:240px;
+                            overflow-y:auto;
+                            overflow-wrap:anywhere;
+                        "></div>
+                    </div>
+
+                    <div id="quickActions" style="
+                        display:grid;
+                        grid-template-columns:1fr 1fr;
+                        gap:6px;padding:8px;
+                    ">
+                        ${[
+                            ['cambiar vista',tr('Cambiar vista','Change view')],
+                            ['estadisticas',tr('Estadisticas','Statistics')],
+                            ['crear proyecto',tr('Nuevo proyecto','New project')],
+                            ['ayuda',tr('Ayuda','Help')]
+                        ].map(action => `
+                            <button type="button" data-oxi-action="${action[0]}"
+                                style="padding:7px;border:1px solid #465773;
+                                background:#15253b;color:#d6e1f1;
+                                border-radius:6px;font-size:11px;cursor:pointer;">
+                                ${action[1]}
+                            </button>
+                        `).join('')}
+                    </div>
+                </details>
+
+                <div style="margin-top:13px;padding:10px;
+                    border:1px solid #4c5362;border-radius:10px;
+                    background:#0b1525;">
+
+                    <input type="text" id="assistantInput"
+                        autocomplete="off"
+                        aria-label="${tr('Consulta a OXI','Ask OXI')}"
+                        placeholder="${tr(
+                            'Pregunta a OXI sobre tus proyectos...',
+                            'Ask OXI about your projects...'
+                        )}"
+                        style="width:100%;box-sizing:border-box;
+                        background:transparent;color:#e2e8f0;
+                        border:0;padding:8px 3px;font-size:12px;
+                        outline:none;">
+
+                    <div style="display:flex;align-items:center;
+                        justify-content:space-between;gap:8px;margin-top:7px;">
+
+                        <button type="button" id="oxiExecutiveVoice"
+                            style="background:transparent;color:#d9b66e;
+                            border:0;padding:5px 0;font-size:10px;cursor:pointer;">
+                            <i class="fas fa-microphone"></i>
+                            OXI Voice Command
+                        </button>
+
+                        <button type="button" id="oxiExecutiveSend"
+                            style="background:linear-gradient(135deg,#efd18a,#b18a45);
+                            color:#101827;border:1px solid #e7c47b;
+                            border-radius:7px;padding:9px 14px;
+                            font-size:12px;font-weight:700;cursor:pointer;">
+                            <i class="fas fa-paper-plane"></i>
+                            ${tr('Consultar','Ask OXI')}
+                        </button>
+                    </div>
+                </div>
+
+                <div style="text-align:center;padding:17px 0 3px;">
+                    <div style="font-size:10px;letter-spacing:2px;
+                        color:#d8b775;font-weight:700;">
+                        THE JACKSONS SOLUTIONS
+                    </div>
+                    <div style="font-size:8px;letter-spacing:1.5px;
+                        color:#8192aa;margin-top:5px;">
+                        EXECUTIVE INTELLIGENCE TECHNOLOGY
+                    </div>
                 </div>
             </div>
-            
-            <!-- Input Area -->
-            <div style="padding: 15px; border-top: 1px solid #334155;">
-                <div style="display: flex; gap: 10px;">
-                    <input 
-                        type="text" 
-                        id="assistantInput" 
-                        data-i18n-placeholder="assistantPlaceholder"
-                        placeholder="Escribe tu pregunta o comando..."
-                        style="
-                            flex: 1;
-                            padding: 12px 15px;
-                            border: 1px solid #3b82f6;
-                            border-radius: 25px;
-                            outline: none;
-                            font-size: 14px;
-                            background: #1e293b;
-                            color: #e2e8f0;
-                        "
-                        onkeypress="if(event.key === 'Enter') window.SystemAssistant.sendMessage()"
-                    >
-                    <button onclick="window.SystemAssistant.sendMessage()" style="
-                        background: #3b82f6;
-                        border: none;
-                        color: white;
-                        border-radius: 50%;
-                        width: 45px;
-                        height: 45px;
-                        cursor: pointer;
-                        font-size: 18px;
-                    ">➤</button>
-                </div>
-                
-                <!-- Quick Actions -->
-<div id="quickActions" style="
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-    margin-top: 10px;
-">
-    <button onclick="window.SystemAssistant.quickAction('cambiar vista')" style="
-        padding: 8px 12px;
-        border: 1px solid #3b82f6;
-        background: #1e293b;
-        color: #e2e8f0;
-        border-radius: 15px;
-        font-size: 11px;
-        cursor: pointer;
-    " data-i18n="assistantChangeView">🔄 Cambiar Vista</button>
-    
-    <button onclick="window.SystemAssistant.quickAction('estadísticas')" style="
-        padding: 8px 12px;
-        border: 1px solid #3b82f6;
-        background: #1e293b;
-        color: #e2e8f0;
-        border-radius: 15px;
-        font-size: 11px;
-        cursor: pointer;
-    " data-i18n="assistantStatistics">📊 Estadísticas</button>
-    
-    <button onclick="window.SystemAssistant.quickAction('crear proyecto')" style="
-        padding: 8px 12px;
-        border: 1px solid #3b82f6;
-        background: #1e293b;
-        color: #e2e8f0;
-        border-radius: 15px;
-        font-size: 11px;
-        cursor: pointer;
-    " data-i18n="assistantNewProject">➕ Nuevo Proyecto</button>
-    
-    <button onclick="window.SystemAssistant.quickAction('ayuda')" style="
-        padding: 8px 12px;
-        border: 1px solid #3b82f6;
-        background: #1e293b;
-        color: #e2e8f0;
-        border-radius: 15px;
-        font-size: 11px;
-        cursor: pointer;
-    " data-i18n="assistantHelp">❓ Ayuda</button>
-</div>
-            </div>
-        </div>
-    `;
-    
-    document.body.insertAdjacentHTML('beforeend', assistantHTML);
-// Actualizar traducciones para los nuevos elementos
-if (typeof updateTranslations === 'function') {
-    updateTranslations();
-    console.log('✅ Traducciones actualizadas para el asistente');
-}
-    
-      // OXI-01D: Mantener el asistente cerrado durante el arranque.
-    const assistant = document.getElementById('systemAssistant');
+        </div>`;
 
-    if (assistant) {
+        document.body.insertAdjacentHTML('beforeend', assistantHTML);
+
+        const assistant = document.getElementById('systemAssistant');
+        const conversation = document.getElementById('oxiExecutiveConversation');
+        const input = document.getElementById('assistantInput');
+        const send = document.getElementById('oxiExecutiveSend');
+
+        const showConversation = () => {
+            conversation.open = true;
+        };
+
+        const refreshContext = () => {
+            const project =
+                typeof projects !== 'undefined' &&
+                typeof currentProjectIndex !== 'undefined' &&
+                Array.isArray(projects)
+                    ? projects[currentProjectIndex]
+                    : null;
+
+            const tasks = project && Array.isArray(project.tasks)
+                ? project.tasks
+                : null;
+
+            const total = tasks ? tasks.length : 0;
+            const completed = tasks
+                ? tasks.filter(t => t && t.status === 'completed').length
+                : 0;
+            const overdue = tasks
+                ? tasks.filter(t => t && t.status === 'overdue').length
+                : 0;
+
+            const progress = total > 0
+                ? Math.round(completed / total * 100)
+                : 0;
+
+            document.getElementById('oxiExecutiveProject').textContent =
+                project
+                    ? String(project.name || tr('Proyecto actual','Current project'))
+                    : tr('Sin proyecto seleccionado','No project selected');
+
+            document.getElementById('oxiExecutiveTotal').textContent =
+                tasks ? String(total) : '—';
+
+            document.getElementById('oxiExecutiveProgress').textContent =
+                tasks ? progress + '%' : '—';
+
+            document.getElementById('oxiExecutiveOverdue').textContent =
+                tasks ? String(overdue) : '—';
+
+            document.getElementById('oxiExecutiveProgressBar').style.width =
+                progress + '%';
+
+            return { project, tasks, total, completed, overdue, progress };
+        };
+
+        document.getElementById('oxiExecutiveMinimize')
+            .addEventListener('click', () => oxi.toggleAssistant());
+
+        document.getElementById('oxiExecutiveMaximize')
+            .addEventListener('click', function() {
+                const expanded = assistant.dataset.expanded === 'true';
+                assistant.dataset.expanded = String(!expanded);
+                assistant.style.width = expanded ? '440px' : '760px';
+                this.title = expanded
+                    ? tr('Maximizar','Maximize')
+                    : tr('Restaurar','Restore');
+            });
+
+        assistant.addEventListener('pointerenter', refreshContext);
+        assistant.addEventListener('focusin', refreshContext);
+
+        assistant.querySelectorAll('[data-oxi-module]').forEach(button => {
+            button.addEventListener('click', () => {
+                const index = Number(button.dataset.oxiModule);
+                const data = refreshContext();
+
+                showConversation();
+
+                if (index === 0) {
+                    if (!data.tasks) {
+                        oxi.addMessage('assistant',
+                            tr('Selecciona primero un proyecto.',
+                               'Select a project first.'));
+                        return;
+                    }
+
+                    oxi.addMessage('assistant',
+                        'Executive Briefing\n\n' +
+                        String(data.project.name || '') + '\n' +
+                        tr('Tareas: ','Tasks: ') + data.total + '\n' +
+                        tr('Completadas: ','Completed: ') + data.completed + '\n' +
+                        tr('Avance: ','Progress: ') + data.progress + '%\n' +
+                        tr('Rezagadas: ','Overdue: ') + data.overdue
+                    );
+                    return;
+                }
+
+                oxi.addMessage('assistant',
+                    modules[index][1] + '\n\n' +
+                    tr(
+                        'Modulo pendiente de integracion analitica.',
+                        'Module pending analytical integration.'
+                    )
+                );
+            });
+        });
+
+        assistant.querySelectorAll('[data-oxi-action]').forEach(button => {
+            button.addEventListener('click', () => {
+                showConversation();
+
+                const action = button.dataset.oxiAction;
+
+                if (action === 'crear proyecto') {
+                    if (!window.confirm(tr(
+                        '¿Abrir la creacion de un nuevo proyecto?',
+                        'Open the new project dialog?'
+                    ))) return;
+                }
+
+                oxi.quickAction(
+                    action === 'estadisticas' ? 'estadísticas' : action
+                );
+            });
+        });
+
+        send.addEventListener('click', showConversation);
+
+        input.addEventListener('keypress', event => {
+            if (event.key === 'Enter') showConversation();
+        });
+
+        document.getElementById('oxiExecutiveVoice')
+            .addEventListener('click', () => {
+                showConversation();
+
+                if (window.minimalVoiceSystem &&
+                    typeof window.minimalVoiceSystem.startListening === 'function') {
+                    window.minimalVoiceSystem.startListening();
+                } else {
+                    oxi.addMessage('assistant', tr(
+                        'Utiliza el comando de voz de la cabecera principal.',
+                        'Use the voice command in the main toolbar.'
+                    ));
+                }
+            });
+
+        refreshContext();
+
+        // OXI-01D: Mantener cerrado durante el arranque.
         assistant.style.transform = 'translateY(100px)';
         assistant.style.opacity = '0';
         assistant.style.pointerEvents = 'none';
-    }
-
-    this.isVisible = false;
-},
-    
-        toggleAssistant: function() {
+        this.isVisible = false;
+ },
+toggleAssistant: function() {
         const assistant = document.getElementById('systemAssistant');
 
         if (!assistant) return;
@@ -58107,15 +58423,20 @@ else if (lowerMessage.includes('crear proyecto') || lowerMessage.includes('nuevo
         this.sendMessage();
     },
     
-    changePersonality: function(newPersonality) {
+        changePersonality: function(newPersonality) {
         if (this.personalities[newPersonality]) {
             this.personality = newPersonality;
-            const avatar = document.getElementById('assistantAvatar');
-            const name = document.getElementById('assistantName');
-            
-            if (avatar) avatar.textContent = this.personalities[newPersonality].avatar;
-            if (name) name.textContent = this.personalities[newPersonality].name;
-            
+
+            // OXI-06E: Conservar la identidad corporativa
+            // cuando este activa la interfaz ejecutiva premium.
+            if (!document.getElementById('oxiExecutiveModules')) {
+                const avatar = document.getElementById('assistantAvatar');
+                const name = document.getElementById('assistantName');
+
+                if (avatar) avatar.textContent = this.personalities[newPersonality].avatar;
+                if (name) name.textContent = this.personalities[newPersonality].name;
+            }
+
             this.addMessage('assistant', `Personalidad cambiada a: ${newPersonality} - ${this.personalities[newPersonality].tone}`);
         }
     },
@@ -60087,8 +60408,10 @@ setTimeout(() => {
 
   // 2️⃣ Detectar el input y botón internos del chat flotante
   function connectInternalAssistant() {
+        // OXI-06F: Identificar el boton de consulta sin afectar otros controles.
     const internalInput = document.querySelector('#systemAssistant input#assistantInput');
-    const internalButton = document.querySelector('#systemAssistant button:not([onclick*="toggleAssistant"])');
+    const internalButton = document.getElementById('oxiExecutiveSend') ||
+        document.querySelector('#systemAssistant button[onclick*="SystemAssistant.sendMessage"]');
 
     if (!internalInput || !internalButton) {
       console.warn("⏳ Aún no se encontró el input/botón interno, reintentando...");

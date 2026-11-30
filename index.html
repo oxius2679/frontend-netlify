@@ -29169,7 +29169,14 @@ console.log('📌 MutationObserver como respaldo');
     // ================================================================
     // 1. ESPERAR A QUE EL DOM ESTÉ LISTO Y REEMPLAZAR BOTONES
     // ================================================================
-    function reemplazarBotones() {
+       function reemplazarBotones() {
+        // OXI-06C: Proteger la interfaz ejecutiva premium.
+        const executivePanel = document.getElementById('oxiExecutiveModules');
+
+        if (executivePanel) {
+            return;
+        }
+
         const quickActions = document.getElementById('quickActions');
         if (!quickActions) {
             setTimeout(reemplazarBotones, 500);
