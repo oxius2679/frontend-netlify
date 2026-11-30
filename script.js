@@ -58210,8 +58210,135 @@ window.SystemAssistant = {
                 }
             `;
 
-            document.head.appendChild(oxiStyles);
-        }
+                     // OXI-09E: Optimizacion vertical premium validada.
+          oxiStyles.textContent += `
+              #systemAssistant #oxiExecutiveScroll > div:nth-child(1) {
+                  margin-bottom: 8px !important;
+              }
+
+              #systemAssistant #oxiExecutiveScroll > div:nth-child(2) {
+                  padding: 9px !important;
+              }
+
+              #systemAssistant #oxiExecutiveScroll > div:nth-child(2) > div:first-child {
+                  margin-bottom: 4px !important;
+              }
+
+              #systemAssistant #oxiExecutiveProject {
+                  margin-bottom: 6px !important;
+                  line-height: 1.3 !important;
+              }
+
+              #systemAssistant #oxiExecutiveTotal,
+              #systemAssistant #oxiExecutiveProgress,
+              #systemAssistant #oxiExecutiveOverdue {
+                  line-height: 1.2 !important;
+              }
+
+              #systemAssistant #oxiExecutiveScroll > div:nth-child(2) > div:last-child {
+                  margin-top: 7px !important;
+              }
+
+              #systemAssistant #oxiExecutiveScroll > div:nth-child(3) {
+                  padding: 9px 1px 7px !important;
+              }
+
+              #systemAssistant #oxiExecutiveScroll > div:nth-child(3) > div:first-child {
+                  line-height: 1.25 !important;
+              }
+
+              #systemAssistant #oxiExecutiveScroll > div:nth-child(3) > div:last-child {
+                  margin-top: 3px !important;
+                  line-height: 1.4 !important;
+              }
+
+              #systemAssistant #oxiExecutiveConversation {
+                  margin-top: 8px !important;
+              }
+
+              #systemAssistant #oxiExecutiveConversation > summary {
+                  padding: 6px 10px !important;
+              }
+
+              #systemAssistant #oxiExecutiveComposer {
+                  margin-top: 6px !important;
+                  padding: 5px 10px !important;
+              }
+
+              #systemAssistant #assistantInput {
+                  padding: 5px 3px !important;
+              }
+
+              #systemAssistant #oxiExecutiveComposer > div {
+                  margin-top: 4px !important;
+              }
+
+              #systemAssistant #oxiExecutiveSend {
+                  padding: 7px 14px !important;
+              }
+
+              #systemAssistant #oxiExecutiveFooter {
+                  padding: 5px 0 1px !important;
+              }
+
+              #systemAssistant #oxiExecutiveFooter > div {
+                  line-height: 1.3 !important;
+              }
+
+              #systemAssistant #oxiExecutiveFooter > div:last-child {
+                  margin-top: 3px !important;
+              }
+
+              /* OXI-09E: Distribucion compacta para laptop. */
+              @media (max-height: 800px) {
+                  #systemAssistant #oxiExecutiveHeader {
+                      padding: 7px 12px !important;
+                  }
+
+                  #systemAssistant #oxiExecutiveModules {
+                      gap: 6px !important;
+                  }
+
+                  #systemAssistant button[data-oxi-module] {
+                      display: grid !important;
+                      grid-template-columns: 22px minmax(0, 1fr) 10px !important;
+                      align-items: center !important;
+                      column-gap: 6px !important;
+                      row-gap: 3px !important;
+                      min-height: 54px !important;
+                      padding: 7px 9px !important;
+                  }
+
+                  #systemAssistant button[data-oxi-module] > div:first-child {
+                      display: contents !important;
+                  }
+
+                  #systemAssistant button[data-oxi-module] > div:first-child > i:first-child {
+                      grid-column: 1 !important;
+                      grid-row: 1 !important;
+                      font-size: 16px !important;
+                  }
+
+                  #systemAssistant button[data-oxi-module] > div:first-child > i:last-child {
+                      grid-column: 3 !important;
+                      grid-row: 1 !important;
+                  }
+
+                  #systemAssistant button[data-oxi-module] > div:nth-child(2) {
+                      grid-column: 2 !important;
+                      grid-row: 1 !important;
+                  }
+
+                  #systemAssistant button[data-oxi-module] > div:nth-child(3) {
+                      grid-column: 1 / -1 !important;
+                      grid-row: 2 !important;
+                      margin-top: 0 !important;
+                  }
+              }
+          `;
+
+          document.head.appendChild(oxiStyles);
+      }
 
         const showConversation = () => {
             conversation.open = true;
