@@ -58007,8 +58007,10 @@ window.SystemAssistant = {
             const oxiStyles = document.createElement('style');
             oxiStyles.id = 'oxiExecutiveResponsiveStyles';
 
-            oxiStyles.textContent = `
+                        oxiStyles.textContent = `
                 #systemAssistant {
+                    /* OXI-07F: Prioridad visual del centro ejecutivo. */
+                    z-index: 1000000 !important;
                     display: flex !important;
                     flex-direction: column !important;
                     overflow: hidden !important;
