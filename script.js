@@ -59444,25 +59444,116 @@ window.SystemAssistant = {
             }
         });
 
-        document.getElementById('oxiExecutiveVoice')
-            .addEventListener('click', () => {
+
+        // OXI-12B: Reconocimiento de voz independiente y bilingue.
+        const oxiVoiceButton = document.getElementById('oxiExecutiveVoice');
+        let oxiVoiceRecognition = null;
+        let oxiVoiceListening = false;
+
+        if (oxiVoiceButton) {
+            oxiVoiceButton.addEventListener('click', () => {
                 showConversation();
 
-                if (window.minimalVoiceSystem &&
-                    typeof window.minimalVoiceSystem.startListening === 'function') {
-                    window.minimalVoiceSystem.startListening();
-                               } else {
+                if (oxiVoiceListening && oxiVoiceRecognition) {
+                    oxiVoiceRecognition.stop();
+                    return;
+                }
+
+                const SpeechRecognition =
+                    window.SpeechRecognition ||
+                    window.webkitSpeechRecognition;
+
+                if (!SpeechRecognition) {
                     oxi.addMessage(
                         'assistant',
                         tr(
-                            'Utiliza el comando de voz de la cabecera principal.',
-                            'Use the voice command in the main toolbar.'
-                        ),
-                        true,
-                        'OXI_NATIVE_BILINGUAL'
+                            'Tu navegador no admite reconocimiento de voz.',
+                            'Your browser does not support speech recognition.'
+                        )
                     );
+                    return;
+                }
+
+                const language =
+                    localStorage.getItem('preferredLanguage') || 'es';
+
+                oxiVoiceRecognition = new SpeechRecognition();
+
+                oxiVoiceRecognition.lang =
+                    language.toLowerCase().startsWith('en')
+                        ? 'en-US'
+                        : 'es-ES';
+
+                oxiVoiceRecognition.interimResults = false;
+                oxiVoiceRecognition.continuous = false;
+
+                oxiVoiceRecognition.onstart = () => {
+                    oxiVoiceListening = true;
+                    oxiVoiceButton.innerHTML =
+                        '🎤 ' + tr('Escuchando...', 'Listening...');
+                };
+
+                oxiVoiceRecognition.onresult = (event) => {
+                    const transcript = Array.from(event.results)
+                        .filter(result => result.isFinal)
+                        .map(result => result[0].transcript)
+                        .join(' ')
+                        .trim();
+
+                    if (!transcript) return;
+
+                    const input =
+                        document.getElementById('assistantInput');
+
+                    if (!input) return;
+
+                    input.value = transcript;
+                    showConversation();
+
+                    oxi.sendMessage();
+                };
+
+                oxiVoiceRecognition.onerror = (event) => {
+                    console.error('OXI Voice:', event.error);
+
+                    let message = tr(
+                        'No se pudo reconocer la voz.',
+                        'Speech recognition failed.'
+                    );
+
+                    if (event.error === 'not-allowed') {
+                        message = tr(
+                            'Permite el acceso al micrófono en tu navegador.',
+                            'Allow microphone access in your browser.'
+                        );
+                    } else if (event.error === 'no-speech') {
+                        message = tr(
+                            'No se detectó voz. Inténtalo de nuevo.',
+                            'No speech detected. Please try again.'
+                        );
+                    }
+
+                    oxi.addMessage('assistant', message);
+                };
+
+                oxiVoiceRecognition.onend = () => {
+                    oxiVoiceListening = false;
+                    oxiVoiceButton.innerHTML =
+                        '🎤 ' + tr(
+                            'Comando de Voz OXI',
+                            'OXI Voice Command'
+                        );
+                };
+
+                try {
+                    oxiVoiceRecognition.start();
+                } catch (error) {
+                    oxiVoiceListening = false;
+                    console.error('OXI Voice start error:', error);
                 }
             });
+        }
+
 
         refreshContext();
 
