@@ -57975,10 +57975,228 @@ window.SystemAssistant = {
 
         document.body.insertAdjacentHTML('beforeend', assistantHTML);
 
-        const assistant = document.getElementById('systemAssistant');
+                const assistant = document.getElementById('systemAssistant');
         const conversation = document.getElementById('oxiExecutiveConversation');
         const input = document.getElementById('assistantInput');
         const send = document.getElementById('oxiExecutiveSend');
+
+        // OXI-07C: Arquitectura responsive y aislamiento visual.
+        const oxiHeader = assistant.firstElementChild;
+        const oxiBody = assistant.lastElementChild;
+        const oxiComposer = input.parentElement;
+        const oxiFooter = oxiBody.lastElementChild;
+
+        oxiHeader.id = 'oxiExecutiveHeader';
+        oxiBody.id = 'oxiExecutiveBody';
+        oxiComposer.id = 'oxiExecutiveComposer';
+        oxiFooter.id = 'oxiExecutiveFooter';
+
+        const oxiScroll = document.createElement('div');
+        oxiScroll.id = 'oxiExecutiveScroll';
+
+        oxiBody.insertBefore(oxiScroll, oxiBody.firstChild);
+
+        while (
+            oxiScroll.nextElementSibling &&
+            oxiScroll.nextElementSibling !== oxiComposer
+        ) {
+            oxiScroll.appendChild(oxiScroll.nextElementSibling);
+        }
+
+        if (!document.getElementById('oxiExecutiveResponsiveStyles')) {
+            const oxiStyles = document.createElement('style');
+            oxiStyles.id = 'oxiExecutiveResponsiveStyles';
+
+            oxiStyles.textContent = `
+                #systemAssistant {
+                    display: flex !important;
+                    flex-direction: column !important;
+                    overflow: hidden !important;
+                    max-height: calc(100vh - 32px) !important;
+                    max-height: calc(100dvh - 32px) !important;
+                    box-sizing: border-box !important;
+                }
+
+                #systemAssistant #oxiExecutiveHeader {
+                    flex: 0 0 auto !important;
+                    padding: 13px 14px !important;
+                }
+
+                #systemAssistant #oxiExecutiveBody {
+                    display: flex !important;
+                    flex-direction: column !important;
+                    flex: 1 1 auto !important;
+                    min-height: 0 !important;
+                    overflow: hidden !important;
+                    padding: 12px !important;
+                }
+
+                #systemAssistant #oxiExecutiveScroll {
+                    flex: 1 1 auto !important;
+                    min-height: 0 !important;
+                    overflow-y: auto !important;
+                    overflow-x: hidden !important;
+                    overscroll-behavior: contain;
+                    scrollbar-width: thin;
+                    scrollbar-color: #665431 transparent;
+                    padding-right: 3px;
+                }
+
+                #systemAssistant button {
+                    box-shadow: none !important;
+                    text-shadow: none !important;
+                    transform: none !important;
+                    margin: 0 !important;
+                    font-family: inherit !important;
+                    text-transform: none !important;
+                    letter-spacing: normal !important;
+                }
+
+                #systemAssistant #oxiExecutiveModules {
+                    gap: 8px !important;
+                }
+
+                #systemAssistant button[data-oxi-module] {
+                    background: linear-gradient(
+                        145deg, #192d47, #101b2e
+                    ) !important;
+                    border: 1px solid #354760 !important;
+                    border-radius: 10px !important;
+                    color: #f1f5f9 !important;
+                    min-height: 76px !important;
+                    height: auto !important;
+                    padding: 9px 10px !important;
+                    text-align: left !important;
+                    white-space: normal !important;
+                    box-shadow: none !important;
+                    box-sizing: border-box !important;
+                }
+
+                #systemAssistant button[data-oxi-module]:hover {
+                    background: linear-gradient(
+                        145deg, #233c59, #14243a
+                    ) !important;
+                    border-color: #c5a15c !important;
+                }
+
+                #systemAssistant #oxiExecutiveMaximize,
+                #systemAssistant #oxiExecutiveMinimize {
+                    background: #17263c !important;
+                    border: 1px solid #526078 !important;
+                    color: #e9c77d !important;
+                    width: 27px !important;
+                    height: 27px !important;
+                    min-width: 27px !important;
+                    min-height: 27px !important;
+                    padding: 0 !important;
+                }
+
+                #systemAssistant button[data-oxi-action] {
+                    background: #15253b !important;
+                    border: 1px solid #465773 !important;
+                    color: #d6e1f1 !important;
+                    padding: 7px !important;
+                    font-size: 11px !important;
+                }
+
+                #systemAssistant #oxiExecutiveComposer {
+                    flex: 0 0 auto !important;
+                    margin-top: 10px !important;
+                    padding: 8px 10px !important;
+                    background: #0b1525 !important;
+                }
+
+                #systemAssistant #assistantInput {
+                    width: 100% !important;
+                    min-width: 0 !important;
+                    box-sizing: border-box !important;
+                    background: transparent !important;
+                    color: #e2e8f0 !important;
+                    border: 0 !important;
+                    box-shadow: none !important;
+                    margin: 0 !important;
+                    padding: 8px 3px !important;
+                    font-size: 12px !important;
+                }
+
+                #systemAssistant #oxiExecutiveVoice {
+                    background: transparent !important;
+                    border: 0 !important;
+                    color: #d9b66e !important;
+                    padding: 5px 0 !important;
+                    font-size: 10px !important;
+                }
+
+                #systemAssistant #oxiExecutiveSend {
+                    background: linear-gradient(
+                        135deg, #efd18a, #b18a45
+                    ) !important;
+                    color: #101827 !important;
+                    border: 1px solid #e7c47b !important;
+                    border-radius: 7px !important;
+                    padding: 9px 14px !important;
+                    font-size: 12px !important;
+                    font-weight: 700 !important;
+                }
+
+                #systemAssistant button:focus-visible,
+                #systemAssistant #assistantInput:focus-visible {
+                    outline: 2px solid #e9c77d !important;
+                    outline-offset: 2px !important;
+                }
+
+                #systemAssistant #oxiExecutiveFooter {
+                    flex: 0 0 auto !important;
+                    padding: 10px 0 2px !important;
+                }
+
+                #systemAssistant #assistantChat {
+                    height: auto !important;
+                    min-height: 0 !important;
+                }
+
+                #systemAssistant #chatMessages {
+                    max-height: 220px !important;
+                    overflow-y: auto !important;
+                }
+
+                #systemAssistant #oxiExecutiveConversation:not([open])
+                > :not(summary) {
+                    display: none !important;
+                }
+
+                @media (max-height: 800px) {
+                    #systemAssistant #oxiExecutiveHeader {
+                        padding: 10px 12px !important;
+                    }
+
+                    #systemAssistant #assistantAvatar {
+                        width: 46px !important;
+                        height: 46px !important;
+                        font-size: 24px !important;
+                    }
+
+                    #systemAssistant #assistantName {
+                        font-size: 19px !important;
+                    }
+
+                    #systemAssistant #oxiExecutiveBody {
+                        padding: 10px !important;
+                    }
+
+                    #systemAssistant button[data-oxi-module] {
+                        min-height: 68px !important;
+                        padding: 7px 9px !important;
+                    }
+
+                    #systemAssistant #oxiExecutiveFooter {
+                        padding: 7px 0 1px !important;
+                    }
+                }
+            `;
+
+            document.head.appendChild(oxiStyles);
+        }
 
         const showConversation = () => {
             conversation.open = true;
