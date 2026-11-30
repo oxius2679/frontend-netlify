@@ -28936,11 +28936,19 @@ console.log('📌 MutationObserver como respaldo');
             return true;
         }
 
+               // OXI-11B: Proteger las respuestas nativas bilingues.
         // Conservar todos los argumentos originales de addMessage.
         const originalAddMessage = asst.addMessage;
 
         asst.addMessage = function(sender, message, ...args) {
-            if (sender === 'assistant' && typeof message === 'string') {
+            const isNativeBilingual =
+                args[1] === 'OXI_NATIVE_BILINGUAL';
+
+            if (
+                sender === 'assistant' &&
+                typeof message === 'string' &&
+                !isNativeBilingual
+            ) {
                 message = translate(message);
             }
 

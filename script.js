@@ -58650,14 +58650,17 @@ window.SystemAssistant = {
 
                 if (index === 0) {
                     if (!data.tasks) {
-                        oxi.addMessage('assistant',
+                                               oxi.addMessage('assistant',
                             tr('Selecciona primero un proyecto.',
-                               'Select a project first.'));
+                               'Select a project first.'),
+                            true,
+                            'OXI_NATIVE_BILINGUAL'
+                        );
                         return;
                     }
 
                                         // OXI-09K3: Respuestas en el idioma vigente.
-                    oxi.addMessage('assistant',
+                                      oxi.addMessage('assistant',
                         tr(
                             oxiModuleDictionary[0][1],
                             oxiModuleDictionary[0][2]
@@ -58666,7 +58669,9 @@ window.SystemAssistant = {
                         tr('Tareas: ', 'Tasks: ') + data.total + '\n' +
                         tr('Completadas: ', 'Completed: ') + data.completed + '\n' +
                         tr('Avance: ', 'Progress: ') + data.progress + '%\n' +
-                        tr('Rezagadas: ', 'Overdue: ') + data.overdue
+                        tr('Rezagadas: ', 'Overdue: ') + data.overdue,
+                        true,
+                        'OXI_NATIVE_BILINGUAL'
                     );
                     return;
                 }
@@ -58676,12 +58681,14 @@ window.SystemAssistant = {
 
                 if (!selectedModule) return;
 
-                if (!data.project || !Array.isArray(data.tasks)) {
+                             if (!data.project || !Array.isArray(data.tasks)) {
                     oxi.addMessage('assistant',
                         tr(
                             'Selecciona primero un proyecto.',
                             'Select a project first.'
-                        )
+                        ),
+                        true,
+                        'OXI_NATIVE_BILINGUAL'
                     );
                     return;
                 }
@@ -58695,13 +58702,18 @@ window.SystemAssistant = {
                     ''
                 ];
 
-                if (!tasks.length) {
+                            if (!tasks.length) {
                     lines.push(tr(
                         'El proyecto no contiene tareas.',
                         'The project contains no tasks.'
                     ));
 
-                    oxi.addMessage('assistant', lines.join('\n'));
+                    oxi.addMessage(
+                        'assistant',
+                        lines.join('\n'),
+                        true,
+                        'OXI_NATIVE_BILINGUAL'
+                    );
                     return;
                 }
 
@@ -59381,11 +59393,16 @@ window.SystemAssistant = {
                         showRecommendations();
                         break;
 
-                    default:
+                                       default:
                         return;
                 }
 
-                oxi.addMessage('assistant', lines.join('\n'));
+                oxi.addMessage(
+                    'assistant',
+                    lines.join('\n'),
+                    true,
+                    'OXI_NATIVE_BILINGUAL'
+                );
             });
         });
 
@@ -59421,11 +59438,16 @@ window.SystemAssistant = {
                 if (window.minimalVoiceSystem &&
                     typeof window.minimalVoiceSystem.startListening === 'function') {
                     window.minimalVoiceSystem.startListening();
-                } else {
-                    oxi.addMessage('assistant', tr(
-                        'Utiliza el comando de voz de la cabecera principal.',
-                        'Use the voice command in the main toolbar.'
-                    ));
+                               } else {
+                    oxi.addMessage(
+                        'assistant',
+                        tr(
+                            'Utiliza el comando de voz de la cabecera principal.',
+                            'Use the voice command in the main toolbar.'
+                        ),
+                        true,
+                        'OXI_NATIVE_BILINGUAL'
+                    );
                 }
             });
 
