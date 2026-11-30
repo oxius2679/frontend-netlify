@@ -5583,29 +5583,45 @@ window.addEventListener('storage', function(e) {
             });
         }
 
-        // Conectar botón de registrar tiempo
+               // Conectar botón de registrar tiempo
         const registerBtn = content.querySelector('#registerTimeBtn');
         if (registerBtn) {
             registerBtn.addEventListener('click', function() {
                 const hours = parseFloat(document.getElementById('timeSpent').value);
-                const comment = document.getElementById('timeComment').value.trim() || 'Sin comentario';
-                if (!isNaN(hours) && hours > 0) {
+                const comment = document.getElementById('timeComment').value.trim() || (es ? 'Sin comentario' : 'No comment');
+
+                if (Number.isFinite(hours) && hours > 0) {
+                    // Localizar la tarea vigente dentro del proyecto activo
+                    const project = projects[currentProjectIndex];
+                    const liveTask = project?.tasks?.find(t => t.id === task.id);
+
+                    if (!liveTask) {
+                        alert(es
+                            ? '❌ No se encontró la tarea en el proyecto activo'
+                            : '❌ Task not found in the active project');
+                        return;
+                    }
+
                     const now = new Date();
                     const entry = { date: now.toLocaleString(), hours, comment };
-                    task.timeHistory = task.timeHistory || [];
-                    task.timeLogged = (task.timeLogged || 0) + hours;
-                    task.timeHistory.unshift(entry);
-                    task.timeLoggedEntries = task.timeLoggedEntries || [];
-                    task.timeLoggedEntries.unshift({ hours, date: entry.date });
-                    const estimadas = task.estimatedTime || 0;
+
+                    liveTask.timeHistory = liveTask.timeHistory || [];
+                    liveTask.timeLogged = (liveTask.timeLogged || 0) + hours;
+                    liveTask.timeHistory.unshift(entry);
+
+                    liveTask.timeLoggedEntries = liveTask.timeLoggedEntries || [];
+                    liveTask.timeLoggedEntries.unshift({ hours, date: entry.date });
+
+                    const estimadas = liveTask.estimatedTime || 0;
                     if (estimadas > 0) {
-                        let nuevo = Math.min(99, Math.round((task.timeLogged / estimadas) * 100));
-                        if (task.status === 'completed') nuevo = 100;
-                        task.progress = nuevo;
+                        let nuevo = Math.min(99, Math.round((liveTask.timeLogged / estimadas) * 100));
+                        if (liveTask.status === 'completed') nuevo = 100;
+                        liveTask.progress = nuevo;
                     }
+
                     if (typeof updateLocalStorage === 'function') updateLocalStorage();
-                    window.showTaskDetails(task);
-                    alert((es ? '✅ Tiempo registrado: ' : '✅ Time logged: ') + hours + 'h ' + (es ? '- Progreso: ' : '- Progress: ') + task.progress + '%');
+                    window.showTaskDetails(liveTask);
+                    alert((es ? '✅ Tiempo registrado: ' : '✅ Time logged: ') + hours + 'h ' + (es ? '- Progreso: ' : '- Progress: ') + liveTask.progress + '%');
                 } else {
                     alert(es ? '❌ Ingresa un valor válido para las horas' : '❌ Enter a valid number of hours');
                 }
