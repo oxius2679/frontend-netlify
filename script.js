@@ -58791,16 +58791,88 @@ window.SystemAssistant = {
                     )
                 );
 
-                const evm = safeAnalysis(() =>
-                    typeof getEVMMetricsFromSystem === 'function'
-                        ? getEVMMetricsFromSystem(tasks, now)
-                        : null
-                );
+                                // OXI-13A: Indicadores operativos alineados
+                // con el modelo EVM financiero existente.
+                const evm = safeAnalysis(() => {
+                    const totalEstimatedHours = tasks.reduce(
+                        (sum, task) =>
+                            sum + (Number(task.estimatedTime) || 0),
+                        0
+                    );
 
-                const cpi = evm && evm.ac > 0
+                    const totalLoggedHours = tasks.reduce(
+                        (sum, task) =>
+                            sum + (Number(task.timeLogged) || 0),
+                        0
+                    );
+
+                    const pv = totalEstimatedHours;
+                    const bac = totalEstimatedHours;
+                    const ac = totalLoggedHours;
+
+                    let ev = 0;
+
+                    tasks.forEach(task => {
+                        const est =
+                            Number(task.estimatedTime) || 0;
+
+                        const logged =
+                            Number(task.timeLogged) || 0;
+
+                        const status =
+                            task.status || 'pending';
+
+                        if (status === 'completed') {
+                            ev += est;
+                        } else if (
+                            status === 'inProgress' ||
+                            status === 'rezagado' ||
+                            status === 'overdue' ||
+                            status === 'retrasado'
+                        ) {
+                            ev += est * Math.min(
+                                1, logged / (est || 1)
+                            );
+                        }
+                    });
+
+                    const cpi = ac > 0 ? ev / ac : null;
+                    const spi = pv > 0 ? ev / pv : null;
+
+                    const cv = ev - ac;
+                    const sv = ev - pv;
+
+                    const eac = cpi > 0
+                        ? bac / cpi
+                        : null;
+
+                    const etc = eac !== null
+                        ? eac - ac
+                        : null;
+
+                    const vac = eac !== null
+                        ? bac - eac
+                        : null;
+
+                    return {
+                        pv,
+                        ev,
+                        ac,
+                        bac,
+                        cpi,
+                        spi,
+                        cv,
+                        sv,
+                        eac,
+                        etc,
+                        vac
+                    };
+                });
+
+                const cpi = evm && validNumber(evm.cpi)
                     ? evm.cpi : null;
 
-                const spi = evm && evm.pv > 0
+                const spi = evm && validNumber(evm.spi)
                     ? evm.spi : null;
 
                 const taskIds = new Set(
@@ -58849,16 +58921,50 @@ window.SystemAssistant = {
                         : null
                 );
 
+                                // OXI-13A: Configuracion economica por proyecto.
+                // Lectura sin modificar el sistema original.
                 const costConfig = safeAnalysis(() => {
-                    const key = data.project.id
-                        ? 'p_' + data.project.id
-                        : 'idx_' + currentProjectIndex;
+                    const key =
+                        typeof window.__costKeyFor === 'function'
+                            ? window.__costKeyFor(
+                                data.project,
+                                currentProjectIndex
+                            )
+                            : (
+                                data.project.id
+                                    ? 'p_' + data.project.id
+                                    : 'idx_' + currentProjectIndex
+                            );
 
                     const raw = localStorage.getItem(
                         'evmCostConfig_' + key
                     );
 
-                    return raw ? JSON.parse(raw) : null;
+                    if (raw) {
+                        return JSON.parse(raw);
+                    }
+
+                    if (
+                        data.project.costConfig &&
+                        typeof data.project.costConfig === 'object'
+                    ) {
+                        return data.project.costConfig;
+                    }
+
+                    if (
+                        validNumber(data.project.costPerHour)
+                    ) {
+                        return {
+                            costPerHour:
+                                data.project.costPerHour,
+                            fixedCosts:
+                                data.project.fixedCosts,
+                            overheadPercentage:
+                                data.project.overheadPercentage
+                        };
+                    }
+
+                    return null;
                 });
 
                 const hourlyRate =
@@ -58868,11 +58974,55 @@ window.SystemAssistant = {
                         ? Number(costConfig.costPerHour)
                         : null;
 
-                const budget =
+                const fixedCosts =
                     costConfig &&
-                    validNumber(costConfig.budget) &&
-                    Number(costConfig.budget) > 0
-                        ? Number(costConfig.budget)
+                    Array.isArray(costConfig.fixedCosts) &&
+                    costConfig.fixedCosts.every(cost =>
+                        cost &&
+                        validNumber(cost.amount) &&
+                        Number(cost.amount) >= 0
+                    )
+                        ? costConfig.fixedCosts.reduce(
+                            (sum, cost) =>
+                                sum + Number(cost.amount),
+                            0
+                        )
+                        : null;
+
+                const overheadPercentage =
+                    costConfig &&
+                    validNumber(
+                        costConfig.overheadPercentage
+                    ) &&
+                    Number(
+                        costConfig.overheadPercentage
+                    ) >= 0
+                        ? Number(
+                            costConfig.overheadPercentage
+                        )
+                        : null;
+
+                const variableCosts =
+                    hourlyRate !== null &&
+                    evm && validNumber(evm.bac)
+                        ? evm.bac * hourlyRate
+                        : null;
+
+                const overheadAmount =
+                    variableCosts !== null &&
+                    fixedCosts !== null &&
+                    overheadPercentage !== null
+                        ? (variableCosts + fixedCosts) *
+                            (overheadPercentage / 100)
+                        : null;
+
+                const budget =
+                    variableCosts !== null &&
+                    fixedCosts !== null &&
+                    overheadAmount !== null
+                        ? variableCosts +
+                            fixedCosts +
+                            overheadAmount
                         : null;
 
                 const laborCost =
@@ -58883,10 +59033,65 @@ window.SystemAssistant = {
 
                 const laborForecast =
                     hourlyRate !== null &&
-                    evm && evm.bac > 0 && cpi > 0 &&
-                    validNumber(evm.eac)
+                    evm && validNumber(evm.eac)
                         ? evm.eac * hourlyRate
                         : null;
+
+                // OXI-13A: Indicadores EVM monetarios.
+                const financialEVM = safeAnalysis(() => {
+                    if (!evm || hourlyRate === null) {
+                        return null;
+                    }
+
+                    const pv = evm.pv * hourlyRate;
+                    const ev = evm.ev * hourlyRate;
+                    const ac = evm.ac * hourlyRate;
+                    const bac = budget;
+
+                    const cv = ev - ac;
+                    const sv = ev - pv;
+
+                    const eac =
+                        bac !== null && cpi > 0
+                            ? bac / cpi
+                            : null;
+
+                    const etc =
+                        eac !== null
+                            ? eac - ac
+                            : null;
+
+                    const vac =
+                        bac !== null && eac !== null
+                            ? bac - eac
+                            : null;
+
+                    const tcpi =
+                        bac !== null && bac > ac
+                            ? (bac - ev) / (bac - ac)
+                            : null;
+
+                    const progress =
+                        bac !== null && bac > 0
+                            ? (ev / bac) * 100
+                            : null;
+
+                    return {
+                        pv,
+                        ev,
+                        ac,
+                        bac,
+                        cpi,
+                        spi,
+                        cv,
+                        sv,
+                        eac,
+                        etc,
+                        vac,
+                        tcpi,
+                        progress
+                    };
+                });
 
                 const money = value =>
                     validNumber(value)
@@ -58969,6 +59174,7 @@ window.SystemAssistant = {
                     });
                 };
 
+                                // OXI-13A: Presentacion EVM ejecutiva bilingue.
                 const showEVM = () => {
                     if (!evm || !(evm.bac > 0)) {
                         lines.push(tr(
@@ -58978,71 +59184,191 @@ window.SystemAssistant = {
                         return;
                     }
 
-                    metric(
-                        'Presupuesto base BAC',
-                        'Baseline budget BAC',
-                        fmt(evm.bac) + ' h'
-                    );
+                    const hours = value =>
+                        validNumber(value)
+                            ? fmt(value) + ' h'
+                            : unavailable;
 
-                    metric(
-                        'Valor planificado PV',
-                        'Planned value PV',
-                        fmt(evm.pv) + ' h'
-                    );
+                    const percentage = value =>
+                        validNumber(value)
+                            ? fmt(value) + '%'
+                            : unavailable;
 
-                    metric(
-                        'Valor ganado EV',
-                        'Earned value EV',
-                        fmt(evm.ev) + ' h'
-                    );
-
-                    metric(
-                        'Coste real AC en horas',
-                        'Actual cost AC in hours',
-                        fmt(evm.ac) + ' h'
-                    );
+                    lines.push(tr(
+                        'INDICADORES DE RENDIMIENTO',
+                        'PERFORMANCE INDICATORS'
+                    ));
 
                     metric('CPI', 'CPI', fmt(cpi));
                     metric('SPI', 'SPI', fmt(spi));
 
+                    lines.push('');
+                    lines.push(tr(
+                        'VALOR GANADO FINANCIERO',
+                        'FINANCIAL EARNED VALUE'
+                    ));
+
+                    if (financialEVM) {
+                        metric(
+                            'Presupuesto base BAC',
+                            'Baseline budget BAC',
+                            money(financialEVM.bac)
+                        );
+
+                        metric(
+                            'Valor planificado PV',
+                            'Planned value PV',
+                            money(financialEVM.pv)
+                        );
+
+                        metric(
+                            'Valor ganado EV',
+                            'Earned value EV',
+                            money(financialEVM.ev)
+                        );
+
+                        metric(
+                            'Coste real AC',
+                            'Actual cost AC',
+                            money(financialEVM.ac)
+                        );
+
+                        metric(
+                            'Desviación de costes CV',
+                            'Cost variance CV',
+                            money(financialEVM.cv)
+                        );
+
+                        metric(
+                            'Desviación del cronograma SV',
+                            'Schedule variance SV',
+                            money(financialEVM.sv)
+                        );
+
+                        metric(
+                            'Estimación al finalizar EAC',
+                            'Estimate at completion EAC',
+                            money(financialEVM.eac)
+                        );
+
+                        metric(
+                            'Estimación restante ETC',
+                            'Estimate to complete ETC',
+                            money(financialEVM.etc)
+                        );
+
+                        metric(
+                            'Desviación prevista VAC',
+                            'Variance at completion VAC',
+                            money(financialEVM.vac)
+                        );
+
+                        metric(
+                            'Índice de rendimiento requerido TCPI',
+                            'To-complete performance index TCPI',
+                            fmt(financialEVM.tcpi)
+                        );
+
+                        metric(
+                            'Avance EVM financiero',
+                            'Financial EVM progress',
+                            percentage(financialEVM.progress)
+                        );
+
+                        if (!validNumber(financialEVM.bac)) {
+                            lines.push(tr(
+                                'Configuración presupuestaria incompleta.',
+                                'Incomplete budget configuration.'
+                            ));
+                        }
+                    } else {
+                        lines.push(tr(
+                            'No hay configuración económica específica disponible para este proyecto.',
+                            'No project-specific cost configuration is available.'
+                        ));
+                    }
+
+                    lines.push('');
+                    lines.push(tr(
+                        'RENDIMIENTO OPERATIVO EN HORAS',
+                        'OPERATIONAL PERFORMANCE IN HOURS'
+                    ));
+
                     metric(
-                        'Desviación CV',
-                        'Cost variance CV',
-                        fmt(evm.cv) + ' h'
+                        'Horas estimadas',
+                        'Estimated hours',
+                        hours(evm.bac)
                     );
 
                     metric(
-                        'Desviación SV',
-                        'Schedule variance SV',
-                        fmt(evm.sv) + ' h'
+                        'Horas planificadas PV',
+                        'Planned hours PV',
+                        hours(evm.pv)
                     );
 
                     metric(
-                        'Estimación al finalizar EAC',
-                        'Estimate at completion EAC',
-                        cpi > 0
-                            ? fmt(evm.eac) + ' h'
-                            : unavailable
+                        'Horas ganadas EV',
+                        'Earned hours EV',
+                        hours(evm.ev)
                     );
 
                     metric(
-                        'Estimación restante ETC',
-                        'Estimate to complete ETC',
-                        cpi > 0
-                            ? fmt(evm.etc) + ' h'
-                            : unavailable
+                        'Horas registradas AC',
+                        'Logged hours AC',
+                        hours(evm.ac)
                     );
 
                     metric(
-                        'Desviación prevista VAC',
-                        'Variance at completion VAC',
-                        cpi > 0
-                            ? fmt(evm.vac) + ' h'
-                            : unavailable
+                        'Desviación operativa CV',
+                        'Operational cost variance CV',
+                        hours(evm.cv)
                     );
+
+                    metric(
+                        'Desviación operativa SV',
+                        'Operational schedule variance SV',
+                        hours(evm.sv)
+                    );
+
+                    metric(
+                        'Estimación total de horas EAC',
+                        'Estimate at completion in hours EAC',
+                        hours(evm.eac)
+                    );
+
+                    metric(
+                        'Estimación de horas restantes ETC',
+                        'Estimate to complete in hours ETC',
+                        hours(evm.etc)
+                    );
+
+                    metric(
+                        'Desviación prevista en horas VAC',
+                        'Variance at completion in hours VAC',
+                        hours(evm.vac)
+                    );
+
+                    lines.push('');
+                    lines.push(tr(
+                        'Modelo operativo del dashboard: PV basado en el total de horas estimadas.',
+                        'Dashboard operational model: PV based on total estimated hours.'
+                    ));
                 };
 
+
+
+
+
+
+
+
+                               // OXI-13A: Analisis economico integral bilingue.
                 const showCosts = () => {
+                    lines.push(tr(
+                        'ESTRUCTURA ECONÓMICA DEL PROYECTO',
+                        'PROJECT COST STRUCTURE'
+                    ));
+
                     metric(
                         'Tarifa por hora',
                         'Hourly rate',
@@ -59052,16 +59378,87 @@ window.SystemAssistant = {
                     );
 
                     metric(
-                        'Presupuesto monetario',
-                        'Monetary budget',
-                        money(budget)
+                        'Costes variables planificados',
+                        'Planned variable costs',
+                        money(variableCosts)
                     );
 
                     metric(
-                        'Coste laboral estimado acumulado',
-                        'Estimated labor cost to date',
+                        'Costes fijos',
+                        'Fixed costs',
+                        money(fixedCosts)
+                    );
+
+                    metric(
+                        'Porcentaje de costes indirectos',
+                        'Overhead percentage',
+                        validNumber(overheadPercentage)
+                            ? fmt(overheadPercentage) + '%'
+                            : unavailable
+                    );
+
+                    metric(
+                        'Importe de costes indirectos',
+                        'Overhead amount',
+                        money(overheadAmount)
+                    );
+
+                    metric(
+                        'Presupuesto total BAC',
+                        'Total budget BAC',
+                        money(budget)
+                    );
+
+                    lines.push('');
+                    lines.push(tr(
+                        'SITUACIÓN ECONÓMICA ACTUAL',
+                        'CURRENT FINANCIAL STATUS'
+                    ));
+
+                    metric(
+                        'Valor planificado PV',
+                        'Planned value PV',
+                        money(
+                            financialEVM
+                                ? financialEVM.pv
+                                : null
+                        )
+                    );
+
+                    metric(
+                        'Valor ganado EV',
+                        'Earned value EV',
+                        money(
+                            financialEVM
+                                ? financialEVM.ev
+                                : null
+                        )
+                    );
+
+                    metric(
+                        'Coste real AC',
+                        'Actual cost AC',
                         money(laborCost)
                     );
+
+                    metric(
+                        'Desviación de costes CV',
+                        'Cost variance CV',
+                        money(
+                            financialEVM
+                                ? financialEVM.cv
+                                : null
+                        )
+                    );
+
+                    metric('CPI', 'CPI', fmt(cpi));
+                    metric('SPI', 'SPI', fmt(spi));
+
+                    lines.push('');
+                    lines.push(tr(
+                        'PROYECCIÓN ECONÓMICA',
+                        'FINANCIAL FORECAST'
+                    ));
 
                     metric(
                         'Previsión de coste laboral',
@@ -59069,20 +59466,74 @@ window.SystemAssistant = {
                         money(laborForecast)
                     );
 
-                    lines.push('');
-                    lines.push(tr(
-                        'Estimación laboral basada en horas y tarifa. No incluye costes fijos ni indirectos.',
-                        'Labor estimate based on hours and rate. Excludes fixed costs and overhead.'
-                    ));
+                    metric(
+                        'Coste total estimado al finalizar EAC',
+                        'Total estimate at completion EAC',
+                        money(
+                            financialEVM
+                                ? financialEVM.eac
+                                : null
+                        )
+                    );
 
-                    if (hourlyRate === null) {
+                    metric(
+                        'Coste estimado restante ETC',
+                        'Estimate to complete ETC',
+                        money(
+                            financialEVM
+                                ? financialEVM.etc
+                                : null
+                        )
+                    );
+
+                    metric(
+                        'Desviación presupuestaria prevista VAC',
+                        'Forecast budget variance VAC',
+                        money(
+                            financialEVM
+                                ? financialEVM.vac
+                                : null
+                        )
+                    );
+
+                    metric(
+                        'Índice de rendimiento requerido TCPI',
+                        'To-complete performance index TCPI',
+                        fmt(
+                            financialEVM
+                                ? financialEVM.tcpi
+                                : null
+                        )
+                    );
+
+                    lines.push('');
+
+                    if (!costConfig) {
                         lines.push(tr(
-                            'No existe una tarifa específica disponible para este proyecto.',
-                            'No project-specific hourly rate is available.'
+                            'No existe una configuración económica específica para este proyecto.',
+                            'No project-specific cost configuration exists.'
+                        ));
+                    } else if (
+                        hourlyRate === null ||
+                        fixedCosts === null ||
+                        overheadPercentage === null
+                    ) {
+                        lines.push(tr(
+                            'La configuración económica del proyecto está incompleta o contiene valores no válidos.',
+                            'The project cost configuration is incomplete or contains invalid values.'
+                        ));
+                    } else {
+                        lines.push(tr(
+                            'Presupuesto y proyecciones calculados a partir de la configuración económica del proyecto.',
+                            'Budget and forecasts calculated from the project cost configuration.'
                         ));
                     }
-                };
 
+                    lines.push(tr(
+                        'El presupuesto BAC incluye costes variables, fijos e indirectos. El coste AC se basa en las horas registradas y la tarifa configurada.',
+                        'The BAC budget includes variable, fixed and overhead costs. AC is based on logged hours and the configured hourly rate.'
+                    ));
+                };
                 switch (index) {
 
                     // 1. INTELIGENCIA DE RIESGOS
