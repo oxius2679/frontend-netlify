@@ -48305,11 +48305,24 @@ function selectProject(index) {
     const project = proyectosPermitidos[index];
     if (!project) return;
     
-    // Actualizar índice actual (este es el índice dentro de proyectosPermitidos)
+       // Actualizar índice actual (este es el índice dentro de proyectosPermitidos)
     currentProjectIndex = index;
-    
+
     // Guardar en localStorage
     localStorage.setItem('currentProjectIndex', index);
+
+    // OXI-08C: Sincronizar el contexto ejecutivo al seleccionar proyecto.
+    if (
+        window.SystemAssistant &&
+        typeof window.SystemAssistant.refreshExecutiveContext === 'function' &&
+        projects[currentProjectIndex] === project
+    ) {
+        try {
+            window.SystemAssistant.refreshExecutiveContext();
+        } catch (error) {
+            console.warn('OXI: Error al actualizar contexto ejecutivo', error);
+        }
+    }
     
     // 🔥 SOCKET → unir al proyecto
     if (window.tiempoRealSocket && currentProjectIndex !== undefined) {
@@ -58261,6 +58274,9 @@ window.SystemAssistant = {
                     : tr('Restaurar','Restore');
             });
 
+               // OXI-08B: Exponer la actualizacion directa del contexto ejecutivo.
+        oxi.refreshExecutiveContext = refreshContext;
+
         assistant.addEventListener('pointerenter', refreshContext);
         assistant.addEventListener('focusin', refreshContext);
 
@@ -58348,7 +58364,7 @@ window.SystemAssistant = {
         assistant.style.pointerEvents = 'none';
         this.isVisible = false;
  },
-toggleAssistant: function() {
+    toggleAssistant: function() {
         const assistant = document.getElementById('systemAssistant');
 
         if (!assistant) return;
@@ -58359,13 +58375,21 @@ toggleAssistant: function() {
             assistant.style.pointerEvents = 'none';
             this.isVisible = false;
         } else {
+            // OXI-08D: Actualizar el contexto antes de mostrar el asistente.
+            if (typeof this.refreshExecutiveContext === 'function') {
+                try {
+                    this.refreshExecutiveContext();
+                } catch (error) {
+                    console.warn('OXI: Error al actualizar contexto durante apertura', error);
+                }
+            }
+
             assistant.style.transform = 'translateY(0)';
             assistant.style.opacity = '1';
             assistant.style.pointerEvents = 'auto';
             this.isVisible = true;
         }
     },
-    
     setupGlobalHotkey: function() {
         document.addEventListener('keydown', (event) => {
             // Ctrl + Espacio para abrir/cerrar asistente
