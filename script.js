@@ -59425,10 +59425,23 @@ window.SystemAssistant = {
             });
         });
 
-        send.addEventListener('click', showConversation);
+              // OXI-12A: Unificar el envio desde el boton y la tecla Enter.
+        const submitOxiMessage = event => {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+
+            if (!input.value.trim()) return;
+
+            showConversation();
+            oxi.sendMessage();
+        };
+
+        send.addEventListener('click', submitOxiMessage);
 
         input.addEventListener('keypress', event => {
-            if (event.key === 'Enter') showConversation();
+            if (event.key === 'Enter' && !event.isComposing) {
+                submitOxiMessage(event);
+            }
         });
 
         document.getElementById('oxiExecutiveVoice')
