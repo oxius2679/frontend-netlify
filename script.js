@@ -1,7 +1,14 @@
 
 
 
-
+function escapeFinancialHtml(value) {
+    return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
 
 
 // ============================================================================
@@ -1824,7 +1831,16 @@ document.addEventListener('click', function(e) {
         console.log('💾 Guardando costos EVM para proyecto:', currentProject.name, 'Costo/h:', costPerHour);
         
         if (typeof guardarCostosEVMSeguro === 'function') {
-            guardarCostosEVMSeguro(currentProjectIndex, costPerHour, presupuesto);
+            const financialProjectId =
+    (window.projects || [])[currentProjectIndex]?.id;
+
+if (financialProjectId != null) {
+    guardarCostosEVMSeguro(
+        financialProjectId,
+        costPerHour,
+        presupuesto
+    );
+}
         } else {
             console.error('❌ La función guardarCostosEVMSeguro no se encontró.');
         }
@@ -1967,25 +1983,33 @@ async function guardarCostosEVMSeguro(projectId, costPerHour, budget = null) {
     };
   }
 
-  function loadConfig(pk) {
+function loadConfig(pk) {
     try {
       const raw = localStorage.getItem(storageKey(pk));
+
       if (raw) {
         const c = JSON.parse(raw);
         const d = defaultConfig();
+
         return {
-          costPerHour:        (c.costPerHour != null) ? c.costPerHour : d.costPerHour,
-          roles:              Array.isArray(c.roles) && c.roles.length ? c.roles : d.roles,
-          fixedCosts:         Array.isArray(c.fixedCosts) && c.fixedCosts.length ? c.fixedCosts : d.fixedCosts,
-          overheadPercentage: (c.overheadPercentage != null) ? c.overheadPercentage : d.overheadPercentage
+          costPerHour: c.costPerHour ?? d.costPerHour,
+          roles: Array.isArray(c.roles) ? c.roles : d.roles,
+          fixedCosts: Array.isArray(c.fixedCosts) ? c.fixedCosts : d.fixedCosts,
+          overheadPercentage: c.overheadPercentage ?? d.overheadPercentage,
+          currency: typeof c.currency === 'string' &&
+                    /^[A-Z]{3}$/.test(c.currency)
+                    ? c.currency : null
         };
       }
-      const legacy = localStorage.getItem('evmCostConfig');
-      if (legacy) return JSON.parse(legacy);
-    } catch (e) { console.warn('loadConfig:', e); }
-    return defaultConfig();
-  }
+    } catch (e) {
+      console.warn('loadConfig:', e);
+    }
 
+    return {
+      ...defaultConfig(),
+      currency: null
+    };
+  }
   function saveConfig(pk, cfg) {
     try {
       localStorage.setItem(storageKey(pk), JSON.stringify(cfg));
@@ -2111,8 +2135,8 @@ async function guardarCostosEVMSeguro(projectId, costPerHour, budget = null) {
     // Asignar ANTES de construir los handlers
     window.currentCostConfig = JSON.parse(JSON.stringify(loadConfig(currentKey)));
 
-    const optionsHTML = projectsList.map((p, i) =>
-      `<option value="${i}" ${i === currentIdx ? 'selected' : ''}>${p.name}</option>`
+   const optionsHTML = projectsList.map((p, i) =>
+      `<option value="${i}" ${i === currentIdx ? 'selected' : ''}>${escapeFinancialHtml(p.name)}</option>`
     ).join('');
 
     const overlay = document.createElement('div');
@@ -2143,10 +2167,10 @@ async function guardarCostosEVMSeguro(projectId, costPerHour, budget = null) {
             <div style="color:#95a5a6;font-size:14px;margin-bottom:20px;">Costo promedio por hora de trabajo (se usa cuando no hay rol específico)</div>
             <div style="display:flex;align-items:center;gap:20px;">
               <div style="flex:1;">
-                <input type="range" id="costPerHourSlider" min="20" max="150" value="${window.currentCostConfig.costPerHour}" style="width:100%;"/>
+                <input type="number" id="costPerHourSlider" min="0.01" max="1000000000000" step="any" value="${window.currentCostConfig.costPerHour}" style="width:100%;"/>
               </div>
               <div style="text-align:center;min-width:120px;">
-                <div id="costPerHourDisplay" style="color:#2ecc71;font-size:32px;font-weight:bold;">€${window.currentCostConfig.costPerHour}</div>
+                <div id="costPerHourDisplay" style="color:#2ecc71;font-size:32px;font-weight:bold;">${window.currentCostConfig.currency || 'EUR'} ${window.currentCostConfig.costPerHour}</div>
                 <div style="color:#95a5a6;font-size:12px;">por hora</div>
               </div>
             </div>
@@ -2171,7 +2195,7 @@ async function guardarCostosEVMSeguro(projectId, costPerHour, budget = null) {
             <div style="color:#95a5a6;font-size:14px;margin-bottom:20px;">Porcentaje adicional para gastos indirectos</div>
             <div style="display:flex;align-items:center;gap:20px;">
               <div style="flex:1;">
-                <input type="range" id="overheadSlider" min="0" max="50" value="${window.currentCostConfig.overheadPercentage}" style="width:100%;"/>
+                <input type="range" id="overheadSlider" min="0" max="100" step="any" value="${window.currentCostConfig.overheadPercentage}" style="width:100%;"/>
               </div>
               <div style="text-align:center;min-width:120px;">
                 <div id="overheadDisplay" style="color:#9b59b6;font-size:32px;font-weight:bold;">${window.currentCostConfig.overheadPercentage}%</div>
@@ -2189,7 +2213,7 @@ async function guardarCostosEVMSeguro(projectId, costPerHour, budget = null) {
         </div>
 
         <div style="background:rgba(255,255,255,0.03);border-top:1px solid rgba(255,255,255,0.1);padding:15px 35px;display:flex;justify-content:space-between;align-items:center;color:#95a5a6;font-size:13px;gap:14px;flex-wrap:wrap;">
-          <div id="costSaveStatus">💾 Los cambios se guardan automáticamente</div>
+          <div id="costSaveStatus">Consultando configuración financiera...</div>
           <div style="display:flex;gap:15px;">
             <button id="loadDefaultBtn" style="background:rgba(243,156,18,0.2);border:1px solid #f39c12;color:#f39c12;padding:8px 15px;border-radius:6px;cursor:pointer;font-size:12px;">🔄 Valores por Defecto</button>
             <button id="saveConfigBtn" style="background:rgba(46,204,113,0.2);border:1px solid #2ecc71;color:#2ecc71;padding:8px 15px;border-radius:6px;cursor:pointer;font-size:12px;">💾 Guardar Configuración</button>
@@ -2203,6 +2227,86 @@ async function guardarCostosEVMSeguro(projectId, costPerHour, budget = null) {
 
     const $ = (id) => overlay.querySelector('#' + id);
 
+
+let financialLoadVersion = 0;
+
+async function loadFinancialConfig() {
+    const version = ++financialLoadVersion;
+    const selector = $('costProjectSelector');
+    const project = projectsList[Number(selector.value)];
+    const status = $('costSaveStatus');
+
+    if (!project || project.id == null) return;
+
+    const controls = Array.from(
+        overlay.querySelectorAll('input, button, select')
+    );
+
+    const previousStates = controls.map(
+        control => control.disabled
+    );
+
+    controls.forEach(control => {
+        control.disabled = true;
+    });
+
+    status.style.color = '#93c5fd';
+    status.textContent = 'Consultando configuración financiera...';
+
+    try {
+        const data = await window.ZackyFinancialSync.load(
+            project.id
+        );
+
+        if (!overlay.isConnected ||
+            version !== financialLoadVersion) return;
+
+        if (data.configured && data.costConfig) {
+            window.currentCostConfig = data.costConfig;
+
+            $('costPerHourSlider').value =
+                data.costConfig.costPerHour;
+
+            $('costPerHourDisplay').textContent =
+                data.costConfig.currency + ' ' +
+                data.costConfig.costPerHour;
+
+            $('overheadSlider').value =
+                data.costConfig.overheadPercentage;
+
+            $('overheadDisplay').textContent =
+                data.costConfig.overheadPercentage + '%';
+
+            renderRoles();
+            renderFixed();
+            updateCostSummary();
+
+            status.style.color = '#2ecc71';
+            status.textContent =
+                'Configuración recuperada del servidor';
+
+        } else {
+            status.textContent =
+                'Sin configuración centralizada. Revisa y guarda los costes.';
+        }
+
+    } catch (error) {
+        if (overlay.isConnected &&
+            version === financialLoadVersion) {
+            status.style.color = '#f59e0b';
+            status.textContent =
+                'Configuración remota no disponible. Datos locales sin verificar.';
+        }
+    } finally {
+        if (version === financialLoadVersion) {
+            controls.forEach((control, index) => {
+                control.disabled = previousStates[index];
+            });
+        }
+    }
+}
+
+
     function updateCostSummary() {
       const el = $('costSummary');
       if (!el || !window.currentCostConfig) return;
@@ -2214,11 +2318,11 @@ async function guardarCostosEVMSeguro(projectId, costPerHour, budget = null) {
 
       el.innerHTML = `
         <ul style="margin:0;padding-left:20px;">
-          <li style="margin-bottom:8px;"><strong>Costo base por hora:</strong> €${cfg.costPerHour}</li>
-          <li style="margin-bottom:8px;"><strong>Roles configurados:</strong> ${cfg.roles.length} roles (promedio: €${avgRoleCost.toFixed(0)}/hora)</li>
-          <li style="margin-bottom:8px;"><strong>Costos fijos:</strong> €${totalFixedCosts.toLocaleString()}</li>
+          <li style="margin-bottom:8px;"><strong>Costo base por hora:</strong> ${cfg.currency || 'EUR'} ${cfg.costPerHour}</li>
+          <li style="margin-bottom:8px;"><strong>Roles configurados:</strong> ${cfg.roles.length} roles (promedio: ${cfg.currency || 'EUR'} ${avgRoleCost.toFixed(2)}/hora)</li>
+          <li style="margin-bottom:8px;"><strong>Costos fijos:</strong> ${cfg.currency || 'EUR'} ${totalFixedCosts.toLocaleString()}</li>
           <li style="margin-bottom:8px;"><strong>Overhead:</strong> ${cfg.overheadPercentage}% adicional</li>
-          <li><strong>Total costos directos estimados:</strong> €${(totalFixedCosts * (1 + cfg.overheadPercentage / 100)).toLocaleString()}</li>
+          <li><strong>Total costos directos estimados:</strong> ${cfg.currency || 'EUR'} ${(totalFixedCosts * (1 + cfg.overheadPercentage / 100)).toLocaleString()}</li>
         </ul>
         <div style="margin-top:15px;padding:10px;background:rgba(255,255,255,0.05);border-radius:8px;font-size:12px;">
           💡 <strong>Nota:</strong> Los cálculos EVM usarán estos parámetros junto con las horas estimadas y registradas de tus tareas.
@@ -2227,13 +2331,13 @@ async function guardarCostosEVMSeguro(projectId, costPerHour, budget = null) {
 
     function readFormIntoConfig() {
       const cfg = window.currentCostConfig;
-      cfg.costPerHour        = parseInt($('costPerHourSlider').value, 10) || 50;
-      cfg.overheadPercentage = parseInt($('overheadSlider').value, 10) || 0;
+     cfg.costPerHour = Number($('costPerHourSlider').value);
+      cfg.overheadPercentage = Number($('overheadSlider').value) || 0;
 
       cfg.roles = [];
       overlay.querySelectorAll('#rolesContainer .role-item').forEach((el) => {
         const name = el.querySelector('.role-name').value.trim();
-        const cost = parseInt(el.querySelector('.role-cost').value, 10) || 0;
+        const cost = Number(el.querySelector('.role-cost').value);
         if (name) cfg.roles.push({ name, costPerHour: cost });
       });
 
@@ -2251,11 +2355,11 @@ async function guardarCostosEVMSeguro(projectId, costPerHour, budget = null) {
       cont.innerHTML = window.currentCostConfig.roles.map((role, i) => `
         <div class="role-item" data-index="${i}" style="background:rgba(255,255,255,0.05);border-radius:12px;padding:15px;margin-bottom:10px;display:flex;align-items:center;gap:15px;">
           <div style="flex:1;">
-            <input type="text" class="role-name" value="${role.name}" placeholder="Nombre del rol" style="background:transparent;border:1px solid rgba(255,255,255,0.2);color:white;padding:8px 12px;border-radius:6px;width:100%;font-size:14px;"/>
+            <input type="text" class="role-name" value="${escapeFinancialHtml(role.name)}" placeholder="Nombre del rol" style="background:transparent;border:1px solid rgba(255,255,255,0.2);color:white;padding:8px 12px;border-radius:6px;width:100%;font-size:14px;"/>
           </div>
           <div style="display:flex;align-items:center;gap:10px;min-width:200px;">
             <span style="color:#95a5a6;font-size:14px;">Costo:</span>
-            <input type="number" class="role-cost" value="${role.costPerHour}" min="20" max="500" step="5" style="background:rgba(52,152,219,0.1);border:1px solid #3498db;color:white;padding:8px 12px;border-radius:6px;width:100px;text-align:center;font-size:14px;"/>
+            <input type="number" class="role-cost" value="${role.costPerHour}" min="0" max="1000000000000" step="any" style="background:rgba(52,152,219,0.1);border:1px solid #3498db;color:white;padding:8px 12px;border-radius:6px;width:100px;text-align:center;font-size:14px;"/>
             <span style="color:#95a5a6;font-size:14px;">/hora</span>
             <button class="role-remove" data-index="${i}" style="background:rgba(231,76,60,0.2);border:1px solid #e74c3c;color:#e74c3c;padding:6px 12px;border-radius:6px;cursor:pointer;font-size:12px;">×</button>
           </div>
@@ -2276,11 +2380,11 @@ async function guardarCostosEVMSeguro(projectId, costPerHour, budget = null) {
       cont.innerHTML = window.currentCostConfig.fixedCosts.map((cost, i) => `
         <div class="fixed-cost-item" data-index="${i}" style="background:rgba(255,255,255,0.05);border-radius:12px;padding:15px;margin-bottom:10px;display:flex;align-items:center;gap:15px;">
           <div style="flex:1;">
-            <input type="text" class="fixed-name" value="${cost.name}" placeholder="Descripción del costo" style="background:transparent;border:1px solid rgba(255,255,255,0.2);color:white;padding:8px 12px;border-radius:6px;width:100%;font-size:14px;"/>
+            <input type="text" class="fixed-name" value="${escapeFinancialHtml(cost.name)}" placeholder="Descripción del costo" style="background:transparent;border:1px solid rgba(255,255,255,0.2);color:white;padding:8px 12px;border-radius:6px;width:100%;font-size:14px;"/>
           </div>
           <div style="display:flex;align-items:center;gap:10px;min-width:200px;">
             <span style="color:#95a5a6;font-size:14px;">Monto:</span>
-            <input type="number" class="fixed-amount" value="${cost.amount}" min="0" max="100000" step="100" style="background:rgba(243,156,18,0.1);border:1px solid #f39c12;color:white;padding:8px 12px;border-radius:6px;width:120px;text-align:center;font-size:14px;"/>
+            <input type="number" class="fixed-amount" value="${cost.amount}" min="0" max="1000000000000" step="any" style="background:rgba(243,156,18,0.1);border:1px solid #f39c12;color:white;padding:8px 12px;border-radius:6px;width:120px;text-align:center;font-size:14px;"/>
             <button class="fixed-remove" data-index="${i}" style="background:rgba(231,76,60,0.2);border:1px solid #e74c3c;color:#e74c3c;padding:6px 12px;border-radius:6px;cursor:pointer;font-size:12px;">×</button>
           </div>
         </div>`).join('');
@@ -2304,14 +2408,15 @@ async function guardarCostosEVMSeguro(projectId, costPerHour, budget = null) {
        ═══════════════════════════════════════════════════════════ */
 
     $('costPerHourSlider').oninput = function () {
-      $('costPerHourDisplay').textContent = '€' + this.value;
-      window.currentCostConfig.costPerHour = parseInt(this.value, 10);
+      $('costPerHourDisplay').textContent =
+    (window.currentCostConfig.currency || 'EUR') + ' ' + this.value;
+      window.currentCostConfig.costPerHour = Number(this.value);
       updateCostSummary();
     };
 
     $('overheadSlider').oninput = function () {
       $('overheadDisplay').textContent = this.value + '%';
-      window.currentCostConfig.overheadPercentage = parseInt(this.value, 10);
+      window.currentCostConfig.overheadPercentage = Number(this.value);
       updateCostSummary();
     };
 
@@ -2333,28 +2438,99 @@ async function guardarCostosEVMSeguro(projectId, costPerHour, budget = null) {
       if (!confirm('¿Restaurar valores por defecto para este proyecto?')) return;
       window.currentCostConfig = defaultConfig();
       $('costPerHourSlider').value = window.currentCostConfig.costPerHour;
-      $('costPerHourDisplay').textContent = '€' + window.currentCostConfig.costPerHour;
+      $('costPerHourDisplay').textContent =
+    (window.currentCostConfig.currency || 'EUR') + ' ' + window.currentCostConfig.costPerHour;
       $('overheadSlider').value = window.currentCostConfig.overheadPercentage;
       $('overheadDisplay').textContent = window.currentCostConfig.overheadPercentage + '%';
       renderRoles(); renderFixed(); updateCostSummary();
     };
 
-    // ─── Guardar configuración (NO TOCADO) ───
-    $('saveConfigBtn').onclick = () => {
-      readFormIntoConfig();
-      const ok = saveConfig(window.__activeCostKey, window.currentCostConfig);
-      if (ok) {
-        const s = $('costSaveStatus');
-        s.innerHTML = '<span style="color:#2ecc71;font-weight:bold;">✅ Guardado correctamente</span>';
-        if (typeof window.showNotification === 'function') {
-          window.showNotification('✅ Configuración guardada para este proyecto');
+   // Guardado financiero centralizado
+$('saveConfigBtn').onclick = async () => {
+    const button = $('saveConfigBtn');
+    const status = $('costSaveStatus');
+    const selector = $('costProjectSelector');
+
+    if (button.disabled) return;
+
+    const idx = Number(selector.value);
+    const project = projectsList[idx];
+
+    if (!project || project.id == null) {
+        status.textContent = 'Proyecto no válido';
+        return;
+    }
+
+    const key = projectKey(project, idx);
+    const config = JSON.parse(
+        JSON.stringify(readFormIntoConfig())
+    );
+
+    const currency = prompt(
+        'Confirma la moneda de estos costes:',
+        config.currency || 'EUR'
+    );
+
+    if (currency === null) return;
+
+    config.currency = currency.trim().toUpperCase();
+
+    if (!/^[A-Z]{3}$/.test(config.currency)) {
+        status.textContent = 'Moneda no válida';
+        return;
+    }
+
+    button.disabled = true;
+    selector.disabled = true;
+
+    const controls = Array.from(
+        overlay.querySelectorAll('input, button, select')
+    );
+
+    const previousStates = controls.map(
+        control => control.disabled
+    );
+
+    controls.forEach(control => {
+        control.disabled = true;
+    });
+
+    status.textContent = 'Guardando en el servidor...';
+
+    try {
+        await window.ZackyFinancialSync.save(
+            project.id,
+            config
+        );
+
+        if (!overlay.isConnected) return;
+
+        window.currentCostConfig = config;
+
+        const localSaved = saveConfig(key, config);
+
+        status.textContent = localSaved
+            ? 'Guardado y sincronizado correctamente'
+            : 'Guardado en servidor; copia local no disponible';
+
+        status.style.color = '#2ecc71';
+
+    } catch (error) {
+        if (overlay.isConnected) {
+            status.textContent =
+                'No sincronizado: ' + error.message;
+
+            status.style.color = '#ef4444';
         }
-        console.log('✅ Config guardada [' + window.__activeCostKey + ']:', window.currentCostConfig);
-        setTimeout(() => { if (s) s.innerHTML = '💾 Los cambios se guardan automáticamente'; }, 3000);
-      } else {
-        $('costSaveStatus').innerHTML = '<span style="color:#ef4444;font-weight:bold;">❌ Error al guardar</span>';
-      }
-    };
+    } finally {
+        controls.forEach((control, index) => {
+            control.disabled = previousStates[index];
+        });
+
+        button.disabled = false;
+        selector.disabled = false;
+    }
+};
 
     // ─── Previsualización EVM (con sync agresivo) ───
     $('previewEVMBtn').onclick = () => {
@@ -2400,8 +2576,7 @@ async function guardarCostosEVMSeguro(projectId, costPerHour, budget = null) {
       $('overheadDisplay').textContent = window.currentCostConfig.overheadPercentage + '%';
       renderRoles(); renderFixed(); updateCostSummary();
 
-      $('costSaveStatus').innerHTML = `<span style="color:#93c5fd;">📁 Cambiado a: ${newProj.name}</span>`;
-      setTimeout(() => { const s = $('costSaveStatus'); if (s) s.innerHTML = '💾 Los cambios se guardan automáticamente'; }, 2200);
+      loadFinancialConfig();
     };
 
     // ─── Cerrar ───
@@ -2410,6 +2585,7 @@ async function guardarCostosEVMSeguro(projectId, costPerHour, budget = null) {
       saveConfig(window.__activeCostKey, window.currentCostConfig);
       overlay.remove();
     };
+loadFinancialConfig();
   };
 
   console.log('%c✅ FIX costos (estructura original conservada + selector por proyecto + sync agresivo)', 'color:#22c55e;font-weight:bold');
@@ -33827,7 +34003,7 @@ function createBurndownModal(projectName, burndownData, tasks) {
         <button onclick="exportBurndownChart()" style="
           background: rgba(52, 152, 219, 0.2);
           border: 1px solid #3498db;
-          color: #3498db;
+         color: #3498db;
           padding: 8px 15px;
           border-radius: 6px;
           cursor: pointer;
@@ -40609,7 +40785,7 @@ function showCostConfigurationPanel() {
           
           <div style="display: flex; align-items: center; gap: 20px;">
             <div style="flex: 1;">
-              <input type="range" id="costPerHourSlider" min="20" max="150" value="${defaultConfig.costPerHour}" 
+              <input type="range" id="costPerHourSlider" min="20" max="150" step="0.01" value="${defaultConfig.costPerHour}"
                 style="width: 100%;" oninput="updateCostPerHourDisplay(this.value)">
             </div>
             <div style="text-align: center; min-width: 120px;">
