@@ -1,7 +1,14 @@
 /**
  * ============================================================
- * 🔒 SECURITY HARDENING MODULE v2.0 (FIXED)
+ * 🔒 SECURITY HARDENING MODULE v2.1 (FIXED + SVG WHITELIST)
  * ============================================================
+ *
+ * CORRECCIONES v2.1 (respecto a v2.0):
+ *  ✅ FIX GANTT: ALLOWED_ATTR ampliado con atributos SVG que DOMPurify
+ *     borraba (marker-end, stroke-dasharray, etc.).
+ *     Sin este fix, las flechas de dependencias y las líneas punteadas
+ *     de ruta crítica del Gantt ejecutivo desaparecían al pasar por
+ *     el sanitizer de innerHTML.
  *
  * CORRECCIONES v2.0 (respecto a v1.0):
  *  ✅ Fingerprint estable (solo origin) → MasterKey nunca se regenera
@@ -368,8 +375,49 @@
         .replace(/javascript\s*:/gi, 'blocked:');
     }
 
-    function 
-L(html) {
+    // ═══════════════════════════════════════════════════════════════
+    // 🎯 FIX GANTT v2.1 — Lista compartida de atributos SVG
+    // Añadidos para que DOMPurify NO borre las flechas de dependencias
+    // ni las líneas punteadas de la ruta crítica del Gantt ejecutivo.
+    // ═══════════════════════════════════════════════════════════════
+    const SVG_ATTRS_EXTRA = [
+      // Flechas de dependencias
+      'marker-end',
+      'marker-start',
+      'marker-mid',
+      'markerUnits',
+      // Líneas punteadas de ruta crítica
+      'stroke-dasharray',
+      'stroke-linecap',
+      'stroke-linejoin',
+      'stroke-miterlimit',
+      'stroke-opacity',
+      // Opacidad / transparencia
+      'opacity',
+      'fill-opacity',
+      // Texto SVG
+      'text-anchor',
+      'dominant-baseline',
+      'font-size',
+      'font-family',
+      'font-weight',
+      // Formas
+      'rx',
+      'ry',
+      // Máscaras / reglas
+      'clip-path',
+      'clip-rule',
+      'fill-rule',
+      'vector-effect',
+      // Namespaces
+      'xmlns',
+      'xmlns:xlink',
+      'xlink:href',
+      'preserveAspectRatio',
+      'aspect-ratio'
+    ];
+
+    function sanitizeHTML(html) {
       if (typeof html !== 'string') return html;
       if (html.length < 8) return html;
       try {
@@ -398,18 +446,9 @@ L(html) {
               'min','max','step','pattern','required','disabled','readonly',
               'checked','selected','multiple','rows','cols','autocomplete',
               'contenteditable','tabindex','lang','dir','hidden','open',
-              'onclick','onchange','oninput','onsubmit','onmouseover','onmouseout',
-              'onmouseenter','onmouseleave','onfocus','onblur','onkeydown',
-              'onkeyup','onkeypress','onmousedown','onmouseup','ondblclick'
-               
-          'contenteditable','tabindex','lang','dir','hidden','open',
-              // 🎯 FIX GANTT: atributos SVG para flechas y ruta crítica
-              'marker-end', 'marker-start', 'marker-mid', 'markerUnits',
-              'stroke-dasharray', 'stroke-linecap', 'stroke-linejoin',
-              'stroke-miterlimit', 'stroke-opacity', 'opacity', 'fill-opacity',
-              'text-anchor', 'dominant-baseline', 'font-size', 'font-family',
-              'font-weight', 'rx', 'ry', 'clip-path', 'clip-rule', 'fill-rule',
-              // Eventos inline (mantener compatibilidad)
+              // 🎯 FIX GANTT: atributos SVG
+              ...SVG_ATTRS_EXTRA,
+              // Eventos inline (mantener compatibilidad con el original)
               'onclick','onchange','oninput','onsubmit','onmouseover','onmouseout',
               'onmouseenter','onmouseleave','onfocus','onblur','onkeydown',
               'onkeyup','onkeypress','onmousedown','onmouseup','ondblclick'
@@ -426,7 +465,7 @@ L(html) {
       }
     }
 
-      window.sanitizeHTML = sanitizeHTML;
+    window.sanitizeHTML = sanitizeHTML;
 
     // SEC-DOM-01: Sanitizacion con contexto de tabla.
     // Conserva filas y celdas sin desactivar DOMPurify.
@@ -527,21 +566,9 @@ L(html) {
               'disabled','readonly','checked','selected',
               'multiple','rows','cols','autocomplete',
               'contenteditable','tabindex',
-              'lang','dir','hidden','open'
-
-
-              'contenteditable','tabindex','lang','dir','hidden','open',
-              // 🎯 FIX GANTT: atributos SVG para flechas y ruta crítica
-              'marker-end', 'marker-start', 'marker-mid', 'markerUnits',
-              'stroke-dasharray', 'stroke-linecap', 'stroke-linejoin',
-              'stroke-miterlimit', 'stroke-opacity', 'opacity', 'fill-opacity',
-              'text-anchor', 'dominant-baseline', 'font-size', 'font-family',
-              'font-weight', 'rx', 'ry', 'clip-path', 'clip-rule', 'fill-rule',
-              // Eventos inline (mantener compatibilidad)
-              'onclick','onchange','oninput','onsubmit','onmouseover','onmouseout',
-              'onmouseenter','onmouseleave','onfocus','onblur','onkeydown',
-              'onkeyup','onkeypress','onmousedown','onmouseup','ondblclick'
-
+              'lang','dir','hidden','open',
+              // 🎯 FIX GANTT: atributos SVG (misma lista)
+              ...SVG_ATTRS_EXTRA
             ],
             ALLOW_DATA_ATTR: true,
             ALLOW_ARIA_ATTR: true,
@@ -865,7 +892,7 @@ L(html) {
   // BOOT
   // ══════════════════════════════════════════════════════════
   function boot() {
-    log('Iniciando security-hardening.js v2.0...');
+    log('Iniciando security-hardening.js v2.1...');
     if (typeof CryptoJS === 'undefined') {
       warn('CryptoJS no cargado. Cifrado DESACTIVADO.');
     } else {
@@ -880,7 +907,7 @@ L(html) {
     injectCSP();
     migrateLegacyEncryptedData();
 
-    console.log('%c🔒 Security Hardening v2.0 ACTIVO', 'color:#22c55e;font-size:14px;font-weight:bold');
+    console.log('%c🔒 Security Hardening v2.1 ACTIVO', 'color:#22c55e;font-size:14px;font-weight:bold');
     console.log('%c💡 securityStatus()  → ver estado', 'color:#3b82f6');
     console.log('%c💡 securityRecover() → recuperación', 'color:#3b82f6');
   }
@@ -890,4 +917,75 @@ L(html) {
 
   window.__SECURITY_CONFIG__ = CONFIG;
   window.__SECURITY_STATE__ = state;
+})();
+
+
+// ========================================================
+// 🛡️ PARCHE DE SEGURIDAD: BLOQUEO DE PERMISOS VIEWER
+// ========================================================
+(function() {
+    console.log("🛡️ Instalando escudo de permisos para Viewer...");
+
+    // Función auxiliar para obtener el rol actual de forma segura
+    function esUsuarioViewer() {
+        try {
+            // Intentamos usar la función que ya tenías en tu sistema
+            if (typeof getCurrentUserCompleto === 'function') {
+                const user = getCurrentUserCompleto();
+                if (user && user.role) {
+                    return user.role.toLowerCase() === 'viewer';
+                }
+            }
+            // Fallback por si la función falla
+            const rolGuardado = localStorage.getItem('userRole') || localStorage.getItem('role');
+            return rolGuardado && rolGuardado.toLowerCase() === 'viewer';
+        } catch (e) {
+            console.warn("Error comprobando rol:", e);
+            return false; // Si hay error, por defecto dejamos pasar (para no romper admins)
+        }
+    }
+
+    // --- BLINDAJE PARA BORRAR TAREAS ---
+    const originalDeleteTask = window.deleteTask;
+    if (originalDeleteTask) {
+        window.deleteTask = function(...args) {
+            if (esUsuarioViewer()) {
+                alert("⛔ Acción denegada: Los usuarios con rol 'Viewer' no pueden borrar tareas.");
+                console.warn("🚫 Intento de borrado bloqueado para Viewer");
+                return; // Detiene la ejecución
+            }
+            return originalDeleteTask.apply(this, args);
+        };
+        console.log("✅ deleteTask protegido.");
+    }
+
+    // --- BLINDAJE PARA CREAR TAREAS ---
+    const originalCreateNewTask = window.createNewTask;
+    if (originalCreateNewTask) {
+        window.createNewTask = function(...args) {
+            if (esUsuarioViewer()) {
+                alert("⛔ Acción denegada: Los usuarios con rol 'Viewer' no pueden crear tareas.");
+                console.warn("🚫 Intento de creación bloqueado para Viewer");
+                return;
+            }
+            return originalCreateNewTask.apply(this, args);
+        };
+        console.log("✅ createNewTask protegido.");
+    }
+
+    // --- BLINDAJE PARA GUARDAR CAMBIOS (EDITAR TAREAS) ---
+    const originalSaveTaskChanges = window.saveTaskChanges;
+    if (originalSaveTaskChanges) {
+        window.saveTaskChanges = function(...args) {
+            if (esUsuarioViewer()) {
+                alert("⛔ Acción denegada: Los usuarios con rol 'Viewer' no pueden modificar tareas.");
+                console.warn("🚫 Intento de edición bloqueado para Viewer");
+                return;
+            }
+            return originalSaveTaskChanges.apply(this, args);
+        };
+        console.log("✅ saveTaskChanges protegido.");
+    }
+
+    console.log("🛡️ Escudo de permisos instalado correctamente.");
 })();
