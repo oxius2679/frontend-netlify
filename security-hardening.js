@@ -368,7 +368,8 @@
         .replace(/javascript\s*:/gi, 'blocked:');
     }
 
-    function sanitizeHTML(html) {
+    function 
+L(html) {
       if (typeof html !== 'string') return html;
       if (html.length < 8) return html;
       try {
@@ -397,6 +398,18 @@
               'min','max','step','pattern','required','disabled','readonly',
               'checked','selected','multiple','rows','cols','autocomplete',
               'contenteditable','tabindex','lang','dir','hidden','open',
+              'onclick','onchange','oninput','onsubmit','onmouseover','onmouseout',
+              'onmouseenter','onmouseleave','onfocus','onblur','onkeydown',
+              'onkeyup','onkeypress','onmousedown','onmouseup','ondblclick'
+               
+          'contenteditable','tabindex','lang','dir','hidden','open',
+              // 🎯 FIX GANTT: atributos SVG para flechas y ruta crítica
+              'marker-end', 'marker-start', 'marker-mid', 'markerUnits',
+              'stroke-dasharray', 'stroke-linecap', 'stroke-linejoin',
+              'stroke-miterlimit', 'stroke-opacity', 'opacity', 'fill-opacity',
+              'text-anchor', 'dominant-baseline', 'font-size', 'font-family',
+              'font-weight', 'rx', 'ry', 'clip-path', 'clip-rule', 'fill-rule',
+              // Eventos inline (mantener compatibilidad)
               'onclick','onchange','oninput','onsubmit','onmouseover','onmouseout',
               'onmouseenter','onmouseleave','onfocus','onblur','onkeydown',
               'onkeyup','onkeypress','onmousedown','onmouseup','ondblclick'
@@ -515,6 +528,20 @@
               'multiple','rows','cols','autocomplete',
               'contenteditable','tabindex',
               'lang','dir','hidden','open'
+
+
+              'contenteditable','tabindex','lang','dir','hidden','open',
+              // 🎯 FIX GANTT: atributos SVG para flechas y ruta crítica
+              'marker-end', 'marker-start', 'marker-mid', 'markerUnits',
+              'stroke-dasharray', 'stroke-linecap', 'stroke-linejoin',
+              'stroke-miterlimit', 'stroke-opacity', 'opacity', 'fill-opacity',
+              'text-anchor', 'dominant-baseline', 'font-size', 'font-family',
+              'font-weight', 'rx', 'ry', 'clip-path', 'clip-rule', 'fill-rule',
+              // Eventos inline (mantener compatibilidad)
+              'onclick','onchange','oninput','onsubmit','onmouseover','onmouseout',
+              'onmouseenter','onmouseleave','onfocus','onblur','onkeydown',
+              'onkeyup','onkeypress','onmousedown','onmouseup','ondblclick'
+
             ],
             ALLOW_DATA_ATTR: true,
             ALLOW_ARIA_ATTR: true,
