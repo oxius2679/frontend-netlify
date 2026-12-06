@@ -1,74 +1,72 @@
 // ============================================================================
-// 🚑 PARCHE DE EMERGENCIA GANTT: FLECHAS Y RUTA CRÍTICA (SIN TOCAR EL GUARDADO)
+// 🚑 PARCHE DEFINITIVO: DIBUJADO FORZADO DE GANTT (RUTA CRÍTICA Y FLECHAS)
 // ============================================================================
 (function() {
-    console.log('🚑 Cargando parche de emergencia para el Gantt...');
+    console.log('🚑 Iniciando parche definitivo para el Gantt...');
 
-    // 1. ARREGLAR EL SANITIZADOR DE SEGURIDAD (Para que no borre las flechas SVG)
+    // Esperar a que la app cargue por completo
     setTimeout(() => {
-        if (typeof window.__SECURITY_CONFIG__ !== 'undefined') {
-            const extraAttrs = [
-                'marker-end', 'marker-start', 'marker-mid', 'markerUnits',
-                'stroke-dasharray', 'stroke-linecap', 'stroke-linejoin',
-                'stroke-miterlimit', 'stroke-opacity', 'opacity', 'fill-opacity',
-                'text-anchor', 'dominant-baseline', 'font-size', 'font-family',
-                'font-weight', 'rx', 'ry', 'clip-path', 'clip-rule', 'fill-rule'
-            ];
-            
-            // Si DOMPurify está activo, le inyectamos los atributos a su configuración
-            if (window.DOMPurify && window.DOMPurify.setConfig) {
-                window.DOMPurify.setConfig({
-                    ADD_ATTR: extraAttrs
-                });
-                console.log('✅ Atributos SVG inyectados a DOMPurify.');
-            }
+        // 1. ARREGLAR EL SANITIZADOR (Para que no borre las flechas)
+        if (window.DOMPurify) {
+            const originalSanitize = window.DOMPurify.sanitize;
+            window.DOMPurify.sanitize = function(dirty, config) {
+                // Forzar que los atributos SVG estén permitidos SIEMPRE
+                const customConfig = config || {};
+                customConfig.ADD_ATTR = (customConfig.ADD_ATTR || []).concat([
+                    'marker-end', 'marker-start', 'marker-mid', 'markerUnits',
+                    'stroke-dasharray', 'stroke-linecap', 'stroke-linejoin'
+                ]);
+                return originalSanitize.call(this, dirty, customConfig);
+            };
+            console.log('✅ DOMPurify parcheado para permitir SVG.');
         }
-    }, 1000);
 
-    // 2. PINTAR LAS LÍNEAS ROJAS (Ruta Crítica)
-    // Observamos el DOM para pintar las tareas en cuanto se dibujen
-    const observer = new MutationObserver(() => {
-        // Buscar el contenedor del Gantt
-        const ganttContainer = document.getElementById('premiumTasksContainer');
-        if (!ganttContainer) return;
-
-        // Obtener las tareas que son críticas según tu sistema
-        const tareasCriticas = window.criticalTaskIds || [];
-        
-        // Pintar cada fila si es crítica
-        const filas = document.querySelectorAll('.premium-task');
-        filas.forEach(fila => {
-            const id = fila.getAttribute('data-task-id');
-            // Si el ID está en la lista de críticos, o si el sistema le puso la etiqueta 'CRÍTICA'
-            if (tareasCriticas.includes(id) || tareasCriticas.includes(Number(id)) || fila.innerHTML.includes('CRÍTICA')) {
-                fila.style.border = '2px solid #ef4444';
-                fila.style.boxShadow = '0 0 12px rgba(239, 68, 68, 0.4) inset';
-                fila.style.backgroundColor = 'rgba(239, 68, 68, 0.1)';
-            } else {
-                fila.style.border = '';
-                fila.style.boxShadow = '';
-                fila.style.backgroundColor = '';
-            }
-        });
-    });
-
-    // Empezar a vigilar el DOM
-    observer.observe(document.body, { childList: true, subtree: true });
-
-    // 3. REDIBUJAR LAS FLECHAS
-    // Si las flechas ya no están en el DOM (porque el sanitizador las borró o se recargó)
-    setInterval(() => {
-        const layer = document.getElementById('dependencyLayer');
-        // Si la capa de dependencias está vacía pero hay tareas en pantalla...
-        if (layer && layer.children.length === 0 && window.__premiumTasks) {
-            if (typeof window.drawPremiumDependenciesComplete === 'function') {
-                window.drawPremiumDependenciesComplete(window.__premiumTasks);
-                console.log('✅ Redibujando flechas de dependencia...');
-            }
+        // 2. SECUESTRAR LA FUNCIÓN QUE DIBUJA LAS DEPENDENCIAS
+        const originalDraw = window.drawPremiumDependenciesComplete;
+        if (originalDraw) {
+            window.drawPremiumDependenciesComplete = function(tasks) {
+                console.log('🎨 Forzando dibujado de dependencias...');
+                // Ejecutar el original
+                const result = originalDraw.apply(this, arguments);
+                
+                // Justo después, forzar que las flechas se vean
+                setTimeout(() => {
+                    const layer = document.getElementById('dependencyLayer');
+                    if (layer) {
+                        // Asegurarse de que las líneas rojas se vean
+                        layer.querySelectorAll('path, line').forEach(path => {
+                            path.style.setProperty('stroke', '#ef4444', 'important'); // Rojo fuerte
+                            path.style.setProperty('stroke-width', '3px', 'important');
+                            path.style.setProperty('marker-end', 'url(#arrow)', 'important');
+                        });
+                    }
+                }, 100);
+                return result;
+            };
         }
-    }, 2000); // Revisa cada 2 segundos
 
-    console.log('✅ Parche de emergencia cargado correctamente.');
+        // 3. SECUESTRAR LA FUNCIÓN QUE PINTA LA RUTA CRÍTICA
+        const originalUpdateCritical = window.updateCriticalTasks;
+        if (originalUpdateCritical) {
+            window.updateCriticalTasks = function() {
+                const result = originalUpdateCritical.apply(this, arguments);
+                
+                setTimeout(() => {
+                    // Forzar el pintado rojo en las tareas
+                    const criticas = window.criticalTaskIds || [];
+                    document.querySelectorAll('.premium-task').forEach(fila => {
+                        const id = fila.getAttribute('data-task-id');
+                        if (criticas.includes(id) || criticas.includes(Number(id)) || fila.textContent.includes('CRÍTICA')) {
+                            fila.style.setProperty('border', '2px solid #ff0000', 'important');
+                            fila.style.setProperty('background-color', 'rgba(255, 0, 0, 0.2)', 'important');
+                        }
+                    });
+                }, 100);
+                return result;
+            };
+        }
+
+    }, 2000); // Esperar 2 segundos a que todo esté listo
 })();
 
 
