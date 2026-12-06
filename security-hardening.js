@@ -1,14 +1,7 @@
 /**
  * ============================================================
- * 🔒 SECURITY HARDENING MODULE v2.1 (FIXED + SVG WHITELIST)
+ * 🔒 SECURITY HARDENING MODULE v2.0 (FIXED)
  * ============================================================
- *
- * CORRECCIONES v2.1 (respecto a v2.0):
- *  ✅ FIX GANTT: ALLOWED_ATTR ampliado con atributos SVG que DOMPurify
- *     borraba (marker-end, stroke-dasharray, etc.).
- *     Sin este fix, las flechas de dependencias y las líneas punteadas
- *     de ruta crítica del Gantt ejecutivo desaparecían al pasar por
- *     el sanitizer de innerHTML.
  *
  * CORRECCIONES v2.0 (respecto a v1.0):
  *  ✅ Fingerprint estable (solo origin) → MasterKey nunca se regenera
@@ -349,51 +342,6 @@
     warn('No se pudo redefinir window.authToken:', e);
   }
 
-
-
-// ══════════════════════════════════════════════════════════
-// 🎯 FIX GANTT v2.1 — Variable GLOBAL para SVG attrs
-// Debe estar AQUÍ, ANTES de installXSSProtection, para que esté disponible
-// dentro del scope cuando se ejecuta la expansión ...SVG_ATTRS_EXTRA
-// ══════════════════════════════════════════════════════════
-window.SVG_ATTRS_EXTRA = [
-  // Flechas de dependencias
-  'marker-end',
-  'marker-start',
-  'marker-mid',
-  'markerUnits',
-  // Líneas punteadas de ruta crítica
-  'stroke-dasharray',
-  'stroke-linecap',
-  'stroke-linejoin',
-  'stroke-miterlimit',
-  'stroke-opacity',
-  // Opacidad / transparencia
-  'opacity',
-  'fill-opacity',
-  // Texto SVG
-  'text-anchor',
-  'dominant-baseline',
-  'font-size',
-  'font-family',
-  'font-weight',
-  // Formas
-  'rx',
-  'ry',
-  // Máscaras / reglas
-  'clip-path',
-  'clip-rule',
-  'fill-rule',
-  'vector-effect',
-  // Namespaces
-  'xmlns',
-  'xmlns:xlink',
-  'xlink:href',
-  'preserveAspectRatio',
-  'aspect-ratio'
-];
-
-
   // ══════════════════════════════════════════════════════════
   // XSS PROTECTION
   // ══════════════════════════════════════════════════════════
@@ -419,48 +367,6 @@ window.SVG_ATTRS_EXTRA = [
         .replace(/\son\w+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')
         .replace(/javascript\s*:/gi, 'blocked:');
     }
-
-    // ═══════════════════════════════════════════════════════════════
-    // 🎯 FIX GANTT v2.1 — Lista compartida de atributos SVG
-    // Añadidos para que DOMPurify NO borre las flechas de dependencias
-    // ni las líneas punteadas de la ruta crítica del Gantt ejecutivo.
-    // ═══════════════════════════════════════════════════════════════
-    const SVG_ATTRS_EXTRA = [
-      // Flechas de dependencias
-      'marker-end',
-      'marker-start',
-      'marker-mid',
-      'markerUnits',
-      // Líneas punteadas de ruta crítica
-      'stroke-dasharray',
-      'stroke-linecap',
-      'stroke-linejoin',
-      'stroke-miterlimit',
-      'stroke-opacity',
-      // Opacidad / transparencia
-      'opacity',
-      'fill-opacity',
-      // Texto SVG
-      'text-anchor',
-      'dominant-baseline',
-      'font-size',
-      'font-family',
-      'font-weight',
-      // Formas
-      'rx',
-      'ry',
-      // Máscaras / reglas
-      'clip-path',
-      'clip-rule',
-      'fill-rule',
-      'vector-effect',
-      // Namespaces
-      'xmlns',
-      'xmlns:xlink',
-      'xlink:href',
-      'preserveAspectRatio',
-      'aspect-ratio'
-    ];
 
     function sanitizeHTML(html) {
       if (typeof html !== 'string') return html;
@@ -491,9 +397,6 @@ window.SVG_ATTRS_EXTRA = [
               'min','max','step','pattern','required','disabled','readonly',
               'checked','selected','multiple','rows','cols','autocomplete',
               'contenteditable','tabindex','lang','dir','hidden','open',
-              // 🎯 FIX GANTT: atributos SVG
-              ...window.SVG_ATTRS_EXTRA,
-              // Eventos inline (mantener compatibilidad con el original)
               'onclick','onchange','oninput','onsubmit','onmouseover','onmouseout',
               'onmouseenter','onmouseleave','onfocus','onblur','onkeydown',
               'onkeyup','onkeypress','onmousedown','onmouseup','ondblclick'
@@ -510,7 +413,7 @@ window.SVG_ATTRS_EXTRA = [
       }
     }
 
-    window.sanitizeHTML = sanitizeHTML;
+      window.sanitizeHTML = sanitizeHTML;
 
     // SEC-DOM-01: Sanitizacion con contexto de tabla.
     // Conserva filas y celdas sin desactivar DOMPurify.
@@ -611,9 +514,7 @@ window.SVG_ATTRS_EXTRA = [
               'disabled','readonly','checked','selected',
               'multiple','rows','cols','autocomplete',
               'contenteditable','tabindex',
-              'lang','dir','hidden','open',
-              // 🎯 FIX GANTT: atributos SVG (misma lista)
-              ...window.SVG_ATTRS_EXTRA,
+              'lang','dir','hidden','open'
             ],
             ALLOW_DATA_ATTR: true,
             ALLOW_ARIA_ATTR: true,
@@ -937,7 +838,7 @@ window.SVG_ATTRS_EXTRA = [
   // BOOT
   // ══════════════════════════════════════════════════════════
   function boot() {
-    log('Iniciando security-hardening.js v2.1...');
+    log('Iniciando security-hardening.js v2.0...');
     if (typeof CryptoJS === 'undefined') {
       warn('CryptoJS no cargado. Cifrado DESACTIVADO.');
     } else {
@@ -952,7 +853,7 @@ window.SVG_ATTRS_EXTRA = [
     injectCSP();
     migrateLegacyEncryptedData();
 
-    console.log('%c🔒 Security Hardening v2.1 ACTIVO', 'color:#22c55e;font-size:14px;font-weight:bold');
+    console.log('%c🔒 Security Hardening v2.0 ACTIVO', 'color:#22c55e;font-size:14px;font-weight:bold');
     console.log('%c💡 securityStatus()  → ver estado', 'color:#3b82f6');
     console.log('%c💡 securityRecover() → recuperación', 'color:#3b82f6');
   }
