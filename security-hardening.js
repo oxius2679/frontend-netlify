@@ -349,6 +349,51 @@
     warn('No se pudo redefinir window.authToken:', e);
   }
 
+
+
+// ══════════════════════════════════════════════════════════
+// 🎯 FIX GANTT v2.1 — Variable GLOBAL para SVG attrs
+// Debe estar AQUÍ, ANTES de installXSSProtection, para que esté disponible
+// dentro del scope cuando se ejecuta la expansión ...SVG_ATTRS_EXTRA
+// ══════════════════════════════════════════════════════════
+window.SVG_ATTRS_EXTRA = [
+  // Flechas de dependencias
+  'marker-end',
+  'marker-start',
+  'marker-mid',
+  'markerUnits',
+  // Líneas punteadas de ruta crítica
+  'stroke-dasharray',
+  'stroke-linecap',
+  'stroke-linejoin',
+  'stroke-miterlimit',
+  'stroke-opacity',
+  // Opacidad / transparencia
+  'opacity',
+  'fill-opacity',
+  // Texto SVG
+  'text-anchor',
+  'dominant-baseline',
+  'font-size',
+  'font-family',
+  'font-weight',
+  // Formas
+  'rx',
+  'ry',
+  // Máscaras / reglas
+  'clip-path',
+  'clip-rule',
+  'fill-rule',
+  'vector-effect',
+  // Namespaces
+  'xmlns',
+  'xmlns:xlink',
+  'xlink:href',
+  'preserveAspectRatio',
+  'aspect-ratio'
+];
+
+
   // ══════════════════════════════════════════════════════════
   // XSS PROTECTION
   // ══════════════════════════════════════════════════════════
@@ -447,7 +492,7 @@
               'checked','selected','multiple','rows','cols','autocomplete',
               'contenteditable','tabindex','lang','dir','hidden','open',
               // 🎯 FIX GANTT: atributos SVG
-              ...SVG_ATTRS_EXTRA,
+              ...window.SVG_ATTRS_EXTRA,
               // Eventos inline (mantener compatibilidad con el original)
               'onclick','onchange','oninput','onsubmit','onmouseover','onmouseout',
               'onmouseenter','onmouseleave','onfocus','onblur','onkeydown',
@@ -568,7 +613,7 @@
               'contenteditable','tabindex',
               'lang','dir','hidden','open',
               // 🎯 FIX GANTT: atributos SVG (misma lista)
-              ...SVG_ATTRS_EXTRA
+              ...window.SVG_ATTRS_EXTRA,
             ],
             ALLOW_DATA_ATTR: true,
             ALLOW_ARIA_ATTR: true,
