@@ -84362,6 +84362,77 @@ console.log('📌 Los proyectos se filtran por clienteId para evitar que usuario
 
 
 
+// ============================================================================
+// 🚑 PARCHE DE EMERGENCIA GANTT: FLECHAS Y RUTA CRÍTICA (SIN TOCAR EL GUARDADO)
+// ============================================================================
+(function() {
+    console.log('🚑 Cargando parche de emergencia para el Gantt...');
 
+    // 1. ARREGLAR EL SANITIZADOR DE SEGURIDAD (Para que no borre las flechas SVG)
+    setTimeout(() => {
+        if (typeof window.__SECURITY_CONFIG__ !== 'undefined') {
+            const extraAttrs = [
+                'marker-end', 'marker-start', 'marker-mid', 'markerUnits',
+                'stroke-dasharray', 'stroke-linecap', 'stroke-linejoin',
+                'stroke-miterlimit', 'stroke-opacity', 'opacity', 'fill-opacity',
+                'text-anchor', 'dominant-baseline', 'font-size', 'font-family',
+                'font-weight', 'rx', 'ry', 'clip-path', 'clip-rule', 'fill-rule'
+            ];
+            
+            // Si DOMPurify está activo, le inyectamos los atributos a su configuración
+            if (window.DOMPurify && window.DOMPurify.setConfig) {
+                window.DOMPurify.setConfig({
+                    ADD_ATTR: extraAttrs
+                });
+                console.log('✅ Atributos SVG inyectados a DOMPurify.');
+            }
+        }
+    }, 1000);
+
+    // 2. PINTAR LAS LÍNEAS ROJAS (Ruta Crítica)
+    // Observamos el DOM para pintar las tareas en cuanto se dibujen
+    const observer = new MutationObserver(() => {
+        // Buscar el contenedor del Gantt
+        const ganttContainer = document.getElementById('premiumTasksContainer');
+        if (!ganttContainer) return;
+
+        // Obtener las tareas que son críticas según tu sistema
+        const tareasCriticas = window.criticalTaskIds || [];
+        
+        // Pintar cada fila si es crítica
+        const filas = document.querySelectorAll('.premium-task');
+        filas.forEach(fila => {
+            const id = fila.getAttribute('data-task-id');
+            // Si el ID está en la lista de críticos, o si el sistema le puso la etiqueta 'CRÍTICA'
+            if (tareasCriticas.includes(id) || tareasCriticas.includes(Number(id)) || fila.innerHTML.includes('CRÍTICA')) {
+                fila.style.border = '2px solid #ef4444';
+                fila.style.boxShadow = '0 0 12px rgba(239, 68, 68, 0.4) inset';
+                fila.style.backgroundColor = 'rgba(239, 68, 68, 0.1)';
+            } else {
+                fila.style.border = '';
+                fila.style.boxShadow = '';
+                fila.style.backgroundColor = '';
+            }
+        });
+    });
+
+    // Empezar a vigilar el DOM
+    observer.observe(document.body, { childList: true, subtree: true });
+
+    // 3. REDIBUJAR LAS FLECHAS
+    // Si las flechas ya no están en el DOM (porque el sanitizador las borró o se recargó)
+    setInterval(() => {
+        const layer = document.getElementById('dependencyLayer');
+        // Si la capa de dependencias está vacía pero hay tareas en pantalla...
+        if (layer && layer.children.length === 0 && window.__premiumTasks) {
+            if (typeof window.drawPremiumDependenciesComplete === 'function') {
+                window.drawPremiumDependenciesComplete(window.__premiumTasks);
+                console.log('✅ Redibujando flechas de dependencia...');
+            }
+        }
+    }, 2000); // Revisa cada 2 segundos
+
+    console.log('✅ Parche de emergencia cargado correctamente.');
+})();
 
 
