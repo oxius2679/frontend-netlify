@@ -1,72 +1,90 @@
 // ============================================================================
-// 🚑 PARCHE DEFINITIVO: DIBUJADO FORZADO DE GANTT (RUTA CRÍTICA Y FLECHAS)
+// 🚑 FIX REAL: GUARDAR DEPENDENCIAS Y DIBUJAR GANTT SIN ROMPER NADA
 // ============================================================================
-(function() {
-    console.log('🚑 Iniciando parche definitivo para el Gantt...');
+(function fixDependenciasReal() {
+    console.log('🚑 Instalando FIX REAL de Dependencias...');
 
-    // Esperar a que la app cargue por completo
+    // Esperar a que el DOM esté listo
     setTimeout(() => {
-        // 1. ARREGLAR EL SANITIZADOR (Para que no borre las flechas)
-        if (window.DOMPurify) {
-            const originalSanitize = window.DOMPurify.sanitize;
-            window.DOMPurify.sanitize = function(dirty, config) {
-                // Forzar que los atributos SVG estén permitidos SIEMPRE
-                const customConfig = config || {};
-                customConfig.ADD_ATTR = (customConfig.ADD_ATTR || []).concat([
-                    'marker-end', 'marker-start', 'marker-mid', 'markerUnits',
-                    'stroke-dasharray', 'stroke-linecap', 'stroke-linejoin'
-                ]);
-                return originalSanitize.call(this, dirty, customConfig);
-            };
-            console.log('✅ DOMPurify parcheado para permitir SVG.');
-        }
+        // 1. Interceptar el botón de Guardar Dependencias
+        const originalSaveDeps = window.saveDependencies;
+        
+        window.saveDependencies = function(projectIndex) {
+            console.log('💾 [FIX REAL] Guardando dependencias en memoria...');
+            
+            try {
+                if (typeof projects === 'undefined' || !projects[projectIndex]) {
+                    if (originalSaveDeps) return originalSaveDeps.apply(this, arguments);
+                    return;
+                }
 
-        // 2. SECUESTRAR LA FUNCIÓN QUE DIBUJA LAS DEPENDENCIAS
-        const originalDraw = window.drawPremiumDependenciesComplete;
-        if (originalDraw) {
-            window.drawPremiumDependenciesComplete = function(tasks) {
-                console.log('🎨 Forzando dibujado de dependencias...');
-                // Ejecutar el original
-                const result = originalDraw.apply(this, arguments);
-                
-                // Justo después, forzar que las flechas se vean
-                setTimeout(() => {
-                    const layer = document.getElementById('dependencyLayer');
-                    if (layer) {
-                        // Asegurarse de que las líneas rojas se vean
-                        layer.querySelectorAll('path, line').forEach(path => {
-                            path.style.setProperty('stroke', '#ef4444', 'important'); // Rojo fuerte
-                            path.style.setProperty('stroke-width', '3px', 'important');
-                            path.style.setProperty('marker-end', 'url(#arrow)', 'important');
-                        });
-                    }
-                }, 100);
-                return result;
-            };
-        }
+                const currentProject = projects[projectIndex];
+                const dependenciesList = document.getElementById('dependenciesList');
+                const newDependencies = [];
 
-        // 3. SECUESTRAR LA FUNCIÓN QUE PINTA LA RUTA CRÍTICA
-        const originalUpdateCritical = window.updateCriticalTasks;
-        if (originalUpdateCritical) {
-            window.updateCriticalTasks = function() {
-                const result = originalUpdateCritical.apply(this, arguments);
-                
+                // Extraer las dependencias del modal
+                if (dependenciesList) {
+                    dependenciesList.querySelectorAll('.dependency-item').forEach(item => {
+                        const fromId = item.dataset.fromId;
+                        const toId = item.dataset.toId;
+                        if (fromId && toId) newDependencies.push({ from: fromId, to: toId });
+                    });
+                }
+
+                // Limpiar y aplicar a las tareas
+                currentProject.tasks.forEach(task => { task.dependencies = []; });
+                newDependencies.forEach(dep => {
+                    const toTask = currentProject.tasks.find(t => String(t.id) === String(dep.to));
+                    if (toTask) toTask.dependencies.push(dep.from);
+                });
+
+                // Guardar en el proyecto y en la memoria global del Gantt
+                currentProject.dependencies = newDependencies;
+                window.currentDependencies = newDependencies;
+                window.__premiumTasks = currentProject.tasks;
+
+                // Guardar en el disco
+                localStorage.setItem('projects', JSON.stringify(projects));
+
+                // Cerrar modal
+                const modal = document.querySelector('.dependency-modal');
+                if (modal) modal.remove();
+                document.querySelectorAll('div[style*="position: fixed"]').forEach(m => {
+                    if (m.textContent.includes('Gestor de Dependencias')) m.remove();
+                });
+
+                // REDIBUJAR EL GANTT
+                if (typeof drawPremiumDependenciesComplete === 'function') {
+                    drawPremiumDependenciesComplete(window.__premiumTasks);
+                }
+                if (typeof updateCriticalTasks === 'function') {
+                    updateCriticalTasks();
+                }
+
+                // Forzar el rojo en la ruta crítica
                 setTimeout(() => {
-                    // Forzar el pintado rojo en las tareas
-                    const criticas = window.criticalTaskIds || [];
                     document.querySelectorAll('.premium-task').forEach(fila => {
-                        const id = fila.getAttribute('data-task-id');
-                        if (criticas.includes(id) || criticas.includes(Number(id)) || fila.textContent.includes('CRÍTICA')) {
+                        if (fila.textContent.includes('CRÍTICA') || fila.classList.contains('critical')) {
                             fila.style.setProperty('border', '2px solid #ff0000', 'important');
-                            fila.style.setProperty('background-color', 'rgba(255, 0, 0, 0.2)', 'important');
+                            fila.style.setProperty('background', 'rgba(255, 0, 0, 0.15)', 'important');
+                            fila.style.setProperty('box-shadow', '0 0 15px rgba(255, 0, 0, 0.4)', 'important');
                         }
                     });
-                }, 100);
-                return result;
-            };
-        }
+                }, 300);
 
-    }, 2000); // Esperar 2 segundos a que todo esté listo
+                console.log('✅ Dependencias guardadas y Gantt redibujado.');
+                if (typeof showNotification === 'function') {
+                    showNotification(`✅ ${newDependencies.length} dependencias guardadas`);
+                } else {
+                    alert(`✅ ${newDependencies.length} dependencias guardadas correctamente.`);
+                }
+
+            } catch (error) {
+                console.error('Error en FIX REAL:', error);
+                if (originalSaveDeps) originalSaveDeps.apply(this, arguments);
+            }
+        };
+    }, 3000); // Esperar 3 segundos para que todo cargue
 })();
 
 
