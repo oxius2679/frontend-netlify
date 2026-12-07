@@ -35169,9 +35169,13 @@ console.log('📌 MutationObserver como respaldo');
       });
     });
 
-    if (hash === ultimoHash) return;
-    ultimoHash = hash;
+    
+    if (hash === ultimoHash &&
+        overlay.querySelectorAll('path').length === n * 3 &&
+        overlay.querySelectorAll('circle').length === n * 5) return;
 
+    ultimoHash = hash;
+  
     if (svg) {
       overlay.innerHTML = '<svg width="100%" height="100%" style="position:absolute;top:0;left:0;overflow:visible;pointer-events:none;">' + svg + '</svg>';
     } else {
@@ -35198,6 +35202,8 @@ console.log('📌 MutationObserver como respaldo');
 </body>
 <!-- ✅ FIX LIMPIO — Solo bloquea re-renders redundantes. NO toca datos. -->
 <script>
+
+
 (function fixLimpioParpadeo() {
     'use strict';
     if (window.__fixLimpio) return;
@@ -35741,7 +35747,6 @@ console.log('📌 MutationObserver como respaldo');
 })();
 </script>
 
-
 <!-- ======================================================
      GANTT EJECUTIVO - RUTA CRÍTICA ROJO INTENSO V3
      Validado mediante prueba en consola
@@ -35775,35 +35780,255 @@ console.log('📌 MutationObserver como respaldo');
 
     document.head.appendChild(style);
 
-    function pintarCriticas() {
 
+
+    // Control de actualización visual de dependencias
+    let ultimaActualizacionDeps = 0;
+    let firmaPendienteDeps = null;
+
+    function firmaDependenciasGantt(tareas) {
+
+        return JSON.stringify(
+            (tareas || []).flatMap(t =>
+                (t.dependencies || []).map(d =>
+                    String(d) + ':' + String(t.id)
+                )
+            ).sort()
+        );
+
+    }
+
+    
+    function pintarCriticas() {
         const gantt = document.getElementById(
             'premiumExecutiveGantt'
         );
 
-        if (!gantt) return;
+        if (!gantt || !gantt.getClientRects().length)
+            return;
+
+        if (document.getElementById('saveCriticalPathBtn') ||
+            document.querySelector('.dependency-modal'))
+            return;
+
+        if (typeof projects === 'undefined' ||
+            typeof currentProjectIndex === 'undefined')
+            return;
+
+        const p = projects[currentProjectIndex];
+
+        if (!p || !Array.isArray(p.tasks))
+            return;
 
         const tasks = window.__premiumTasks || [];
 
+
+
+        // Actualizar únicamente la representación visual
+        const firmaMemoria = firmaDependenciasGantt(p.tasks);
+        const firmaVisual = firmaDependenciasGantt(tasks);
+
+        if (firmaMemoria !== firmaVisual) {
+
+            const firmaActual = JSON.stringify([
+                String(p.id),
+                firmaMemoria
+            ]);
+
+            if (firmaPendienteDeps !== firmaActual) {
+                firmaPendienteDeps = firmaActual;
+                return;
+            }
+
+            if (Date.now() - ultimaActualizacionDeps >= 10000 &&
+                typeof refreshGanttView === 'function') {
+
+                ultimaActualizacionDeps = Date.now();
+
+                console.log(
+                    'GANTT: actualización visual de dependencias'
+                );
+
+                refreshGanttView();
+
+                setTimeout(() => {
+                    window.dispatchEvent(new Event('resize'));
+                }, 500);
+
+            }
+
+            return;
+
+        }
+
+        firmaPendienteDeps = null;
+
+
+
+        if (!tasks.length ||
+            tasks.length !== p.tasks.length)
+            return;
+
         const mapa = new Map(
-            tasks.map(t => [String(t.id), t])
+            p.tasks.map(t => [String(t.id), t])
+        );
+
+        if (tasks.some(t => !mapa.has(String(t.id))))
+            return;
+
+        const entrada = tasks.map(t => ({
+            id: t.id,
+            name: t.name,
+            estimatedTime: Number(t.duration) * 8,
+            dependencies: [...new Set(
+                (mapa.get(String(t.id)).dependencies || [])
+                    .map(String)
+            )]
+        }));
+
+        const ids = new Set(
+            entrada.map(t => String(t.id))
+        );
+
+        let cpm = new Set();
+
+        const entradaValida = entrada.every(t =>
+            Number.isFinite(t.estimatedTime) &&
+            t.estimatedTime > 0 &&
+            t.dependencies.every(d => ids.has(d))
+        );
+
+        if (entradaValida &&
+            typeof calculateCriticalPath === 'function') {
+
+            try {
+
+                cpm = new Set(
+                    calculateCriticalPath(entrada)
+                        .map(t => String(t.id))
+                );
+
+            } catch (error) {
+
+                console.warn(
+                    'Gantt: cálculo CPM no disponible',
+                    error.message
+                );
+
+            }
+
+        }
+
+        const visuales = tasks.map(t => {
+
+            const original = mapa.get(String(t.id));
+
+            const manual = original.critical === true;
+            const automatica = cpm.has(String(t.id));
+            const rezagada = original.status === 'overdue';
+
+            return {
+                ...t,
+                criticalManual: manual,
+                criticalCPM: automatica,
+                criticalOverdue: rezagada,
+                critical: manual || automatica || rezagada
+            };
+
+        });
+
+        window.__premiumTasks = visuales;
+
+        const mapaVisual = new Map(
+            visuales.map(t => [String(t.id), t])
         );
 
         gantt.querySelectorAll('.premium-task')
             .forEach(row => {
 
-                const task = mapa.get(
+                const task = mapaVisual.get(
                     String(row.dataset.taskId)
                 );
 
-                const critica = task?.critical === true;
-
                 row.classList.toggle(
                     'ruta-critica-v3',
-                    critica
+                    task?.critical === true
                 );
+
             });
+
+        const criticas = visuales.filter(
+            t => t.critical === true
+        );
+
+        const panel = [...gantt.querySelectorAll('.kpi-card')]
+            .find(el => [...el.querySelectorAll('span')]
+                .some(s => s.textContent.trim() === 'Ruta Crítica'));
+
+        const contador = [...gantt.querySelectorAll('span')]
+            .find(el => /^Ruta Crítica\s*\(\d+\)$/
+                .test(el.textContent.trim()));
+
+        const titulo =
+            `${criticas.length} tareas críticas identificadas`;
+
+        const pie = `Ruta Crítica (${criticas.length})`;
+
+        if (contador && contador.textContent !== pie)
+            contador.textContent = pie;
+
+        if (!panel || panel.children.length !== 3)
+            return;
+
+        if (panel.children[1].textContent !== titulo)
+            panel.children[1].textContent = titulo;
+
+        const lineas = criticas.map(t => {
+
+            const motivos = [];
+
+            if (t.criticalCPM)
+                motivos.push('CPM');
+
+            if (t.criticalManual)
+                motivos.push('Manual');
+
+            if (t.criticalOverdue)
+                motivos.push('Rezagada');
+
+            return `${t.name} — ${motivos.join(' + ')}`;
+
+        });
+
+        const lista = panel.children[2];
+
+        const firma = JSON.stringify(lineas);
+
+        if (lista.dataset.firmaCriticaV3 !== firma) {
+
+            lista.replaceChildren();
+
+            lineas.forEach(texto => {
+
+                const linea = document.createElement('div');
+
+                linea.style.marginBottom = '6px';
+                linea.style.color = '#ff5555';
+                linea.textContent = texto;
+
+                lista.appendChild(linea);
+
+            });
+
+            if (!lineas.length)
+                lista.textContent = 'No hay tareas críticas';
+
+            lista.dataset.firmaCriticaV3 = firma;
+
+        }
+
     }
+
 
     pintarCriticas();
 
@@ -35828,6 +36053,7 @@ console.log('📌 MutationObserver como respaldo');
 
 })();
 </script>
+
 
 
 </body>

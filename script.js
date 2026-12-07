@@ -1,90 +1,321 @@
 // ============================================================================
 // 🚑 FIX REAL: GUARDAR DEPENDENCIAS Y DIBUJAR GANTT SIN ROMPER NADA
 // ============================================================================
+
 (function fixDependenciasReal() {
-    console.log('🚑 Instalando FIX REAL de Dependencias...');
 
-    // Esperar a que el DOM esté listo
+    console.log('Instalando guardado sincronizado de dependencias');
+
     setTimeout(() => {
-        // 1. Interceptar el botón de Guardar Dependencias
-        const originalSaveDeps = window.saveDependencies;
-        
-        window.saveDependencies = function(projectIndex) {
-            console.log('💾 [FIX REAL] Guardando dependencias en memoria...');
-            
+
+        let guardando = false;
+
+        function firmaDependencias(proyecto) {
+
+            return JSON.stringify(
+                proyecto.tasks.flatMap(t =>
+                    (t.dependencies || []).map(d =>
+                        String(d) + ':' + String(t.id)
+                    )
+                ).sort()
+            );
+
+        }
+
+        window.saveDependencies = async function(projectIndex) {
+
+            if (guardando)
+                return;
+
+            const proyecto = projects[projectIndex];
+
+            const lista = document.querySelector(
+                '.dependency-modal #dependenciesList'
+            );
+
+            if (!proyecto || !lista ||
+                Number(projectIndex) !== Number(currentProjectIndex)) {
+
+                alert('Proyecto o gestor de dependencias no disponible.');
+                return;
+
+            }
+
+            const global = (window.projects || []).find(
+                p => String(p.id) === String(proyecto.id)
+            );
+
+            if (!global) {
+
+                alert('Proyecto global no disponible.');
+                return;
+
+            }
+
+            const yo = String(
+                localStorage.getItem('clienteId') || ''
+            );
+
+            if (!yo || [proyecto, global].some(p =>
+                p.esColaborativo ||
+                p.isCollaborative ||
+                String(
+                    p.clienteId || p.clienteIdOrigen || yo
+                ) !== yo
+            )) {
+
+                alert(
+                    'Las dependencias debe guardarlas el propietario.'
+                );
+
+                return;
+
+            }
+
+            if (firmaDependencias(proyecto) !==
+                firmaDependencias(global)) {
+
+                alert(
+                    'Datos en sincronización. No se guardaron cambios.'
+                );
+
+                return;
+
+            }
+
+
+            // Protección frente a cambios durante la edición
+            const modalDependencias = lista.closest('.dependency-modal');
+
             try {
-                if (typeof projects === 'undefined' || !projects[projectIndex]) {
-                    if (originalSaveDeps) return originalSaveDeps.apply(this, arguments);
+
+                if (!modalDependencias ||
+                    Number(modalDependencias.dataset.projectIndex) !==
+                    Number(projectIndex)) {
+
+                    alert('El gestor no corresponde al proyecto actual.');
                     return;
+
                 }
 
-                const currentProject = projects[projectIndex];
-                const dependenciesList = document.getElementById('dependenciesList');
-                const newDependencies = [];
+                const originales = JSON.parse(
+                    modalDependencias.dataset.originalTasks
+                );
 
-                // Extraer las dependencias del modal
-                if (dependenciesList) {
-                    dependenciesList.querySelectorAll('.dependency-item').forEach(item => {
-                        const fromId = item.dataset.fromId;
-                        const toId = item.dataset.toId;
-                        if (fromId && toId) newDependencies.push({ from: fromId, to: toId });
-                    });
-                }
+                const firmaEdicion = tareas => JSON.stringify(
+                    tareas.map(t => [
+                        String(t.id),
+                        (t.dependencies || []).map(String).sort()
+                    ]).sort((a, b) => a[0].localeCompare(b[0]))
+                );
 
-                // Limpiar y aplicar a las tareas
-                currentProject.tasks.forEach(task => { task.dependencies = []; });
-                newDependencies.forEach(dep => {
-                    const toTask = currentProject.tasks.find(t => String(t.id) === String(dep.to));
-                    if (toTask) toTask.dependencies.push(dep.from);
-                });
+                if (firmaEdicion(originales) !==
+                    firmaEdicion(proyecto.tasks) ||
+                    firmaEdicion(originales) !==
+                    firmaEdicion(global.tasks)) {
 
-                // Guardar en el proyecto y en la memoria global del Gantt
-                currentProject.dependencies = newDependencies;
-                window.currentDependencies = newDependencies;
-                window.__premiumTasks = currentProject.tasks;
+                    alert(
+                        'Las tareas o dependencias han cambiado durante la edición. ' +
+                        'Cierra el gestor y vuelve a abrirlo.'
+                    );
 
-                // Guardar en el disco
-                localStorage.setItem('projects', JSON.stringify(projects));
+                    return;
 
-                // Cerrar modal
-                const modal = document.querySelector('.dependency-modal');
-                if (modal) modal.remove();
-                document.querySelectorAll('div[style*="position: fixed"]').forEach(m => {
-                    if (m.textContent.includes('Gestor de Dependencias')) m.remove();
-                });
-
-                // REDIBUJAR EL GANTT
-                if (typeof drawPremiumDependenciesComplete === 'function') {
-                    drawPremiumDependenciesComplete(window.__premiumTasks);
-                }
-                if (typeof updateCriticalTasks === 'function') {
-                    updateCriticalTasks();
-                }
-
-                // Forzar el rojo en la ruta crítica
-                setTimeout(() => {
-                    document.querySelectorAll('.premium-task').forEach(fila => {
-                        if (fila.textContent.includes('CRÍTICA') || fila.classList.contains('critical')) {
-                            fila.style.setProperty('border', '2px solid #ff0000', 'important');
-                            fila.style.setProperty('background', 'rgba(255, 0, 0, 0.15)', 'important');
-                            fila.style.setProperty('box-shadow', '0 0 15px rgba(255, 0, 0, 0.4)', 'important');
-                        }
-                    });
-                }, 300);
-
-                console.log('✅ Dependencias guardadas y Gantt redibujado.');
-                if (typeof showNotification === 'function') {
-                    showNotification(`✅ ${newDependencies.length} dependencias guardadas`);
-                } else {
-                    alert(`✅ ${newDependencies.length} dependencias guardadas correctamente.`);
                 }
 
             } catch (error) {
-                console.error('Error en FIX REAL:', error);
-                if (originalSaveDeps) originalSaveDeps.apply(this, arguments);
+
+                console.error('Error verificando dependencias originales:', error);
+
+                alert(
+                    'No se pudo verificar el estado original de las dependencias.'
+                );
+
+                return;
+
             }
+
+
+
+
+            const mapa = new Map(
+                proyecto.tasks.map(t => [String(t.id), t])
+            );
+
+            const mapaGlobal = new Map(
+                global.tasks.map(t => [String(t.id), t])
+            );
+
+            if (mapa.size !== mapaGlobal.size ||
+                [...mapa.keys()].some(id => !mapaGlobal.has(id))) {
+
+                alert('Las tareas no coinciden. No se guardó.');
+                return;
+
+            }
+
+            const relaciones = new Map();
+
+            for (const item of lista.querySelectorAll(
+                '.dependency-item'
+            )) {
+
+                const fromId = item.dataset.fromId;
+                const toId = item.dataset.toId;
+
+                if (!mapa.has(fromId) ||
+                    !mapa.has(toId) ||
+                    fromId === toId) {
+
+                    alert('Dependencia inválida.');
+                    return;
+
+                }
+
+                relaciones.set(
+                    fromId + ':' + toId,
+                    { fromId, toId }
+                );
+
+            }
+
+            const deps = [...relaciones.values()];
+
+            const entradas = new Map(
+                [...mapa.keys()].map(id => [id, 0])
+            );
+
+            const salidas = new Map(
+                [...mapa.keys()].map(id => [id, []])
+            );
+
+            deps.forEach(d => {
+
+                entradas.set(
+                    d.toId,
+                    entradas.get(d.toId) + 1
+                );
+
+                salidas.get(d.fromId).push(d.toId);
+
+            });
+
+            const cola = [...entradas.keys()].filter(
+                id => entradas.get(id) === 0
+            );
+
+            let visitadas = 0;
+
+            while (cola.length) {
+
+                const id = cola.shift();
+
+                visitadas++;
+
+                for (const siguiente of salidas.get(id)) {
+
+                    entradas.set(
+                        siguiente,
+                        entradas.get(siguiente) - 1
+                    );
+
+                    if (entradas.get(siguiente) === 0)
+                        cola.push(siguiente);
+
+                }
+
+            }
+
+            if (visitadas !== mapa.size) {
+
+                alert('Dependencias circulares no permitidas.');
+                return;
+
+            }
+
+            if (typeof window.safeSave !== 'function') {
+
+                alert('Sistema de guardado no disponible.');
+                return;
+
+            }
+
+            guardando = true;
+
+            try {
+
+                const nuevas = new Map(
+                    [...mapa.keys()].map(id => [id, []])
+                );
+
+                deps.forEach(d => {
+
+                    nuevas.get(d.toId).push(d.fromId);
+
+                });
+
+                for (const [id, valores] of nuevas) {
+
+                    mapa.get(id).dependencies = [...valores];
+
+                    mapaGlobal.get(id).dependencies = [...valores];
+
+                }
+
+               window.__ganttDependencies = deps;
+
+                const resultado = await window.safeSave(yo);
+
+                if (resultado !== true) {
+
+                    throw new Error('Guardado no confirmado');
+
+                }
+
+                if (typeof closeDependencyCreator === 'function')
+                    closeDependencyCreator();
+
+                if (typeof refreshGanttView === 'function')
+                    refreshGanttView();
+
+                setTimeout(() => {
+
+                    window.dispatchEvent(new Event('resize'));
+
+                }, 500);
+
+                if (typeof showNotification === 'function') {
+
+                    showNotification(
+                        `✅ ${deps.length} dependencias guardadas`
+                    );
+
+                }
+
+            } catch (error) {
+
+                console.error(
+                    'Error guardando dependencias:',
+                    error
+                );
+
+                alert(
+                    'Guardado no confirmado. ' +
+                    'Comprueba el estado antes de repetir.'
+                );
+
+            } finally {
+
+                guardando = false;
+
+            }
+
         };
-    }, 3000); // Esperar 3 segundos para que todo cargue
+
+        console.log('Guardado sincronizado de dependencias activo');
+
+    }, 3000);
+
 })();
 
 
@@ -43646,11 +43877,13 @@ currentTasks.forEach(task => {
 
 
 // SINCRONIZAR TODAS LAS DEPENDENCIAS AL ESTADO GLOBAL
-window.currentDependencies = existingDependencies.map(dep => ({
-    fromId: dep.fromId,
-    toId: dep.toId
+
+window.__ganttDependencies = existingDependencies.map(dep => ({
+    fromId: String(dep.fromId),
+    toId: String(dep.toId)
 }));
-console.log("🌐 currentDependencies cargadas:", window.currentDependencies);
+
+console.log("🌐 Registro Gantt inicializado:", window.__ganttDependencies);
 
 
 
@@ -43870,51 +44103,91 @@ function checkCyclicDependency(tasks, fromId, toId) {
 }
 
 // Función para eliminar dependencias existentes
+
+// Función para eliminar dependencias existentes
+// Sin modificar las tareas hasta guardar los cambios
+
 window.removeExistingDependency = function(fromId, toId, projectIndex) {
-  console.log(`🗑️ Eliminando dependencia: ${fromId} -> ${toId}`);
-  
-  if (projectIndex >= projects.length || projectIndex < 0) {
-    console.error('Índice de proyecto inválido');
-    return;
-  }
-  
-  const currentProject = projects[projectIndex];
-  const task = currentProject.tasks.find(t => t.id.toString() === toId.toString());
-  
-  if (task && task.dependencies) {
-    const index = task.dependencies.findIndex(dep => dep.toString() === fromId.toString());
-    if (index !== -1) {
-      task.dependencies.splice(index, 1);
-      console.log(`✅ Dependencia eliminada de "${task.name}"`);
-      
-      // Actualizar lista visual
-      const dependencyItem = document.querySelector(`.dependency-item[data-from-id="${fromId}"][data-to-id="${toId}"]`);
-      if (dependencyItem) {
-        dependencyItem.remove();
-      }
-      
-      // Si no quedan dependencias, mostrar mensaje
-      const dependenciesList = document.getElementById('dependenciesList');
-      if (dependenciesList && dependenciesList.children.length === 0) {
-        dependenciesList.innerHTML = '<div style="color: #95a5a6; text-align: center; padding: 20px; font-style: italic;">No hay dependencias definidas</div>';
-      }
+
+    const proyecto = projects[projectIndex];
+
+    const modal = document.querySelector('.dependency-modal');
+
+    if (!proyecto || !modal ||
+        Number(projectIndex) !== Number(currentProjectIndex) ||
+        Number(modal.dataset.projectIndex) !== Number(projectIndex)) {
+        return;
     }
-  }
+
+    const lista = modal.querySelector('#dependenciesList');
+
+    if (!lista) return;
+
+    const item = [...lista.querySelectorAll(
+        '.dependency-item'
+    )].find(el =>
+        String(el.dataset.fromId) === String(fromId) &&
+        String(el.dataset.toId) === String(toId)
+    );
+
+    if (!item) return;
+
+    item.remove();
+
+    if (Array.isArray(window.__ganttDependencies)) {
+
+    window.__ganttDependencies =
+        window.__ganttDependencies.filter(d =>
+                !(String(d.fromId) === String(fromId) &&
+                  String(d.toId) === String(toId))
+            );
+
+    }
+
+    if (lista.children.length === 0) {
+
+        lista.innerHTML = '<div style="color: #95a5a6; text-align: center; padding: 20px; font-style: italic;">No hay dependencias definidas</div>';
+
+    }
+
+    console.log('Dependencia eliminada del modal, pendiente de guardar');
+
 };
 
+
 // Función para eliminar dependencias nuevas (aún no guardadas)
+
 window.removeNewDependency = function(button) {
-  console.log('🗑️ Eliminando dependencia nueva...');
-  const dependencyItem = button.closest('.dependency-item');
-  if (dependencyItem) {
-    dependencyItem.remove();
-    
-    // Si no quedan dependencias, mostrar mensaje
-    const dependenciesList = document.getElementById('dependenciesList');
-    if (dependenciesList && dependenciesList.children.length === 0) {
-      dependenciesList.innerHTML = '<div style="color: #95a5a6; text-align: center; padding: 20px; font-style: italic;">No hay dependencias definidas</div>';
+
+    const modal = document.querySelector('.dependency-modal');
+
+    if (!modal) return;
+
+    const lista = modal.querySelector('#dependenciesList');
+
+    if (!lista) return;
+
+    const item = button.closest('.dependency-item');
+
+    if (!item || !lista.contains(item)) return;
+
+    item.remove();
+
+  window.__ganttDependencies = [
+        ...lista.querySelectorAll('.dependency-item')
+    ].map(el => ({
+        fromId: el.dataset.fromId,
+        toId: el.dataset.toId
+    }));
+
+    if (lista.children.length === 0) {
+
+        lista.innerHTML = '<div style="color: #95a5a6; text-align: center; padding: 20px; font-style: italic;">No hay dependencias definidas</div>';
+
     }
-  }
+
+    console.log('Dependencia nueva eliminada y registro temporal sincronizado');
+
 };
 
 // Función para refrescar la vista Gantt
@@ -43991,7 +44264,23 @@ window.addNewDependency = function() {
   }
   
   // Obtener tareas del modal
-  const tasks = JSON.parse(modal.dataset.tasks || '[]');
+   const tasks = JSON.parse(modal.dataset.tasks || '[]');
+
+  // Registro independiente de dependencias del Gantt
+  window.__ganttDependencies = [
+    ...modal.querySelectorAll('#dependenciesList .dependency-item')
+  ].map(el => ({
+    fromId: el.dataset.fromId,
+    toId: el.dataset.toId
+  }));
+
+  // Actualizar las relaciones temporales antes de validar
+  tasks.forEach(t => {
+    t.dependencies = window.__ganttDependencies
+      .filter(d => d.toId === String(t.id))
+      .map(d => d.fromId);
+  });
+
   
   // Encontrar las tareas
   const fromTask = tasks.find(t => t.id.toString() === fromId.toString());
@@ -44101,12 +44390,15 @@ window.addNewDependency = function() {
   
 
 // 🔥 Actualizar el estado global de dependencias
-window.currentDependencies.push({ 
-    fromId: fromId, 
-    toId: toId 
-});
-console.log("🌐 Estado actualizado:", window.currentDependencies);
 
+window.__ganttDependencies = [
+    ...modal.querySelectorAll('#dependenciesList .dependency-item')
+].map(el => ({
+    fromId: el.dataset.fromId,
+    toId: el.dataset.toId
+}));
+
+console.log("🌐 Registro Gantt actualizado:", window.__ganttDependencies);
 
 
 
@@ -44227,65 +44519,68 @@ window.saveDependencies = function(projectIndex) {
 
 
 // ========== FUNCIÓN PARA LIMPIAR TODAS LAS DEPENDENCIAS ==========
+
 window.clearAllDependencies = function() {
-  console.log('🗑️ Limpiando todas las dependencias...');
-  
-  if (!confirm('¿Estás seguro de eliminar TODAS las dependencias de este proyecto?\n\nEsta acción no se puede deshacer.')) {
-    console.log('❌ Operación cancelada por el usuario');
-    return;
-  }
-  
-  const ganttContainer = document.getElementById('premiumExecutiveGantt');
-  if (!ganttContainer) {
-    alert('❌ No hay Gantt activo');
-    return;
-  }
-  
-  const projectIndex = parseInt(ganttContainer.dataset.projectIndex) || currentProjectIndex;
-  
-  if (projectIndex >= projects.length || projectIndex < 0) {
-    alert('Error: Proyecto no válido.');
-    return;
-  }
-  
-  const currentProject = projects[projectIndex];
-  let dependenciasEliminadas = 0;
-  
-  // Eliminar dependencias de todas las tareas
-  currentProject.tasks.forEach(task => {
-    if (task.dependencies && task.dependencies.length > 0) {
-      dependenciasEliminadas += task.dependencies.length;
-      task.dependencies = [];
-      console.log(`🗑️ Limpiadas dependencias de "${task.name}"`);
+    const gantt = document.getElementById('premiumExecutiveGantt');
+    const proyecto = projects[currentProjectIndex];
+
+    if (!gantt || !proyecto) {
+        alert('No hay un Gantt activo.');
+        return;
     }
-  });
-  
-  if (dependenciasEliminadas > 0) {
-    // Guardar cambios
-    safeSave().then(() => {
-      console.log(`✅ ${dependenciasEliminadas} dependencias eliminadas`);
-      
-      // Actualizar vista Gantt
-      if (typeof refreshGanttView === 'function') {
-        refreshGanttView();
-      } else {
-        // Recargar Gantt manualmente
-        const ganttContainer = document.getElementById('premiumExecutiveGantt');
-        if (ganttContainer) {
-          ganttContainer.remove();
-          setTimeout(() => createCompleteGanttForCurrentProject(), 300);
-        }
-      }
-      
-      showNotification(`✅ ${dependenciasEliminadas} dependencias eliminadas`);
-      
-    }).catch(error => {
-      console.error('❌ Error al guardar:', error);
-      alert('Error al eliminar dependencias');
-    });
-  } else {
-    alert('⚠️ No hay dependencias para eliminar');
-  }
+
+    if (document.querySelector('.dependency-modal')) {
+        return;
+    }
+
+    const yo = String(localStorage.getItem('clienteId') || '');
+
+    if (!yo || proyecto.esColaborativo || proyecto.isCollaborative ||
+        String(proyecto.clienteId || proyecto.clienteIdOrigen || yo) !== yo) {
+        alert('Solo el propietario puede eliminar todas las dependencias.');
+        return;
+    }
+
+    const total = proyecto.tasks.reduce(
+        (n, t) => n + (t.dependencies || []).length, 0
+    );
+
+    if (total === 0) {
+        alert('No hay dependencias para eliminar.');
+        return;
+    }
+
+    if (!confirm(
+        '¿Deseas preparar la eliminación de todas las dependencias?\n\n' +
+        'Los cambios solo se aplicarán al pulsar Guardar Cambios.'
+    )) {
+        return;
+    }
+
+    window.openDependencyCreator();
+
+    const modal = document.querySelector('.dependency-modal');
+    const lista = modal?.querySelector('#dependenciesList');
+
+    if (!lista ||
+        Number(modal.dataset.projectIndex) !== Number(currentProjectIndex)) {
+        alert('No se pudo abrir el gestor del proyecto actual.');
+        return;
+    }
+
+    lista.replaceChildren();
+
+    const aviso = document.createElement('div');
+    aviso.textContent = 'Eliminación pendiente de guardar';
+    aviso.style.textAlign = 'center';
+    aviso.style.padding = '20px';
+    aviso.style.color = '#95a5a6';
+
+    lista.appendChild(aviso);
+
+    window.__ganttDependencies = [];
+
+    console.log('GANTT: eliminación total pendiente de guardar');
 };
 
 
@@ -44447,55 +44742,174 @@ window.markAsCriticalPath = function() {
     document.body.appendChild(overlay);
     document.body.appendChild(modal);
     
-    // Conectar el botón guardar
-    document.getElementById('saveCriticalPathBtn').onclick = () => {
-        const checkboxes = modal.querySelectorAll('input[type="checkbox"]');
-        const selectedTaskIds = [];
-        
-        checkboxes.forEach(cb => {
-            if (cb.checked) {
-                const taskId = cb.id.replace('critical_', '');
-                selectedTaskIds.push(taskId);
+   
+ // Conectar el botón guardar - Criticidad manual independiente
+    const botonGuardarCritica =
+        document.getElementById('saveCriticalPathBtn');
+
+    const idProyectoCritica = String(currentProject.id);
+
+    const firmaCritica = proyecto => JSON.stringify(
+        proyecto.tasks.map(t => [
+            String(t.id),
+            t.critical === true,
+            t.priority,
+            t.status,
+            [...(t.dependencies || [])].map(String).sort()
+        ]).sort((a, b) => a[0].localeCompare(b[0]))
+    );
+
+    const firmaInicialCritica = firmaCritica(currentProject);
+
+    botonGuardarCritica.onclick = async function(e) {
+
+        e.preventDefault();
+
+        if (botonGuardarCritica.disabled)
+            return;
+
+        const p = projects[currentProjectIndex];
+
+        const g = (window.projects || []).find(
+            x => String(x.id) === idProyectoCritica
+        );
+
+        const yo = String(
+            localStorage.getItem('clienteId') || ''
+        );
+
+        if (!p || String(p.id) !== idProyectoCritica ||
+            !g || !yo) {
+
+            alert('No se pudo identificar el proyecto.');
+            return;
+
+        }
+
+        const autorizado = [p, g].every(x =>
+            !x.esColaborativo &&
+            !x.isCollaborative &&
+            String(
+                x.clienteId || x.clienteIdOrigen || yo
+            ) === yo
+        );
+
+        if (!autorizado) {
+
+            alert(
+                'La ruta crítica debe guardarla el propietario del proyecto.'
+            );
+
+            return;
+
+        }
+
+        if (firmaCritica(p) !== firmaCritica(g) ||
+            firmaCritica(p) !== firmaInicialCritica) {
+
+            alert(
+                'Los datos han cambiado durante la edición. ' +
+                'Cierra el modal y vuelve a abrirlo.'
+            );
+
+            return;
+
+        }
+
+        if (typeof window.safeSave !== 'function') {
+
+            alert('El sistema de guardado no está disponible.');
+            return;
+
+        }
+
+        const seleccionadas = new Set(
+            [...modal.querySelectorAll(
+                'input[type="checkbox"][id^="critical_"]:checked'
+            )].map(cb => cb.id.replace('critical_', ''))
+        );
+
+        botonGuardarCritica.disabled = true;
+
+        try {
+
+            for (const proyecto of new Set([p, g])) {
+
+                proyecto.tasks.forEach(task => {
+
+                    task.critical = seleccionadas.has(
+                        String(task.id)
+                    );
+
+                });
+
             }
-        });
-        
-        console.log('📋 Tareas seleccionadas para crítica:', selectedTaskIds);
-        
-        // Resetear todas las tareas
-        currentProject.tasks.forEach(task => {
-            task.critical = false;
-            task.priority = 'baja';
-        });
-        
-        // Marcar las seleccionadas
-        let cambios = 0;
-        selectedTaskIds.forEach(taskId => {
-            const task = currentProject.tasks.find(t => String(t.id) === String(taskId));
-            if (task) {
-                task.critical = true;
-                task.priority = 'alta';
-                cambios++;
-                console.log(`✅ Marcada: ${task.name}`);
+
+            const resultado = await window.safeSave(yo);
+
+            if (resultado !== true) {
+
+                throw new Error(
+                    'Guardado no confirmado'
+                );
+
             }
-        });
-        
-        // Guardar
-        localStorage.setItem('projects', JSON.stringify(projects));
-        if (typeof safeSave === 'function') safeSave();
-        
-        closeCriticalModal();
-        
-        // Refrescar Gantt
-        setTimeout(() => {
-            if (typeof refreshGanttView === 'function') {
-                refreshGanttView();
-            } else if (typeof createCompleteGanttForCurrentProject === 'function') {
-                createCompleteGanttForCurrentProject();
-            }
-        }, 300);
-        
-        showNotification(`✅ ${cambios} tarea(s) marcada(s) como críticas`);
+
+            const cambios = p.tasks.filter(
+                t => t.critical === true
+            ).length;
+
+            closeCriticalModal();
+
+            setTimeout(() => {
+
+                if (typeof refreshGanttView === 'function') {
+
+                    refreshGanttView();
+
+                } else if (
+                    typeof createCompleteGanttForCurrentProject
+                    === 'function'
+                ) {
+
+                    createCompleteGanttForCurrentProject();
+
+                }
+
+                setTimeout(() => {
+
+                    window.dispatchEvent(
+                        new Event('resize')
+                    );
+
+                }, 500);
+
+            }, 300);
+
+            showNotification(
+                `✅ ${cambios} tarea(s) marcada(s) como críticas manuales`
+            );
+
+        } catch (error) {
+
+            console.error(
+                'Error guardando ruta crítica:',
+                error
+            );
+
+            alert(
+                'Guardado no confirmado. ' +
+                'Comprueba el estado antes de volver a guardar.'
+            );
+
+        } finally {
+
+            botonGuardarCritica.disabled = false;
+
+        }
+
     };
+
 };
 // ========== INICIAR SISTEMA ==========
 console.log('✅ Sistema Gantt Premium cargado con Burndown y Valor Ganado');
@@ -67218,11 +67632,13 @@ currentTasks.forEach(task => {
 
 
 // SINCRONIZAR TODAS LAS DEPENDENCIAS AL ESTADO GLOBAL
-window.currentDependencies = existingDependencies.map(dep => ({
-    fromId: dep.fromId,
-    toId: dep.toId
+
+window.__ganttDependencies = existingDependencies.map(dep => ({
+    fromId: String(dep.fromId),
+    toId: String(dep.toId)
 }));
-console.log("🌐 currentDependencies cargadas:", window.currentDependencies);
+
+console.log("🌐 Registro Gantt inicializado:", window.__ganttDependencies);
 
 
 
@@ -67440,51 +67856,88 @@ function checkCyclicDependency(tasks, fromId, toId) {
 }
 
 // Función para eliminar dependencias existentes
+
 window.removeExistingDependency = function(fromId, toId, projectIndex) {
-  console.log(`🗑️ Eliminando dependencia: ${fromId} -> ${toId}`);
-  
-  if (projectIndex >= projects.length || projectIndex < 0) {
-    console.error('Índice de proyecto inválido');
-    return;
-  }
-  
-  const currentProject = projects[projectIndex];
-  const task = currentProject.tasks.find(t => t.id.toString() === toId.toString());
-  
-  if (task && task.dependencies) {
-    const index = task.dependencies.findIndex(dep => dep.toString() === fromId.toString());
-    if (index !== -1) {
-      task.dependencies.splice(index, 1);
-      console.log(`✅ Dependencia eliminada de "${task.name}"`);
-      
-      // Actualizar lista visual
-      const dependencyItem = document.querySelector(`.dependency-item[data-from-id="${fromId}"][data-to-id="${toId}"]`);
-      if (dependencyItem) {
-        dependencyItem.remove();
-      }
-      
-      // Si no quedan dependencias, mostrar mensaje
-      const dependenciesList = document.getElementById('dependenciesList');
-      if (dependenciesList && dependenciesList.children.length === 0) {
-        dependenciesList.innerHTML = '<div style="color: #95a5a6; text-align: center; padding: 20px; font-style: italic;">No hay dependencias definidas</div>';
-      }
+
+    const proyecto = projects[projectIndex];
+
+    const modal = document.querySelector('.dependency-modal');
+
+    if (!proyecto || !modal ||
+        Number(projectIndex) !== Number(currentProjectIndex) ||
+        Number(modal.dataset.projectIndex) !== Number(projectIndex)) {
+        return;
     }
-  }
+
+    const lista = modal.querySelector('#dependenciesList');
+
+    if (!lista) return;
+
+    const item = [...lista.querySelectorAll(
+        '.dependency-item'
+    )].find(el =>
+        String(el.dataset.fromId) === String(fromId) &&
+        String(el.dataset.toId) === String(toId)
+    );
+
+    if (!item) return;
+
+    item.remove();
+
+    if (Array.isArray(window.__ganttDependencies)) {
+
+    window.__ganttDependencies =
+        window.__ganttDependencies.filter(d =>
+                !(String(d.fromId) === String(fromId) &&
+                  String(d.toId) === String(toId))
+            );
+
+    }
+
+    if (lista.children.length === 0) {
+
+        lista.innerHTML = '<div style="color: #95a5a6; text-align: center; padding: 20px; font-style: italic;">No hay dependencias definidas</div>';
+
+    }
+
+    console.log('Dependencia eliminada del modal, pendiente de guardar');
+
 };
 
+
 // Función para eliminar dependencias nuevas (aún no guardadas)
+
 window.removeNewDependency = function(button) {
-  console.log('🗑️ Eliminando dependencia nueva...');
-  const dependencyItem = button.closest('.dependency-item');
-  if (dependencyItem) {
-    dependencyItem.remove();
-    
-    // Si no quedan dependencias, mostrar mensaje
-    const dependenciesList = document.getElementById('dependenciesList');
-    if (dependenciesList && dependenciesList.children.length === 0) {
-      dependenciesList.innerHTML = '<div style="color: #95a5a6; text-align: center; padding: 20px; font-style: italic;">No hay dependencias definidas</div>';
+
+    const modal = document.querySelector('.dependency-modal');
+
+    if (!modal) return;
+
+    const lista = modal.querySelector('#dependenciesList');
+
+    if (!lista) return;
+
+    const item = button.closest('.dependency-item');
+
+    if (!item || !lista.contains(item)) return;
+
+    item.remove();
+
+window.__ganttDependencies = [
+        ...lista.querySelectorAll('.dependency-item')
+    ].map(el => ({
+        fromId: el.dataset.fromId,
+        toId: el.dataset.toId
+    }));
+
+    if (lista.children.length === 0) {
+
+        lista.innerHTML = '<div style="color: #95a5a6; text-align: center; padding: 20px; font-style: italic;">No hay dependencias definidas</div>';
+
     }
-  }
+
+    console.log('Dependencia nueva eliminada y registro temporal sincronizado');
+
 };
 
 // Función para refrescar la vista Gantt
@@ -67567,7 +68020,23 @@ window.addNewDependency = function() {
   }
   
   // Obtener tareas del modal
+ 
   const tasks = JSON.parse(modal.dataset.tasks || '[]');
+  // Registro independiente de dependencias del Gantt
+  window.__ganttDependencies = [
+    ...modal.querySelectorAll('#dependenciesList .dependency-item')
+  ].map(el => ({
+    fromId: el.dataset.fromId,
+    toId: el.dataset.toId
+  }));
+
+  // Actualizar las relaciones temporales antes de validar
+  tasks.forEach(t => {
+    t.dependencies = window.__ganttDependencies
+      .filter(d => d.toId === String(t.id))
+      .map(d => d.fromId);
+  });
+
   
   // Encontrar las tareas
   const fromTask = tasks.find(t => t.id.toString() === fromId.toString());
@@ -67677,11 +68146,15 @@ window.addNewDependency = function() {
   
 
 // 🔥 Actualizar el estado global de dependencias
-window.currentDependencies.push({ 
-    fromId: fromId, 
-    toId: toId 
-});
-console.log("🌐 Estado actualizado:", window.currentDependencies);
+
+window.__ganttDependencies = [
+    ...modal.querySelectorAll('#dependenciesList .dependency-item')
+].map(el => ({
+    fromId: el.dataset.fromId,
+    toId: el.dataset.toId
+}));
+
+console.log("🌐 Registro Gantt actualizado:", window.__ganttDependencies);
 
 
 
@@ -67803,65 +68276,68 @@ window.saveDependencies = function(projectIndex) {
 
 
 // ========== FUNCIÓN PARA LIMPIAR TODAS LAS DEPENDENCIAS ==========
+
 window.clearAllDependencies = function() {
-  console.log('🗑️ Limpiando todas las dependencias...');
-  
-  if (!confirm('¿Estás seguro de eliminar TODAS las dependencias de este proyecto?\n\nEsta acción no se puede deshacer.')) {
-    console.log('❌ Operación cancelada por el usuario');
-    return;
-  }
-  
-  const ganttContainer = document.getElementById('premiumExecutiveGantt');
-  if (!ganttContainer) {
-    alert('❌ No hay Gantt activo');
-    return;
-  }
-  
-  const projectIndex = parseInt(ganttContainer.dataset.projectIndex) || currentProjectIndex;
-  
-  if (projectIndex >= projects.length || projectIndex < 0) {
-    alert('Error: Proyecto no válido.');
-    return;
-  }
-  
-  const currentProject = projects[projectIndex];
-  let dependenciasEliminadas = 0;
-  
-  // Eliminar dependencias de todas las tareas
-  currentProject.tasks.forEach(task => {
-    if (task.dependencies && task.dependencies.length > 0) {
-      dependenciasEliminadas += task.dependencies.length;
-      task.dependencies = [];
-      console.log(`🗑️ Limpiadas dependencias de "${task.name}"`);
+    const gantt = document.getElementById('premiumExecutiveGantt');
+    const proyecto = projects[currentProjectIndex];
+
+    if (!gantt || !proyecto) {
+        alert('No hay un Gantt activo.');
+        return;
     }
-  });
-  
-  if (dependenciasEliminadas > 0) {
-    // Guardar cambios
-    safeSave().then(() => {
-      console.log(`✅ ${dependenciasEliminadas} dependencias eliminadas`);
-      
-      // Actualizar vista Gantt
-      if (typeof refreshGanttView === 'function') {
-        refreshGanttView();
-      } else {
-        // Recargar Gantt manualmente
-        const ganttContainer = document.getElementById('premiumExecutiveGantt');
-        if (ganttContainer) {
-          ganttContainer.remove();
-          setTimeout(() => createCompleteGanttForCurrentProject(), 300);
-        }
-      }
-      
-      showNotification(`✅ ${dependenciasEliminadas} dependencias eliminadas`);
-      
-    }).catch(error => {
-      console.error('❌ Error al guardar:', error);
-      alert('Error al eliminar dependencias');
-    });
-  } else {
-    alert('⚠️ No hay dependencias para eliminar');
-  }
+
+    if (document.querySelector('.dependency-modal')) {
+        return;
+    }
+
+    const yo = String(localStorage.getItem('clienteId') || '');
+
+    if (!yo || proyecto.esColaborativo || proyecto.isCollaborative ||
+        String(proyecto.clienteId || proyecto.clienteIdOrigen || yo) !== yo) {
+        alert('Solo el propietario puede eliminar todas las dependencias.');
+        return;
+    }
+
+    const total = proyecto.tasks.reduce(
+        (n, t) => n + (t.dependencies || []).length, 0
+    );
+
+    if (total === 0) {
+        alert('No hay dependencias para eliminar.');
+        return;
+    }
+
+    if (!confirm(
+        '¿Deseas preparar la eliminación de todas las dependencias?\n\n' +
+        'Los cambios solo se aplicarán al pulsar Guardar Cambios.'
+    )) {
+        return;
+    }
+
+    window.openDependencyCreator();
+
+    const modal = document.querySelector('.dependency-modal');
+    const lista = modal?.querySelector('#dependenciesList');
+
+    if (!lista ||
+        Number(modal.dataset.projectIndex) !== Number(currentProjectIndex)) {
+        alert('No se pudo abrir el gestor del proyecto actual.');
+        return;
+    }
+
+    lista.replaceChildren();
+
+    const aviso = document.createElement('div');
+    aviso.textContent = 'Eliminación pendiente de guardar';
+    aviso.style.textAlign = 'center';
+    aviso.style.padding = '20px';
+    aviso.style.color = '#95a5a6';
+
+    lista.appendChild(aviso);
+
+    window.__ganttDependencies = [];
+
+    console.log('GANTT: eliminación total pendiente de guardar');
 };
 
 
