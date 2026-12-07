@@ -44059,6 +44059,18 @@ console.log("🌐 Registro Gantt inicializado:", window.__ganttDependencies);
   
   document.body.appendChild(overlay);
   document.body.appendChild(modal);
+
+
+// GANTT: evitar salida al Board al seleccionar dependencias
+modal.querySelectorAll('#fromTaskSelect, #toTaskSelect')
+    .forEach(selector => {
+        selector.addEventListener('change', event => {
+            event.stopPropagation();
+        });
+    });
+
+
+
 modal.style.zIndex = '1000002';
 modal.style.display = 'block';
 };
@@ -67814,6 +67826,18 @@ console.log("🌐 Registro Gantt inicializado:", window.__ganttDependencies);
   
   document.body.appendChild(overlay);
   document.body.appendChild(modal);
+
+
+// GANTT: evitar salida al Board al seleccionar dependencias
+modal.querySelectorAll('#fromTaskSelect, #toTaskSelect')
+    .forEach(selector => {
+        selector.addEventListener('change', event => {
+            event.stopPropagation();
+        });
+    });
+
+
+
 };
 
 // ========== FUNCIONES PARA EL MODAL DE DEPENDENCIAS ==========
