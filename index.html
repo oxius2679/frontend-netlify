@@ -35118,6 +35118,33 @@ console.log('📌 MutationObserver como respaldo');
     const overlay = asegurarOverlay();
     if (!overlay) return;
 
+
+
+// GANTT: ocultar dependencias detrás de la columna fija
+const columna = gantt.querySelector('.premium-task')
+    ?.firstElementChild;
+
+if (columna) {
+    const o = overlay.getBoundingClientRect();
+    const c = columna.getBoundingClientRect();
+
+    const limite = Math.max(
+        0,
+        Math.min(o.width, c.right - o.left)
+    );
+
+    const recorte = `inset(0px 0px 0px ${limite}px)`;
+
+    if (overlay.style.clipPath !== recorte) {
+        overlay.style.clipPath = recorte;
+    }
+} else {
+    overlay.style.clipPath = '';
+}
+
+
+
+
     const ganttRect = gantt.getBoundingClientRect();
     if (ganttRect.width === 0 || ganttRect.height === 0) {
       if (overlay.innerHTML) overlay.innerHTML = '';
