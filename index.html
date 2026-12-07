@@ -35740,6 +35740,96 @@ console.log('📌 MutationObserver como respaldo');
     console.log('✅ [FIX DEFINITIVO] Instalado. El borrado ahora funciona por ID.');
 })();
 </script>
+
+
+<!-- ======================================================
+     GANTT EJECUTIVO - RUTA CRÍTICA ROJO INTENSO V3
+     Validado mediante prueba en consola
+     Compatible con todos los proyectos
+======================================================= -->
+
+<script>
+(function instalarRojoCriticoV3() {
+
+    const ID = 'gantt-rojo-critico-v3';
+
+    if (document.getElementById(ID)) return;
+
+    const style = document.createElement('style');
+    style.id = ID;
+
+    style.textContent = `
+        #premiumExecutiveGantt
+        .premium-task.ruta-critica-v3 {
+            background-color: #ff0000 !important;
+            outline: 2px solid #ff0000 !important;
+        }
+
+        #premiumExecutiveGantt
+        .premium-task.ruta-critica-v3
+        > :nth-child(2) {
+            background-color: #ff0000 !important;
+            background-image: none !important;
+        }
+    `;
+
+    document.head.appendChild(style);
+
+    function pintarCriticas() {
+
+        const gantt = document.getElementById(
+            'premiumExecutiveGantt'
+        );
+
+        if (!gantt) return;
+
+        const tasks = window.__premiumTasks || [];
+
+        const mapa = new Map(
+            tasks.map(t => [String(t.id), t])
+        );
+
+        gantt.querySelectorAll('.premium-task')
+            .forEach(row => {
+
+                const task = mapa.get(
+                    String(row.dataset.taskId)
+                );
+
+                const critica = task?.critical === true;
+
+                row.classList.toggle(
+                    'ruta-critica-v3',
+                    critica
+                );
+            });
+    }
+
+    pintarCriticas();
+
+    const timer = setInterval(pintarCriticas, 500);
+
+    window.__detenerRojoV3 = function() {
+
+        clearInterval(timer);
+        style.remove();
+
+        document.querySelectorAll('.ruta-critica-v3')
+            .forEach(row => {
+                row.classList.remove('ruta-critica-v3');
+            });
+
+        delete window.__detenerRojoV3;
+    };
+
+    console.log(
+        '🔴 Gantt: Ruta crítica rojo intenso V3 activa'
+    );
+
+})();
+</script>
+
+
 </body>
 </html>
  
