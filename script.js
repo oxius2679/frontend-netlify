@@ -49366,7 +49366,7 @@ if (fileInput && fileInput.files.length > 0) {
         updateLocalStorage();
 
         // ✅ 🔥 EMITIR EVENTO WEBSOCKET PARA NOTIFICAR A COLABORADORES
-        if (window.tiempoRealSocket && window.tiempoRealSocket.connected) {
+        if (!window.__ZACKY_GUARDADO_COMBINADO && window.tiempoRealSocket && window.tiempoRealSocket.connected) {
             window.tiempoRealSocket.emit('task-created', {
                projectId: String(currentProject.id),
 projectDbId: String(currentProject.id),
@@ -50798,7 +50798,7 @@ function saveTaskChanges(taskId) {
         if (window.SlackNotifier && changes.length) SlackNotifier.taskUpdated(editedTask, projects[currentProjectIndex].name, changes.join(', '));
         
         // 🔥 NOTIFICAR A OTROS USUARIOS - VERSIÓN CORREGIDA CON TAREA COMPLETA
-       if (window.tiempoRealSocket && window.tiempoRealSocket.connected) {
+       if (!window.__ZACKY_GUARDADO_COMBINADO && window.tiempoRealSocket && window.tiempoRealSocket.connected) {
     window.tiempoRealSocket.emit('task-updated', {
     projectId: String(projects[currentProjectIndex].id),
     projectDbId: String(projects[currentProjectIndex].id),

@@ -14,8 +14,12 @@
 
         const baseUrl = apiUrl.replace(/\/+$/, '');
         const clonar = dato => JSON.parse(JSON.stringify(dato));
+        const ordenar = v => Array.isArray(v) ? v.map(ordenar) :
+            v && typeof v === 'object'
+                ? Object.fromEntries(Object.keys(v).sort().map(k => [k, ordenar(v[k])]))
+                : v;
         const iguales = (a, b) =>
-            JSON.stringify(a) === JSON.stringify(b);
+            JSON.stringify(ordenar(a)) === JSON.stringify(ordenar(b));
 
         if (!usuarioId) {
             throw new Error('Identidad de usuario requerida');
@@ -128,7 +132,7 @@
             };
         }
 
-      async function capturarVersion(projectId, tareasEsperadas) {
+      async function capturarVersion(projectId, tareasEsperadas, soloLeer = false) {
     const id = String(projectId);
 
     if (pendientes.has(id) || guardando.has(id)) {
@@ -164,7 +168,7 @@
         };
     }
 
-    versiones.set(id, clonar(resultado.version));
+    if (!soloLeer) versiones.set(id, clonar(resultado.version));
 
     return resultado;
 }
@@ -434,6 +438,15 @@
 
         return {
             capturarVersion,
+            adoptarVersion: (projectId, version) => {
+                const id = String(projectId);
+                if (pendientes.has(id) || guardando.has(id) ||
+                    String(version?.projectId) !== id ||
+                    String(version?.usuarioId) !== String(usuarioId) ||
+                    !Array.isArray(version?.base?.tasks)) return false;
+                versiones.set(id, clonar(version));
+                return true;
+            },
             recuperarTodosLosPendientes,
             guardar,
             reenviarPendientes,

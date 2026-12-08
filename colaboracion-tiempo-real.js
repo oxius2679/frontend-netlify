@@ -104,252 +104,326 @@
 
 
 
-const edicionesLocalesZacky = new Map();
+  // Un unico coordinador para guardar y refrescar tareas.
+  const iguales = (a, b) => JSON.stringify(ordenar(a)) === JSON.stringify(ordenar(b));
+  function ordenar(v) {
+    if (Array.isArray(v)) return v.map(ordenar);
+    if (!v || typeof v !== 'object') return v;
+    return Object.fromEntries(Object.keys(v).sort().map(k => [k, ordenar(v[k])]));
+  }
+  let contexto = null;
+  let refrescoSolicitado = false;
+  let temporizadorRefresco = null;
 
-function registrarEdicionLocalZacky(projectId, anterior, posterior) {
-    const id = String(projectId);
-
-    if (JSON.stringify(anterior) === JSON.stringify(posterior)) {
-        return;
-    }
-
-    const registro = edicionesLocalesZacky.get(id) || [];
-
-    registro.push({
-        anterior: cloneDeep(anterior),
-        posterior: cloneDeep(posterior)
-    });
-
-    edicionesLocalesZacky.set(id, registro);
-}
-
-
-
-
-  const disableConflictingSystems = () => {
-   const guardarGeneralZacky = async function () {
-      const yo = localStorage.getItem('clienteId');
-      const token = localStorage.getItem('authToken');
-      if (!yo || !token) return false;
-      const selected = getProject();
-      const all = unifyProjects();
-      all.forEach(p => { if (esMio(p) && !p.clienteId) p.clienteId = yo; });
-      syncArrays(all);
-      setSelection(all, selected);
-      saving++; saveEpoch++;
-      try {
-        const res = await fetch(endpoint, {
-          method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
-          body: JSON.stringify({ projects: all.filter(esMio), currentProjectIndex: getSelectedIndex(), clienteId: yo })
-        });
-        if (!res.ok) { console.warn('[v5.2] Error guardado HTTP', res.status); return false; }
-        const data = await res.json();
-        if (data.success !== true || localStorage.getItem('clienteId') !== yo) return false;
-        rememberDeleted(data);
-        const current = getProject();
-        const clean = syncArrays(unifyProjects());
-        if (Array.isArray(data.blockedProjectIds) && data.blockedProjectIds.length) {
-          repaint(clean, current, true);
-          lastMenu = menuKey(clean);
-        }
-        console.log('[v5.2] Guardado confirmado:', data.projectsCount);
-        return true;
-      } catch (e) { console.warn('[v5.2] Guardado remoto no confirmado', e); return false; }
-      finally { saving--; }
-    };
-
-window.safeSave = guardarGeneralZacky;
-
-
-
-
-
-
-let moduloVersionadoZacky = null;
-let identidadVersionadoZacky = null;
-
-function obtenerModuloVersionadoZacky() {
+  function identidadActual() {
     const token = localStorage.getItem('authToken');
+    const cliente = localStorage.getItem('clienteId');
+    if (!token || !cliente) return null;
+    const uid = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).uid;
+    return uid ? { uid: String(uid), cliente: String(cliente), token } : null;
+  }
 
-    if (!token) {
-        throw new Error('Sesion no disponible');
+  function obtenerContexto() {
+    const identidad = identidadActual();
+    if (!identidad) throw new Error('Sesion no disponible');
+    if (!contexto || contexto.uid !== identidad.uid || contexto.cliente !== identidad.cliente) {
+      contexto = {
+        ...identidad, vistas: new Map(), sinBase: new Set(), enviados: new Map(),
+        modulo: window.crearGuardadoVersionado({
+          apiUrl: new URL(endpoint).origin,
+          usuarioId: identidad.uid,
+          obtenerToken: () => localStorage.getItem('authToken')
+        })
+      };
     }
+    return contexto;
+  }
 
-    const payload = token.split('.')[1]
-        .replace(/-/g, '+')
-        .replace(/_/g, '/');
-
-    const usuario = JSON.parse(atob(payload));
-    const yo = usuario.uid;
-
-    if (!yo) {
-        throw new Error('Usuario no disponible');
-    }
-
-    if (!moduloVersionadoZacky ||
-        identidadVersionadoZacky !== yo) {
-
-        moduloVersionadoZacky =
-            window.crearGuardadoVersionado({
-                apiUrl: new URL(endpoint).origin,
-                obtenerToken: () =>
-                    localStorage.getItem('authToken'),
-                usuarioId: yo
-            });
-
-        identidadVersionadoZacky = yo;
-    }
-
-    return moduloVersionadoZacky;
-}
-
-async function prepararVersionZacky(proyecto) {
-    if (!proyecto || proyecto.id == null || !esMio(proyecto)) {
-        return false;
-    }
-
-    const modulo = obtenerModuloVersionadoZacky();
-    const id = String(proyecto.id);
-
-    if (modulo.tienePendientes(id)) {
-        return false;
-    }
-
-    const tareasIniciales = JSON.stringify(proyecto.tasks || []);
-    const version = modulo.obtenerVersion(id);
-
-    if (
-        version &&
-        tareasIniciales === JSON.stringify(version.base.tasks)
-    ) {
-        return true;
-    }
-
-    const resultado = await modulo.capturarVersion(
-        id,
-        JSON.parse(tareasIniciales)
-    );
-
-    if (!resultado.success || !resultado.version) {
-        return false;
-    }
-
-    return tareasIniciales ===
-        JSON.stringify(resultado.version.base.tasks) &&
-        tareasIniciales ===
-        JSON.stringify(proyecto.tasks || []);
-}
-
-window.recuperarGuardadosZacky = async function () {
+  function vigente(ctx) {
     try {
-        const modulo = obtenerModuloVersionadoZacky();
-        const resultado =
-            await modulo.recuperarTodosLosPendientes();
+      const actual = identidadActual();
+      return contexto === ctx && actual && actual.uid === ctx.uid && actual.cliente === ctx.cliente;
+    } catch { return false; }
+  }
 
-        if (!resultado.success) {
-            console.warn(
-                '[Zacky] Existen guardados pendientes',
-                resultado.resultados
-            );
-        }
+  function buscar(id) {
+    return unifyProjects().find(p => String(p.id) === String(id));
+  }
 
-        return resultado.success;
+  function advertir(mensaje, error) {
+    console.warn('[Zacky]', mensaje, error || '');
+  }
 
-    } catch (error) {
-        console.error(
-            '[Zacky] Recuperacion de guardados:',
-            error.message
-        );
+  function solicitarRefresco() {
+    refrescoSolicitado = true;
+    if (temporizadorRefresco !== null) return;
+    temporizadorRefresco = setTimeout(() => {
+      temporizadorRefresco = null;
+      if (saving || refreshing || window.__dragInProgress || window.__dragMode) {
+        solicitarRefresco();
+        return;
+      }
+      refrescoSolicitado = false;
+      window.forceRefreshFromBackend();
+    }, 250);
+  }
 
-        return false;
+  function guardarVista(ctx, id, tareas, editable) {
+    ctx.vistas.set(id, { tareas: cloneDeep(tareas), editable });
+    ctx.sinBase.delete(id);
+  }
+
+  function ultimoPendiente(modulo, id) {
+    const p = modulo.obtenerPendientes(id);
+    return p && (p.adicionales?.[p.adicionales.length - 1] || p).tareasLocales;
+  }
+
+  function confirmar(ctx, id, resultado, esperado) {
+    if (!vigente(ctx) || !resultado.success || !resultado.version) return;
+    const tareas = resultado.version.base?.tasks;
+    if (!Array.isArray(tareas)) return;
+    const p = buscar(id);
+    if (!p) return;
+    // Un resultado tardio nunca borra una edicion mas reciente.
+    const ultima = ctx.enviados.get(id) || esperado;
+    if (iguales(p.tasks || [], ultima) || iguales(p.tasks || [], tareas)) {
+      p.tasks = cloneDeep(tareas);
+      p.deletedTaskIds = cloneDeep(resultado.version.base.deletedTaskIds || []);
+      guardarVista(ctx, id, tareas, true);
+    } else {
+      // Mantener la edicion posterior. Solo se puede guardar si su base
+      // sigue coincidiendo; de otro modo se requiere revision.
+      guardarVista(ctx, id, ultima || tareas, true);
+      if (!ultima) ctx.sinBase.add(id);
     }
-};
+    ctx.enviados.delete(id);
+  }
 
-
-
-   window.forceRefreshFromBackend = async function () {
-      const yo = localStorage.getItem('clienteId');
-      const token = localStorage.getItem('authToken');
-      if (!yo || !token || refreshing || saving) return;
-      refreshing = true;
-      const epoch = saveEpoch;
-      const before = JSON.stringify(unifyProjects());
-      try {
-        const recuperado = await window.recuperarGuardadosZacky();
-
-        if (!recuperado) return;
-
-        const res = await fetch(endpoint + '?clienteId=' + encodeURIComponent(yo), {
-          cache: 'no-store', headers: { Authorization: 'Bearer ' + token }
-        });
-        if (!res.ok) return;
-        const data = await res.json();
-        if (localStorage.getItem('clienteId') !== yo || !Array.isArray(data.projects) || !Array.isArray(data.deletedProjectIds)) return;
-        const selected = getProject();
-        const local = unifyProjects();
-        const changed = saving || epoch !== saveEpoch || JSON.stringify(local) !== before;
-        rememberDeleted(data);
-        const remote = active(data.projects);
-
-
-
-        const ids = new Set(remote.filter(p => p.id != null).map(p => String(p.id)));
-        const pending = local.filter(p => esMio(p) && p.id != null && !ids.has(String(p.id)));
-        const modulo = obtenerModuloVersionadoZacky();
-
-const proyectosProtegidos = new Map();
-
-for (const proyecto of local.filter(esMio)) {
-    if (proyecto.id == null || isDeleted(proyecto)) continue;
-
-    const id = String(proyecto.id);
-
-
-    if (
-    modulo.tienePendientes(id) ||
-    edicionesLocalesZacky.has(id)
-) {
-    proyectosProtegidos.set(id, proyecto);
-}
-}
-
-const proyectosActualizados = remote.map(proyecto =>
-    proyectosProtegidos.get(String(proyecto.id)) || proyecto
-);
-
-const next = syncArrays(
-    changed
-        ? local
-        : [...proyectosActualizados, ...pending]
-);
-
-const key = menuKey(next);
-
-repaint(next, selected, key !== lastMenu);
-lastMenu = key;
-
-if (!changed) {
-    for (const proyecto of next.filter(esMio)) {
-        if (saving || epoch !== saveEpoch) break;
-
-        try {
-            await prepararVersionZacky(proyecto);
-        } catch (error) {
-            console.warn(
-                '[Zacky] Version inicial no disponible:',
-                proyecto.id,
-                error.message
-            );
-        }
+  async function recuperar(ctx) {
+    const pendientes = new Map(unifyProjects().map(p => [
+      String(p.id), ultimoPendiente(ctx.modulo, String(p.id))
+    ]));
+    const resultado = await ctx.modulo.recuperarTodosLosPendientes();
+    if (!vigente(ctx)) return false;
+    for (const r of resultado.resultados) {
+      const id = String(r.projectId);
+      if (r.success && r.version) confirmar(ctx, id, r, pendientes.get(id));
+      else advertir('Guardado pendiente conservado: ' + id, r.code || r.error);
     }
-}
-      } catch (e) { console.warn('[v5.2] Error de refresco', e); }
-      finally { refreshing = false; }
-    };
-    console.log('[v5.2] Protección de eliminaciones activa');
+    return resultado.success;
+  }
+
+  window.recuperarGuardadosZacky = async function () {
+    try { return await recuperar(obtenerContexto()); }
+    catch (e) { advertir('Recuperacion pendiente', e.message); return false; }
   };
 
-  disableConflictingSystems();
+  async function guardarGeneralZacky(ctx, all) {
+    if (!vigente(ctx)) return false;
+    const sesion = identidadActual();
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + sesion.token },
+      body: JSON.stringify({
+        projects: all.filter(esMio),
+        currentProjectIndex: getSelectedIndex(), clienteId: ctx.cliente
+      })
+    });
+    if (!res.ok) return false;
+    const data = await res.json();
+    if (!vigente(ctx) || data.success !== true) return false;
+    rememberDeleted(data);
+    return true;
+  }
+
+  window.safeSave = async function () {
+    let ctx;
+    try { ctx = obtenerContexto(); }
+    catch (e) { advertir('Guardado no disponible', e.message); return false; }
+
+    const selected = getProject();
+    const originales = unifyProjects();
+    originales.forEach(p => { if (esMio(p) && !p.clienteId) p.clienteId = ctx.cliente; });
+    syncArrays(originales);
+    // Capturar las intenciones ANTES de cualquier espera de red.
+    const all = cloneDeep(originales);
+    const modulo = ctx.modulo;
+    saving++; saveEpoch++;
+    let ok = true;
+    const sinVersion = [];
+    const operaciones = [];
+    try {
+      for (const p of all) {
+        if (p.id == null || !Array.isArray(p.tasks)) continue;
+        const id = String(p.id);
+        const vista = ctx.vistas.get(id);
+        const pendiente = ultimoPendiente(modulo, id);
+        if (!vista && !pendiente) {
+          ctx.sinBase.add(id);
+          sinVersion.push(p);
+          continue;
+        }
+        if (pendiente && !vista) {
+          // Una sesion restaurada debe recuperar la cola antes de
+          // interpretar una copia local antigua como una nueva edicion.
+          ctx.sinBase.add(id);
+          ok = false;
+          continue;
+        }
+        if (pendiente && iguales(p.tasks, pendiente)) {
+          operaciones.push(modulo.reenviarPendientes(id).then(r => {
+            confirmar(ctx, id, r, pendiente);
+            return r.success;
+          }));
+          continue;
+        }
+        if (!pendiente && iguales(p.tasks, vista.tareas)) continue;
+        const version = modulo.obtenerVersion(id);
+        if (!vista.editable || (!pendiente &&
+            (!version || !iguales(version.base.tasks, vista.tareas)))) {
+          ctx.sinBase.add(id);
+          advertir('Cambios locales conservados sin base de guardado valida: ' + id);
+          ok = false;
+          continue;
+        }
+        ctx.enviados.set(id, cloneDeep(p.tasks));
+        // Las eliminaciones explicitas siguen pasando por task-deleted.
+        // La ausencia de una tarea en una lista NO autoriza borrarla.
+        operaciones.push(modulo.guardar(id, p.tasks, []).then(r => {
+          confirmar(ctx, id, r, p.tasks);
+          if (!r.success) advertir('Guardado pendiente: ' + id, r.code || r.error);
+          return r.success;
+        }));
+      }
+      const resultados = await Promise.all(operaciones);
+      ok = resultados.every(Boolean) && ok;
+      if (!vigente(ctx)) return false;
+      // El POST general conserva tareas existentes; crea proyectos nuevos.
+      const general = await guardarGeneralZacky(ctx, all);
+      ok = general && ok;
+      if (general && vigente(ctx)) {
+        for (const p of sinVersion) {
+          const id = String(p.id);
+          // Admitir una base inicial solo si MongoDB confirma exactamente
+          // las tareas de nuestra instantanea (incluidos proyectos nuevos).
+          const r = await modulo.capturarVersion(id, p.tasks);
+          if (!vigente(ctx)) return false;
+          if (r.success && r.version) {
+            guardarVista(ctx, id, p.tasks, true);
+          } else {
+            ok = false;
+            advertir('No se pudo confirmar la base inicial: ' + id, r.code || r.error);
+          }
+        }
+      }
+      if (!vigente(ctx)) return false;
+      const clean = syncArrays(unifyProjects());
+      repaint(clean, getProject() || selected, menuKey(clean) !== lastMenu);
+      lastMenu = menuKey(clean);
+      if (ok) console.log('[Zacky] GUARDADO COMBINADO CONFIRMADO');
+      return ok;
+    } catch (e) {
+      advertir('Guardado no confirmado; cambios locales conservados', e.message);
+      return false;
+    } finally {
+      saving--;
+      if (refrescoSolicitado) solicitarRefresco();
+    }
+  };
+
+  window.forceRefreshFromBackend = async function () {
+    if (refreshing || saving || window.__dragInProgress || window.__dragMode) return false;
+    let ctx;
+    try { ctx = obtenerContexto(); }
+    catch { return false; }
+    refreshing = true;
+    try {
+      await recuperar(ctx);
+      if (!vigente(ctx) || saving) return false;
+      const epoch = saveEpoch;
+      const selected = getProject();
+      const local = unifyProjects();
+      const before = JSON.stringify(local);
+      const sesion = identidadActual();
+      const res = await fetch(endpoint + '?clienteId=' + encodeURIComponent(ctx.cliente), {
+        cache: 'no-store', headers: { Authorization: 'Bearer ' + sesion.token }
+      });
+      if (!res.ok) return false;
+      const data = await res.json();
+      if (!vigente(ctx) || !Array.isArray(data.projects) || !Array.isArray(data.deletedProjectIds)) return false;
+
+      const localMap = new Map(local.map(p => [String(p.id), p]));
+      const actualizados = [];
+      const nuevasVistas = [];
+      // La version firmada y las tareas mostradas deben corresponder
+      // a la misma instantanea. No adoptar una base durante una edicion.
+      for (const remoto of data.projects) {
+        const id = String(remoto.id);
+        const previo = localMap.get(id);
+        const vista = ctx.vistas.get(id);
+        if (previo && (ctx.modulo.tienePendientes(id) || ctx.sinBase.has(id) ||
+            (vista && !iguales(previo.tasks || [], vista.tareas)))) {
+          actualizados.push(previo);
+          continue;
+        }
+        if (!Array.isArray(remoto.tasks)) remoto.tasks = [];
+        const base = ctx.modulo.obtenerVersion(id);
+        if (base && iguales(remoto.tasks, base.base.tasks)) {
+          nuevasVistas.push({ id, tareas: remoto.tasks, editable: true });
+          actualizados.push(remoto);
+          continue;
+        }
+        let r;
+        try {
+          r = await ctx.modulo.capturarVersion(id, remoto.tasks, true);
+        } catch (e) {
+          advertir('Version no disponible: ' + id, e.message);
+          if (previo) actualizados.push(previo);
+          continue;
+        }
+        if (r.success && r.version) {
+          nuevasVistas.push({ id, tareas: remoto.tasks, editable: true, version: r.version });
+          actualizados.push(remoto);
+        } else if (r.estadoHTTP === 403 || r.code === 'PERMISO_DENEGADO') {
+          nuevasVistas.push({ id, tareas: remoto.tasks, editable: false });
+          actualizados.push(remoto);
+        } else {
+          // Evitar sustituir una vista por una version no coincidente.
+          if (previo) actualizados.push(previo);
+        }
+      }
+      if (!vigente(ctx) || saving || epoch !== saveEpoch ||
+          before !== JSON.stringify(unifyProjects())) {
+        solicitarRefresco();
+        return false;
+      }
+      rememberDeleted(data);
+      for (const v of nuevasVistas) {
+        if (v.version && !ctx.modulo.adoptarVersion(v.id, v.version)) {
+          solicitarRefresco();
+          return false;
+        }
+        guardarVista(ctx, v.id, v.tareas, v.editable);
+      }
+      const idsRemotos = new Set(data.projects.map(p => String(p.id)));
+      const propiosNuevos = local.filter(p => esMio(p) && p.id != null &&
+        !idsRemotos.has(String(p.id)) && !ctx.vistas.has(String(p.id)) && !isDeleted(p));
+      const next = syncArrays([...actualizados, ...propiosNuevos]);
+      const key = menuKey(next);
+      repaint(next, selected, key !== lastMenu);
+      lastMenu = key;
+      return true;
+    } catch (e) {
+      advertir('Refresco no confirmado', e.message);
+      return false;
+    } finally {
+      refreshing = false;
+      if (refrescoSolicitado) solicitarRefresco();
+    }
+  };
+  window.forceFullRefresh = (...args) => window.forceRefreshFromBackend(...args);
+  window.__ZACKY_GUARDADO_COMBINADO = true;
+
 
   // ─────────────────────────────────────────────
   // 3. EMISOR SEGURO (Sanitiza y fuerza el ID canónico)
@@ -394,16 +468,6 @@ if (!changed) {
     console.log(`🚪 [v5] Unido a sala: project-${canonicalId}`);
   };
 
-  const s = getSocket();
-  if (s) {
-    s.on('connect', () => {
-      setTimeout(joinCanonicalRoom, 300);
-    });
-
-    if (s.connected) joinCanonicalRoom();
-    setInterval(joinCanonicalRoom, 5000);
-  }
-
   const _origSelectProject = window.selectProject;
   if (typeof _origSelectProject === 'function') {
     window.selectProject = function(idx) {
@@ -414,117 +478,40 @@ if (!changed) {
   }
 
   // ─────────────────────────────────────────────
-  // 5. FILTRO DE RECEPCIÓN
-  // ─────────────────────────────────────────────
-  const isSameProject = (data) => {
-    const currentId = getCanonicalProjectId();
-    if (!currentId) return false;
-    const receivedId = String(data.projectDbId || data.projectId);
-    return receivedId === currentId;
-  };
-
-  const reloadUI = () => {
-    if (typeof window.renderKanbanTasks === 'function') window.renderKanbanTasks();
-    if (typeof window.renderProjects === 'function') window.renderProjects();
-    if (typeof window.updateStatistics === 'function') window.updateStatistics();
-  };
-
-  // ─────────────────────────────────────────────
-  // 6. LISTENERS DE EVENTOS
-  // ─────────────────────────────────────────────
-  if (s) {
-    s.off('task-created');
-    s.off('task-updated');
-    s.off('task-moved');
-    s.off('task-deleted');
-    s.off('project-created');
-    s.off('project-updated');
-
-    s.on('task-created', (data) => {
-      if (!isSameProject(data) || !data.task) return;
-      const proj = getProject();
-      if (!proj) return;
-      if (proj.tasks.some(t => String(t.id) === String(data.task.id))) return;
-
-      proj.tasks.push(data.task);
-      localStorage.setItem('projects', JSON.stringify(window.projects));
-      reloadUI();
-      console.log(`✅ [v5] Tarea creada remotamente: ${data.task.name}`);
-    });
-
-    s.on('task-updated', (data) => {
-      if (!isSameProject(data)) return;
-      const proj = getProject();
-      if (!proj) return;
-
-      const taskId = String(data.taskId || data.task?.id);
-      const idx = proj.tasks.findIndex(t => String(t.id) === taskId);
-
-      if (idx !== -1) {
-        if (data.task) proj.tasks[idx] = data.task;
-        else if (data.changes) Object.assign(proj.tasks[idx], data.changes);
-
-        localStorage.setItem('projects', JSON.stringify(window.projects));
-        reloadUI();
-        console.log(`✅ [v5] Tarea actualizada remotamente: ID ${taskId}`);
-      }
-    });
-
-    s.on('task-moved', (data) => {
-      if (!isSameProject(data)) return;
-      const proj = getProject();
-      if (!proj) return;
-
-      const task = proj.tasks.find(t => String(t.id) === String(data.taskId));
-      if (task && task.status !== data.newStatus) {
-        task.status = data.newStatus;
-        if (data.newStatus === 'completed') task.progress = 100;
-        else if (data.newStatus === 'pending') task.progress = 0;
-
-        localStorage.setItem('projects', JSON.stringify(window.projects));
-        reloadUI();
-        console.log(`✅ [v5] Tarea movida remotamente: ${data.taskId} -> ${data.newStatus}`);
-      }
-    });
-
-    s.on('task-deleted', (data) => {
-      if (!isSameProject(data)) return;
-      const proj = getProject();
-      if (!proj) return;
-
-      const idx = proj.tasks.findIndex(t => String(t.id) === String(data.taskId));
-      if (idx !== -1) {
-        proj.tasks.splice(idx, 1);
-        localStorage.setItem('projects', JSON.stringify(window.projects));
-        reloadUI();
-        console.log(`✅ [v5] Tarea eliminada remotamente`);
-      }
-    });
-
-    s.on('project-created', (data) => {
-      if (!data.project || isDeleted(data.project)) return;
-      if (data.clienteId && data.clienteId !== getClientId()) return;
-      if (window.projects.some(p => String(p.id) === String(data.project.id))) return;
-
-      window.projects.push(data.project);
-      localStorage.setItem('projects', JSON.stringify(window.projects));
-      if (typeof window.renderProjects === 'function') window.renderProjects();
-    });
-
-    s.on('project-updated', (data) => {
-      if (!data.project || isDeleted(data.project)) return;
-      if (data.clienteId && data.clienteId !== getClientId()) return;
-
-      const idx = window.projects.findIndex(p => String(p.id) === String(data.project.id));
-      if (idx !== -1) {
-        window.projects[idx] = data.project;
-        localStorage.setItem('projects', JSON.stringify(window.projects));
-        reloadUI();
-      }
-    });
+  // Solo el servidor confirmado dispara el refresco. La conexion puede
+  // llegar despues de cargar este archivo y puede cambiar de socket.
+  const socketsConfigurados = new WeakSet();
+  function configurarSocket() {
+    const socket = getSocket();
+    if (!socket || socketsConfigurados.has(socket)) return;
+    socketsConfigurados.add(socket);
+    const eventos = ['task-created', 'task-updated', 'task-moved', 'task-deleted',
+      'project-created', 'project-updated', 'task-changed'];
+    for (const evento of eventos) {
+      socket.off(evento);
+      socket.on(evento, data => {
+        if (!data) return;
+        if (evento.startsWith('task-') && data.relayed !== true) return;
+        if (evento.startsWith('task-')) {
+          const id = data.projectDbId ?? data.projectId;
+          if (id == null || !buscar(String(id))) return;
+          if (data.projectDbId != null && data.projectId != null &&
+              String(data.projectDbId) !== String(data.projectId)) return;
+        } else if (data.clienteId && String(data.clienteId) !== getClientId()) return;
+        // Invalidar respuestas GET iniciadas antes del evento.
+        saveEpoch++;
+        solicitarRefresco();
+      });
+    }
+    socket.on('connect', () => { joinCanonicalRoom(); solicitarRefresco(); });
+    if (socket.connected) joinCanonicalRoom();
   }
+  configurarSocket();
+  setInterval(() => { configurarSocket(); joinCanonicalRoom(); }, 5000);
+  window.addEventListener('online', solicitarRefresco);
+  setInterval(solicitarRefresco, 30000);
+  solicitarRefresco();
 
-  // ─────────────────────────────────────────────
   // 7. INTERCEPTORES DE ACCIONES LOCALES
   // ─────────────────────────────────────────────
 
@@ -604,67 +591,5 @@ asegurarControladorKanban();
 window.addEventListener(
     'load', asegurarControladorKanban, { once: true }
 );
-  // 7.2. Parcheo de funciones globales
-  const patchGlobalFunction = (funcName, emitEvent, payloadBuilder) => {
-    const orig = window[funcName];
-    if (typeof orig !== 'function' || orig.__patchedV5) return;
-
-   window[funcName] = function (...args) {
-    const proyectoOriginal = getCanonicalProjectId();
-const proyectoAntes = getProject();
-
-const tareasAntes = proyectoAntes
-    ? cloneDeep(proyectoAntes.tasks || [])
-    : [];
-
-const result = orig.apply(this, args);
-
-function registrarCambios() {
-    if (!proyectoOriginal) return;
-
-    const proyectoDespues = unifyProjects().find(
-        p => String(p.id) === proyectoOriginal
-    );
-
-    if (!proyectoDespues || !esMio(proyectoDespues)) return;
-
-    registrarEdicionLocalZacky(
-        proyectoOriginal,
-        tareasAntes,
-        proyectoDespues.tasks || []
-    );
-}
-
-if (result && typeof result.then === 'function') {
-    result.then(registrarCambios, () => {});
-} else {
-    registrarCambios();
-}
-
-    setTimeout(() => {
-        if (getCanonicalProjectId() !== proyectoOriginal) {
-            console.warn('[Zacky] Seleccion modificada');
-            return;
-        }
-
-        const payload = payloadBuilder
-            ? payloadBuilder(args)
-            : {};
-
-        emitSafe(emitEvent, payload, proyectoOriginal);
-    }, 300);
-
-    return result;
-};
-window[funcName].__patchedV5 = true;
-};
-
-  
-
-  patchGlobalFunction('createNewProject', 'project-created', () => {
-    const proj = window.projects?.[window.projects.length - 1];
-    return proj ? { project: cloneDeep(proj), projectName: proj.name } : {};
-  });
-
   console.log('%c✅ COLABORACIÓN v5.2 PROTEGIDA ACTIVA', 'color:#10b981;font-weight:bold;font-size:14px;background:#000;padding:6px 12px;');
 })();
