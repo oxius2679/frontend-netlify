@@ -45918,25 +45918,30 @@ function showNotification(message) {
 // ==================== ACTUALIZAR LOCALSTORAGE Y BACKEND ====================
 // ==================== UPDATE LOCAL STORAGE MEJORADO ====================
 function updateLocalStorage() {
-    // Obtener clienteId del localStorage
     const clienteId = localStorage.getItem('clienteId');
-    
-    // Esta función ahora solo es un alias para safeSave, pero le pasamos el clienteId
-    safeSave(clienteId).then(() => {
-        console.log('🔄 Datos persistidos (localStorage + backend si está disponible)');
-        console.log('🏢 Cliente ID:', clienteId);
-        
-        // ===== 🔥 NUEVO: Forzar actualización de todas las vistas =====
-        refreshAllViews();
-        
-        // ===== 🔥 NUEVO: Actualizar progreso en el Gantt =====
-        setTimeout(actualizarProgresoGantt, 100);
-        
-    }).catch(error => {
-        console.error('❌ Error al persistir datos:', error);
-        showNotification('Error al guardar datos', 'error');
-    });
+
+    return Promise.resolve()
+        .then(() => window.safeSave(clienteId))
+        .then(confirmado => {
+            if (confirmado !== true) {
+                console.warn('[Zacky] Guardado no confirmado');
+                return false;
+            }
+
+            console.log('[Zacky] Guardado confirmado');
+
+            refreshAllViews();
+            setTimeout(actualizarProgresoGantt, 100);
+
+            return true;
+        })
+        .catch(error => {
+            console.error('[Zacky] Error al guardar:', error);
+            showNotification('Error al guardar datos', 'error');
+            return false;
+        });
 }
+
 // ===== FUNCIÓN PARA REFRESCAR TODAS LAS VISTAS =====
 function refreshAllViews() {
     console.log('📊 Actualizando todas las vistas después de cambios...');
@@ -46566,8 +46571,37 @@ window.deleteTaskById = function(taskId) {
       return;
     }
     if (!confirm(`¿Seguro que quieres eliminar "${task.name}"?`)) return;
-    project.tasks = project.tasks.filter(t => t.id != taskId);
+    const socket = window.tiempoRealSocket;
+
+if (!socket?.connected) {
+    showNotification('Sin conexion. No se ha eliminado la tarea.');
+    return;
+}
+
+socket.timeout(5000).emit('task-deleted', {
+    projectId: String(project.id),
+    projectDbId: String(project.id),
+    taskId: task.id,
+    taskName: task.name
+}, (error, respuesta) => {
+    if (error || !respuesta?.success) {
+        showNotification('Eliminacion no confirmada por el servidor.');
+        return;
+    }
+
+    project.tasks = project.tasks.filter(
+        t => String(t.id) !== String(taskId)
+    );
+
     updateLocalStorage();
+    actualizarAsignados();
+    aplicarFiltros();
+    generatePieChart(getStats());
+    updateProjectProgress();
+    showNotification('Tarea eliminada correctamente.');
+});
+
+return;
     actualizarAsignados();
     aplicarFiltros();
     generatePieChart(getStats());
@@ -49334,7 +49368,8 @@ if (fileInput && fileInput.files.length > 0) {
         // ✅ 🔥 EMITIR EVENTO WEBSOCKET PARA NOTIFICAR A COLABORADORES
         if (window.tiempoRealSocket && window.tiempoRealSocket.connected) {
             window.tiempoRealSocket.emit('task-created', {
-                projectId: currentProjectIndex,
+               projectId: String(currentProject.id),
+projectDbId: String(currentProject.id),
                 task: task,
                 projectName: currentProject.name,
                 userName: localStorage.getItem('userName') || 'Usuario',
@@ -49454,10 +49489,11 @@ function deleteTask(taskStr) {
     
     // ✅ EMITIR EVENTO WEBSOCKET task-deleted
     if (window.tiempoRealSocket && window.tiempoRealSocket.connected) {
-        const eventData = {
-            projectId: currentProjectIndex,
-            taskId: task.id,
-            taskName: task.name,
+       const eventData = {
+    projectId: String(project.id),
+    projectDbId: String(project.id),
+    taskId: task.id,
+    taskName: task.name,
             userId: localStorage.getItem('userId') || 'anonimo',
             timestamp: new Date().toISOString()
         };
@@ -50764,8 +50800,9 @@ function saveTaskChanges(taskId) {
         // 🔥 NOTIFICAR A OTROS USUARIOS - VERSIÓN CORREGIDA CON TAREA COMPLETA
        if (window.tiempoRealSocket && window.tiempoRealSocket.connected) {
     window.tiempoRealSocket.emit('task-updated', {
-        projectId: currentProjectIndex,
-        taskId: taskId,  // ← Asegúrate que sea el ID numérico
+    projectId: String(projects[currentProjectIndex].id),
+    projectDbId: String(projects[currentProjectIndex].id),
+    taskId: taskId,
         task: editedTask,  // ← La tarea completa
         taskName: editedTask.name,
         userName: localStorage.getItem('userName') || 'Usuario actual',
@@ -76226,6 +76263,7 @@ async function enviarInvitacion() {
             },
             body: JSON.stringify({
                 email,
+                projectId: String(proyecto.id),
                 proyectoIndex: parseInt(proyectoIndex),
                 proyectoNombre: proyecto.name,
                 rol
@@ -82868,9 +82906,10 @@ window.tiempoRealSocket.on('project-updated', (data) => {
     
     // ✅ EMITIR EVENTO WEBSOCKET
     if (window.tiempoRealSocket && window.tiempoRealSocket.connected) {
-        window.tiempoRealSocket.emit('task-deleted', {
-            projectId: currentProjectIndex,
-            taskId: task.id,
+      window.tiempoRealSocket.emit('task-deleted', {
+    projectId: String(project.id),
+    projectDbId: String(project.id),
+    taskId: task.id,
             taskName: task.name,
             userId: localStorage.getItem('userId') || 'anonimo',
             timestamp: new Date().toISOString()
@@ -83709,6 +83748,7 @@ window.sendInvitation = async function(projectIndex) {
             },
             body: JSON.stringify({
                 email: email,
+                projectId: String(project.id),
                 proyectoIndex: projectIndex,
                 proyectoNombre: project.name,
                 rol: rol
@@ -83809,12 +83849,13 @@ console.log('✅ Sistema de invitación unificado y optimizado cargado correctam
                     'Authorization': `Bearer ${token}`
                 },
                 body: JSON.stringify({
-                    email: email,
-                    proyectoIndex: projectIndex,  // ← tu backend espera "proyectoIndex"
-                    proyectoNombre: project.name,
-                    rol: role
-                })
-            });
+    email: email,
+    projectId: String(project.id),
+    proyectoIndex: projectIndex,  // ← tu backend espera "proyectoIndex"
+    proyectoNombre: project.name,
+    rol: role
+})
+});
             
             const data = await response.json();
             
@@ -84093,21 +84134,7 @@ if (window.location.search.includes('token=')) {
         }
     };
     
-    // ============================================
-    // 10. SOBRESCRIBIR FUNCIONES PARA EMITIR EVENTOS
-    // ============================================
-    // Interceptar cambios en tareas (si existe función de actualización)
-    if (typeof window.updateLocalStorage === 'function') {
-        const originalUpdateLocalStorage = window.updateLocalStorage;
-        window.updateLocalStorage = function() {
-            originalUpdateLocalStorage();
-            
-            // Emitir evento si hay proyecto activo
-            if (typeof currentProjectIndex !== 'undefined' && currentProjectIndex !== null) {
-                window.emitProjectChange(currentProjectIndex, 'updated');
-            }
-        };
-    }
+    
     
     // ============================================
     // 11. INICIALIZACIÓN
