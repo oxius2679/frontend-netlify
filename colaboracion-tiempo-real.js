@@ -580,7 +580,10 @@
         } else if (data.clienteId && String(data.clienteId) !== getClientId()) return;
         // Invalidar respuestas GET iniciadas antes del evento.
         saveEpoch++;
-        if (evento === 'task-moved' && aplicarMovimientoConfirmado(data)) return;
+        if (evento === 'task-moved' && aplicarMovimientoConfirmado(data)) {
+          revisarMovimientosZacky();
+          return;
+        }
         solicitarRefresco();
       });
     }
@@ -596,67 +599,215 @@
   // 7. INTERCEPTORES DE ACCIONES LOCALES
   // ─────────────────────────────────────────────
 
-  // 7.1. Drag & Drop (Kanban)
- const handleDropConfirmadoZacky = function (e) {
-    const columna = e.target.closest(
-        '#pendingList, #inProgressList, #completedList, #overdueList'
-    );
+  // 7.1. Respuesta visual inmediata, independiente del modelo persistido.
+  const columnasKanbanZacky = {
+    pending: 'pendingList', inProgress: 'inProgressList',
+    completed: 'completedList', overdue: 'overdueList'
+  };
+  const vistasMovimientosZacky = new Map();
+  let observadorKanbanZacky = null;
+  let revisionKanbanZacky = false;
 
+  function claveMovimientoZacky(id, taskId) {
+    return JSON.stringify([String(id), String(taskId)]);
+  }
+
+  function tareaMovimientoZacky(m) {
+    return buscar(m.id)?.tasks?.find(t => String(t.id) === m.taskId);
+  }
+
+  function tarjetaMovimientoZacky(m) {
+    if (getCanonicalProjectId() !== m.id) return null;
+    for (const id of Object.values(columnasKanbanZacky)) {
+      const col = document.getElementById(id);
+      if (!col) continue;
+      for (const card of col.querySelectorAll('.task-card[data-task-id]')) {
+        if (String(card.dataset.taskId) === m.taskId) return card;
+      }
+    }
+    return null;
+  }
+
+  function pintarMovimientoZacky(m) {
+    if (!vigente(m.ctx) || getCanonicalProjectId() !== m.id) return;
+    const card = tarjetaMovimientoZacky(m);
+    const col = document.getElementById(columnasKanbanZacky[m.destino]);
+    if (!card || !col) return;
+    const movida = card.parentElement !== col;
+    if (movida) col.appendChild(card);
+    if (card.dataset.status !== m.destino) card.dataset.status = m.destino;
+    const es = localStorage.getItem('preferredLanguage') !== 'en';
+    const etiquetas = es
+      ? {pending:'Pendiente',inProgress:'En Progreso',completed:'Completado',overdue:'Rezagado'}
+      : {pending:'Pending',inProgress:'In Progress',completed:'Completed',overdue:'Overdue'};
+    const badge = card.querySelector('.status-badge');
+    if (badge) {
+      for (const status of Object.keys(columnasKanbanZacky)) {
+        if (status !== m.destino) badge.classList.remove('status-' + status);
+      }
+      badge.classList.add('status-' + m.destino);
+      if (badge.textContent !== etiquetas[m.destino]) badge.textContent = etiquetas[m.destino];
+    }
+    const titulo = card.querySelector('.task-title');
+    if (titulo) {
+      const iconos = {pending:'⏳',inProgress:'🔄',completed:'✅',overdue:'⚠️'};
+      const nombre = titulo.textContent.trim().replace(/^(?:⏳|🔄|✅|⚠️|📝)\s*/u,'');
+      const texto = iconos[m.destino] + ' ' + nombre;
+      if (titulo.textContent.trim() !== texto) titulo.textContent = texto;
+    }
+    if (card.dataset.zackyMovimientoPendiente !== '1') {
+      card.dataset.zackyMovimientoPendiente = '1';
+      card.setAttribute('aria-busy','true');
+    }
+    if (movida && typeof window.actualizarContadoresColumnas === 'function') {
+      try { window.actualizarContadoresColumnas(); } catch {}
+    }
+  }
+
+  function terminarMovimientoZacky(m, error) {
+    if (vistasMovimientosZacky.get(m.clave) !== m) return;
+    clearTimeout(m.timer);
+    vistasMovimientosZacky.delete(m.clave);
+    if (!vistasMovimientosZacky.size && observadorKanbanZacky) {
+      observadorKanbanZacky.disconnect();
+      observadorKanbanZacky = null;
+    }
+    if (!vigente(m.ctx)) return;
+    if (getCanonicalProjectId() === m.id) {
+      const card = tarjetaMovimientoZacky(m);
+      if (card) {
+        delete card.dataset.zackyMovimientoPendiente;
+        card.removeAttribute('aria-busy');
+      }
+      if (error && typeof window.renderKanbanTasks === 'function') {
+        try { window.renderKanbanTasks(); } catch {}
+      }
+    }
+    if (error) {
+      console.warn('[Zacky] Movimiento no confirmado:', error);
+      if (typeof window.showNotification === 'function') {
+        try { window.showNotification('No se pudo confirmar el movimiento. Se actualizara desde el servidor.','error'); } catch {}
+      }
+      solicitarRefresco();
+    }
+  }
+
+  function revisarMovimientosZacky() {
+    revisionKanbanZacky = false;
+    for (const m of vistasMovimientosZacky.values()) {
+      if (!vigente(m.ctx) || !tareaMovimientoZacky(m)) {
+        terminarMovimientoZacky(m);
+        continue;
+      }
+      if (!m.enCurso && m.ack && tareaMovimientoZacky(m).status === m.destino) {
+        terminarMovimientoZacky(m);
+        continue;
+      }
+      pintarMovimientoZacky(m);
+    }
+  }
+
+  function protegerVistaMovimientoZacky() {
+    if (observadorKanbanZacky || typeof MutationObserver !== 'function' || !document.body) return;
+    observadorKanbanZacky = new MutationObserver(() => {
+      if (revisionKanbanZacky) return;
+      revisionKanbanZacky = true;
+      queueMicrotask(revisarMovimientosZacky);
+    });
+    observadorKanbanZacky.observe(document.body, { childList: true, subtree: true });
+  }
+
+  function enviarMovimientoZacky(m) {
+    if (vistasMovimientosZacky.get(m.clave) !== m || m.enCurso || !vigente(m.ctx)) return;
+    const socket = getSocket();
+    const tarea = tareaMovimientoZacky(m);
+    if (!socket?.connected || !tarea) {
+      terminarMovimientoZacky(m, 'Sin conexion o tarea no disponible');
+      return;
+    }
+    const destino = m.destino;
+    const anterior = m.ultimoConfirmado ?? tarea.status;
+    m.enCurso = true;
+    m.ack = false;
+    const inicio = Date.now();
+    socket.timeout(10000).emit('task-moved', {
+      projectId: m.id, projectDbId: m.id, taskId: tarea.id, taskName: tarea.name,
+      oldStatus: anterior, newStatus: destino, targetStatus: destino
+    }, (error, respuesta) => {
+      if (vistasMovimientosZacky.get(m.clave) !== m || !vigente(m.ctx)) return;
+      m.enCurso = false;
+      if (error || !respuesta?.success) {
+        terminarMovimientoZacky(m, error || respuesta || 'Rechazado');
+        return;
+      }
+      console.log('[Zacky] Movimiento confirmado en ' + (Date.now() - inicio) + ' ms');
+      m.ultimoConfirmado = destino;
+      if (m.destino !== destino) {
+        // Si hubo otro arrastre, se conserva su destino visual y se envia en orden.
+        enviarMovimientoZacky(m);
+        return;
+      }
+      m.ack = true;
+      revisarMovimientosZacky();
+      if (vistasMovimientosZacky.get(m.clave) === m) {
+        solicitarRefresco();
+        clearTimeout(m.timer);
+        m.timer = setTimeout(() => {
+          revisarMovimientosZacky();
+          if (vistasMovimientosZacky.get(m.clave) === m && !m.enCurso)
+            terminarMovimientoZacky(m, 'Confirmado por servidor; falta actualizar vista');
+        }, 20000);
+      }
+    });
+  }
+
+  const handleDropConfirmadoZacky = function (e) {
+    const columna = e.target.closest('#pendingList, #inProgressList, #completedList, #overdueList');
     if (!columna) return;
-
-    const map = {
-        pendingList: 'pending',
-        inProgressList: 'inProgress',
-        completedList: 'completed',
-        overdueList: 'overdue'
-    };
-
-    const taskId = e.dataTransfer.getData('taskId') ||
-                   e.dataTransfer.getData('text/plain');
-
-    const proj = getProject();
-    const newStatus = map[columna.id];
-    const socket = window.tiempoRealSocket;
-
-    if (!proj || !proj.id || !newStatus) return;
-
-    const task = proj.tasks.find(
-        t => String(t.id) === String(taskId)
-    );
-
-    if (!task) return;
-
+    const taskId = e.dataTransfer?.getData('taskId') || e.dataTransfer?.getData('text/plain');
+    const proyecto = getProject();
+    const destino = Object.keys(columnasKanbanZacky).find(status => columnasKanbanZacky[status] === columna.id);
+    const tarea = proyecto?.tasks?.find(t => String(t.id) === String(taskId));
+    if (!proyecto?.id || !destino || !tarea) return;
     e.preventDefault();
     e.stopImmediatePropagation();
-
     columna.style.backgroundColor = '';
-
-    if (task.status === newStatus) return;
-
-    if (!socket?.connected) {
-        console.error('Movimiento no guardado: sin conexion');
-        return;
+    columna.style.background = '';
+    columna.style.transform = '';
+    columna.style.border = '';
+    let ctx;
+    try { ctx = obtenerContexto(); } catch { return; }
+    const id = String(proyecto.id);
+    if (ctx.vistas.get(id)?.editable === false) return;
+    if (!getSocket()?.connected) {
+      console.warn('[Zacky] Movimiento no enviado: sin conexion');
+      return;
     }
+    const clave = claveMovimientoZacky(id, tarea.id);
+    let m = vistasMovimientosZacky.get(clave);
+    if (!m && tarea.status === destino) return;
+    if (m && !vigente(m.ctx)) {
+      terminarMovimientoZacky(m);
+      m = null;
+    }
+    if (!m) {
+      m = {clave, id, taskId:String(tarea.id), ctx, destino, enCurso:false, ack:false, timer:null};
+      vistasMovimientosZacky.set(clave, m);
+    }
+    if (m.destino === destino && (m.enCurso || m.ack)) return;
+    clearTimeout(m.timer);
+    m.destino = destino;
+    m.ack = false;
+    // Solo cambia el DOM: no se altera projects ni se escribe localStorage.
+    // El receptor confirmado sigue siendo el unico responsable del modelo.
+    pintarMovimientoZacky(m);
+    protegerVistaMovimientoZacky();
+    enviarMovimientoZacky(m);
+  };
 
-    const inicioMovimiento = Date.now();
-    socket.timeout(5000).emit('task-moved', {
-        projectId: String(proj.id),
-        projectDbId: String(proj.id),
-        taskId: task.id,
-        taskName: task.name,
-        oldStatus: task.status,
-        newStatus: newStatus,
-        targetStatus: newStatus
-    }, (error, respuesta) => {
-        if (error || !respuesta?.success) {
-            console.error('Movimiento no confirmado:',
-                error || respuesta);
-            return;
-        }
-
-        console.log('[Zacky] Movimiento confirmado en ' + (Date.now() - inicioMovimiento) + ' ms');
-    });
-};
+  document.addEventListener('tasksRendered', () => {
+    if (vistasMovimientosZacky.size) revisarMovimientosZacky();
+  });
 
 function asegurarControladorKanban() {
     window.handleDrop = handleDropConfirmadoZacky;
