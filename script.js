@@ -80715,11 +80715,15 @@ document.addEventListener('taskDeleted', actualizarContadoresColumnas);
 
 
 // ===== MEJORAR DRAG & DROP =====
+const zackyKanbanTarjetasRegistradas = new WeakSet();
+const zackyKanbanColumnasRegistradas = new WeakSet();
 function mejorarDragDrop() {
     // Seleccionar todas las tareas arrastrables
     const tareas = document.querySelectorAll('.task-card[draggable="true"]');
     
     tareas.forEach(tarea => {
+        if (zackyKanbanTarjetasRegistradas.has(tarea)) return;
+        zackyKanbanTarjetasRegistradas.add(tarea);
         // Cuando empieza a arrastrar
         tarea.addEventListener('dragstart', function(e) {
             this.classList.add('dragging');
@@ -80740,6 +80744,8 @@ function mejorarDragDrop() {
     const columnas = document.querySelectorAll('.kanban-column, #pendingList, #inProgressList, #completedList, #overdueList');
     
     columnas.forEach(columna => {
+        if (zackyKanbanColumnasRegistradas.has(columna)) return;
+        zackyKanbanColumnasRegistradas.add(columna);
         columna.addEventListener('dragover', function(e) {
             e.preventDefault();
             this.classList.add('drag-over');
