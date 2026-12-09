@@ -128,7 +128,7 @@
     if (!identidad) throw new Error('Sesion no disponible');
     if (!contexto || contexto.uid !== identidad.uid || contexto.cliente !== identidad.cliente) {
       contexto = {
-        ...identidad, vistas: new Map(), sinBase: new Set(), enviados: new Map(),
+        ...identidad, vistas: new Map(), sinBase: new Set(), enviados: new Map(), basesEnCurso: new Map(),
         modulo: window.crearGuardadoVersionado({
           apiUrl: new URL(endpoint).origin,
           usuarioId: identidad.uid,
@@ -171,6 +171,74 @@
   function guardarVista(ctx, id, tareas, editable) {
     ctx.vistas.set(id, { tareas: cloneDeep(tareas), editable });
     ctx.sinBase.delete(id);
+  }
+
+  function prepararBaseConfirmada(ctx, id, vista) {
+    if (!vigente(ctx) || ctx.vistas.get(id) !== vista ||
+        !vista?.editable || ctx.modulo.tienePendientes(id)) return Promise.resolve(false);
+    const existente = ctx.modulo.obtenerVersion(id);
+    if (existente && iguales(existente.base.tasks, vista.tareas)) return Promise.resolve(true);
+    const anterior = ctx.basesEnCurso.get(id);
+    if (anterior?.vista === vista) return anterior.promesa;
+    const solicitud = { vista };
+    solicitud.promesa = (async () => {
+      try {
+        const r = await ctx.modulo.capturarVersion(id, vista.tareas, true);
+        if (!vigente(ctx) || ctx.vistas.get(id) !== vista || !r.success ||
+            !r.version || ctx.modulo.tienePendientes(id)) return false;
+        return ctx.modulo.adoptarVersion(id, r.version);
+      } catch (error) {
+        advertir('Version posterior al movimiento pendiente', error.message);
+        return false;
+      } finally {
+        if (ctx.basesEnCurso.get(id) === solicitud) ctx.basesEnCurso.delete(id);
+      }
+    })();
+    ctx.basesEnCurso.set(id, solicitud);
+    return solicitud.promesa;
+  }
+
+  // La vista cambia por el evento persistido, no por una lectura HTTP posterior.
+  // Nunca se sobrescriben tareas con ediciones locales sin confirmar.
+  function aplicarMovimientoConfirmado(data) {
+    let ctx;
+    try { ctx = obtenerContexto(); } catch { return false; }
+    const id = String(data.projectDbId ?? data.projectId);
+    const p = buscar(id);
+    const vista = ctx.vistas.get(id);
+    const tarea = data.task;
+    if (!p || !vista || !Array.isArray(p.tasks) || ctx.sinBase.has(id) ||
+        ctx.modulo.tienePendientes(id) || !iguales(p.tasks, vista.tareas) ||
+        !tarea || String(tarea.id) !== String(data.taskId) ||
+        !['pending','inProgress','completed','overdue'].includes(tarea.status) ||
+        (data.newStatus != null && data.newStatus !== tarea.status)) return false;
+    const t = p.tasks.findIndex(t => String(t.id) === String(tarea.id));
+    if (t < 0) return false;
+    p.tasks[t] = cloneDeep(tarea);
+    guardarVista(ctx, id, p.tasks, vista.editable);
+    syncArrays(unifyProjects());
+    if (getCanonicalProjectId() === id) {
+      // Renderizar solo la vista activa, sin recorrer todos los proyectos.
+      try {
+        const activa = typeof window.getActiveView === 'function' ? window.getActiveView() : 'board';
+        if (activa && activa !== 'board' && typeof window.refreshCurrentView === 'function') {
+          window.refreshCurrentView();
+        } else {
+          if (typeof window.renderKanbanTasks === 'function') window.renderKanbanTasks();
+          if (typeof window.actualizarContadoresColumnas === 'function') window.actualizarContadoresColumnas();
+        }
+      } catch (error) {
+        advertir('Movimiento confirmado; fallo al renderizar', error.message);
+        solicitarRefresco();
+      }
+    }
+    console.log('[Zacky] Movimiento aplicado directamente por WebSocket:', id, String(tarea.id), tarea.status);
+    if (vista.editable) {
+      prepararBaseConfirmada(ctx, id, ctx.vistas.get(id)).then(ok => {
+        if (!ok && vigente(ctx)) solicitarRefresco();
+      });
+    }
+    return true;
   }
 
   function ultimoPendiente(modulo, id) {
@@ -278,22 +346,34 @@
           continue;
         }
         if (!pendiente && iguales(p.tasks, vista.tareas)) continue;
-        const version = modulo.obtenerVersion(id);
-        if (!vista.editable || (!pendiente &&
-            (!version || !iguales(version.base.tasks, vista.tareas)))) {
+        // A task can be edited before the background version request ends.
+        // Confirm only a base that matches the exact view the user edited.
+        if (!vista.editable) {
           ctx.sinBase.add(id);
-          advertir('Cambios locales conservados sin base de guardado valida: ' + id);
+          advertir('Permiso insuficiente para guardar: ' + id);
           ok = false;
           continue;
         }
-        ctx.enviados.set(id, cloneDeep(p.tasks));
-        // Las eliminaciones explicitas siguen pasando por task-deleted.
-        // La ausencia de una tarea en una lista NO autoriza borrarla.
-        operaciones.push(modulo.guardar(id, p.tasks, []).then(r => {
+        operaciones.push((async () => {
+          if (!pendiente) {
+            let version = modulo.obtenerVersion(id);
+            if (!version || !iguales(version.base.tasks, vista.tareas)) {
+              await prepararBaseConfirmada(ctx, id, vista);
+              version = modulo.obtenerVersion(id);
+            }
+            if (!vigente(ctx) || ctx.vistas.get(id) !== vista ||
+                (!modulo.tienePendientes(id) && (!version || !iguales(version.base.tasks, vista.tareas)))) {
+              ctx.sinBase.add(id);
+              advertir('Cambios locales conservados sin base de guardado valida: ' + id);
+              return false;
+            }
+          }
+          ctx.enviados.set(id, cloneDeep(p.tasks));
+          const r = await modulo.guardar(id, p.tasks, []);
           confirmar(ctx, id, r, p.tasks);
           if (!r.success) advertir('Guardado pendiente: ' + id, r.code || r.error);
           return r.success;
-        }));
+        })());
       }
       const resultados = await Promise.all(operaciones);
       ok = resultados.every(Boolean) && ok;
@@ -500,6 +580,7 @@
         } else if (data.clienteId && String(data.clienteId) !== getClientId()) return;
         // Invalidar respuestas GET iniciadas antes del evento.
         saveEpoch++;
+        if (evento === 'task-moved' && aplicarMovimientoConfirmado(data)) return;
         solicitarRefresco();
       });
     }
@@ -516,7 +597,7 @@
   // ─────────────────────────────────────────────
 
   // 7.1. Drag & Drop (Kanban)
- window.handleDrop = function (e) {
+ const handleDropConfirmadoZacky = function (e) {
     const columna = e.target.closest(
         '#pendingList, #inProgressList, #completedList, #overdueList'
     );
@@ -557,6 +638,7 @@
         return;
     }
 
+    const inicioMovimiento = Date.now();
     socket.timeout(5000).emit('task-moved', {
         projectId: String(proj.id),
         projectDbId: String(proj.id),
@@ -572,17 +654,18 @@
             return;
         }
 
-        console.log('Movimiento confirmado:', respuesta);
+        console.log('[Zacky] Movimiento confirmado en ' + (Date.now() - inicioMovimiento) + ' ms');
     });
 };
 
 function asegurarControladorKanban() {
+    window.handleDrop = handleDropConfirmadoZacky;
     window.removeEventListener(
-        'drop', window.handleDrop, true
+        'drop', handleDropConfirmadoZacky, true
     );
 
     window.addEventListener(
-        'drop', window.handleDrop, true
+        'drop', handleDropConfirmadoZacky, true
     );
 }
 
