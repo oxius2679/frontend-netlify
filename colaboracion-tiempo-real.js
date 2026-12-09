@@ -241,6 +241,38 @@
     return true;
   }
 
+  // Una notificacion HTTP confirmada necesita leer solo su proyecto,
+  // no la lista completa ni las versiones de todos los proyectos.
+  async function refrescarTareasConfirmadasZacky(id) {
+    let ctx;
+    try { ctx = obtenerContexto(); } catch { return false; }
+    const p = buscar(id);
+    const vista = ctx.vistas.get(id);
+    if (!p || !vista?.editable || ctx.sinBase.has(id) ||
+        ctx.modulo.tienePendientes(id) || !iguales(p.tasks, vista.tareas)) return false;
+    const epoch = saveEpoch;
+    try {
+      const r = await ctx.modulo.capturarVersion(id, undefined, true);
+      const actual = buscar(id);
+      if (!r.success || !r.version || !Array.isArray(r.version.base?.tasks) ||
+          !vigente(ctx) || epoch !== saveEpoch || ctx.vistas.get(id) !== vista ||
+          !actual || !iguales(actual.tasks, vista.tareas) ||
+          ctx.modulo.tienePendientes(id) || !ctx.modulo.adoptarVersion(id, r.version)) return false;
+      actual.tasks = cloneDeep(r.version.base.tasks);
+      actual.deletedTaskIds = cloneDeep(r.version.base.deletedTaskIds || []);
+      guardarVista(ctx, id, actual.tasks, true);
+      saveEpoch++;
+      const seleccion = getProject();
+      const lista = syncArrays(unifyProjects());
+      if (getCanonicalProjectId() === id) repaint(lista, seleccion, false);
+      console.log('[Zacky] Tareas confirmadas recibidas por proyecto:', id);
+      return true;
+    } catch (e) {
+      advertir('Lectura puntual no disponible', e.message);
+      return false;
+    }
+  }
+
   function ultimoPendiente(modulo, id) {
     const p = modulo.obtenerPendientes(id);
     return p && (p.adicionales?.[p.adicionales.length - 1] || p).tareasLocales;
@@ -584,6 +616,11 @@
           revisarMovimientosZacky();
           return;
         }
+        if (evento === 'task-changed') {
+          const id = String(data.projectDbId ?? data.projectId);
+          refrescarTareasConfirmadasZacky(id).then(ok => { if (!ok) solicitarRefresco(); });
+          return;
+        }
         solicitarRefresco();
       });
     }
@@ -825,5 +862,157 @@ asegurarControladorKanban();
 window.addEventListener(
     'load', asegurarControladorKanban, { once: true }
 );
+  // Un unico punto de entrada para el boton Guardar de los detalles.
+  // Se conservan las demas operaciones, incluidos el Kanban y las horas.
+  function avisarEdicionZacky(texto, tipo) {
+    console.log('[Zacky]', texto);
+    if (typeof window.showNotification === 'function') {
+      try { window.showNotification(texto, tipo); } catch {}
+    }
+  }
+
+  async function guardarSoloTareasZacky(ctx, id, tareas, vista) {
+    const modulo = ctx.modulo;
+    saving++; saveEpoch++;
+    try {
+      if (!vigente(ctx) || !vista?.editable) return false;
+      const pendiente = modulo.tienePendientes(id);
+      if (!pendiente) {
+        let version = modulo.obtenerVersion(id);
+        if (!version || !iguales(version.base.tasks, vista.tareas)) {
+          await prepararBaseConfirmada(ctx, id, vista);
+          version = modulo.obtenerVersion(id);
+        }
+        if (!vigente(ctx) || ctx.vistas.get(id) !== vista ||
+            (!modulo.tienePendientes(id) &&
+              (!version || !iguales(version.base.tasks, vista.tareas)))) {
+          ctx.sinBase.add(id);
+          advertir('Edicion local conservada sin base firmada coincidente: ' + id);
+          return false;
+        }
+      }
+      ctx.enviados.set(id, cloneDeep(tareas));
+      const r = await modulo.guardar(id, tareas, []);
+      confirmar(ctx, id, r, tareas);
+      if (!vigente(ctx)) return false;
+      const lista = syncArrays(unifyProjects());
+      if (getCanonicalProjectId() === id) repaint(lista, getProject(), false);
+      if (!r.success) advertir('Edicion pendiente: ' + id, r.code || r.error);
+      return r.success;
+    } catch (error) {
+      advertir('Edicion no confirmada; cambios locales conservados', error.message);
+      return false;
+    } finally {
+      saving--;
+      if (refrescoSolicitado) solicitarRefresco();
+    }
+  }
+
+  function obtenerEdicionModalZacky() {
+    const modal = document.getElementById('taskDetailsModal');
+    const proyecto = getProject();
+    const anterior = window.currentTaskDetailsTask;
+    if (!modal || !proyecto?.id || anterior?.id == null) {
+      avisarEdicionZacky('No se pudo identificar la tarea. Vuelve a abrir sus detalles.', 'warning');
+      return null;
+    }
+    const id = String(proyecto.id);
+    const indice = proyecto.tasks?.findIndex(t => String(t.id) === String(anterior.id));
+    if (indice == null || indice < 0) {
+      avisarEdicionZacky('La tarea ya no pertenece al proyecto seleccionado.', 'warning');
+      return null;
+    }
+    const actual = proyecto.tasks[indice];
+    // El modal abierto debe corresponder a la tarea del proyecto activo.
+    if (String(actual.name) !== String(anterior.name)) {
+      avisarEdicionZacky('La tarea ha cambiado. Vuelve a abrir sus detalles.', 'warning');
+      return null;
+    }
+    let ctx;
+    try { ctx = obtenerContexto(); } catch {
+      avisarEdicionZacky('Sesion no disponible. No se ha guardado la edicion.', 'warning');
+      return null;
+    }
+    const vista = ctx.vistas.get(id);
+    if (!vista?.editable) {
+      avisarEdicionZacky(vista ? 'Este proyecto es de solo lectura.' : 'Espera a que termine de cargar el proyecto.', 'warning');
+      if (!vista) solicitarRefresco();
+      return null;
+    }
+    return {modal,proyecto,anterior,id,indice,actual,ctx,vista};
+  }
+
+  function leerCamposEdicionZacky(datos) {
+    const {modal, anterior, actual} = datos;
+    const campos = {
+      editTaskAssignee:'assignee', editTaskStartDate:'startDate',
+      editTaskDeadline:'deadline', editTaskDescription:'description'
+    };
+    const cambios = {};
+    for (const [input, campo] of Object.entries(campos)) {
+      const control = modal.querySelector('#' + input);
+      if (!control || control.disabled || control.readOnly) continue;
+      const valor = campo === 'assignee' ? control.value.trim() : control.value;
+      const visto = String(anterior[campo] ?? '');
+      if (valor === visto) continue;
+      if (String(actual[campo] ?? '') !== visto && String(actual[campo] ?? '') !== valor) {
+        throw new Error('El campo ' + campo + ' cambio en otra sesion. Vuelve a abrir la tarea.');
+      }
+      cambios[campo] = valor;
+    }
+    const horas = modal.querySelector('#editTaskEstimatedHours');
+    if (horas && !horas.disabled && !horas.readOnly) {
+      const valor = Number(horas.value);
+      if (horas.value.trim() === '' || !Number.isFinite(valor) || valor < 0) {
+        throw new Error('Las horas estimadas deben ser un numero mayor o igual a cero.');
+      }
+      const visto = Number(anterior.estimatedTime || 0);
+      if (valor !== visto) {
+        if (Number(actual.estimatedTime || 0) !== visto &&
+            Number(actual.estimatedTime || 0) !== valor) {
+          throw new Error('Las horas estimadas cambiaron en otra sesion. Vuelve a abrir la tarea.');
+        }
+        cambios.estimatedTime = valor;
+      }
+    }
+    return cambios;
+  }
+
+  function editarTareaDesdeModalZacky(e) {
+    const boton = e.target?.closest?.('#saveTaskBtn');
+    if (!boton || boton.disabled || !boton.closest('#taskDetailsModal')) return;
+    // El evento se captura antes de los manejadores antiguos del propio boton.
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    const datos = obtenerEdicionModalZacky();
+    if (!datos) return;
+    let cambios;
+    try { cambios = leerCamposEdicionZacky(datos); }
+    catch (error) { avisarEdicionZacky(error.message,'warning'); return; }
+    const {modal,proyecto,id,indice,actual,ctx,vista} = datos;
+    if (!Object.keys(cambios).length) {
+      modal.style.display = 'none';
+      return;
+    }
+    // Solo los campos realmente editados, sin reemplazar estado, prioridad,
+    // nombre, dependencias, historial ni otras propiedades de la tarea.
+    proyecto.tasks[indice] = {...actual, ...cambios};
+    const edited = proyecto.tasks[indice];
+    const tareas = cloneDeep(proyecto.tasks);
+    window.currentTaskDetailsTask = edited;
+    syncArrays(unifyProjects());
+    const guardado = guardarSoloTareasZacky(ctx,id,tareas,vista);
+    modal.style.display = 'none';
+    try { repaint(unifyProjects(),getProject(),false); } catch {}
+    console.log('[Zacky] Edicion local aplicada:', id, String(edited.id), Object.keys(cambios));
+    guardado.then(ok => {
+      if (!vigente(ctx)) return;
+      avisarEdicionZacky(ok ? 'Cambios guardados correctamente.' :
+          'Cambios locales pendientes de confirmar.',ok ? 'success' : 'warning');
+    });
+  }
+
+  window.addEventListener('click', editarTareaDesdeModalZacky, true);
+
   console.log('%c✅ COLABORACIÓN v5.2 PROTEGIDA ACTIVA', 'color:#10b981;font-weight:bold;font-size:14px;background:#000;padding:6px 12px;');
 })();
