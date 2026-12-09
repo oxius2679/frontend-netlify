@@ -51555,17 +51555,37 @@ function setupEventListeners() {
   document.getElementById('newProjectBtn')?.addEventListener('click', createNewProject);
   
   // Tareas
-  // 👇 Reemplazar el listener del formulario de Nueva Tarea por uno seguro
+  // ZACKY-CREACION-UNICA: un solo envio del formulario, sin clonar controles.
 const createTaskForm = document.getElementById('createTaskForm');
-if (createTaskForm) {
-  // 1. Eliminar el formulario y reemplazarlo para limpiar listeners anteriores
-  const newForm = createTaskForm.cloneNode(true);
-  createTaskForm.replaceWith(newForm);
-  // 2. Conectar SOLO el listener correcto
-  newForm.addEventListener('submit', function(e) {
-    e.preventDefault(); // ¡Importante!
+if (createTaskForm && !createTaskForm.__zackyCreacionUnica) {
+  createTaskForm.__zackyCreacionUnica = true;
+
+  // Guardar mediante click o Enter sigue el mismo flujo de submit.
+  // El listener solo pertenece al formulario de NUEVA tarea.
+  createTaskForm.addEventListener('submit', function(e) {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    const modal = document.getElementById('createTaskModal');
+    if (modal && modal.style.display === 'none') return;
     createNewTask(e);
-  });
+  }, true);
+
+  // Compatibilidad con el boton antiguo de tipo button y los onclick
+  // heredados. requestSubmit respeta la validacion nativa del formulario.
+  createTaskForm.addEventListener('click', function(e) {
+    const boton = e.target?.closest?.('button, input[type="submit"], input[type="button"]');
+    if (!boton || boton.form !== createTaskForm || boton.disabled ||
+        (boton.type !== 'submit' && !boton.matches('.btn-save, #saveTaskButton'))) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    const modal = document.getElementById('createTaskModal');
+    if (modal && modal.style.display === 'none') return;
+    if (boton.type === 'submit') {
+      HTMLFormElement.prototype.requestSubmit.call(createTaskForm, boton);
+    } else {
+      HTMLFormElement.prototype.requestSubmit.call(createTaskForm);
+    }
+  }, true);
 }
   document.getElementById('newTaskBtn')?.addEventListener('click', () => {
     createTaskModal.style.display = 'block';
@@ -62556,7 +62576,7 @@ console.log("   - Click en 🎤 Comando de Voz");
 function fixAssistantSendButton() {
     console.log('🔧 Reparando botón de enviar del asistente...');
 
-    const sendButton = document.querySelector('#sendAssistantBtn, .assistant-send, button.btn-save');
+    const sendButton = document.querySelector('#sendAssistantBtn, .assistant-send');
     let button = sendButton;
 
     // Si no existe, crear uno temporal
@@ -63621,29 +63641,7 @@ window.addEventListener('load', () => {
   // MENU-02: El botón Menú conserva su controlador principal.
   // Evitar una segunda alternancia de visibilidad del sidebar.
 
-   // 2️⃣ Botón Guardar
-  const saveBtn = document.querySelector('button.btn-save');
-  if (saveBtn) {
-    saveBtn.addEventListener('click', e => {
-      e.preventDefault();
-      e.stopPropagation();
-      console.log('💾 Click en Guardar tarea detectado');
-
-      try {
-        if (typeof createNewTask === 'function') {
-          createNewTask(e); // pasa el evento
-        } else if (typeof saveTaskChanges === 'function') {
-          saveTaskChanges(e);
-        } else {
-          console.warn('⚠️ Ninguna función de guardado encontrada');
-        }
-      } catch (err) {
-        console.error('❌ Error al intentar guardar tarea:', err);
-      }
-    });
-  } else {
-    console.warn('⚠️ No se encontró botón Guardar (.btn-save)');
-  }
+  // ZACKY: Guardar tarea se gestiona solo en createTaskForm.
 
   // 3️⃣ Botón Cancelar
   const cancelBtn = document.querySelector('#cancelTaskBtn');
@@ -63673,27 +63671,7 @@ window.addEventListener('load', () => {
 setTimeout(() => {
   console.log('🧩 Reenganchando botones de tarea y drag & drop (modo seguro)...');
 
-  // 1️⃣ BOTÓN GUARDAR TAREA
-  const saveBtn = document.querySelector('.btn-save, #saveTaskButton');
-  if (saveBtn) {
-    saveBtn.addEventListener('click', e => {
-      e.preventDefault();
-      console.log('💾 Guardar tarea clic detectado');
-      if (typeof createNewTask === 'function') {
-        try {
-          createNewTask(e);
-          console.log('✅ createNewTask ejecutado correctamente');
-        } catch (err) {
-          console.error('❌ Error en createNewTask:', err);
-        }
-      } else {
-        console.warn('⚠️ Función createNewTask no encontrada');
-      }
-    });
-    console.log('✅ Botón Guardar reenganchado');
-  } else {
-    console.warn('⚠️ Botón Guardar no encontrado');
-  }
+  // ZACKY: No volver a registrar Guardar tarea desde el temporizador.
 
   // 2️⃣ BOTÓN CANCELAR TAREA
   const cancelBtn = document.querySelector('#cancelTaskBtn, .cancel-btn');
