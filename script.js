@@ -2495,6 +2495,8 @@ function loadConfig(pk) {
      Reemplazo de showCostConfigurationPanel
      ═══════════════════════════════════════════════════════════ */
   window.showCostConfigurationPanel = function () {
+    // 356A: localizar solo textos propios de esta interfaz.
+    const tr356A = (es, en) => localStorage.getItem('preferredLanguage') === 'en' ? en : es;
     if (window.ZackyLicenciasNavegacion?.puede?.('dashboardBasico') !== true) return;
     console.log('💰 Abriendo panel de configuración de costos (con selector por proyecto)');
 
@@ -2502,7 +2504,7 @@ function loadConfig(pk) {
     if (old) old.remove();
 
     const projectsList = (window.projects || []);
-    if (!projectsList.length) { alert('No hay proyectos cargados'); return; }
+    if (!projectsList.length) { alert(tr356A("No hay proyectos cargados","No projects loaded")); return; }
 
     const currentIdx = window.currentProjectIndex || 0;
     const currentProject = projectsList[currentIdx];
@@ -2525,75 +2527,75 @@ function loadConfig(pk) {
 
         <div style="background:linear-gradient(90deg,#0a0a1a,#1a1a3a);padding:25px 35px;border-bottom:1px solid rgba(46,204,113,0.3);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;">
           <div>
-            <h2 style="margin:0 0 8px 0;color:white;font-size:28px;">💰 <span style="color:#2ecc71;">CONFIGURACIÓN DE COSTOS EVM</span></h2>
-            <p style="margin:0;color:#95a5a6;font-size:14px;">Configura los parámetros de costos para el análisis de Valor Ganado</p>
+            <h2 style="margin:0 0 8px 0;color:white;font-size:28px;">💰 <span style="color:#2ecc71;">${tr356A("CONFIGURACIÓN DE COSTOS EVM","EVM COST CONFIGURATION")}</span></h2>
+            <p style="margin:0;color:#95a5a6;font-size:14px;">${tr356A("Configura los parámetros de costos para el análisis de Valor Ganado","Configure cost parameters for Earned Value Analysis")}</p>
           </div>
           <div style="display:flex;align-items:center;gap:10px;background:rgba(46,204,113,0.1);padding:8px 14px;border-radius:12px;border:1px solid rgba(46,204,113,0.4);">
-            <label style="color:#a7f3d0;font-size:12px;font-weight:600;white-space:nowrap;">📁 Proyecto:</label>
+            <label style="color:#a7f3d0;font-size:12px;font-weight:600;white-space:nowrap;">${tr356A("📁 Proyecto:","📁 Project:")}</label>
             <select id="costProjectSelector" style="background:#0f172a;border:1px solid #2ecc71;color:white;padding:8px 12px;border-radius:8px;font-size:13px;cursor:pointer;outline:none;min-width:200px;">
               ${optionsHTML}
             </select>
           </div>
-          <button id="closeCostConfig" style="background:rgba(231,76,60,0.2);border:1px solid #e74c3c;color:#e74c3c;padding:12px 25px;border-radius:8px;cursor:pointer;font-weight:bold;font-size:14px;">× Cerrar</button>
+          <button id="closeCostConfig" style="background:rgba(231,76,60,0.2);border:1px solid #e74c3c;color:#e74c3c;padding:12px 25px;border-radius:8px;cursor:pointer;font-weight:bold;font-size:14px;">${tr356A("× Cerrar","× Close")}</button>
         </div>
 
         <div style="flex:1;padding:30px;overflow-y:auto;display:flex;flex-direction:column;gap:25px;">
 
           <div style="background:rgba(26,31,60,0.8);border-radius:18px;padding:25px;border:2px solid rgba(255,255,255,0.15);">
-            <h3 style="color:white;margin:0 0 20px 0;font-size:20px;">⏱️ COSTO BASE POR HORA</h3>
-            <div style="color:#95a5a6;font-size:14px;margin-bottom:20px;">Costo promedio por hora de trabajo (se usa cuando no hay rol específico)</div>
+            <h3 style="color:white;margin:0 0 20px 0;font-size:20px;">${tr356A("⏱️ COSTO BASE POR HORA","⏱️ BASE COST PER HOUR")}</h3>
+            <div style="color:#95a5a6;font-size:14px;margin-bottom:20px;">${tr356A("Costo promedio por hora de trabajo (se usa cuando no hay rol específico)","Average cost per work hour (used when no specific role)")}</div>
             <div style="display:flex;align-items:center;gap:20px;">
               <div style="flex:1;">
                 <input type="number" id="costPerHourSlider" min="0.01" max="1000000000000" step="any" value="${window.currentCostConfig.costPerHour}" style="width:100%;"/>
               </div>
               <div style="text-align:center;min-width:120px;">
                 <div id="costPerHourDisplay" style="color:#2ecc71;font-size:32px;font-weight:bold;">${window.currentCostConfig.currency || 'EUR'} ${window.currentCostConfig.costPerHour}</div>
-                <div style="color:#95a5a6;font-size:12px;">por hora</div>
+                <div style="color:#95a5a6;font-size:12px;">${tr356A("por hora","per hour")}</div>
               </div>
             </div>
           </div>
 
           <div style="background:rgba(26,31,60,0.8);border-radius:18px;padding:25px;border:2px solid rgba(255,255,255,0.15);">
-            <h3 style="color:white;margin:0 0 20px 0;font-size:20px;">👥 CONFIGURACIÓN DE ROLES</h3>
-            <div style="color:#95a5a6;font-size:14px;margin-bottom:20px;">Define diferentes tarifas por tipo de recurso</div>
+            <h3 style="color:white;margin:0 0 20px 0;font-size:20px;">${tr356A("👥 CONFIGURACIÓN DE ROLES","👥 ROLES CONFIGURATION")}</h3>
+            <div style="color:#95a5a6;font-size:14px;margin-bottom:20px;">${tr356A("Define diferentes tarifas por tipo de recurso","Define different rates by resource type")}</div>
             <div id="rolesContainer" style="margin-bottom:20px;"></div>
-            <button id="addRoleBtn" style="width:100%;background:rgba(155,89,182,0.2);border:1px solid #9b59b6;color:#9b59b6;padding:12px;border-radius:8px;cursor:pointer;font-weight:bold;display:flex;align-items:center;justify-content:center;gap:10px;">+ Agregar Nuevo Rol</button>
+            <button id="addRoleBtn" style="width:100%;background:rgba(155,89,182,0.2);border:1px solid #9b59b6;color:#9b59b6;padding:12px;border-radius:8px;cursor:pointer;font-weight:bold;display:flex;align-items:center;justify-content:center;gap:10px;">${tr356A("+ Agregar Nuevo Rol","+ Add New Role")}</button>
           </div>
 
           <div style="background:rgba(26,31,60,0.8);border-radius:18px;padding:25px;border:2px solid rgba(255,255,255,0.15);">
-            <h3 style="color:white;margin:0 0 20px 0;font-size:20px;">🏢 COSTOS FIJOS DEL PROYECTO</h3>
-            <div style="color:#95a5a6;font-size:14px;margin-bottom:20px;">Costos que no dependen de horas trabajadas</div>
+            <h3 style="color:white;margin:0 0 20px 0;font-size:20px;">${tr356A("🏢 COSTOS FIJOS DEL PROYECTO","🏢 PROJECT FIXED COSTS")}</h3>
+            <div style="color:#95a5a6;font-size:14px;margin-bottom:20px;">${tr356A("Costos que no dependen de horas trabajadas","Costs that do not depend on hours worked")}</div>
             <div id="fixedCostsContainer" style="margin-bottom:20px;"></div>
-            <button id="addFixedBtn" style="width:100%;background:rgba(52,152,219,0.2);border:1px solid #3498db;color:#3498db;padding:12px;border-radius:8px;cursor:pointer;font-weight:bold;display:flex;align-items:center;justify-content:center;gap:10px;">+ Agregar Costo Fijo</button>
+            <button id="addFixedBtn" style="width:100%;background:rgba(52,152,219,0.2);border:1px solid #3498db;color:#3498db;padding:12px;border-radius:8px;cursor:pointer;font-weight:bold;display:flex;align-items:center;justify-content:center;gap:10px;">${tr356A("+ Agregar Costo Fijo","+ Add Fixed Cost")}</button>
           </div>
 
           <div style="background:rgba(26,31,60,0.8);border-radius:18px;padding:25px;border:2px solid rgba(255,255,255,0.15);">
-            <h3 style="color:white;margin:0 0 20px 0;font-size:20px;">📊 GASTOS GENERALES (OVERHEAD)</h3>
-            <div style="color:#95a5a6;font-size:14px;margin-bottom:20px;">Porcentaje adicional para gastos indirectos</div>
+            <h3 style="color:white;margin:0 0 20px 0;font-size:20px;">${tr356A("📊 GASTOS GENERALES (OVERHEAD)","📊 OVERHEAD EXPENSES")}</h3>
+            <div style="color:#95a5a6;font-size:14px;margin-bottom:20px;">${tr356A("Porcentaje adicional para gastos indirectos","Additional percentage for indirect expenses")}</div>
             <div style="display:flex;align-items:center;gap:20px;">
               <div style="flex:1;">
                 <input type="range" id="overheadSlider" min="0" max="100" step="any" value="${window.currentCostConfig.overheadPercentage}" style="width:100%;"/>
               </div>
               <div style="text-align:center;min-width:120px;">
                 <div id="overheadDisplay" style="color:#9b59b6;font-size:32px;font-weight:bold;">${window.currentCostConfig.overheadPercentage}%</div>
-                <div style="color:#95a5a6;font-size:12px;">sobre costos directos</div>
+                <div style="color:#95a5a6;font-size:12px;">${tr356A("sobre costos directos","on direct costs")}</div>
               </div>
             </div>
           </div>
 
           <div style="background:rgba(46,204,113,0.1);border:2px solid rgba(46,204,113,0.3);border-radius:18px;padding:25px;">
-            <h3 style="color:white;margin:0 0 20px 0;font-size:20px;">📋 RESUMEN DE CONFIGURACIÓN</h3>
+            <h3 style="color:white;margin:0 0 20px 0;font-size:20px;">${tr356A("📋 RESUMEN DE CONFIGURACIÓN","📋 CONFIGURATION SUMMARY")}</h3>
             <div id="costSummary" style="color:#95a5a6;font-size:14px;line-height:1.6;"></div>
-            <button id="previewEVMBtn" style="width:100%;background:linear-gradient(45deg,#8b5cf6,#6d28d9);border:none;color:white;padding:12px;border-radius:8px;cursor:pointer;font-weight:bold;margin-top:20px;display:flex;align-items:center;justify-content:center;gap:10px;">📈 Calcular Previsualización EVM</button>
+            <button id="previewEVMBtn" style="width:100%;background:linear-gradient(45deg,#8b5cf6,#6d28d9);border:none;color:white;padding:12px;border-radius:8px;cursor:pointer;font-weight:bold;margin-top:20px;display:flex;align-items:center;justify-content:center;gap:10px;">${tr356A("📈 Calcular Previsualización EVM","📈 Calculate EVM Preview")}</button>
           </div>
 
         </div>
 
         <div style="background:rgba(255,255,255,0.03);border-top:1px solid rgba(255,255,255,0.1);padding:15px 35px;display:flex;justify-content:space-between;align-items:center;color:#95a5a6;font-size:13px;gap:14px;flex-wrap:wrap;">
-          <div id="costSaveStatus">Consultando configuración financiera...</div>
+          <div id="costSaveStatus">${tr356A("Consultando configuración financiera...","Loading financial configuration...")}</div>
           <div style="display:flex;gap:15px;">
-            <button id="loadDefaultBtn" style="background:rgba(243,156,18,0.2);border:1px solid #f39c12;color:#f39c12;padding:8px 15px;border-radius:6px;cursor:pointer;font-size:12px;">🔄 Valores por Defecto</button>
-            <button id="saveConfigBtn" style="background:rgba(46,204,113,0.2);border:1px solid #2ecc71;color:#2ecc71;padding:8px 15px;border-radius:6px;cursor:pointer;font-size:12px;">💾 Guardar Configuración</button>
+            <button id="loadDefaultBtn" style="background:rgba(243,156,18,0.2);border:1px solid #f39c12;color:#f39c12;padding:8px 15px;border-radius:6px;cursor:pointer;font-size:12px;">${tr356A("🔄 Valores por Defecto","🔄 Default Values")}</button>
+            <button id="saveConfigBtn" style="background:rgba(46,204,113,0.2);border:1px solid #2ecc71;color:#2ecc71;padding:8px 15px;border-radius:6px;cursor:pointer;font-size:12px;">${tr356A("💾 Guardar Configuración","💾 Save Configuration")}</button>
           </div>
         </div>
 
@@ -2689,11 +2691,11 @@ async function loadFinancialConfig() {
 
       el.innerHTML = `
         <ul style="margin:0;padding-left:20px;">
-          <li style="margin-bottom:8px;"><strong>Costo base por hora:</strong> ${cfg.currency || 'EUR'} ${cfg.costPerHour}</li>
-          <li style="margin-bottom:8px;"><strong>Roles configurados:</strong> ${cfg.roles.length} roles (promedio: ${cfg.currency || 'EUR'} ${avgRoleCost.toFixed(2)}/hora)</li>
-          <li style="margin-bottom:8px;"><strong>Costos fijos:</strong> ${cfg.currency || 'EUR'} ${totalFixedCosts.toLocaleString()}</li>
-          <li style="margin-bottom:8px;"><strong>Overhead:</strong> ${cfg.overheadPercentage}% adicional</li>
-          <li><strong>Total costos directos estimados:</strong> ${cfg.currency || 'EUR'} ${(totalFixedCosts * (1 + cfg.overheadPercentage / 100)).toLocaleString()}</li>
+          <li style="margin-bottom:8px;"><strong>${tr356A("Costo base por hora:","Base cost per hour:")}</strong> ${cfg.currency || 'EUR'} ${cfg.costPerHour}</li>
+          <li style="margin-bottom:8px;"><strong>${tr356A("Roles configurados:","Configured roles:")}</strong> ${cfg.roles.length} ${tr356A("roles (promedio:","roles (average:")} ${cfg.currency || 'EUR'} ${avgRoleCost.toFixed(2)}${tr356A("/hora","/hour")})</li>
+          <li style="margin-bottom:8px;"><strong>${tr356A("Costos fijos:","Fixed costs:")}</strong> ${cfg.currency || 'EUR'} ${totalFixedCosts.toLocaleString()}</li>
+          <li style="margin-bottom:8px;"><strong>Overhead:</strong> ${cfg.overheadPercentage}% ${tr356A("adicional","additional")}</li>
+          <li><strong>${tr356A("Total costos directos estimados:","Total estimated direct costs:")}</strong> ${cfg.currency || 'EUR'} ${(totalFixedCosts * (1 + cfg.overheadPercentage / 100)).toLocaleString()}</li>
         </ul>
         <div style="margin-top:15px;padding:10px;background:rgba(255,255,255,0.05);border-radius:8px;font-size:12px;">
           💡 <strong>${texto351('Nota:','Note:')}</strong> ${texto351('Los cálculos EVM usarán estos parámetros junto con las horas estimadas y registradas de tus tareas.','EVM calculations will use these parameters along with the estimated and logged hours of your tasks.')}
@@ -2726,12 +2728,12 @@ async function loadFinancialConfig() {
       cont.innerHTML = window.currentCostConfig.roles.map((role, i) => `
         <div class="role-item" data-index="${i}" style="background:rgba(255,255,255,0.05);border-radius:12px;padding:15px;margin-bottom:10px;display:flex;align-items:center;gap:15px;">
           <div style="flex:1;">
-            <input type="text" class="role-name" value="${escapeFinancialHtml(role.name)}" placeholder="Nombre del rol" style="background:transparent;border:1px solid rgba(255,255,255,0.2);color:white;padding:8px 12px;border-radius:6px;width:100%;font-size:14px;"/>
+            <input type="text" class="role-name" value="${escapeFinancialHtml(role.name)}" placeholder="${tr356A("Nombre del rol","Role name")}" style="background:transparent;border:1px solid rgba(255,255,255,0.2);color:white;padding:8px 12px;border-radius:6px;width:100%;font-size:14px;"/>
           </div>
           <div style="display:flex;align-items:center;gap:10px;min-width:200px;">
-            <span style="color:#95a5a6;font-size:14px;">Costo:</span>
+            <span style="color:#95a5a6;font-size:14px;">${tr356A("Costo:","Cost:")}</span>
             <input type="number" class="role-cost" value="${role.costPerHour}" min="0" max="1000000000000" step="any" style="background:rgba(52,152,219,0.1);border:1px solid #3498db;color:white;padding:8px 12px;border-radius:6px;width:100px;text-align:center;font-size:14px;"/>
-            <span style="color:#95a5a6;font-size:14px;">/hora</span>
+            <span style="color:#95a5a6;font-size:14px;">${tr356A("/hora","/hour")}</span>
             <button class="role-remove" data-index="${i}" style="background:rgba(231,76,60,0.2);border:1px solid #e74c3c;color:#e74c3c;padding:6px 12px;border-radius:6px;cursor:pointer;font-size:12px;">×</button>
           </div>
         </div>`).join('');
@@ -2751,10 +2753,10 @@ async function loadFinancialConfig() {
       cont.innerHTML = window.currentCostConfig.fixedCosts.map((cost, i) => `
         <div class="fixed-cost-item" data-index="${i}" style="background:rgba(255,255,255,0.05);border-radius:12px;padding:15px;margin-bottom:10px;display:flex;align-items:center;gap:15px;">
           <div style="flex:1;">
-            <input type="text" class="fixed-name" value="${escapeFinancialHtml(cost.name)}" placeholder="Descripción del costo" style="background:transparent;border:1px solid rgba(255,255,255,0.2);color:white;padding:8px 12px;border-radius:6px;width:100%;font-size:14px;"/>
+            <input type="text" class="fixed-name" value="${escapeFinancialHtml(cost.name)}" placeholder="${tr356A("Descripción del costo","Cost description")}" style="background:transparent;border:1px solid rgba(255,255,255,0.2);color:white;padding:8px 12px;border-radius:6px;width:100%;font-size:14px;"/>
           </div>
           <div style="display:flex;align-items:center;gap:10px;min-width:200px;">
-            <span style="color:#95a5a6;font-size:14px;">Monto:</span>
+            <span style="color:#95a5a6;font-size:14px;">${tr356A("Monto:","Amount:")}</span>
             <input type="number" class="fixed-amount" value="${cost.amount}" min="0" max="1000000000000" step="any" style="background:rgba(243,156,18,0.1);border:1px solid #f39c12;color:white;padding:8px 12px;border-radius:6px;width:120px;text-align:center;font-size:14px;"/>
             <button class="fixed-remove" data-index="${i}" style="background:rgba(231,76,60,0.2);border:1px solid #e74c3c;color:#e74c3c;padding:6px 12px;border-radius:6px;cursor:pointer;font-size:12px;">×</button>
           </div>
@@ -2806,7 +2808,7 @@ async function loadFinancialConfig() {
     };
 
     $('loadDefaultBtn').onclick = () => {
-      if (!confirm('¿Restaurar valores por defecto para este proyecto?')) return;
+      if (!confirm(tr356A("¿Restaurar valores por defecto para este proyecto?","Restore default values for this project?"))) return;
       window.currentCostConfig = defaultConfig();
       $('costPerHourSlider').value = window.currentCostConfig.costPerHour;
       $('costPerHourDisplay').textContent =
@@ -2828,7 +2830,7 @@ $('saveConfigBtn').onclick = async () => {
     const project = projectsList[idx];
 
     if (!project || project.id == null) {
-        status.textContent = 'Proyecto no válido';
+        status.textContent = tr356A("Proyecto no válido","Invalid project");
         return;
     }
 
@@ -2838,7 +2840,7 @@ $('saveConfigBtn').onclick = async () => {
     );
 
     const currency = prompt(
-        'Confirma la moneda de estos costes:',
+        tr356A("Confirma la moneda de estos costes:","Confirm the currency for these costs:"),
         config.currency || 'EUR'
     );
 
@@ -2847,13 +2849,13 @@ $('saveConfigBtn').onclick = async () => {
     config.currency = currency.trim().toUpperCase();
 
     if (!/^[A-Z]{3}$/.test(config.currency)) {
-        status.textContent = 'Moneda no válida';
+        status.textContent = tr356A("Moneda no válida","Invalid currency");
         return;
     }
 
     financialControls351('saving');
 
-    status.textContent = 'Guardando en el servidor...';
+    status.textContent = tr356A("Guardando en el servidor...","Saving to server...");
 
     try {
         await window.ZackyFinancialSync.save(
@@ -2868,15 +2870,15 @@ $('saveConfigBtn').onclick = async () => {
         const localSaved = saveConfig(key, config);
 
         status.textContent = localSaved
-            ? 'Guardado y sincronizado correctamente'
-            : 'Guardado en servidor; copia local no disponible';
+            ? tr356A("Guardado y sincronizado correctamente","Saved and synchronized successfully")
+            : tr356A("Guardado en servidor; copia local no disponible","Saved to server; local copy unavailable");
 
         status.style.color = '#2ecc71';
 
     } catch (error) {
         if (overlay.isConnected) {
             status.textContent =
-                'No sincronizado: ' + error.message;
+                tr356A("No sincronizado: ","Not synchronized: ") + error.message;
 
             status.style.color = '#ef4444';
         }
@@ -40536,9 +40538,11 @@ window.loadDefaultConfiguration = function() {
 // ========== CÁLCULO EVM CON DATOS REALES ==========
 
 window.calculateAndShowEVMPreview = function() {
+    // 356A: localizar solo textos propios de esta interfaz.
+    const tr356A = (es, en) => localStorage.getItem('preferredLanguage') === 'en' ? en : es;
     if (window.ZackyLicenciasNavegacion?.puede?.('dashboardBasico') !== true) return;
   if (!window.currentCostConfig || typeof projects === 'undefined' || projects.length === 0) {
-    alert('❌ No hay datos de proyectos o configuración de costos');
+    alert(tr356A("❌ No hay datos de proyectos o configuración de costos","❌ No project data or cost configuration"));
     return;
   }
   
@@ -40546,7 +40550,7 @@ window.calculateAndShowEVMPreview = function() {
   const tasks = currentProject.tasks || [];
   
   if (tasks.length === 0) {
-    alert('❌ No hay tareas en el proyecto actual');
+    alert(tr356A("❌ No hay tareas en el proyecto actual","❌ No tasks in the current project"));
     return;
   }
   
@@ -40674,10 +40678,10 @@ window.calculateAndShowEVMPreview = function() {
 
 
           <h2 style="margin: 0 0 8px 0; color: white; font-size: 24px;">
-            📈 <span style="color: #8b5cf6;">PREVISUALIZACIÓN EVM</span>
+            📈 <span style="color: #8b5cf6;">${tr356A("PREVISUALIZACIÓN EVM","EVM PREVIEW")}</span>
           </h2>
           <p style="margin: 0; color: #95a5a6; font-size: 14px;">
-            ${currentProject.name} • ${tasks.length} tareas • ${totalEstimatedHours} horas estimadas
+            ${currentProject.name} • ${tasks.length} ${tr356A("tareas","tasks")} • ${totalEstimatedHours} ${tr356A("horas estimadas","estimated hours")}
           </p>
         </div>
         <button onclick="document.getElementById('evmPreviewOverlay').remove()" style="
@@ -40690,7 +40694,7 @@ window.calculateAndShowEVMPreview = function() {
           font-weight: bold;
           font-size: 14px;
         ">
-          × Cerrar
+          ${tr356A("× Cerrar","× Close")}
         </button>
       </div>
       
@@ -40707,7 +40711,7 @@ window.calculateAndShowEVMPreview = function() {
           ">
             <div style="color: #93c5fd; font-size: 12px; margin-bottom: 5px;">BAC</div>
             <div style="color: white; font-size: 22px; font-weight: bold;">$${BAC.toLocaleString('es-ES', {minimumFractionDigits: 0})}</div>
-            <div style="color: #93c5fd; font-size: 11px;">Presupuesto Total</div>
+            <div style="color: #93c5fd; font-size: 11px;">${tr356A("Presupuesto Total","Total Budget")}</div>
           </div>
           
           <div style="
@@ -40719,7 +40723,7 @@ window.calculateAndShowEVMPreview = function() {
           ">
             <div style="color: #a7f3d0; font-size: 12px; margin-bottom: 5px;">PV</div>
             <div style="color: white; font-size: 22px; font-weight: bold;">$${PV.toLocaleString('es-ES', {minimumFractionDigits: 0})}</div>
-            <div style="color: #a7f3d0; font-size: 11px;">Valor Planificado</div>
+            <div style="color: #a7f3d0; font-size: 11px;">${tr356A("Valor Planificado","Planned Value")}</div>
           </div>
           
           <div style="
@@ -40731,7 +40735,7 @@ window.calculateAndShowEVMPreview = function() {
           ">
             <div style="color: #fca5a5; font-size: 12px; margin-bottom: 5px;">AC</div>
             <div style="color: white; font-size: 22px; font-weight: bold;">$${AC.toLocaleString('es-ES', {minimumFractionDigits: 0})}</div>
-            <div style="color: #fca5a5; font-size: 11px;">Costo Real</div>
+            <div style="color: #fca5a5; font-size: 11px;">${tr356A("Costo Real","Actual Cost")}</div>
           </div>
           
           <div style="
@@ -40743,13 +40747,13 @@ window.calculateAndShowEVMPreview = function() {
           ">
             <div style="color: #fde68a; font-size: 12px; margin-bottom: 5px;">EV</div>
             <div style="color: white; font-size: 22px; font-weight: bold;">$${EV.toLocaleString('es-ES', {minimumFractionDigits: 0})}</div>
-            <div style="color: #fde68a; font-size: 11px;">Valor Ganado</div>
+            <div style="color: #fde68a; font-size: 11px;">${tr356A("Valor Ganado","Earned Value")}</div>
           </div>
         </div>
         
         <!-- Indicadores de desempeño -->
         <div style="margin-bottom: 25px;">
-          <h3 style="color: white; margin: 0 0 15px 0; font-size: 18px;">📊 INDICADORES DE DESEMPEÑO</h3>
+          <h3 style="color: white; margin: 0 0 15px 0; font-size: 18px;">${tr356A("📊 INDICADORES DE DESEMPEÑO","📊 PERFORMANCE INDICATORS")}</h3>
           <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px;">
             <div style="
               background: ${CPI >= 1 ? 'rgba(16, 185, 129, 0.1)' : 'rgba(239, 68, 68, 0.1)'};
@@ -40760,7 +40764,7 @@ window.calculateAndShowEVMPreview = function() {
               <div style="color: ${CPI >= 1 ? '#a7f3d0' : '#fca5a5'}; font-size: 12px; margin-bottom: 5px;">CPI</div>
               <div style="color: white; font-size: 28px; font-weight: bold;">${CPI.toFixed(2)}</div>
               <div style="color: ${CPI >= 1 ? '#a7f3d0' : '#fca5a5'}; font-size: 11px;">
-                ${CPI >= 1 ? '✅ Dentro del presupuesto' : '⚠️ Sobre costos'}
+                ${CPI >= 1 ? tr356A("✅ Dentro del presupuesto","✅ Within budget") : tr356A("⚠️ Sobre costos","⚠️ Over budget")}
               </div>
             </div>
             
@@ -40771,12 +40775,12 @@ window.calculateAndShowEVMPreview = function() {
   padding: 15px;
 ">
   <div style="color: ${SPI >= 1 ? '#a7f3d0' : '#fde68a'}; font-size: 12px; margin-bottom: 5px; cursor: help;"
-       title="SPI Operativo: mide la conversión de esfuerzo real (EV) frente a las horas planificadas del proyecto.">
-    SPI Operativo <span style="opacity:0.6; font-size:10px;">ⓘ</span>
+       title="${tr356A("SPI Operativo: mide la conversión de esfuerzo real (EV) frente a las horas planificadas del proyecto.","Operational SPI: measures earned value (EV) relative to the project’s planned hours.")}">
+    ${tr356A("SPI Operativo","Operational SPI")} <span style="opacity:0.6; font-size:10px;">ⓘ</span>
   </div>
               <div style="color: white; font-size: 28px; font-weight: bold;">${SPI.toFixed(2)}</div>
               <div style="color: ${SPI >= 1 ? '#a7f3d0' : '#fde68a'}; font-size: 11px;">
-                ${SPI >= 1 ? '✅ En tiempo' : '⚠️ Retraso en cronograma'}
+                ${SPI >= 1 ? tr356A("✅ En tiempo","✅ On time") : tr356A("⚠️ Retraso en cronograma","⚠️ Schedule delay")}
               </div>
             </div>
           </div>
@@ -40794,16 +40798,16 @@ window.calculateAndShowEVMPreview = function() {
           border-radius: 12px;
           padding: 20px;
         ">
-          <h3 style="color: white; margin: 0 0 15px 0; font-size: 18px;">🔍 ANÁLISIS DEL PROYECTO</h3>
+          <h3 style="color: white; margin: 0 0 15px 0; font-size: 18px;">${tr356A("🔍 ANÁLISIS DEL PROYECTO","🔍 PROJECT ANALYSIS")}</h3>
           <div style="color: #95a5a6; font-size: 14px; line-height: 1.5;">
-            <p>Basado en la configuración actual de costos:</p>
+            <p>${tr356A("Basado en la configuración actual de costos:","Based on current cost configuration:")}</p>
             <ul style="margin: 10px 0; padding-left: 20px;">
-              <li>El proyecto está <strong>${CV >= 0 ? 'dentro del presupuesto' : 'sobre el presupuesto'}</strong> (CV: $${CV.toLocaleString('es-ES', {minimumFractionDigits: 0})})</li>
-              <li>El cronograma está <strong>${SV >= 0 ? 'adelantado' : 'retrasado'}</strong> (SV: $${SV.toLocaleString('es-ES', {minimumFractionDigits: 0})})</li>
-              <li>Se han completado aproximadamente <strong>${(EV/BAC*100).toFixed(1)}%</strong> del presupuesto</li>
+              <li>${tr356A("El proyecto está","The project is")} <strong>${CV >= 0 ? tr356A("dentro del presupuesto","within budget") : tr356A("sobre el presupuesto","over budget")}</strong> (CV: $${CV.toLocaleString('es-ES', {minimumFractionDigits: 0})})</li>
+              <li>${tr356A("El cronograma está","The schedule is")} <strong>${SV >= 0 ? tr356A("adelantado","ahead") : tr356A("retrasado","delayed")}</strong> (SV: $${SV.toLocaleString('es-ES', {minimumFractionDigits: 0})})</li>
+              <li>${tr356A("Se han completado aproximadamente","Approximately completed")} <strong>${(EV/BAC*100).toFixed(1)}%</strong> ${tr356A("del presupuesto","of the budget")}</li>
             </ul>
             <p style="margin-top: 10px; font-size: 12px;">
-              💡 <em>Estos cálculos se basan en horas estimadas (${totalEstimatedHours}h) y tiempo registrado.</em>
+              💡 <em>${tr356A("Estos cálculos se basan en horas estimadas","These calculations are based on estimated hours")} (${totalEstimatedHours}h) ${tr356A("y tiempo registrado.","and logged time.")}</em>
             </p>
           </div>
         </div>
@@ -40821,7 +40825,7 @@ window.calculateAndShowEVMPreview = function() {
         font-size: 12px;
       ">
         <div>
-          <span>Costo por hora: $${config.costPerHour} • Overhead: ${config.overheadPercentage}%</span>
+          <span>${tr356A("Costo por hora:","Cost per hour:")} $${config.costPerHour} • Overhead: ${config.overheadPercentage}%</span>
         </div>
         <button onclick="openEVMDashboardCosts()" style="
           background: rgba(139, 92, 246, 0.2);
@@ -40832,7 +40836,7 @@ window.calculateAndShowEVMPreview = function() {
           cursor: pointer;
           font-size: 12px;
         ">
-          📈 Abrir Dashboard EVM Completo
+          ${tr356A("📈 Abrir Dashboard EVM Completo","📈 Open Full EVM Dashboard")}
         </button>
       </div>
     </div>
