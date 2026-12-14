@@ -1135,6 +1135,30 @@ window.addEventListener(
         cambios.estimatedTime = valor;
       }
     }
+    // 348: este listener de captura es el que recibe Guardar en produccion.
+    // Reutilizar la validacion 346 y la misma persistencia versionada existente.
+    const grupo348 = modal.querySelector('#zacky346Fields');
+    if (grupo348) {
+      let patch348;
+      try {
+        if (typeof zacky346Leer !== 'function' || typeof zacky346Texto !== 'function' ||
+            document.getElementById('zacky346Fields') !== grupo348 ||
+            datos.proyecto.tasks.filter(t => String(t.id) === String(actual.id)).length !== 1) throw Error('STALE');
+        patch348 = zacky346Leer(datos.proyecto, actual);
+        // Reparar el caso historico 100% + pendiente al guardar el valor visible.
+        const ctx348 = grupo348.__zacky346;
+        if (!Object.hasOwn(patch348,'progress') && grupo348.querySelector('#zacky346Progress').value === '100' &&
+            ctx348.initial.progress === '100' && actual.status !== 'completed') {
+          if (actual.progress !== ctx348.baseline.progress || actual.status !== ctx348.baseline.status) throw Error('STALE');
+          patch348.progress = 100;
+          patch348.status = 'completed';
+        }
+        if (Object.hasOwn(patch348,'progress') && Object.hasOwn(cambios,'estimatedTime')) throw Error('HOURS');
+      } catch (error) {
+        throw Error(typeof zacky346Texto === 'function' ? zacky346Texto(error.message) : 'Vuelve a abrir la tarea y recarga Zacky.');
+      }
+      Object.assign(cambios, patch348);
+    }
     return cambios;
   }
 
