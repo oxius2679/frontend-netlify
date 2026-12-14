@@ -993,8 +993,12 @@ tooltip.innerHTML = `
 // 📉 BURNDOWN EN VENTANA NUEVA — Versión COMPLETA (VIP FINAL)
 // ═══════════════════════════════════════════════════════════════
 window.abrirBurndownVentana = function() {
+  // 353B: localizar solo textos propios de esta ventana, no datos del usuario.
+  const en353B = localStorage.getItem('preferredLanguage') === 'en';
+  const tr353B = (es, en) => en353B ? en : es;
+  const locale353B = en353B ? 'en-GB' : 'es-ES';
   if (typeof projects === 'undefined' || !projects[currentProjectIndex]) {
-    alert('❌ No hay proyecto activo');
+    alert(tr353B('❌ No hay proyecto activo','❌ No active project'));
     return;
   }
   const project = projects[currentProjectIndex];
@@ -1015,7 +1019,7 @@ window.abrirBurndownVentana = function() {
   // ═══════════════════════════════════════════
   // 2) PROYECCIONES
   // ═══════════════════════════════════════════
-  const semanasBase = ['Inicio', 'S1', 'S2', 'S3', 'Actual'];
+  const semanasBase = en353B ? ['Start', 'W1', 'W2', 'W3', 'Current'] : ['Inicio', 'S1', 'S2', 'S3', 'Actual'];
   const ideal = [totalTasks, totalTasks*0.75, totalTasks*0.5, totalTasks*0.25, 0];
 
   const real = [
@@ -1077,21 +1081,21 @@ window.abrirBurndownVentana = function() {
   // ═══════════════════════════════════════════
   let estadoStatus = 'success';
   let estadoIcon = '🎉';
-  let estadoMsg = 'Proyecto completado';
+  let estadoMsg = tr353B('Proyecto completado','Project completed');
   if (remainingTasks > 0 && velocity > 0) {
     const weeksNormal = remainingTasks / velocity;
     const weeksOpt = remainingTasks / (velocity * 1.25);
     if (weeksNormal <= 1.2) {
-      estadoStatus = 'ok'; estadoIcon = '✅'; estadoMsg = 'Proyecto en rango saludable';
+      estadoStatus = 'ok'; estadoIcon = '✅'; estadoMsg = tr353B('Proyecto en rango saludable','Project within a healthy range');
     }
     else if (weeksOpt <= 1) {
-      estadoStatus = 'warning'; estadoIcon = '⚠️'; estadoMsg = 'Riesgo moderado de retraso';
+      estadoStatus = 'warning'; estadoIcon = '⚠️'; estadoMsg = tr353B('Riesgo moderado de retraso','Moderate risk of delay');
     }
     else {
-      estadoStatus = 'danger'; estadoIcon = '❌'; estadoMsg = 'Alta probabilidad de no cumplir el proyecto';
+      estadoStatus = 'danger'; estadoIcon = '❌'; estadoMsg = tr353B('Alta probabilidad de no cumplir el proyecto','High risk of missing the project target');
     }
   } else if (remainingTasks > 0) {
-    estadoStatus = 'danger'; estadoIcon = '❌'; estadoMsg = 'Sin progreso detectado';
+    estadoStatus = 'danger'; estadoIcon = '❌'; estadoMsg = tr353B('Sin progreso detectado','No progress detected');
   }
   const estadoColors = {
     success: { bg: '#10b981', color: '#fff' },
@@ -1101,11 +1105,11 @@ window.abrirBurndownVentana = function() {
   };
   const est = estadoColors[estadoStatus];
 
-  let forecastText = 'Sin datos suficientes para proyectar';
-  if (remainingTasks === 0) forecastText = '🏁 Proyecto completado';
+  let forecastText = tr353B('Sin datos suficientes para proyectar','Insufficient data for a forecast');
+  if (remainingTasks === 0) forecastText = tr353B('🏁 Proyecto completado','🏁 Project completed');
   else if (velocity > 0) {
     const w = (remainingTasks / velocity).toFixed(1);
-    forecastText = `⏳ Con la velocidad actual, el proyecto tardará ~${w} semanas`;
+    forecastText = `⏳ ${tr353B('Con la velocidad actual, el proyecto tardará','At the current velocity, the project will take')} ~${w} ${tr353B('semanas','weeks')}`;
   }
 
   // ═══════════════════════════════════════════
@@ -1115,10 +1119,10 @@ window.abrirBurndownVentana = function() {
   const overdueTasks = tasks.filter(t => t.status === 'overdue' || t.status === 'rezagado').length;
 
   let analysisHTML = '<ul style="margin:0;padding-left:20px;line-height:1.8;">';
-  analysisHTML += `<li>📊 <strong>Progreso:</strong> ${progress}% completado</li>`;
-  analysisHTML += `<li>🎯 <strong>Tareas críticas:</strong> ${criticalTasks} ${criticalTasks === 0 ? '✅' : '⚠️'}</li>`;
-  analysisHTML += `<li>⏰ <strong>Tareas atrasadas:</strong> ${overdueTasks} ${overdueTasks === 0 ? '✅' : '⚠️'}</li>`;
-  analysisHTML += `<li>⚡ <strong>Velocidad:</strong> ${velocityPerWeek} tareas/semana</li>`;
+  analysisHTML += `<li>📊 <strong>${tr353B('Progreso:','Progress:')}</strong> ${progress}% ${tr353B('completado','complete')}</li>`;
+  analysisHTML += `<li>🎯 <strong>${tr353B('Tareas críticas:','Critical tasks:')}</strong> ${criticalTasks} ${criticalTasks === 0 ? '✅' : '⚠️'}</li>`;
+  analysisHTML += `<li>⏰ <strong>${tr353B('Tareas atrasadas:','Overdue tasks:')}</strong> ${overdueTasks} ${overdueTasks === 0 ? '✅' : '⚠️'}</li>`;
+  analysisHTML += `<li>⚡ <strong>${tr353B('Velocidad:','Velocity:')}</strong> ${velocityPerWeek} ${tr353B('tareas/semana','tasks/week')}</li>`;
   analysisHTML += '</ul>';
 
   // ═══════════════════════════════════════════
@@ -1147,7 +1151,8 @@ window.abrirBurndownVentana = function() {
         dateObj:   parsed,
         task:      t.name,
         hours:     Number(h.hours || h.horas || 0),
-        comment:   h.comment || h.comentario || 'Sin comentario'
+        comment:   h.comment || h.comentario || tr353B('Sin comentario','No comment'),
+        missingComment353B: !(h.comment || h.comentario)
       });
     });
   });
@@ -1163,9 +1168,9 @@ window.abrirBurndownVentana = function() {
   const timelineHTML = recentTimeline.length > 0
     ? recentTimeline.map(e => {
         const fecha = e.dateObj
-          ? e.dateObj.toLocaleString('es-ES')
+          ? e.dateObj.toLocaleString(locale353B)
           : e.dateRaw;
-        const commentColor = e.comment === 'Sin comentario' ? '#64748b' : '#94a3b8';
+        const commentColor = (e.missingComment353B || (!en353B && e.comment === 'Sin comentario')) ? '#64748b' : '#94a3b8';
         return `
         <div style="padding:10px 14px;background:rgba(255,255,255,0.03);border-radius:8px;margin-bottom:6px;border-left:3px solid #8b5cf6;">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
@@ -1176,13 +1181,13 @@ window.abrirBurndownVentana = function() {
           <div style="font-size:11px;color:${commentColor};">💬 ${e.comment}</div>
         </div>`;
       }).join('')
-    : '<div style="color:#94a3b8;font-style:italic;padding:10px;">Sin actividad registrada</div>';
+    : `<div style="color:#94a3b8;font-style:italic;padding:10px;">${tr353B('Sin actividad registrada','No recorded activity')}</div>`;
 
   // ═══════════════════════════════════════════
   // 6) HTML DE LA VENTANA
   // ═══════════════════════════════════════════
   const html = `<!DOCTYPE html>
-<html lang="es">
+<html lang="${en353B ? 'en' : 'es'}">
 <head>
 <meta charset="UTF-8">
 <title>Burndown · ${project.name}</title>
@@ -1375,26 +1380,26 @@ window.abrirBurndownVentana = function() {
     <div class="header">
       <div>
         <h1>📉 Burndown Chart · ${project.name}</h1>
-        <p>${totalTasks} tareas · Actualizado: ${new Date().toLocaleString()}</p>
+        <p>${totalTasks} ${tr353B('tareas · Actualizado:','tasks · Updated:')} ${new Date().toLocaleString(locale353B)}</p>
       </div>
-      <button class="btn-close" onclick="window.close()">✕ Cerrar ventana</button>
+      <button class="btn-close" onclick="window.close()">${tr353B('✕ Cerrar ventana','✕ Close window')}</button>
     </div>
 
     <div class="kpis">
       <div class="kpi">
-        <div class="lbl">Tareas Totales</div>
+        <div class="lbl">${tr353B('Tareas Totales','Total tasks')}</div>
         <div class="val">${totalTasks}</div>
-        <div class="sub">En el backlog</div>
+        <div class="sub">${tr353B('En el backlog','In the backlog')}</div>
       </div>
       <div class="kpi">
-        <div class="lbl">Completadas</div>
+        <div class="lbl">${tr353B('Completadas','Completed')}</div>
         <div class="val" style="color:#10b981;">${completedTasks} (${progress}%)</div>
-        <div class="sub">% completado</div>
+        <div class="sub">${tr353B('% completado','% complete')}</div>
       </div>
       <div class="kpi">
-        <div class="lbl">Velocidad</div>
+        <div class="lbl">${tr353B('Velocidad','Velocity')}</div>
         <div class="val" style="color:#f59e0b;">${velocityPerWeek}</div>
-        <div class="sub">tareas/semana</div>
+        <div class="sub">${tr353B('tareas/semana','tasks/week')}</div>
       </div>
     </div>
 
@@ -1412,15 +1417,15 @@ window.abrirBurndownVentana = function() {
     <div class="forecast">${forecastText}</div>
 
     <div class="chart-box">
-      <div class="chart-title">📈 GRÁFICO DE BURNDOWN</div>
+      <div class="chart-title">${tr353B('📈 GRÁFICO DE BURNDOWN','📈 BURNDOWN CHART')}</div>
       <div class="chart-toggles">
-        <label><input type="checkbox" data-dataset="0" checked><span class="toggle-color" style="background:#10b981;"></span>Línea Ideal</label>
-        <label><input type="checkbox" data-dataset="1" checked><span class="toggle-color" style="background:#f59e0b;"></span>Progreso Real</label>
-        <label><input type="checkbox" data-dataset="2" checked><span class="toggle-color" style="background:#e67e22;"></span>Proyección</label>
-        <label><input type="checkbox" data-dataset="3" checked><span class="toggle-color" style="background:#2ecc71;"></span>Optimista</label>
-        <label><input type="checkbox" data-dataset="4" checked><span class="toggle-color" style="background:#e74c3c;"></span>Pesimista</label>
-        <label><input type="checkbox" data-dataset="5" checked><span class="toggle-color" style="background:#3498db;"></span>Banda Superior</label>
-        <label><input type="checkbox" data-dataset="6" checked><span class="toggle-color" style="background:#3498db;"></span>Banda Inferior</label>
+        <label><input type="checkbox" data-dataset="0" checked><span class="toggle-color" style="background:#10b981;"></span>${tr353B('Línea Ideal','Ideal line')}</label>
+        <label><input type="checkbox" data-dataset="1" checked><span class="toggle-color" style="background:#f59e0b;"></span>${tr353B('Progreso Real','Actual progress')}</label>
+        <label><input type="checkbox" data-dataset="2" checked><span class="toggle-color" style="background:#e67e22;"></span>${tr353B('Proyección','Projection')}</label>
+        <label><input type="checkbox" data-dataset="3" checked><span class="toggle-color" style="background:#2ecc71;"></span>${tr353B('Optimista','Optimistic')}</label>
+        <label><input type="checkbox" data-dataset="4" checked><span class="toggle-color" style="background:#e74c3c;"></span>${tr353B('Pesimista','Pessimistic')}</label>
+        <label><input type="checkbox" data-dataset="5" checked><span class="toggle-color" style="background:#3498db;"></span>${tr353B('Banda Superior','Upper band')}</label>
+        <label><input type="checkbox" data-dataset="6" checked><span class="toggle-color" style="background:#3498db;"></span>${tr353B('Banda Inferior','Lower band')}</label>
       </div>
       <div class="chart-canvas-wrap">
         <canvas id="c"></canvas>
@@ -1428,17 +1433,17 @@ window.abrirBurndownVentana = function() {
     </div>
 
     <div class="section">
-      <h3>📊 Análisis del Proyecto</h3>
+      <h3>${tr353B('📊 Análisis del Proyecto','📊 Project analysis')}</h3>
       ${analysisHTML}
     </div>
 
     <div class="section">
-      <h3>🕒 Auditoría del Proyecto <span style="font-size:11px;color:#64748b;font-weight:normal;">(${recentTimeline.length} registros de tiempo)</span></h3>
+      <h3>🕒 ${tr353B('Auditoría del Proyecto','Project audit')} <span style="font-size:11px;color:#64748b;font-weight:normal;">(${recentTimeline.length} ${tr353B('registros de tiempo','time entries')})</span></h3>
       ${timelineHTML}
     </div>
 
     <div class="footer">
-      📊 Sistema Burndown VIP · Métricas en tiempo real · ${new Date().toLocaleString()}
+      📊 ${tr353B('Sistema Burndown VIP · Métricas en tiempo real','VIP Burndown System · Real-time metrics')} · ${new Date().toLocaleString(locale353B)}
     </div>
   </div>
 
@@ -1458,7 +1463,7 @@ window.addEventListener('load', function() {
       labels: ${JSON.stringify(labels)},
       datasets: [
         {
-          label: 'Línea Ideal',
+          label: ${JSON.stringify(tr353B('Línea Ideal','Ideal line'))},
           data: ${JSON.stringify(ideal.concat(new Array(maxLen - ideal.length).fill(null)))},
           borderColor: '#10b981',
           borderWidth: 2,
@@ -1468,7 +1473,7 @@ window.addEventListener('load', function() {
           tension: 0
         },
         {
-          label: 'Progreso Real',
+          label: ${JSON.stringify(tr353B('Progreso Real','Actual progress'))},
           data: ${JSON.stringify(real.concat(new Array(maxLen - real.length).fill(null)))},
           borderColor: '#f59e0b',
           borderWidth: 3,
@@ -1479,7 +1484,7 @@ window.addEventListener('load', function() {
           tension: 0.2
         },
         {
-          label: 'Proyección',
+          label: ${JSON.stringify(tr353B('Proyección','Projection'))},
           data: ${JSON.stringify(proyeccion)},
           borderColor: '#e67e22',
           borderWidth: 3,
@@ -1490,7 +1495,7 @@ window.addEventListener('load', function() {
           tension: 0
         },
         {
-          label: 'Optimista',
+          label: ${JSON.stringify(tr353B('Optimista','Optimistic'))},
           data: ${JSON.stringify(optimista)},
           borderColor: '#2ecc71',
           borderWidth: 2,
@@ -1501,7 +1506,7 @@ window.addEventListener('load', function() {
           tension: 0
         },
         {
-          label: 'Pesimista',
+          label: ${JSON.stringify(tr353B('Pesimista','Pessimistic'))},
           data: ${JSON.stringify(pesimista)},
           borderColor: '#e74c3c',
           borderWidth: 2,
@@ -1512,7 +1517,7 @@ window.addEventListener('load', function() {
           tension: 0
         },
         {
-          label: 'Banda Superior',
+          label: ${JSON.stringify(tr353B('Banda Superior','Upper band'))},
           data: ${JSON.stringify(bandaSup)},
           borderColor: 'transparent',
           backgroundColor: 'rgba(52,152,219,0.12)',
@@ -1521,7 +1526,7 @@ window.addEventListener('load', function() {
           spanGaps: true
         },
         {
-          label: 'Banda Inferior',
+          label: ${JSON.stringify(tr353B('Banda Inferior','Lower band'))},
           data: ${JSON.stringify(bandaInf)},
           borderColor: 'transparent',
           backgroundColor: 'rgba(52,152,219,0.12)',
@@ -1549,12 +1554,12 @@ window.addEventListener('load', function() {
           beginAtZero: true,
           ticks: { color: '#cbd5e1' },
           grid: { color: 'rgba(255,255,255,0.05)' },
-          title: { display: true, text: 'Tareas restantes', color: '#94a3b8', font: { size: 11 } }
+          title: { display: true, text: ${JSON.stringify(tr353B('Tareas restantes','Remaining tasks'))}, color: '#94a3b8', font: { size: 11 } }
         },
         x: {
           ticks: { color: '#cbd5e1' },
           grid: { display: false },
-          title: { display: true, text: 'Semanas', color: '#94a3b8', font: { size: 11 } }
+          title: { display: true, text: ${JSON.stringify(tr353B('Semanas','Weeks'))}, color: '#94a3b8', font: { size: 11 } }
         }
       }
     }
@@ -1575,7 +1580,7 @@ window.addEventListener('load', function() {
 </html>`;
 
   const w = window.open('', '_blank', 'width=1400,height=900,scrollbars=yes,resizable=yes');
-  if (!w) { alert('⚠️ Permite las ventanas emergentes'); return; }
+  if (!w) { alert(tr353B('⚠️ Permite las ventanas emergentes','⚠️ Allow pop-up windows')); return; }
   w.document.open();
   w.document.write(html);
   w.document.close();
