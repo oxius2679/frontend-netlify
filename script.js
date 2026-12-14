@@ -2599,84 +2599,69 @@ function loadConfig(pk) {
     const $ = (id) => overlay.querySelector('#' + id);
 
 
+// 351: la lectura financiera no puede bloquear la salida del panel.
 let financialLoadVersion = 0;
+let financialState351 = 'loading';
+const texto351 = (es,en) => localStorage.getItem('preferredLanguage') === 'en' ? en : es;
+const retry351 = document.createElement('button');
+retry351.id = 'retryFinancial351';
+retry351.type = 'button';
+retry351.style.cssText = 'background:#334155;color:white;border:1px solid #64748b;border-radius:6px;padding:8px 12px;cursor:pointer;margin:8px 0;';
+retry351.textContent = texto351('Reintentar consulta','Retry request');
+retry351.hidden = true;
+$('costSaveStatus').parentNode.insertBefore(retry351,$('costSaveStatus').nextSibling);
+retry351.onclick = () => { if (financialState351 === 'error') loadFinancialConfig(); };
+
+function financialControls351(state) {
+    financialState351 = state;
+    for (const control of overlay.querySelectorAll('input, button, select')) {
+        if (control.id === 'closeCostConfig') control.disabled = false;
+        else if (control.id === 'retryFinancial351') {
+            control.hidden = state !== 'error';
+            control.disabled = state !== 'error';
+        } else if (control.id === 'costProjectSelector') {
+            control.disabled = state === 'loading' || state === 'saving';
+        } else control.disabled = state !== 'ready';
+    }
+}
 
 async function loadFinancialConfig() {
+    if (!overlay.isConnected || financialState351 === 'saving') return;
     const version = ++financialLoadVersion;
     const selector = $('costProjectSelector');
     const project = projectsList[Number(selector.value)];
     const status = $('costSaveStatus');
-
-    if (!project || project.id == null) return;
-
-    const controls = Array.from(
-        overlay.querySelectorAll('input, button, select')
-    );
-
-    const previousStates = controls.map(
-        control => control.disabled
-    );
-
-    controls.forEach(control => {
-        control.disabled = true;
-    });
-
+    const active = () => overlay.isConnected && version === financialLoadVersion;
+    financialControls351('loading');
     status.style.color = '#93c5fd';
-    status.textContent = 'Consultando configuración financiera...';
-
+    status.textContent = texto351('Consultando configuración financiera...','Loading financial configuration...');
     try {
-        const data = await window.ZackyFinancialSync.load(
-            project.id
-        );
-
-        if (!overlay.isConnected ||
-            version !== financialLoadVersion) return;
-
-        if (data.configured && data.costConfig) {
+        if (!project || project.id == null) throw Error('Proyecto no válido');
+        const data = await window.ZackyFinancialSync.load(project.id);
+        if (!active()) return;
+        if (data.configured) {
+            if (!data.costConfig || !Array.isArray(data.costConfig.roles) || !Array.isArray(data.costConfig.fixedCosts)) throw Error('Configuración financiera inválida');
             window.currentCostConfig = data.costConfig;
-
-            $('costPerHourSlider').value =
-                data.costConfig.costPerHour;
-
-            $('costPerHourDisplay').textContent =
-                data.costConfig.currency + ' ' +
-                data.costConfig.costPerHour;
-
-            $('overheadSlider').value =
-                data.costConfig.overheadPercentage;
-
-            $('overheadDisplay').textContent =
-                data.costConfig.overheadPercentage + '%';
-
-            renderRoles();
-            renderFixed();
-            updateCostSummary();
-
+            $('costPerHourSlider').value = data.costConfig.costPerHour;
+            $('costPerHourDisplay').textContent = data.costConfig.currency + ' ' + data.costConfig.costPerHour;
+            $('overheadSlider').value = data.costConfig.overheadPercentage;
+            $('overheadDisplay').textContent = data.costConfig.overheadPercentage + '%';
+            renderRoles(); renderFixed(); updateCostSummary();
             status.style.color = '#2ecc71';
-            status.textContent =
-                'Configuración recuperada del servidor';
-
-        } else {
-            status.textContent =
-                'Sin configuración centralizada. Revisa y guarda los costes.';
-        }
-
-    } catch (error) {
-        if (overlay.isConnected &&
-            version === financialLoadVersion) {
+            status.textContent = texto351('Configuración recuperada del servidor','Configuration loaded from server');
+        } else if (data.configured === false) {
             status.style.color = '#f59e0b';
-            status.textContent =
-                'Configuración remota no disponible. Datos locales sin verificar.';
-        }
-    } finally {
-        if (version === financialLoadVersion) {
-            controls.forEach((control, index) => {
-                control.disabled = previousStates[index];
-            });
-        }
+            status.textContent = texto351('Sin configuración centralizada. Revisa y guarda los costes.','No saved server configuration. Review and save the costs.');
+        } else throw Error('Respuesta financiera no reconocida');
+        financialControls351('ready');
+    } catch (error) {
+        if (!active()) return;
+        console.warn('[Zacky 351] Consulta financiera no confirmada:', error?.status || error?.message);
+        financialControls351('error');
+        status.style.color = '#f59e0b';
+        status.textContent = texto351('No se pudo verificar la configuración. Reintenta o cierra. Edición y cálculo bloqueados por seguridad.','Configuration could not be verified. Retry or close. Editing and calculation are locked for safety.');
     }
 }
-
 
     function updateCostSummary() {
       const el = $('costSummary');
@@ -2822,7 +2807,7 @@ $('saveConfigBtn').onclick = async () => {
     const status = $('costSaveStatus');
     const selector = $('costProjectSelector');
 
-    if (button.disabled) return;
+    if (button.disabled || financialState351 !== 'ready') return;
 
     const idx = Number(selector.value);
     const project = projectsList[idx];
@@ -2851,20 +2836,7 @@ $('saveConfigBtn').onclick = async () => {
         return;
     }
 
-    button.disabled = true;
-    selector.disabled = true;
-
-    const controls = Array.from(
-        overlay.querySelectorAll('input, button, select')
-    );
-
-    const previousStates = controls.map(
-        control => control.disabled
-    );
-
-    controls.forEach(control => {
-        control.disabled = true;
-    });
+    financialControls351('saving');
 
     status.textContent = 'Guardando en el servidor...';
 
@@ -2894,17 +2866,13 @@ $('saveConfigBtn').onclick = async () => {
             status.style.color = '#ef4444';
         }
     } finally {
-        controls.forEach((control, index) => {
-            control.disabled = previousStates[index];
-        });
-
-        button.disabled = false;
-        selector.disabled = false;
+        if (overlay.isConnected) financialControls351('ready');
     }
 };
 
     // ─── Previsualización EVM (con sync agresivo) ───
     $('previewEVMBtn').onclick = () => {
+      if (financialState351 !== 'ready') return;
       readFormIntoConfig();
       saveConfig(window.__activeCostKey, window.currentCostConfig);
 
@@ -2926,9 +2894,12 @@ $('saveConfigBtn').onclick = async () => {
 
     // ─── Cambio de proyecto en el selector (con sync agresivo) ───
     $('costProjectSelector').onchange = function () {
-      // 1) guardar el actual
-      readFormIntoConfig();
-      saveConfig(window.__activeCostKey, window.currentCostConfig);
+      if (financialState351 === 'loading' || financialState351 === 'saving') return;
+      // No copiar datos locales sin verificar al cambiar de proyecto.
+      if (financialState351 === 'ready') {
+        readFormIntoConfig();
+        saveConfig(window.__activeCostKey, window.currentCostConfig);
+      }
 
       // 2) cargar el nuevo
       const newIdx = parseInt(this.value, 10);
@@ -2952,8 +2923,9 @@ $('saveConfigBtn').onclick = async () => {
 
     // ─── Cerrar ───
     $('closeCostConfig').onclick = () => {
-      readFormIntoConfig();
-      saveConfig(window.__activeCostKey, window.currentCostConfig);
+      if (financialState351 === 'saving' && !confirm(texto351('Hay un guardado en curso. Cerrar no cancela la petición. ¿Cerrar?','A save is in progress. Closing does not cancel the request. Close?'))) return;
+      ++financialLoadVersion;
+      // Cerrar nunca confirma ni guarda una configuración sin verificar.
       overlay.remove();
     };
 loadFinancialConfig();

@@ -27,7 +27,7 @@
 
         const timer = setTimeout(
             () => controller.abort(),
-            90000
+            method === 'GET' ? 30000 : 90000
         );
 
         try {
