@@ -730,7 +730,7 @@
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com",
       "font-src 'self' data: https://fonts.gstatic.com https://cdnjs.cloudflare.com",
       "img-src 'self' data: blob: https:",
-      "connect-src 'self' https://mi-sistema-proyectos-backend-4.onrender.com https://api.stripe.com https://cdn.jsdelivr.net https://www.google-analytics.com https://region1.google-analytics.com wss://zacky-backend-pruebas-v2.onrender.com",
+      "connect-src 'self' https://mi-sistema-proyectos-backend-4.onrender.com https://api.stripe.com https://cdn.jsdelivr.net https://www.google-analytics.com https://region1.google-analytics.com wss://mi-sistema-proyectos-backend-4.onrender.com",
       "frame-src 'self' https://js.stripe.com https://checkout.stripe.com",
       "object-src 'none'",
       "base-uri 'self'",

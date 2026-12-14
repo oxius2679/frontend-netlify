@@ -43677,7 +43677,7 @@ function initWebSocket() {
         }
         
         const socket = io('https://mi-sistema-proyectos-backend-4.onrender.com', {
-            transports: ['websocket', 'polling'],
+            transports: ['polling', 'websocket'],
             auth: { token: token },
             reconnection: true,
             reconnectionAttempts: 10,
@@ -62539,7 +62539,7 @@ function initWebSocketEnhanced() {
             if (!token) return;
             window.tiempoRealSocket = io('https://mi-sistema-proyectos-backend-4.onrender.com', {
                 auth: { token },
-                transports: ['websocket', 'polling']
+                transports: ['polling', 'websocket']
             });
             
             window.tiempoRealSocket.on('connect', function() {
@@ -81987,7 +81987,7 @@ if (window.location.search.includes('token=')) {
             
             // Conectar usando Socket.io
             window.collaborationSocket = io(COLLAB_CONFIG.API_URL, {
-                transports: ['websocket', 'polling'],
+                transports: ['polling', 'websocket'],
                 auth: { token: token },
                 reconnection: true,
                 reconnectionAttempts: 5
