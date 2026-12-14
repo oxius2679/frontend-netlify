@@ -12,6 +12,9 @@
     const originalCrear = window.crearDashboardEVMCompleto;
 
     let modoActual = 'hours';
+    // 356B: localizar solo textos propios del dashboard, sin modificar datos.
+    const tr356B = (es,en) => localStorage.getItem('preferredLanguage') === 'en' ? en : es;
+    const locale356B = () => tr356B('es-ES','en-GB');
 
     // ========== 0. INYECTAR ESTILOS VIP (una sola vez) ==========
     function injectVipBlueStyles() {
@@ -608,7 +611,7 @@
 const EV = evm.EV;
 if (PV === 0) return {
     spi: 1,
-    interpretacion: 'Sin datos suficientes',
+    interpretacion: tr356B("Sin datos suficientes","Insufficient data"),
     estado: 'neutral',
     color: '#93c5fd'
 };       
@@ -616,11 +619,11 @@ if (PV === 0) return {
  const spi = EV / PV;
         let interpretacion, estado, color;
 
-        if (spi >= 1.05)      { interpretacion = '🚀 ADELANTADO - Vas más rápido de lo planeado';  estado='excelente'; color='#22d3ee'; }
-        else if (spi >= 0.95) { interpretacion = '✅ EN TIEMPO - El cronograma está bajo control'; estado='bueno';     color='#60a5fa'; }
-        else if (spi >= 0.85) { interpretacion = '⚠️ LIGERO RETRASO - Requiere monitoreo';         estado='atencion';  color='#f59e0b'; }
-        else if (spi >= 0.7)  { interpretacion = '🔴 RETRASO SIGNIFICATIVO - Se requiere acción';  estado='riesgo';    color='#f97316'; }
-        else                  { interpretacion = '💀 RETRASO CRÍTICO - Intervención urgente';       estado='critico';   color='#ef4444'; }
+        if (spi >= 1.05)      { interpretacion = tr356B("🚀 ADELANTADO - Vas más rápido de lo planeado","🚀 AHEAD - Progress exceeds the plan");  estado='excelente'; color='#22d3ee'; }
+        else if (spi >= 0.95) { interpretacion = tr356B("✅ EN TIEMPO - El cronograma está bajo control","✅ ON TRACK - The schedule is under control"); estado='bueno';     color='#60a5fa'; }
+        else if (spi >= 0.85) { interpretacion = tr356B("⚠️ LIGERO RETRASO - Requiere monitoreo","⚠️ SLIGHT DELAY - Monitoring required");         estado='atencion';  color='#f59e0b'; }
+        else if (spi >= 0.7)  { interpretacion = tr356B("🔴 RETRASO SIGNIFICATIVO - Se requiere acción","🔴 SIGNIFICANT DELAY - Action required");  estado='riesgo';    color='#f97316'; }
+        else                  { interpretacion = tr356B("💀 RETRASO CRÍTICO - Intervención urgente","💀 CRITICAL DELAY - Urgent intervention");       estado='critico';   color='#ef4444'; }
 
         return { spi: spi.toFixed(2), interpretacion, estado, color };
     }
@@ -629,11 +632,11 @@ if (PV === 0) return {
     const fmtMoney = n => '€' + Math.round(n).toLocaleString('es-ES');
 
     function stateOf(v, t) {
-        if (v >= t.excelente) return { t:'EXCELENTE', c:'#22d3ee', i:'🏆' };
-        if (v >= t.bueno)     return { t:'ÓPTIMO',    c:'#60a5fa', i:'✅' };
-        if (v >= t.atencion)  return { t:'ATENCIÓN',  c:'#f59e0b', i:'⚠️' };
-        if (v >= t.riesgo)    return { t:'RIESGO',    c:'#f97316', i:'🔴' };
-        return                       { t:'CRÍTICO',   c:'#ef4444', i:'💀' };
+        if (v >= t.excelente) return { t:tr356B("EXCELENTE","EXCELLENT"), c:'#22d3ee', i:'🏆' };
+        if (v >= t.bueno)     return { t:tr356B("ÓPTIMO","OPTIMAL"),    c:'#60a5fa', i:'✅' };
+        if (v >= t.atencion)  return { t:tr356B("ATENCIÓN","WARNING"),  c:'#f59e0b', i:'⚠️' };
+        if (v >= t.riesgo)    return { t:tr356B("RIESGO","RISK"),    c:'#f97316', i:'🔴' };
+        return                       { t:tr356B("CRÍTICO","CRITICAL"),   c:'#ef4444', i:'💀' };
     }
 
     function render3DBar(label, value, max, c1, c2, c3) {
@@ -730,7 +733,7 @@ if (PV === 0) return {
         const validId = (typeof projectId === 'string' || Number.isSafeInteger(projectId)) && /^[A-Za-z0-9_-]{1,128}$/.test(String(projectId));
         const matches = validId && Array.isArray(window.projects) ? window.projects.filter(p => p && String(p.id) === String(projectId)) : [];
         const selected = window.projects?.[window.currentProjectIndex];
-        if (matches.length !== 1 || (selected && String(selected.id) !== String(projectId))) { alert('No se pudo identificar el proyecto de este cálculo. Vuelve a abrir la configuración de costos.'); return; }
+        if (matches.length !== 1 || (selected && String(selected.id) !== String(projectId))) { alert(tr356B("No se pudo identificar el proyecto de este cálculo. Vuelve a abrir la configuración de costos.","The project for this calculation could not be identified. Reopen cost configuration.")); return; }
         const tasks = matches[0].tasks || [];
 
         
@@ -739,7 +742,7 @@ const BAC = evm.BAC;
 const EV  = evm.EV;
 const AC  = evm.AC;
 const PV  = evm.PV;
-if (![BAC,EV,AC,PV].every(v => Number.isFinite(v) && v >= 0)) { alert('Los indicadores de costos no son válidos.'); return; }
+if (![BAC,EV,AC,PV].every(v => Number.isFinite(v) && v >= 0)) { alert(tr356B("Los indicadores de costos no son válidos.","The cost indicators are invalid.")); return; }
 const CPI = Number.isFinite(evm.CPI) ? evm.CPI : (AC > 0 ? EV / AC : 1);
 const SPI_num = PV > 0 ? EV / PV : 1;
 
@@ -757,24 +760,24 @@ const eficiencia = (CPI * 100).toFixed(1);
 
         // --- Análisis ejecutivo ---
         let analysis = '';
-        if (CPI >= 1 && SPI_num >= 0.95)     analysis = '✅ PROYECTO EN ÓPTIMO ESTADO — Costos y cronograma bajo control ejecutivo.';
-        else if (CPI >= 1 && SPI_num < 0.95) analysis = '⚠️ ATENCIÓN CRONOGRAMA — Finanzas sanas, el cronograma requiere aceleración táctica.';
-        else if (CPI < 1 && SPI_num >= 0.95) analysis = '⚠️ ATENCIÓN COSTOS — Cronograma en tiempo, sobrecosto detectado. Control presupuestario requerido.';
-        else                                  analysis = '🔴 ALERTA EJECUTIVA — Desviación crítica en costos y cronograma. Intervención inmediata.';
+        if (CPI >= 1 && SPI_num >= 0.95)     analysis = tr356B("✅ PROYECTO EN ÓPTIMO ESTADO — Costos y cronograma bajo control ejecutivo.","✅ PROJECT IN OPTIMAL CONDITION — Costs and schedule under executive control.");
+        else if (CPI >= 1 && SPI_num < 0.95) analysis = tr356B("⚠️ ATENCIÓN CRONOGRAMA — Finanzas sanas, el cronograma requiere aceleración táctica.","⚠️ SCHEDULE WARNING — Finances are sound; the schedule needs targeted acceleration.");
+        else if (CPI < 1 && SPI_num >= 0.95) analysis = tr356B("⚠️ ATENCIÓN COSTOS — Cronograma en tiempo, sobrecosto detectado. Control presupuestario requerido.","⚠️ COST WARNING — Schedule on track, cost overrun detected. Budget control required.");
+        else                                  analysis = tr356B("🔴 ALERTA EJECUTIVA — Desviación crítica en costos y cronograma. Intervención inmediata.","🔴 EXECUTIVE ALERT — Critical cost and schedule variance. Immediate intervention required.");
 
         // --- Recomendaciones ---
         const recomendaciones = [];
-        if (CPI < 0.85) { recomendaciones.push('Revisar urgentemente la asignación de recursos y horas registradas.'); recomendaciones.push('Implementar control diario de gastos vs presupuesto.'); }
-        else if (CPI < 0.95) { recomendaciones.push('Aplicar seguimiento más estricto de horas y estimaciones pendientes.'); recomendaciones.push('Revisar productividad y eliminar cuellos de botella.'); }
-        else if (CPI >= 1.1) { recomendaciones.push('Reconocer al equipo por la eficiencia y evaluar ampliación de alcance.'); recomendaciones.push('Documentar las prácticas exitosas para replicarlas.'); }
-        else { recomendaciones.push('Mantener el ritmo actual y control semanal de costos.'); }
+        if (CPI < 0.85) { recomendaciones.push(tr356B("Revisar urgentemente la asignación de recursos y horas registradas.","Urgently review resource allocation and logged hours.")); recomendaciones.push(tr356B("Implementar control diario de gastos vs presupuesto.","Implement daily spending versus budget checks.")); }
+        else if (CPI < 0.95) { recomendaciones.push(tr356B("Aplicar seguimiento más estricto de horas y estimaciones pendientes.","Monitor logged hours and remaining estimates more closely.")); recomendaciones.push(tr356B("Revisar productividad y eliminar cuellos de botella.","Review productivity and remove bottlenecks.")); }
+        else if (CPI >= 1.1) { recomendaciones.push(tr356B("Reconocer al equipo por la eficiencia y evaluar ampliación de alcance.","Recognise the team for its efficiency and assess possible scope expansion.")); recomendaciones.push(tr356B("Documentar las prácticas exitosas para replicarlas.","Document successful practices for reuse.")); }
+        else { recomendaciones.push(tr356B("Mantener el ritmo actual y control semanal de costos.","Maintain the current pace and weekly cost monitoring.")); }
 
-        if (SPI_num < 0.85) { recomendaciones.push('Priorizar tareas de la ruta crítica y añadir recursos a actividades clave.'); recomendaciones.push('Revisar dependencias y eliminar bloqueos del cronograma.'); }
-        else if (SPI_num < 0.95) { recomendaciones.push('Acelerar el ritmo en tareas con holgura disponible.'); recomendaciones.push('Revalidar estimaciones de duración y fechas comprometidas.'); }
-        else if (SPI_num > 1.05) { recomendaciones.push('Excelente velocidad — considerar adelantar entregas y liberar holgura.'); }
-        else { recomendaciones.push('Cronograma bajo control — continuar monitoreo semanal.'); }
+        if (SPI_num < 0.85) { recomendaciones.push(tr356B("Priorizar tareas de la ruta crítica y añadir recursos a actividades clave.","Prioritise critical-path tasks and add resources to key activities.")); recomendaciones.push(tr356B("Revisar dependencias y eliminar bloqueos del cronograma.","Review dependencies and remove schedule blockers.")); }
+        else if (SPI_num < 0.95) { recomendaciones.push(tr356B("Acelerar el ritmo en tareas con holgura disponible.","Accelerate work on tasks with available float.")); recomendaciones.push(tr356B("Revalidar estimaciones de duración y fechas comprometidas.","Revalidate duration estimates and committed dates.")); }
+        else if (SPI_num > 1.05) { recomendaciones.push(tr356B("Excelente velocidad — considerar adelantar entregas y liberar holgura.","Excellent velocity — consider earlier delivery and freeing up float.")); }
+        else { recomendaciones.push(tr356B("Cronograma bajo control — continuar monitoreo semanal.","Schedule under control — continue weekly monitoring.")); }
 
-        recomendaciones.push('Convocar reunión ejecutiva de revisión en los próximos 7 días.');
+        recomendaciones.push(tr356B("Convocar reunión ejecutiva de revisión en los próximos 7 días.","Schedule an executive review meeting within the next 7 days."));
 
         const maxBar = Math.max(1, BAC, AC, EV, PV);
 
@@ -787,12 +790,12 @@ const eficiencia = (CPI * 100).toFixed(1);
                 <div class="vip-blue-logo">💰</div>
                 <div>
                   <h1 class="vip-blue-title">EVM EXECUTIVE DASHBOARD</h1>
-                  <div class="vip-blue-subtitle">Análisis de Valor Ganado · Nivel Ejecutivo</div>
+                  <div class="vip-blue-subtitle">${tr356B("Análisis de Valor Ganado · Nivel Ejecutivo","Earned Value Analysis · Executive Level")}</div>
                 </div>
               </div>
               <div style="display:flex;gap:10px;">
-                <button class="vip-blue-btn vip-blue-btn-primary" onclick="window.__vipBluePrint()">🖨️ Imprimir</button>
-                <button class="vip-blue-btn vip-blue-btn-danger" onclick="document.querySelector('.vip-blue-overlay').remove()">✕ Cerrar</button>
+                <button class="vip-blue-btn vip-blue-btn-primary" onclick="window.__vipBluePrint()">${tr356B("🖨️ Imprimir","🖨️ Print")}</button>
+                <button class="vip-blue-btn vip-blue-btn-danger" onclick="document.querySelector('.vip-blue-overlay').remove()">${tr356B("✕ Cerrar","✕ Close")}</button>
               </div>
             </div>
 
@@ -801,15 +804,15 @@ const eficiencia = (CPI * 100).toFixed(1);
               <div class="vip-blue-status">
                 <div class="vip-blue-status-card" style="--c:${cpiState.c}">
                   <div class="vip-blue-status-icon">${cpiState.i}</div>
-                  <div class="vip-blue-status-label">Estado Costos · CPI</div>
+                  <div class="vip-blue-status-label">${tr356B("Estado Costos · CPI","Cost Status · CPI")}</div>
                   <div class="vip-blue-status-value">${cpiState.t} · ${CPI.toFixed(2)}</div>
-                  <div class="vip-blue-status-desc">${CPI >= 1 ? 'Eficiencia financiera — gastando menos de lo ganado.' : 'Sobrecosto detectado — gastando más de lo ganado.'}</div>
+                  <div class="vip-blue-status-desc">${CPI >= 1 ? tr356B("Eficiencia financiera — gastando menos de lo ganado.","Financial efficiency — spending less than earned value.") : tr356B("Sobrecosto detectado — gastando más de lo ganado.","Cost overrun detected — spending more than earned value.")}</div>
                 </div>
                 <div class="vip-blue-status-card" style="--c:${spiState.c}">
                   <div class="vip-blue-status-icon">${spiState.i}</div>
-                  <div class="vip-blue-status-label">Estado Cronograma · SPI</div>
+                  <div class="vip-blue-status-label">${tr356B("Estado Cronograma · SPI","Schedule Status · SPI")}</div>
                   <div class="vip-blue-status-value">${spiState.t} · ${spiData.spi}</div>
-                  <div class="vip-blue-status-desc">${SPI_num >= 0.95 ? 'Cronograma bajo control — ritmo adecuado.' : 'Retraso detectado — acelerar ejecución.'}</div>
+                  <div class="vip-blue-status-desc">${SPI_num >= 0.95 ? tr356B("Cronograma bajo control — ritmo adecuado.","Schedule under control — adequate pace.") : tr356B("Retraso detectado — acelerar ejecución.","Delay detected — accelerate execution.")}</div>
                 </div>
               </div>
 
@@ -820,29 +823,29 @@ const eficiencia = (CPI * 100).toFixed(1);
 
               <div class="vip-blue-kpi-grid">
                 <div class="vip-blue-kpi" style="--c:#60a5fa">
-                  <div class="vip-blue-kpi-label">BAC · Presupuesto</div>
+                  <div class="vip-blue-kpi-label">${tr356B("BAC · Presupuesto","BAC · Budget")}</div>
                   <div class="vip-blue-kpi-value" data-count="${BAC}">€0</div>
-                  <div class="vip-blue-kpi-sub">Presupuesto total autorizado</div>
+                  <div class="vip-blue-kpi-sub">${tr356B("Presupuesto total autorizado","Total authorised budget")}</div>
                 </div>
                 <div class="vip-blue-kpi" style="--c:#22d3ee">
-                  <div class="vip-blue-kpi-label">PV · Valor Planificado</div>
+                  <div class="vip-blue-kpi-label">${tr356B("PV · Valor Planificado","PV · Planned Value")}</div>
                   <div class="vip-blue-kpi-value" data-count="${PV}">€0</div>
-                  <div class="vip-blue-kpi-sub">Trabajo programado a la fecha</div>
+                  <div class="vip-blue-kpi-sub">${tr356B("Trabajo programado a la fecha","Work scheduled to date")}</div>
                 </div>
                 <div class="vip-blue-kpi" style="--c:#34d399">
-                  <div class="vip-blue-kpi-label">EV · Valor Ganado</div>
+                  <div class="vip-blue-kpi-label">${tr356B("EV · Valor Ganado","EV · Earned Value")}</div>
                   <div class="vip-blue-kpi-value" data-count="${EV}">€0</div>
-                  <div class="vip-blue-kpi-sub">Trabajo realmente completado</div>
+                  <div class="vip-blue-kpi-sub">${tr356B("Trabajo realmente completado","Work actually completed")}</div>
                 </div>
                 <div class="vip-blue-kpi" style="--c:#f87171">
-                  <div class="vip-blue-kpi-label">AC · Costo Real</div>
+                  <div class="vip-blue-kpi-label">${tr356B("AC · Costo Real","AC · Actual Cost")}</div>
                   <div class="vip-blue-kpi-value" data-count="${AC}">€0</div>
-                  <div class="vip-blue-kpi-sub">Costo incurrido real</div>
+                  <div class="vip-blue-kpi-sub">${tr356B("Costo incurrido real","Actual cost incurred")}</div>
                 </div>
               </div>
 
               <div class="vip-blue-card">
-                <h3 class="vip-blue-card-title">Comparativa PV · EV · AC · BAC</h3>
+                <h3 class="vip-blue-card-title">${tr356B("Comparativa PV · EV · AC · BAC","PV · EV · AC · BAC Comparison")}</h3>
                 <div class="vip-blue-bars-wrap">
                   ${render3DBar('PV',  PV,  maxBar, '#60a5fa', '#1e40af', '#0d1f4d')}
                   ${render3DBar('EV',  EV,  maxBar, '#34d399', '#065f46', '#04361e')}
@@ -852,26 +855,26 @@ const eficiencia = (CPI * 100).toFixed(1);
               </div>
 
               <div class="vip-blue-card">
-                <h3 class="vip-blue-card-title">Progreso del Presupuesto</h3>
+                <h3 class="vip-blue-card-title">${tr356B("Progreso del Presupuesto","Budget Progress")}</h3>
                 <div style="display:flex;justify-content:center;align-items:center;gap:30px;flex-wrap:wrap;">
                   <div style="width:220px;height:220px;position:relative;">
                     <canvas id="vipBlue-doughnut"></canvas>
                     <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;">
                       <div style="font-size:32px;font-weight:900;color:#fff;text-shadow:0 0 28px rgba(96,165,250,0.85);font-variant-numeric:tabular-nums;">${pctComplete.toFixed(1)}%</div>
-                      <div style="font-size:10px;color:#93c5fd;letter-spacing:3px;text-transform:uppercase;margin-top:4px;">Completado</div>
+                      <div style="font-size:10px;color:#93c5fd;letter-spacing:3px;text-transform:uppercase;margin-top:4px;">${tr356B("Completado","Completed")}</div>
                     </div>
                   </div>
                   <div style="display:flex;flex-direction:column;gap:14px;min-width:200px;">
                     <div style="display:flex;align-items:center;gap:10px;color:#dbeafe;font-size:13px;">
                       <span style="width:14px;height:14px;border-radius:4px;background:linear-gradient(135deg,#60a5fa,#1e40af);box-shadow:0 0 12px #60a5fa;"></span>
-                      Ganado <strong style="color:#60a5fa;margin-left:auto;font-variant-numeric:tabular-nums;">${pctComplete.toFixed(1)}%</strong>
+                      ${tr356B("Ganado","Earned")} <strong style="color:#60a5fa;margin-left:auto;font-variant-numeric:tabular-nums;">${pctComplete.toFixed(1)}%</strong>
                     </div>
                     <div style="display:flex;align-items:center;gap:10px;color:#dbeafe;font-size:13px;">
                       <span style="width:14px;height:14px;border-radius:4px;background:linear-gradient(135deg,#93c5fd,#1e3a8a);box-shadow:0 0 12px #3b82f6;"></span>
-                      Restante <strong style="color:#93c5fd;margin-left:auto;font-variant-numeric:tabular-nums;">${(100-pctComplete).toFixed(1)}%</strong>
+                      ${tr356B("Restante","Remaining")} <strong style="color:#93c5fd;margin-left:auto;font-variant-numeric:tabular-nums;">${(100-pctComplete).toFixed(1)}%</strong>
                     </div>
                     <div style="margin-top:8px;padding:14px;background:linear-gradient(135deg,rgba(30,58,138,0.5),rgba(15,25,60,0.8));border-radius:12px;border:1px solid rgba(96,165,250,0.28);">
-                      <div style="color:#93c5fd;font-size:10px;letter-spacing:2px;text-transform:uppercase;">Eficiencia Financiera</div>
+                      <div style="color:#93c5fd;font-size:10px;letter-spacing:2px;text-transform:uppercase;">${tr356B("Eficiencia Financiera","Financial Efficiency")}</div>
                       <div style="font-size:24px;font-weight:900;color:${CPI>=1?'#34d399':'#f87171'};text-shadow:0 0 20px ${CPI>=1?'#34d399':'#f87171'};font-variant-numeric:tabular-nums;">${eficiencia}%</div>
                     </div>
                   </div>
@@ -879,32 +882,32 @@ const eficiencia = (CPI * 100).toFixed(1);
               </div>
 
               <div class="vip-blue-card">
-                <h3 class="vip-blue-card-title">Pronóstico Financiero</h3>
+                <h3 class="vip-blue-card-title">${tr356B("Pronóstico Financiero","Financial Forecast")}</h3>
                 <div class="vip-blue-forecast-grid">
                   <div class="vip-blue-forecast" style="--c:#60a5fa">
-                    <div class="vip-blue-forecast-label">EAC · Estimado Final</div>
+                    <div class="vip-blue-forecast-label">${tr356B("EAC · Estimado Final","EAC · Estimate at Completion")}</div>
                     <div class="vip-blue-forecast-value">${fmtMoney(EAC)}</div>
-                    <div class="vip-blue-forecast-sub">Costo proyectado al cierre</div>
+                    <div class="vip-blue-forecast-sub">${tr356B("Costo proyectado al cierre","Projected cost at completion")}</div>
                   </div>
                   <div class="vip-blue-forecast" style="--c:#22d3ee">
-                    <div class="vip-blue-forecast-label">ETC · Restante</div>
+                    <div class="vip-blue-forecast-label">${tr356B("ETC · Restante","ETC · Estimate to Complete")}</div>
                     <div class="vip-blue-forecast-value">${fmtMoney(ETC)}</div>
-                    <div class="vip-blue-forecast-sub">Falta por gastar</div>
+                    <div class="vip-blue-forecast-sub">${tr356B("Falta por gastar","Remaining projected expenditure")}</div>
                   </div>
                   <div class="vip-blue-forecast" style="--c:${VAC>=0?'#34d399':'#f87171'}">
-                    <div class="vip-blue-forecast-label">VAC · Variación</div>
+                    <div class="vip-blue-forecast-label">${tr356B("VAC · Variación","VAC · Variance at Completion")}</div>
                     <div class="vip-blue-forecast-value">${VAC>=0?'+':'-'}${fmtMoney(Math.abs(VAC))}</div>
-                    <div class="vip-blue-forecast-sub">${VAC>=0?'Ahorro proyectado':'Sobrecosto proyectado'}</div>
+                    <div class="vip-blue-forecast-sub">${VAC>=0?tr356B("Ahorro proyectado","Projected savings"):tr356B("Sobrecosto proyectado","Projected overrun")}</div>
                   </div>
                 </div>
               </div>
 
               ${tasks.length > 0 ? `
               <div class="vip-blue-card">
-                <h3 class="vip-blue-card-title">Detalle de Tareas</h3>
+                <h3 class="vip-blue-card-title">${tr356B("Detalle de Tareas","Task Details")}</h3>
                 <table class="vip-blue-table">
                   <thead>
-                    <tr><th>Tarea</th><th style="width:34%">Progreso</th><th>Estado</th><th style="text-align:right;">Reg. / Est.</th></tr>
+                    <tr><th>${tr356B("Tarea","Task")}</th><th style="width:34%">${tr356B("Progreso","Progress")}</th><th>${tr356B("Estado","Status")}</th><th style="text-align:right;">${tr356B("Reg. / Est.","Logged / Est.")}</th></tr>
                   </thead>
                   <tbody>
                     ${tasks.slice(0,20).map(t => {
@@ -917,22 +920,22 @@ const eficiencia = (CPI * 100).toFixed(1);
 
                       let c, st;
                       if (statusRaw === 'completed' || statusRaw === 'complete' || statusRaw === 'done' || prog >= 100) {
-                          c = '#86efac'; st = 'Completada';        // ✅ verde claro
+                          c = '#86efac'; st = tr356B("Completada","Completed");        // ✅ verde claro
                       }
                       else if (statusRaw === 'overdue' || statusRaw === 'late' || statusRaw === 'delayed' || vencida) {
-                          c = '#ef4444'; st = 'Rezagada';          // 🔴 rojo
+                          c = '#ef4444'; st = tr356B("Rezagada","Overdue");          // 🔴 rojo
                       }
                       else if (statusRaw === 'inprogress' || statusRaw === 'in_progress' || statusRaw === 'in-progress'
                             || statusRaw === 'ongoing' || statusRaw === 'active' || prog > 0) {
-                          c = '#2dd4bf'; st = 'En curso';          // ⚠️ verde azulado (teal)
+                          c = '#2dd4bf'; st = tr356B("En curso","In progress");          // ⚠️ verde azulado (teal)
                       }
                       else {
-                          c = '#facc15'; st = 'Pendiente';         // ⏳ amarillo
+                          c = '#facc15'; st = tr356B("Pendiente","Pending");         // ⏳ amarillo
                       }
 
                       return `
                         <tr style="--rowc:${c}">
-                          <td>${(t.name || 'Tarea').substring(0,50)}</td>
+                          <td>${(t.name || tr356B("Tarea","Task")).substring(0,50)}</td>
                           <td>
                             <div style="display:flex;align-items:center;gap:10px;">
                               <div style="flex:1;height:6px;background:rgba(147,197,253,0.12);border-radius:3px;overflow:hidden;box-shadow:inset 0 1px 2px rgba(0,0,0,0.55);">
@@ -954,18 +957,18 @@ const eficiencia = (CPI * 100).toFixed(1);
 
               <div class="vip-blue-detail-grid">
                 <div class="vip-blue-card" style="margin-bottom:0;">
-                  <h3 class="vip-blue-card-title">Análisis Detallado</h3>
-                  <div class="vip-blue-detail-item"><strong>💰 Situación financiera:</strong> Presupuesto ${fmtMoney(BAC)} · Valor ganado ${fmtMoney(EV)} · Costo real ${fmtMoney(AC)}</div>
-                  <div class="vip-blue-detail-item"><strong>⏰ Situación de tiempo:</strong> SPI = ${spiData.spi} · ${spiData.interpretacion}</div>
-                  <div class="vip-blue-detail-item"><strong>📊 Progreso:</strong> ${pctComplete.toFixed(1)}% del presupuesto completado</div>
-                  <div class="vip-blue-detail-item"><strong>⚡ Eficiencia:</strong> ${eficiencia}% ${CPI >= 1 ? 'por debajo del presupuesto' : 'por encima del presupuesto'}</div>
+                  <h3 class="vip-blue-card-title">${tr356B("Análisis Detallado","Detailed Analysis")}</h3>
+                  <div class="vip-blue-detail-item"><strong>${tr356B("💰 Situación financiera:","💰 Financial status:")}</strong> ${tr356B("Presupuesto","Budget")} ${fmtMoney(BAC)} · ${tr356B("Valor ganado","Earned value")} ${fmtMoney(EV)} · ${tr356B("Costo real","Actual cost")} ${fmtMoney(AC)}</div>
+                  <div class="vip-blue-detail-item"><strong>${tr356B("⏰ Situación de tiempo:","⏰ Schedule status:")}</strong> SPI = ${spiData.spi} · ${spiData.interpretacion}</div>
+                  <div class="vip-blue-detail-item"><strong>${tr356B("📊 Progreso:","📊 Progress:")}</strong> ${pctComplete.toFixed(1)}% ${tr356B("del presupuesto completado","of the budget completed")}</div>
+                  <div class="vip-blue-detail-item"><strong>${tr356B("⚡ Eficiencia:","⚡ Efficiency:")}</strong> ${eficiencia}% ${CPI >= 1 ? tr356B("por debajo del presupuesto","below budget") : tr356B("por encima del presupuesto","above budget")}</div>
                   <div class="vip-blue-detail-item" style="border-left-color:${VAC>=0?'#34d399':'#f87171'};">
-                    <strong>${VAC>=0?'✅ Buenas noticias':'⚠️ Alerta'}:</strong> ${VAC>=0?'Ahorro estimado de ':'Sobrecosto estimado de '}${fmtMoney(Math.abs(VAC))}
+                    <strong>${VAC>=0?tr356B("✅ Buenas noticias","✅ Good news"):tr356B("⚠️ Alerta","⚠️ Alert")}:</strong> ${VAC>=0?tr356B("Ahorro estimado de ","Estimated savings of "):tr356B("Sobrecosto estimado de ","Estimated overrun of ")}${fmtMoney(Math.abs(VAC))}
                   </div>
                 </div>
 
                 <div class="vip-blue-card" style="margin-bottom:0;">
-                  <h3 class="vip-blue-card-title">Recomendaciones Ejecutivas</h3>
+                  <h3 class="vip-blue-card-title">${tr356B("Recomendaciones Ejecutivas","Executive Recommendations")}</h3>
                   <div class="vip-blue-recommend" style="grid-template-columns:1fr;">
                     ${recomendaciones.map((r,i) => `
                       <div class="vip-blue-rec-item">
@@ -974,8 +977,8 @@ const eficiencia = (CPI * 100).toFixed(1);
                       </div>`).join('')}
                   </div>
                   <div style="margin-top:16px;padding:14px;background:linear-gradient(135deg,rgba(30,58,138,0.5),rgba(15,25,60,0.8));border-radius:12px;border:1px solid rgba(96,165,250,0.28);">
-                    <div style="color:#93c5fd;font-size:10px;letter-spacing:2px;text-transform:uppercase;">📅 Próxima revisión ejecutiva</div>
-                    <div style="color:#fff;font-size:14px;font-weight:700;margin-top:4px;">${new Date(Date.now() + 7*86400000).toLocaleDateString('es-ES')}</div>
+                    <div style="color:#93c5fd;font-size:10px;letter-spacing:2px;text-transform:uppercase;">${tr356B("📅 Próxima revisión ejecutiva","📅 Next executive review")}</div>
+                    <div style="color:#fff;font-size:14px;font-weight:700;margin-top:4px;">${new Date(Date.now() + 7*86400000).toLocaleDateString(locale356B())}</div>
                   </div>
                 </div>
               </div>
@@ -983,7 +986,7 @@ const eficiencia = (CPI * 100).toFixed(1);
             </div>
 
             <div class="vip-blue-footer">
-              Reporte generado ${new Date().toLocaleString('es-ES')} · Sistema EVM Ejecutivo · CONFIDENCIAL
+              ${tr356B("Reporte generado","Report generated")} ${new Date().toLocaleString(locale356B())} · ${tr356B("Sistema EVM Ejecutivo · CONFIDENCIAL","Executive EVM System · CONFIDENTIAL")}
             </div>
           </div>
         </div>`;
@@ -1027,7 +1030,7 @@ const eficiencia = (CPI * 100).toFixed(1);
             new Chart(ctx, {
                 type: 'doughnut',
                 data: {
-                    labels: ['Completado', 'Restante'],
+                    labels: [tr356B("Completado","Completed"), tr356B("Restante","Remaining")],
                     datasets: [{
                         data: [pctComplete, 100 - pctComplete],
                         backgroundColor: [gBlue, gDark],
