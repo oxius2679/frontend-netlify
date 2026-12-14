@@ -1692,7 +1692,7 @@
               <div class="ds-card">
                 <h3 class="ds-card-title">${tr356C("🤖 Asistente IA Ejecutivo","🤖 Executive AI Assistant")}</h3>
                 <div id="ds-ai-credits-356e" hidden role="status" aria-live="polite" style="display:none;border:1px solid rgba(168,85,247,.45);border-radius:8px;padding:10px 12px;margin:8px 0 12px;">
-                  <strong>Zacky AI Credits · ${tr356C("Vista previa privada","Private preview")}</strong>
+                  <strong id="ds-ai-credits-title-356e">Zacky AI Credits · ${tr356C("Vista previa privada","Private preview")}</strong>
                   <div id="ds-ai-credits-text-356e">${tr356C("Consultando saldo…","Checking balance…")}</div>
                   <progress id="ds-ai-credits-bar-356e" value="0" max="1" hidden style="width:100%;accent-color:#a855f7;"></progress>
                   <button type="button" class="ds-btn" id="ds-ai-credits-refresh-356e">${tr356C("Actualizar saldo","Refresh balance")}</button>
@@ -2784,10 +2784,10 @@
         if(output._creditRevision356e!==revision||!output.isConnected||token!==(localStorage.getItem('token')||localStorage.getItem('authToken')))return;
         if(d.code==='AI_CREDITS_DISABLED'){output.textContent=tr356C('Control de créditos aún no activado.','Credit control not enabled yet.');return;}
         const c=d.credits;
-        if(!r.ok||!d.success||d.preview!==true||!c||![c.disponibles,c.cuotaMensual,c.usados,c.reservados].every(n=>Number.isSafeInteger(n)&&n>=0)||typeof c.mes!=='string'||!/^\d{4}-\d{2}$/.test(c.mes))throw Error('BALANCE');
+        if(!r.ok||!d.success||(d.preview!==true&&d.mode!=='text-live')||!c||![c.disponibles,c.cuotaMensual,c.usados,c.reservados].every(n=>Number.isSafeInteger(n)&&n>=0)||typeof c.mes!=='string'||!/^\d{4}-\d{2}$/.test(c.mes))throw Error('BALANCE');
         const next=new Date(Date.UTC(Number(c.mes.slice(0,4)),Number(c.mes.slice(5,7)),1)).toISOString().slice(0,10);
         output.textContent=tr356C('Disponibles: ','Available: ')+c.disponibles+' / '+c.cuotaMensual+' · '+tr356C('Consumidos: ','Used: ')+c.usados+' · '+tr356C('Reservados: ','Reserved: ')+c.reservados+' · '+tr356C('Renovación UTC: ','UTC renewal: ')+next+(c.bloqueadoGlobal?' · '+tr356C('Presupuesto bloqueado','Budget blocked'):'');
-        bar.max=Math.max(1,c.cuotaMensual);bar.value=Math.min(c.disponibles,bar.max);bar.hidden=false;panel.hidden=false;panel.style.display='';if(d.attemptUsed)output.textContent+=tr356C(' · Intento privado utilizado',' · Private attempt used');
+        bar.max=Math.max(1,c.cuotaMensual);bar.value=Math.min(c.disponibles,bar.max);bar.hidden=false;panel.hidden=false;panel.style.display='';if(d.attemptUsed)output.textContent+=tr356C(' · Intento privado utilizado',' · Private attempt used');const title=document.getElementById('ds-ai-credits-title-356e');if(title)title.textContent='Zacky AI Credits · '+(d.mode==='text-live'?tr356C('Consultas de texto','Text queries'):tr356C('Vista previa privada','Private preview'));
       }catch(e){if(output._creditRevision356e===revision&&output.isConnected){output.textContent=tr356C('Saldo no disponible.','Balance unavailable.');bar.hidden=true;}}
     },
     wireEvents() {
