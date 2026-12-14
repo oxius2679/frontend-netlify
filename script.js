@@ -7026,9 +7026,10 @@ console.log('✅ Código de reporte ejecutivo cargado correctamente');
     // Interceptar renderKanbanTasks para actualizar contadores
     if (typeof renderKanbanTasks === 'function') {
         const originalRender = renderKanbanTasks;
-        renderKanbanTasks = function() {
-            originalRender();
+        renderKanbanTasks = function(...args) {
+            const result = originalRender.apply(this, args);
             setTimeout(agregarContadoresColumnas, 300);
+            return result;
         };
     }
     
@@ -7043,17 +7044,7 @@ console.log('✅ Código de reporte ejecutivo cargado correctamente');
 // 🔄 REFRESCAR BOARD AL CAMBIAR IDIOMA
 // ============================================
 
-document.addEventListener('languageChanged', function() {
-    console.log('🌐 Idioma cambiado, refrescando board...');
-    const boardView = document.getElementById('boardView');
-    if (boardView && boardView.classList.contains('active')) {
-        if (typeof renderKanbanTasks === 'function') {
-            renderKanbanTasks();
-
-        }
-    }
-});
-
+document.addEventListener('languageChanged', renderBoardTasks);
 
 // ============================================
 // 🔄 REFRESCAR CALENDARIO AL CAMBIAR IDIOMA
@@ -7071,44 +7062,15 @@ document.addEventListener('languageChanged', function() {
 
 // ===== RENDERIZAR TAREAS EN BOARD =====
 function renderBoardTasks() {
-  const project = projects[currentProjectIndex];
-  if (!project) return;
-
-  // Nombre del proyecto
-  document.getElementById('projectName').textContent = project.name || 'Sin nombre';
-
-  const tasks = project.tasks || [];
-  
-  // Aplicar filtros
-  const assignee = document.getElementById('filterAssignee')?.value || '';
-  const priority = document.getElementById('filterPriority')?.value || '';
-  const status = document.getElementById('filterStatus')?.value || '';
-
-  let filtered = tasks;
-  if (assignee) filtered = filtered.filter(t => t.assignee === assignee);
-  if (priority) filtered = filtered.filter(t => t.priority === priority);
-  if (status) filtered = filtered.filter(t => t.status === status);
-
-  // Separar por estado
-  const pending = filtered.filter(t => t.status === 'pending');
-  const inProgress = filtered.filter(t => t.status === 'inProgress');
-  const completed = filtered.filter(t => t.status === 'completed');
-  const overdue = filtered.filter(t => t.status === 'overdue');
-
-  // Renderizar columnas
-  renderColumn('pendingList', pending);
-  renderColumn('inProgressList', inProgress);
-  renderColumn('completedList', completed);
-  renderColumn('overdueList', overdue);
-
-  // Contadores
-  {const el=document.getElementById('pendingCount');if(el)el.textContent=pending.length;}
-  {const el=document.getElementById('inProgressCount');if(el)el.textContent=inProgress.length;}
-  {const el=document.getElementById('completedCount');if(el)el.textContent=completed.length;}
-  {const el=document.getElementById('overdueCount');if(el)el.textContent=overdue.length;}
-
-  // Poblar filtros
-  populateFilters(tasks);
+  // 341: una sola ruta de renderizado, con los filtros y tarjetas actuales.
+  const board = document.getElementById('boardView');
+  if (!board || board.classList.contains('hidden')) return;
+  const select = document.getElementById('filterAssignee');
+  const all = select?.options?.[0];
+  if (all && all.value === '') {
+    all.textContent = localStorage.getItem('preferredLanguage') === 'en' ? 'All' : 'Todos';
+  }
+  if (typeof renderKanbanTasks === 'function') renderKanbanTasks();
 }
 
 function traducirKanbanLegacy306(key){const m={"column_empty":["Sin tareas","No tasks"],"task_unassigned":["Sin asignar","Unassigned"],"task_no_date":["Sin fecha","No date"],"status_pending":["Pendiente","Pending"],"status_inProgress":["En progreso","In progress"],"status_completed":["Completada","Completed"],"status_overdue":["Rezagada","Overdue"],"priority_baja":["Baja","Low"],"priority_media":["Media","Medium"],"priority_alta":["Alta","High"],"priority_low":["Baja","Low"],"priority_medium":["Media","Medium"],"priority_high":["Alta","High"],"task_assigned_to":["Asignado a","Assigned to"],"task_deadline":["Fecha limite","Deadline"],"task_status":["Estado","Status"],"task_priority":["Prioridad","Priority"],"task_edit":["Editar","Edit"],"task_delete":["Eliminar","Delete"],"filter_all":["Todos","All"],"confirm_delete":["¿Eliminar tarea?","Delete task?"],"task_deleted":["Tarea eliminada","Task deleted"]};return Object.hasOwn(m,key)?m[key][localStorage.getItem("preferredLanguage")==="en"?1:0]:key;}
@@ -7199,41 +7161,8 @@ window.editTask = function(index) {
   // Abre tu modal de edición aquí
 };
 
-// ===== EVENTOS DE FILTROS =====
-document.addEventListener('DOMContentLoaded', function() {
-  document.getElementById('filterAssignee')?.addEventListener('change', renderBoardTasks);
-  document.getElementById('filterPriority')?.addEventListener('change', renderBoardTasks);
-  document.getElementById('filterStatus')?.addEventListener('change', renderBoardTasks);
-  document.getElementById('clearFiltersBtn')?.addEventListener('click', function() {
-    document.getElementById('filterAssignee').value = '';
-    document.getElementById('filterPriority').value = '';
-    document.getElementById('filterStatus').value = '';
-    renderBoardTasks();
-// Cargar proyectos desde el backend (propios + colaborativos)
-loadUserProjectsAndRefresh().then(success => {
-    if (!success) {
-        // Fallback: cargar desde localStorage si existe
-        const stored = localStorage.getItem('projects');
-        if (stored) {
-            try {
-                window.projects = JSON.parse(stored);
-                if (typeof renderProjectList === 'function') {
-                    renderProjectList(window.projects);
-                }
-                console.log('📂 Proyectos cargados desde localStorage (fallback)');
-            } catch(e) {}
-        }
-    }
-});
-  });
-
-  // Re-renderizar al cambiar idioma
-  document.addEventListener('languageChanged', renderBoardTasks);
-});
-
-
-
-
+// 341: los filtros del Kanban se registran en setupEventListeners.
+// No se vuelve a cargar el proyecto ni se activa el renderizador antiguo al cambiar idioma.
 
 // ============================================================
 // 🔒 SISTEMA DE PRUEBA DE 7 DÍAS - VERSIÓN DEFINITIVA
@@ -49335,6 +49264,11 @@ function actualizarAsignados() {
     
     const seleccionActual = select.value;
     select.innerHTML = '<option value="">Todos</option>';
+    if (selector === 'filterAssignee') {
+      const all = select.options[0];
+      all.setAttribute('data-i18n', 'all');
+      all.textContent = localStorage.getItem('preferredLanguage') === 'en' ? 'All' : 'Todos';
+    }
     
        const asignados = new Set();
     
@@ -50095,8 +50029,10 @@ setTimeout(() => {
     document.getElementById('filterAssignee').value = '';
     document.getElementById('filterPriority').value = '';
     document.getElementById('filterStatus').value = '';
-    document.getElementById('filterStartDate').value = '';
-    document.getElementById('filterEndDate').value = '';
+    for (const id of ['filterStartDate', 'filterEndDate']) {
+      const field = document.getElementById(id);
+      if (field) field.value = '';
+    }
     aplicarFiltros();
   });
 
@@ -62113,70 +62049,7 @@ setTimeout(() => {
 }, 2500);
 
 
-// === 🧩 PARCHE DE KANBAN INTELIGENTE ===
-setTimeout(() => {
-  console.log('🧩 Parcheando renderKanbanTasks para adaptarlo a tus IDs...');
-
-  // Guarda la función original si existe
-  if (typeof renderKanbanTasks === 'function' && !window._kanbanPatched) {
-    const originalRenderKanban = renderKanbanTasks;
-
-    window.renderKanbanTasks = function (tasks) {
-      try {
-        // Verificar que los contenedores existan
-        const todo = document.querySelector('#todo, #pendingTasks, #pendientes');
-        const inProgress = document.querySelector('#in-progress, #inProgressTasks, #enProgreso, #inProgressList');
-        const done = document.querySelector('#done, #completedTasks, #completadas');
-
-        // Si alguno falta, crearlo dinámicamente sin romper diseño
-        const board = document.querySelector('#boardView, .kanban-board, main') || document.body;
-
-        if (!todo) {
-          const col = document.createElement('div');
-          col.id = 'todo';
-          col.className = 'kanban-column';
-          col.innerHTML = `<h3>Pendientes</h3>`;
-          board.appendChild(col);
-          console.warn('⚠️ Columna "todo" creada dinámicamente');
-        }
-
-        if (!inProgress) {
-          const col = document.createElement('div');
-          col.id = 'in-progress';
-          col.className = 'kanban-column';
-          col.innerHTML = `<h3>En progreso</h3>`;
-          board.appendChild(col);
-          console.warn('⚠️ Columna "in-progress" creada dinámicamente');
-        }
-
-        if (!done) {
-          const col = document.createElement('div');
-          col.id = 'done';
-          col.className = 'kanban-column';
-          col.innerHTML = `<h3>Completadas</h3>`;
-          board.appendChild(col);
-          console.warn('⚠️ Columna "done" creada dinámicamente');
-        }
-
-        // Llamar a la función original con seguridad
-        console.log('✅ Ejecutando renderKanbanTasks corregido...');
-        return originalRenderKanban(tasks);
-
-      } catch (err) {
-        console.error('❌ Error en renderKanbanTasks parcheado:', err);
-      }
-    };
-
-    window._kanbanPatched = true;
-    console.log('✅ Parche aplicado con éxito');
-  } else {
-    console.warn('⚠️ renderKanbanTasks no encontrado o ya parcheado');
-  }
-
-}, 1500);
-
-
-
+// 341: las cuatro columnas originales ya existen; no crear columnas alternativas.
 
 // === SISTEMA DE RESPALDO PERMANENTE ===
 
@@ -74185,28 +74058,9 @@ let asistenteAgent = { activo: true, conversaciones: [] };
             return;
         }
         
-        // Determinar tareas a renderizar
-        let tasks = tasksParam;
-        if (!tasks) {
-            // Leer valores actuales de los filtros
-            const assigneeFilter = document.getElementById('filterAssignee')?.value?.trim() || '';
-            const priorityFilter = document.getElementById('filterPriority')?.value?.trim() || '';
-            const statusFilter = document.getElementById('filterStatus')?.value?.trim() || '';
-            
-            console.log(`[PATCH] Filtros: asignado="${assigneeFilter}", prioridad="${priorityFilter}", estado="${statusFilter}"`);
-            
-            tasks = project.tasks.filter(task => {
-                const tAssignee = (task.assignee || '').trim();
-                const tPriority = (task.priority || '').trim();
-                const tStatus = (task.status || '').trim();
-                if (assigneeFilter && tAssignee !== assigneeFilter) return false;
-                if (priorityFilter && tPriority !== priorityFilter) return false;
-                if (statusFilter && tStatus !== statusFilter) return false;
-                return true;
-            });
-            console.log(`[PATCH] Mostrando ${tasks.length} tareas de ${project.tasks.length}`);
-        }
-        
+        // 341: la misma funcion de filtros que usa la interfaz, incluso tras refrescos.
+        const tasks = Array.isArray(tasksParam) ? tasksParam : getFilteredTasks('board');
+
         // Si existe la función original, llamarla con las tareas filtradas
         if (originalRender) {
             return originalRender(tasks);
