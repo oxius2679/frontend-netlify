@@ -1655,34 +1655,35 @@ window.addEventListener('load', function() {
     return btn;
   }
 
+  // 353: localizar la barra por accion, nunca por el ultimo boton del Gantt.
   function intentarInyectar() {
     const gantt = document.getElementById('premiumExecutiveGantt');
     if (!gantt) return;
-
-    // Ya existe el botón? no hacer nada
-    if (document.getElementById('burndownVentanaBtn')) return;
-
-    // Buscar dónde insertarlo
-    let btnReferencia = null;
-    gantt.querySelectorAll('button').forEach(b => {
-      if (b.textContent && b.textContent.includes('Volver al Tablero')) {
-        btnReferencia = b;
-      }
-    });
-
-    if (!btnReferencia) {
-      const candidatos = gantt.querySelectorAll('button');
-      if (candidatos.length > 0) {
-        btnReferencia = candidatos[candidatos.length - 1];
-      }
+    const botones = Array.from(gantt.querySelectorAll('button'));
+    const normalizar = b => (b.textContent || '').trim().replace(/^[^\p{L}]+/u, '').replace(/\s+/g, ' ').toLowerCase();
+    const accion = botones.filter(b => /^(?:window\.)?goBackToDashboard\(\)\s*;?$/.test((b.getAttribute('onclick') || '').trim()));
+    // Fallback acotado: etiqueta exacta ES/EN y el mismo grupo del reporte.
+    const etiquetas = botones.filter(b => ['volver al tablero','back to dashboard'].includes(normalizar(b)) &&
+      botones.some(r => r.parentNode === b.parentNode && (r.getAttribute('data-zacky-gantt-report-352') === 'true' || ['reporte ejecutivo','executive report'].includes(normalizar(r)))));
+    const candidatos = accion.length ? accion : etiquetas;
+    if (candidatos.length !== 1 || !candidatos[0].parentNode) return;
+    const referencia = candidatos[0];
+    const barra = referencia.parentNode;
+    const existentes = botones.filter(b => b.id === 'burndownVentanaBtn');
+    const btn = existentes.find(b => b.parentNode === barra) || existentes[0] || crearBoton();
+    // Mantener el boton original y sus eventos; reparar una insercion anterior fuera de la barra.
+    for (const duplicado of existentes) if (duplicado !== btn) duplicado.remove();
+    if (btn.parentNode !== barra || btn.nextElementSibling !== referencia) {
+      barra.insertBefore(btn, referencia);
+      console.log('✅ Burndown Chart 353 situado en el header');
     }
-
-    if (!btnReferencia || !btnReferencia.parentNode) return;
-
-    // ✅ Inyectar el botón nuevo antes del de referencia
-    const btn = crearBoton();
-    btnReferencia.parentNode.insertBefore(btn, btnReferencia);
-    console.log('✅ Botón "Burndown Chart" inyectado');
+    // Permitir una segunda fila si no caben todos los controles.
+    // No ocultar botones ni cambiar el modo Mobile.
+    if (barra.style.flexWrap !== 'wrap') barra.style.flexWrap = 'wrap';
+    if (barra.style.minWidth !== '0px') barra.style.minWidth = '0px';
+    const title = localStorage.getItem('preferredLanguage') === 'en'
+      ? 'Open Burndown Chart in a new window' : 'Abrir el Burndown Chart en una ventana nueva';
+    if (btn.title !== title) btn.title = title;
   }
 
   // 🔑 Ciclo PERMANENTE — revisa cada 800ms si el botón existe
