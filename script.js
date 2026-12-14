@@ -2597,6 +2597,15 @@ function loadConfig(pk) {
     document.body.appendChild(overlay);
 
     const $ = (id) => overlay.querySelector('#' + id);
+    // 351B: si otro traductor altera el marcado, no dejar una ventana sin eventos.
+    const required351B = ['costSaveStatus','closeCostConfig','costProjectSelector','costPerHourSlider','costPerHourDisplay','overheadSlider','overheadDisplay','rolesContainer','fixedCostsContainer','costSummary','previewEVMBtn','saveConfigBtn','addRoleBtn','addFixedBtn','loadDefaultBtn'];
+    const missing351B = required351B.filter(id => !$ (id));
+    if (missing351B.length) {
+      overlay.remove();
+      console.error('[Zacky 351B] Controles no encontrados:',missing351B.join(', '));
+      alert(localStorage.getItem('preferredLanguage') === 'en' ? 'Cost configuration could not be opened safely. Reload the page and retry.' : 'No se pudo abrir la configuración de costes de forma segura. Recarga la página y reintenta.');
+      return;
+    }
 
 
 // 351: la lectura financiera no puede bloquear la salida del panel.
@@ -2681,7 +2690,7 @@ async function loadFinancialConfig() {
           <li><strong>Total costos directos estimados:</strong> ${cfg.currency || 'EUR'} ${(totalFixedCosts * (1 + cfg.overheadPercentage / 100)).toLocaleString()}</li>
         </ul>
         <div style="margin-top:15px;padding:10px;background:rgba(255,255,255,0.05);border-radius:8px;font-size:12px;">
-          💡 <strong>Nota:</strong> Los cálculos EVM usarán estos parámetros junto con las horas estimadas y registradas de tus tareas.
+          💡 <strong>${texto351('Nota:','Note:')}</strong> ${texto351('Los cálculos EVM usarán estos parámetros junto con las horas estimadas y registradas de tus tareas.','EVM calculations will use these parameters along with the estimated and logged hours of your tasks.')}
         </div>`;
     }
 
