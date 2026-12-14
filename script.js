@@ -81111,7 +81111,6 @@ console.log('✅ SISTEMA ACTIVADO - Las críticas se pintan solas cada medio seg
 
 // Agrega esto al FINAL de tu script.js
 function actualizarMenuPorLicencia() {
-    const userPlan = localStorage.getItem('userPlan') || 'free';
     const todasLasVistas = ['gantt', 'ganttPro', 'dashboard', 'dashboard4d', 'profitability', 'timeAllocation', 
                            'cambios', 'hitos', 'recursos', 'costos', 'control', 'reuniones', 'archivo', 
                            'transferencia', 'checklist', 'portal', 'encuestas', 'calidad', 'acciones', 
@@ -81125,40 +81124,10 @@ function actualizarMenuPorLicencia() {
             btn.style.display = '';
             const parentLi = btn.closest('li');
             if (parentLi) parentLi.style.display = '';
+            // 358A: limpiar solo el distintivo visual de este boton.
+            btn.querySelectorAll('.pro-badge').forEach(badge => badge.remove());
         }
     });
-    
-    // ⭐ Si es FREE, agregar badge "PRO" a las vistas premium (opcional)
-    if (userPlan === 'free') {
-        const premiumViews = ['gantt', 'ganttPro', 'dashboard', 'dashboard4d', 'profitability', 
-                              'timeAllocation', 'scrum', 'reportes', 'cambios', 'hitos', 
-                              'recursos', 'costos', 'control', 'reuniones'];
-        
-        premiumViews.forEach(vista => {
-            const nombreBoton = `show${vista.charAt(0).toUpperCase() + vista.slice(1)}View`;
-            const btn = document.getElementById(nombreBoton);
-            if (btn && !btn.querySelector('.pro-badge')) {
-                const badge = document.createElement('span');
-                badge.className = 'pro-badge';
-                badge.textContent = '⭐ PRO';
-                badge.style.cssText = `
-                    background: linear-gradient(135deg, #f59e0b, #d97706);
-                    color: white;
-                    padding: 2px 10px;
-                    border-radius: 20px;
-                    font-size: 9px;
-                    margin-left: 8px;
-                    font-weight: bold;
-                `;
-                btn.appendChild(badge);
-            }
-        });
-        console.log('⭐ Modo FREE - Badges "PRO" mostrados en funciones premium');
-    } else {
-        // Remover badges PRO si existen (para usuarios premium)
-        document.querySelectorAll('.pro-badge').forEach(badge => badge.remove());
-        console.log(`✅ Modo ${userPlan.toUpperCase()} - Todas las vistas disponibles`);
-    }
 }
 // Ejecutar al cargar
 if (document.readyState === 'loading') {
