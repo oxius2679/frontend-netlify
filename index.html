@@ -32406,48 +32406,54 @@ console.log('📌 MutationObserver como respaldo');
     // REASIGNAR SOLO EL BOTÓN CON DATA-REPORTE-FIJO="TRUE"
     // (NO sobrescribir funciones globales)
     // ----------------------------------------------------------------
-    function reasignarBoton() {
-        const btn = document.querySelector('button[data-reporte-fijo="true"]');
-        if (!btn) {
-            const fallback = document.querySelector('button.premium-btn.active-btn');
-            if (fallback && fallback.textContent.includes('Reporte Ejecutivo')) {
-                modificarBoton(fallback);
-            }
+    // 352: ruta unica del informe Gantt, independiente del idioma.
+    function esBotonGantt352(btn) {
+        if (!btn || !btn.closest('#premiumExecutiveGantt')) return false;
+        const label = (btn.textContent || '').trim().replace(/^[^\p{L}]+/u, '').replace(/\s+/g, ' ').toLowerCase();
+        return label === 'reporte ejecutivo' || label === 'executive report' ||
+            (btn.getAttribute('onclick') || '').trim() === 'exportGanttData()' ||
+            btn.getAttribute('data-zacky-gantt-report-352') === 'true';
+    }
+
+    function marcarBotonGantt352() {
+        const root = document.getElementById('premiumExecutiveGantt');
+        if (!root) return;
+        const btn = Array.from(root.querySelectorAll('button')).find(esBotonGantt352);
+        if (!btn) return;
+        if (btn.getAttribute('data-zacky-gantt-report-352') !== 'true') {
+            btn.setAttribute('data-zacky-gantt-report-352', 'true');
+        }
+        const bg = btn.style.getPropertyValue('background');
+        if ((!bg.includes('#8b5cf6') && !bg.includes('139, 92, 246')) ||
+            btn.style.getPropertyPriority('background') !== 'important') {
+            btn.style.setProperty('background', 'linear-gradient(135deg, #8b5cf6, #6d28d9)', 'important');
+        }
+    }
+
+    // Captura en window: los antiguos handlers delegados/clonados no pueden
+    // abrir otro informe. Se conserva el generador local original sin editar.
+    window.addEventListener('click', function(e) {
+        const btn = e.target?.closest?.('#premiumExecutiveGantt button');
+        if (!esBotonGantt352(btn)) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        if (btn.disabled || btn.getAttribute('aria-disabled') === 'true') return;
+        if (window.ZackyLicenciasNavegacion?.puede?.('ganttEjecutivo') !== true) {
+            alert(localStorage.getItem('preferredLanguage') === 'en'
+                ? 'Your license does not authorize Executive Gantt.'
+                : 'Tu licencia no autoriza el Gantt Ejecutivo.');
             return;
         }
-        modificarBoton(btn);
-    }
+        generarReporteGanttVIP();
+    }, true);
 
-    function modificarBoton(btn) {
-        if (btn.dataset.ganttReemplazado === 'true') return;
-        btn.setAttribute('data-parcheado', 'true');
-        btn.setAttribute('data-ganttReemplazado', 'true');
-        btn.removeAttribute('onclick');
-        btn.addEventListener('click', function(e) {
-            e.preventDefault();
-            e.stopPropagation();
-            e.stopImmediatePropagation();
-            console.log('🔵 Click en botón Reporte Ejecutivo → Gantt VIP');
-            generarReporteGanttVIP();
-            return false;
-        });
-        console.log('✅ Botón Reporte Ejecutivo reasignado (Gantt VIP).');
-    }
-
-    // Ejecutar ahora y observar futuros cambios
     if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', reasignarBoton);
-    } else {
-        reasignarBoton();
-    }
-
-    const observer = new MutationObserver(() => {
-        const btn = document.querySelector('button[data-reporte-fijo="true"]');
-        if (btn && btn.dataset.ganttReemplazado !== 'true') {
-            modificarBoton(btn);
-        }
-    });
+        document.addEventListener('DOMContentLoaded', marcarBotonGantt352, { once: true });
+    } else marcarBotonGantt352();
+    const observer = new MutationObserver(marcarBotonGantt352);
     observer.observe(document.body, { childList: true, subtree: true });
+    document.addEventListener('languageChanged', marcarBotonGantt352);
+    // 352 fin: no modificar handlers de Board, ni funciones globales.
 
     console.log('✅ Reporte Gantt VIP instalado SOLO para el botón "Reporte Ejecutivo".');
     console.log('✅ La vista premium y otras funciones NO se ven afectadas.');
