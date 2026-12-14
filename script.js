@@ -5881,6 +5881,7 @@ window.addEventListener('storage', function(e) {
         // 8. CONEXIÓN DE EVENTOS DE LOS BOTONES
         // ============================================================
 
+        zacky346Campos(content, task);
         // Conectar botón de descarga
         const downloadBtn = content.querySelector('.exec-file-download');
         if (downloadBtn) {
@@ -48572,6 +48573,7 @@ function showTaskDetails(task) {
   // EVENTOS
   // ================================================================
 
+  zacky346Campos(content, task);
   // Descarga de archivo
   const downloadBtn = document.querySelector('.exec-file-download');
   if (downloadBtn) {
@@ -49086,12 +49088,129 @@ const dependencies = Array.from(
  *********************/
 
 // Busca la función saveTaskChanges y reemplázala con esta versión mejorada
-function saveTaskChanges(taskId) {
+function zacky346Valores(task) {
+    const priority = ({low:'baja',medium:'media',high:'alta'})[task.priority] || String(task.priority ?? '');
+    const p = Number(task.progress);
+    const progress = task.status === 'completed' ? 100 : task.progress != null && Number.isFinite(p) && p >= 0 && p <= 100 ? p : 0;
+    return {name:String(task.name ?? ''),priority,progress:String(progress)};
+}
+
+function zacky346Cambios(task, initial, entered, baseline) {
+    const patch = {};
+    if (entered.name !== initial.name) {
+        const name = entered.name.trim();
+        if (!name || /[<>\u0000-\u001f]/.test(name)) throw Error('NAME');
+        if (task.name !== baseline.name) throw Error('STALE');
+        patch.name = name;
+    }
+    if (entered.priority !== initial.priority) {
+        if (!['baja','media','alta'].includes(entered.priority)) throw Error('PRIORITY');
+        if (task.priority !== baseline.priority) throw Error('STALE');
+        patch.priority = entered.priority;
+    }
+    if (entered.progress !== initial.progress) {
+        const p = Number(entered.progress);
+        if (!entered.progress.trim() || !Number.isInteger(p) || p < 0 || p > 100) throw Error('PROGRESS');
+        if (task.progress !== baseline.progress || task.status !== baseline.status) throw Error('STALE');
+        patch.progress = p;
+        if (p === 100) patch.status = 'completed';
+        else if (p === 0 && ['completed','completado'].includes(task.status)) patch.status = 'pending';
+        else if (p > 0 && ['pending','pendiente','completed','completado'].includes(task.status)) patch.status = 'inProgress';
+    }
+    return patch;
+}
+
+function zacky346Texto(code) {
+    const en = localStorage.getItem('preferredLanguage') === 'en';
+    const messages = {
+        NAME:['Introduce un nombre no vacio, sin etiquetas HTML.','Enter a non-empty name without HTML tags.'],
+        PRIORITY:['Selecciona una prioridad valida.','Select a valid priority.'],
+        PROGRESS:['Introduce un avance entero entre 0 y 100.','Enter an integer progress between 0 and 100.'],
+        STALE:['La tarea, el proyecto o la sesion han cambiado. Abre de nuevo la tarea.','The task, project or session changed. Open the task again.'],
+        HOURS:['Guarda primero las horas estimadas y despues modifica el avance.','Save estimated hours first, then edit progress.'],
+        SAVE:['Guardado no confirmado. Comprueba la conexion y vuelve a intentarlo.','Save not confirmed. Check your connection and try again.']
+    };
+    return (messages[code] || messages.SAVE)[en ? 1 : 0];
+}
+
+function zacky346Campos(content, task) {
+    const column = content.querySelector('.exec-col-left');
+    if (!column || content.querySelector('#zacky346Fields')) return;
+    const project = projects[currentProjectIndex];
+    if (!project || !Array.isArray(project.tasks)) return;
+    const matches = project.tasks.filter(t => String(t.id) === String(task.id));
+    if (matches.length !== 1) return;
+    const live = matches[0];
+    const initial = zacky346Valores(live);
+    const en = localStorage.getItem('preferredLanguage') === 'en';
+    const group = document.createElement('div');
+    group.id = 'zacky346Fields';
+    group.style.cssText = 'display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;min-width:0;';
+    group.__zacky346 = {projectId:String(project.id),taskId:String(live.id),token:localStorage.getItem('authToken'),initial,baseline:{name:live.name,priority:live.priority,progress:live.progress,status:live.status}};
+    const make = (id, label, element, full) => {
+        const field = document.createElement('div');
+        field.className = 'exec-field';
+        field.style.cssText = 'display:flex;flex-direction:column;gap:4px;min-width:0;' + (full ? 'grid-column:1/-1;' : '');
+        const caption = document.createElement('label');
+        caption.htmlFor = id; caption.textContent = label;
+        caption.style.cssText = 'font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:#94a3b8;font-weight:600;';
+        const input = document.createElement(element);
+        input.id = id; input.className = 'exec-input';
+        input.style.cssText = 'background:#1e293b;border:1px solid #334155;border-radius:10px;padding:10px 14px;color:white;font-size:14px;width:100%;box-sizing:border-box;';
+        field.append(caption,input); group.append(field); return input;
+    };
+    const name = make('zacky346Name', en ? 'Task name' : 'Nombre de la tarea','input',true);
+    name.type = 'text'; name.value = initial.name; name.required = true;
+    const priority = make('zacky346Priority', en ? 'Priority' : 'Prioridad','select',false);
+    for (const [value,label] of [['baja',en?'Low':'Baja'],['media',en?'Medium':'Media'],['alta',en?'High':'Alta']]) {
+        const option = document.createElement('option'); option.value = value; option.textContent = label; priority.append(option);
+    }
+    if (!['baja','media','alta'].includes(initial.priority)) {
+        const option = document.createElement('option'); option.value = initial.priority; option.textContent = initial.priority || (en?'Not set':'Sin definir'); priority.append(option);
+    }
+    priority.value = initial.priority;
+    const progress = make('zacky346Progress', en ? 'Task progress (%)' : 'Avance de la tarea (%)','input',false);
+    progress.type = 'number'; progress.min = '0'; progress.max = '100'; progress.step = '1'; progress.value = initial.progress;
+    const hint = document.createElement('div'); hint.style.cssText = 'grid-column:1/-1;font-size:11px;color:#94a3b8;';
+    hint.textContent = en ? '100% completes the task. Reopening it below 100% changes its status. Changing hours can recalculate progress.' : 'El 100 % completa la tarea. Reabrirla por debajo del 100 % cambia su estado. Modificar las horas puede recalcular el avance.';
+    group.append(hint); column.prepend(group);
+}
+
+function zacky346Leer(project, task) {
+    const group = document.getElementById('zacky346Fields');
+    if (!group) return {};
+    const ctx = group.__zacky346;
+    if (!ctx || !ctx.token || ctx.token !== localStorage.getItem('authToken') || ctx.projectId !== String(project.id) || ctx.taskId !== String(task.id)) throw Error('STALE');
+    const entered = {name:group.querySelector('#zacky346Name').value,priority:group.querySelector('#zacky346Priority').value,progress:group.querySelector('#zacky346Progress').value};
+    return zacky346Cambios(task,ctx.initial,entered,ctx.baseline);
+}
+
+function zacky346Horas(task, input) {
+    if (!input || input.value.trim() === '') return task.estimatedTime;
+    const value = Number(input.value);
+    if (!Number.isFinite(value) || value < 0 || value === Number(task.estimatedTime)) return task.estimatedTime;
+    return value;
+}
+
+async function saveTaskChanges(taskId) {
     console.log('💾 saveTaskChanges ejecutada para tarea ID:', taskId);
     console.log('💾 Guardando cambios de tarea...');
     
     const project = projects[currentProjectIndex];
-    const taskIndex = project.tasks.findIndex(t => t.id === taskId);
+    if (!project || !Array.isArray(project.tasks)) return false;
+    const matches346 = project.tasks.filter(t => String(t.id) === String(taskId));
+    if (matches346.length !== 1) { alert(zacky346Texto('STALE')); return false; }
+    const taskIndex = project.tasks.indexOf(matches346[0]);
+    const button346 = document.getElementById('saveTaskBtn');
+    if (button346?.disabled) return false;
+    const group346 = document.getElementById('zacky346Fields');
+    const token346 = localStorage.getItem('authToken');
+    const projectId346 = String(project.id);
+    let patch346;
+    try { patch346 = zacky346Leer(project, matches346[0]); }
+    catch (error) { alert(zacky346Texto(error.message)); return false; }
+    const hours346 = zacky346Horas(matches346[0],document.getElementById('editTaskEstimatedHours'));
+    if ('progress' in patch346 && hours346 !== matches346[0].estimatedTime) { alert(zacky346Texto('HOURS')); return false; }
     
     if (taskIndex !== -1) {
         // ✅ GUARDAR VALORES ANTIGUOS
@@ -49100,24 +49219,26 @@ function saveTaskChanges(taskId) {
         // ✅ OBTENER VALORES EDITADOS
         const editedTask = {
             ...project.tasks[taskIndex],
-            name: document.getElementById('editTaskName')?.value || project.tasks[taskIndex].name,
-            priority: document.getElementById('editTaskPriority')?.value || project.tasks[taskIndex].priority,
-            status: document.getElementById('editTaskStatus')?.value || project.tasks[taskIndex].status,
+            name: (group346 ? project.tasks[taskIndex].name : document.getElementById('editTaskName')?.value) || project.tasks[taskIndex].name,
+            priority: (group346 ? project.tasks[taskIndex].priority : document.getElementById('editTaskPriority')?.value) || project.tasks[taskIndex].priority,
+            status: (group346 ? project.tasks[taskIndex].status : document.getElementById('editTaskStatus')?.value) || project.tasks[taskIndex].status,
             startDate: document.getElementById('editTaskStartDate')?.value || project.tasks[taskIndex].startDate,
             deadline: document.getElementById('editTaskDeadline')?.value || project.tasks[taskIndex].deadline,
             assignee: document.getElementById('editTaskAssignee')?.value || project.tasks[taskIndex].assignee,
             description: document.getElementById('editTaskDescription')?.value || project.tasks[taskIndex].description,
-            estimatedTime: parseFloat(document.getElementById('editTaskEstimatedHours')?.value) || 1,
-            dependencies: Array.from(document.getElementById('taskDependencies')?.selectedOptions || [])
-                .map(opt => parseInt(opt.value))
-                .filter(id => !isNaN(id)),
-            subtasks: project.tasks[taskIndex].subtasks || []
+            estimatedTime: hours346,
+            dependencies: document.getElementById('taskDetails')?.querySelector('#taskDependencies')
+                ? Array.from(document.getElementById('taskDetails').querySelector('#taskDependencies').selectedOptions || []).map(opt => parseInt(opt.value)).filter(id => !isNaN(id))
+                : project.tasks[taskIndex].dependencies,
+            subtasks: project.tasks[taskIndex].subtasks || [],
+            ...patch346
         };
         
         // 🔥 DEFINIR ARRAY CHANGES
         const changes = [];
         if (oldTask.name !== editedTask.name) changes.push('nombre');
         if (oldTask.priority !== editedTask.priority) changes.push('prioridad');
+        if (oldTask.progress !== editedTask.progress) changes.push('avance');
         if (oldTask.status !== editedTask.status) changes.push('estado');
         if (oldTask.assignee !== editedTask.assignee) changes.push('responsable');
         if (oldTask.deadline !== editedTask.deadline) changes.push('fecha límite');
@@ -49126,8 +49247,14 @@ function saveTaskChanges(taskId) {
         // Actualizar la tarea en el array
         project.tasks[taskIndex] = editedTask;
         
-        // Guardar y actualizar UI
-        updateLocalStorage();
+        // Guardar y actualizar UI: esperar la API versionada antes de anunciar exito.
+        if (button346) button346.disabled = true;
+        let confirmado346 = false;
+        try { confirmado346 = await updateLocalStorage(); }
+        catch (error) { console.error('[Zacky 346]',error); }
+        finally { if (button346) button346.disabled = false; }
+        if (localStorage.getItem('authToken') !== token346 || String(projects[currentProjectIndex]?.id) !== projectId346 || document.getElementById('zacky346Fields') !== group346) return confirmado346 === true;
+        if (confirmado346 !== true) { alert(zacky346Texto('SAVE')); return false; }
         renderKanbanTasks();
         updateTaskList();
         updateStatistics();
