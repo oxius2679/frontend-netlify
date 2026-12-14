@@ -128,8 +128,22 @@
     // 4. RENDERIZADO DEL DASHBOARD
     // ============================================================
     let dashCharts = {};
+    let generacion = 0, escHandler = null, overflowAnterior = null;
+    const autorizado = () => window.ZackyLicenciasNavegacion?.puede?.('dashboard4D') === true;
+    const escapar = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    function cerrarDashboard() {
+        generacion++;
+        const container = document.getElementById(DASHBOARD_ID);
+        if (container) { container.style.display = 'none'; container.replaceChildren(); }
+        if (overflowAnterior !== null) { document.body.style.overflow = overflowAnterior; overflowAnterior = null; }
+        if (escHandler) { document.removeEventListener('keydown', escHandler); escHandler = null; }
+        Object.values(dashCharts).forEach(ch => { if (ch) { try { ch.destroy(); } catch (e) {} } });
+        dashCharts = {};
+    }
+    window.ZackyCerrarDashboard4DV2 = cerrarDashboard;
 
     function renderizarDashboard() {
+        if (!autorizado()) return;
         // --- 4a. Obtener contenedor ---
         let container = document.getElementById(DASHBOARD_ID);
         if (!container) {
@@ -156,13 +170,12 @@
 
         // Si el dashboard ya está visible, lo cerramos y salimos (toggle)
         if (container.style.display === 'block') {
-            container.style.display = 'none';
-            // liberar gráficos
-            Object.values(dashCharts).forEach(ch => { if (ch) { try { ch.destroy(); } catch (e) {} } });
-            dashCharts = {};
+            cerrarDashboard();
             return;
         }
 
+        const apertura = ++generacion;
+        overflowAnterior = document.body.style.overflow;
         container.style.display = 'block';
         document.body.style.overflow = 'hidden';
 
@@ -181,7 +194,7 @@
                         🚀 Executive Dashboard 4D
                     </h1>
                     <p style="margin:4px 0 0;color:#94a3b8;font-size:14px;">
-                        ${project ? project.name : 'Sin proyecto seleccionado'} · 
+                        ${escapar(project ? project.name : 'Sin proyecto seleccionado')} ·
                         ${tasks.length} tareas · Actualizado: ${new Date().toLocaleTimeString()}
                     </p>
                 </div>
@@ -266,31 +279,19 @@
         `;
 
         // --- 4d. Conectar eventos ---
-        document.getElementById('cerrarDashboardEjecutivo').addEventListener('click', function() {
-            container.style.display = 'none';
-            document.body.style.overflow = 'auto';
-            Object.values(dashCharts).forEach(ch => { if (ch) { try { ch.destroy(); } catch (e) {} } });
-            dashCharts = {};
-        });
-
-        // Cerrar con ESC
-        document.addEventListener('keydown', function escHandler(e) {
-            if (e.key === 'Escape' && container.style.display === 'block') {
-                container.style.display = 'none';
-                document.body.style.overflow = 'auto';
-                Object.values(dashCharts).forEach(ch => { if (ch) { try { ch.destroy(); } catch (e) {} } });
-                dashCharts = {};
-                document.removeEventListener('keydown', escHandler);
-            }
-        });
+        document.getElementById('cerrarDashboardEjecutivo').addEventListener('click', cerrarDashboard);
+        escHandler = e => { if (e.key === 'Escape') cerrarDashboard(); };
+        document.addEventListener('keydown', escHandler);
 
         // --- 4e. Renderizar gráficos (con Chart.js) ---
         loadChartJs(function() {
+            if (!autorizado() || apertura !== generacion) return;
             if (!chartJsLoaded) {
                 console.warn('⚠️ Chart.js no disponible, los gráficos no se mostrarán');
                 return;
             }
             setTimeout(() => {
+                if (!autorizado() || apertura !== generacion) return;
                 renderizarGraficos(tasks, stats, evm, burndown);
             }, 100);
         });
@@ -318,8 +319,8 @@
                     <div style="display:flex;flex-direction:column;gap:6px;">
                         ${filtered.slice(0, 5).map(t => `
                             <div style="background:rgba(255,255,255,0.04);padding:6px 10px;border-radius:6px;font-size:12px;display:flex;justify-content:space-between;">
-                                <span>${t.name || 'Sin nombre'}</span>
-                                <span style="color:#94a3b8;">${t.assignee || '—'}</span>
+                                <span>${escapar(t.name || 'Sin nombre')}</span>
+                                <span style="color:#94a3b8;">${escapar(t.assignee || '—')}</span>
                             </div>
                         `).join('')}
                         ${filtered.length > 5 ? `<div style="color:#64748b;font-size:11px;text-align:center;">+${filtered.length - 5} más</div>` : ''}
@@ -330,13 +331,13 @@
     }
 
     function renderHR(tasks) {
-        const assignees = {};
+        const assignees = Object.create(null);
         tasks.forEach(t => {
             const a = t.assignee || 'Sin asignar';
             if (!assignees[a]) assignees[a] = { tasks: 0, completed: 0, hours: 0 };
             assignees[a].tasks++;
             if (t.status === 'completed') assignees[a].completed++;
-            assignees[a].hours += (t.timeLogged || 0);
+            assignees[a].hours += (Number(t.timeLogged) || 0);
         });
         const entries = Object.entries(assignees);
         if (entries.length === 0) {
@@ -347,8 +348,8 @@
             const efficiency = data.tasks > 0 ? Math.round((data.completed / data.tasks) * 100) : 0;
             return `
                 <div style="background:rgba(0,0,0,0.2);border-radius:10px;padding:14px;text-align:center;">
-                    <div style="width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#8b5cf6,#06b6d4);margin:0 auto 8px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;">${initials}</div>
-                    <div style="font-weight:600;font-size:14px;">${name}</div>
+                    <div style="width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#8b5cf6,#06b6d4);margin:0 auto 8px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;">${escapar(initials)}</div>
+                    <div style="font-weight:600;font-size:14px;">${escapar(name)}</div>
                     <div style="color:#94a3b8;font-size:11px;">${data.tasks} tareas · ${data.hours.toFixed(1)}h</div>
                     <div style="margin-top:6px;display:flex;justify-content:center;gap:12px;font-size:11px;">
                         <span>✅ ${data.completed}</span>
@@ -364,6 +365,7 @@
     // ============================================================
 
     function renderizarGraficos(tasks, stats, evm, burndown) {
+        if (!autorizado()) return;
         // --- Distribución ---
         const distCanvas = document.getElementById('dashDistChart');
         if (distCanvas) {

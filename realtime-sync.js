@@ -5,6 +5,20 @@
 
 (function() {
     'use strict';
+function zackyIdProyecto300(lista, indice) {
+    if (!Array.isArray(lista) || !Number.isSafeInteger(indice) || indice < 0) return null;
+    const id = lista[indice]?.id;
+    if (typeof id === 'number') return Number.isSafeInteger(id) && id > 0 ? String(id) : null;
+    return typeof id === 'string' && id.length > 0 && id.length <= 128 && id.trim() === id && !['undefined','null','nan'].includes(id.toLowerCase()) ? id : null;
+}
+function zackyUnirProyecto300(socket, lista, indice) {
+    const id = zackyIdProyecto300(lista, indice);
+    if (!socket?.connected || id === null) return false;
+    socket.emit('join-project', id);
+    return true;
+}
+
+    function listaProyectos300() { return typeof projects !== "undefined" && Array.isArray(projects) ? projects : null; }
 
     let socket = null;
     let isConnected = false;
@@ -66,7 +80,7 @@
             updateConnectionIndicator(true);
 
             const projectIdx = getCurrentProjectIndex();
-            socket.emit('join-project', String(projectIdx));
+            zackyUnirProyecto300(socket, listaProyectos300(), projectIdx);
             console.log('📡 Unido a proyecto:', projectIdx);
         });
 
@@ -298,12 +312,14 @@
 
     // ========== EMITIR EVENTOS LOCALES ==========
     function emitTaskCreated(projectIdx, task) {
+        const id300 = zackyIdProyecto300(listaProyectos300(), projectIdx);
+        if (id300 === null) return;
         if (!socket || !isConnected) {
             console.warn('⚠️ [RealTime] No conectado, no se emite task-created');
             return;
         }
         const data = {
-            projectId: String(projectIdx),
+            projectId: id300,
             projectIndex: projectIdx,
             task: task,
             clienteId: currentClienteId,
@@ -314,9 +330,11 @@
     }
 
     function emitTaskUpdated(projectIdx, taskId, taskData) {
+        const id300 = zackyIdProyecto300(listaProyectos300(), projectIdx);
+        if (id300 === null) return;
         if (!socket || !isConnected) return;
         socket.emit('task-updated', {
-            projectId: String(projectIdx),
+            projectId: id300,
             projectIndex: projectIdx,
             taskId: taskId,
             task: taskData,
@@ -327,9 +345,11 @@
     }
 
     function emitTaskDeleted(projectIdx, taskId, taskName) {
+        const id300 = zackyIdProyecto300(listaProyectos300(), projectIdx);
+        if (id300 === null) return;
         if (!socket || !isConnected) return;
         socket.emit('task-deleted', {
-            projectId: String(projectIdx),
+            projectId: id300,
             projectIndex: projectIdx,
             taskId: taskId,
             taskName: taskName,
@@ -340,9 +360,11 @@
     }
 
     function emitTaskMoved(projectIdx, taskId, newStatus) {
+        const id300 = zackyIdProyecto300(listaProyectos300(), projectIdx);
+        if (id300 === null) return;
         if (!socket || !isConnected) return;
         socket.emit('task-moved', {
-            projectId: String(projectIdx),
+            projectId: id300,
             projectIndex: projectIdx,
             taskId: taskId,
             newStatus: newStatus,
@@ -450,7 +472,7 @@
                 setTimeout(() => {
                     currentProjectIndex = index;
                     if (socket && isConnected) {
-                        socket.emit('join-project', String(index));
+                        zackyUnirProyecto300(socket, listaProyectos300(), index);
                         console.log('📡 Cambiado a proyecto:', index);
                     }
                 }, 100);

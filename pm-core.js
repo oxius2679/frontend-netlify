@@ -109,6 +109,13 @@
     // PANEL PRINCIPAL DEL PM
     // ============================================
     function abrirPanel() {
+        // ZACKY V2: el permiso se verifica tambien al abrir directamente el panel.
+        if (window.ZackyLicenciasNavegacion?.estado?.()?.modo !== 'nuevo' || window.ZackyLicenciasNavegacion?.puede?.('pmVirtual') !== true) {
+            const zackyPMMsgV2 = window.ZackyMensajeLicenciaV2?.('pmVirtual') || 'PM Virtual requiere Professional o superior.';
+            if (typeof window.showNotification === 'function') window.showNotification(zackyPMMsgV2, 'error');
+            else window.alert(zackyPMMsgV2);
+            return;
+        }
         const overlay = document.createElement('div');
         overlay.id = 'pmVirtualPanel';
         overlay.style.cssText = `

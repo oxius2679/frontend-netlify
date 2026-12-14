@@ -1082,6 +1082,14 @@
 // 6. STORYTELLING MODAL (VERSIÓN COMPLETA)
 // ============================================================
 function openStorytelling() {
+    const zackyGate = window.ZackyLicenciasNavegacion;
+    if (!zackyGate || zackyGate.modo !== 'nuevo') return;
+    if (zackyGate && zackyGate.modo === 'nuevo') {
+        if (typeof zackyGate.puede !== 'function' || zackyGate.puede('storytelling') !== true) {
+            if (typeof window.showNotification === 'function') window.showNotification((window.ZackyMensajeLicenciaV2?.("storytelling") ?? "Esta funcion requiere el plan Professional o superior."), 'error');
+            return;
+        }
+    }
     const project = getCurrentProject();
     if (!project) {
         alert('⚠️ ' + (getLang() === 'es' ? 'No hay proyecto seleccionado.' : 'No project selected.'));

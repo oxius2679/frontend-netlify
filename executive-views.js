@@ -1487,7 +1487,7 @@
         });
         const firstItem = sidebar.querySelector('li, .menu-item, .project-item, button');
         if (firstItem) {
-            sidebar.insertBefore(btn, firstItem);
+            firstItem.parentNode.insertBefore(btn, firstItem);
         } else {
             sidebar.appendChild(btn);
         }

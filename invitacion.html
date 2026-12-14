@@ -178,7 +178,7 @@
         let invitationData = null;
 
         async function loadInvitation() {
-            if (!token) {
+            if (typeof token !== 'string' || !/^[a-f0-9]{64}$/i.test(token)) {
                 showError('Token de invitación no válido');
                 return;
             }
@@ -233,21 +233,31 @@
     document.getElementById('actionButtons').style.display = 'none';
     
     try {
+        const sesion = localStorage.getItem('authToken');
+        if (!sesion) {
+            showError('Inicia sesion en Zacky con el correo invitado en otra pestana de este navegador y recarga este enlace.');
+            return;
+        }
         const response = await fetch(`${API_URL}/api/invitations/accept`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + sesion },
             body: JSON.stringify({ token })
         });
         
         const data = await response.json();
         
-        if (!data.success) {
-            throw new Error(data.error);
+        if (localStorage.getItem('authToken') !== sesion) {
+            showError('La sesion ha cambiado. Recarga el enlace con la cuenta invitada.');
+            return;
         }
-        
-        // ⚠️ NO sobrescribir clienteId. El invitado mantiene el suyo
-// y verá el proyecto compartido a través de la lista de colaboradores.
-localStorage.setItem('userPlan', 'free');
+        if (response.status === 401 || data.error === 'DESTINATARIO_INCORRECTO') {
+            showError('Inicia sesion con el correo invitado y recarga este enlace.');
+            return;
+        }
+        if (!response.ok || !data.success) {
+            throw new Error(data.error || 'Solicitud no disponible');
+        }
+        // Conservar la licencia personal y el cliente de la sesion autenticada.
         
         showSuccess(`✅ ¡Invitación aceptada! Redirigiendo al dashboard...`);
         

@@ -12,7 +12,7 @@
 
     const CONFIG = {
     API_BASE_URL: 'https://mi-sistema-proyectos-backend-4.onrender.com',
-    LOGIN_URL: 'https://thejacksonssolutions.netlify.app/', // <-- PON AQUÍ LA RUTA EXACTA DEL LOGIN
+    LOGIN_URL: 'https://mi-sistema-proyectos-backend-4.onrender.com/', // <-- PON AQUÍ LA RUTA EXACTA DEL LOGIN
     HEALTH_ENDPOINT: '/api/health',
     AUTH_VALIDATE_ENDPOINT: '/api/user/projects',
     TIMEOUT_MS: 25000
@@ -1591,7 +1591,7 @@ if (typeof window.calcTotals === 'function') {
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>ZACKY EXECUTIVE PRO · C-Suite Command Center</title>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0"></script> <!-- 🔥 NUEVA LÍNEA AQUÍ -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
@@ -2859,32 +2859,25 @@ PROJECTS.forEach(function(p){
   }
 });
 
-// Calcular cumplimiento real
-var cumplesData = [
-  {name:'Trazabilidad', val:100, sub:'3/3', color:'#34d399'},
-  {name:'Datos Completos', val:0, sub:'0/3', color:'#ef4444'},
-  {name:'Control Financiero', val:TOTALS.evm.CPI >= 0.9 ? 90 : 50, sub:'CPI '+TOTALS.evm.CPI.toFixed(2), color:TOTALS.evm.CPI >= 0.9 ? '#34d399':'#ef4444'},
-  {name:'Cronograma', val:Math.round(TOTALS.evm.SPI*100), sub:'SPI '+TOTALS.evm.SPI.toFixed(2), color:TOTALS.evm.SPI >= 0.9 ? '#34d399':TOTALS.evm.SPI >= 0.77 ? '#fbbf24':'#ef4444'},
-  {name:'Documentación', val:50, sub:'Cobertura', color:'#ef4444'}
-];
-var cumplimientoPromedio = Math.round(cumplesData.reduce(function(s,c){return s+c.val;},0) / cumplesData.length);
-totalControlesActivos = 5; // Se puede calcular dinámicamente también
-
-html+='<div class="hero" style="background:linear-gradient(135deg,rgba(139,92,246,0.1),rgba(6,182,212,0.05));border:1px solid rgba(139,92,246,0.25);"><div class="hero-grid"><div><h2>'+(isEn?'Governance & Compliance · ISO 31000':'Governance & Compliance · ISO 31000')+'</h2><p>'+(isEn?'Regulatory compliance, 5×5 heat map, internal controls and real-time financial exposure.':'Compliance normativo, mapa de calor 5×5, controles internos y exposición financiera en tiempo real.')+'</p></div><div class="hero-stats" style="grid-template-columns:1fr 1fr;gap:10px;">'+
-statCard(cumplimientoPromedio+'%',(isEn?'COMPLIANCE':'CUMPLIMIENTO'), cumplimientoPromedio>=70?'g':'r')+
-statCard(String(totalRiesgosCriticos),(isEn?'CRITICAL':'CRÍTICOS'), 'r')+
-statCard(totalControlesActivos+'/'+totalControles,(isEn?'CONTROLS':'CONTROLES'), totalControlesActivos>=6?'g':'y')+
+// Sin evidencia de auditoría, no certificar cumplimiento.
+var unknown = isEn?'NOT VERIFIED':'NO VERIFICADO';
+var cumplimientoPromedio = unknown;
+totalControlesActivos = unknown;
+function escGrc(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+html+='<div class="hero" style="background:linear-gradient(135deg,rgba(139,92,246,0.1),rgba(6,182,212,0.05));border:1px solid rgba(139,92,246,0.25);"><div class="hero-grid"><div><h2>'+(isEn?'Governance & Compliance · ISO 31000':'Governance & Compliance · ISO 31000')+'</h2><p>'+(isEn?'Compliance not verified; risk estimates from displayed project data.':'Cumplimiento no verificado; estimaciones de riesgo según los datos de proyectos mostrados.')+'</p></div><div class="hero-stats" style="grid-template-columns:1fr 1fr;gap:10px;">'+
+statCard(cumplimientoPromedio,(isEn?'COMPLIANCE':'CUMPLIMIENTO'), 'y')+
+statCard(String(totalRiesgosCriticos),(isEn?'CRITICAL ESTIMATES':'ESTIMACIONES CRÍTICAS'), 'r')+
+statCard(totalControlesActivos,(isEn?'CONTROLS':'CONTROLES'), 'y')+
 statCard(fEur(totalExposicion),(isEn?'EXPOSURE':'EXPOSICIÓN'), totalExposicion>10000?'r':'g')+
 '</div></div></div>';
 // 2. CUMPLIMIENTO
 html+='<div class="box"><div class="box-t">💧 '+(isEn?'COMPLIANCE':'CUMPLIMIENTO')+'</div><div class="kpi-5" style="display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:0;">';
 var cumples = [
-{icon:'✅', name:(isEn?'Traceability':'Trazabilidad'), val:'100%', sub:'3/3', color:'#34d399', pct:100},
-{icon:'❌', name:(isEn?'Complete Data':'Datos Completos'), val:'0%', sub:'0/3', color:'#ef4444', pct:0},
-{icon:'✅', name:(isEn?'Financial Control':'Control Financiero'), val:'90%', sub:'CPI 0.90', color:'#34d399', pct:90},
-{icon:'⚠️', name:(isEn?'Schedule':'Cronograma'), val:'77%', sub:'SPI 0.77', color:'#fbbf24', pct:77},
-{icon:'❌', name:(isEn?'Documentation':'Documentación'), val:'50%', sub:(isEn?'Coverage':'Cobertura'), color:'#ef4444', pct:50}
-];
+{name:isEn?'Traceability':'Trazabilidad'}, {name:isEn?'Complete Data':'Datos Completos'},
+{name:isEn?'Financial Control':'Control Financiero',sub:Number.isFinite(TOTALS.evm.CPI)?'CPI '+TOTALS.evm.CPI.toFixed(2):'—'},
+{name:isEn?'Schedule':'Cronograma',sub:Number.isFinite(TOTALS.evm.SPI)?'SPI '+TOTALS.evm.SPI.toFixed(2):'—'},
+{name:isEn?'Documentation':'Documentación'}
+].map(c=>({...c,icon:'—',val:'—',sub:(c.sub?c.sub+' · ':'')+unknown,color:'#94a3b8',pct:0}));
 cumples.forEach(function(c){
 html+='<div style="background:rgba(255,255,255,0.03);border:1px solid '+c.color+'44;border-radius:12px;padding:14px;position:relative;overflow:hidden;">';
 html+='<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;"><span style="font-size:16px;">'+c.icon+'</span><span style="font-size:18px;font-weight:900;color:'+c.color+'">'+c.val+'</span></div>';
@@ -2902,22 +2895,22 @@ html+='<div style="display:grid;grid-template-columns:400px 1fr;gap:18px;margin-
 
 // ---------- COLUMNA IZQUIERDA: MAPA DE CALOR ----------
 html+='<div class="box" style="margin-bottom:0;">';
-html+='<div class="box-t">🔥 '+(isEn?'5X5 HEAT MAP (Impact vs Probability)':'MAPA DE CALOR 5X5 (Impacto vs Probabilidad)')+'</div>';
+html+='<div class="box-t">🔥 '+(isEn?'5X5 ESTIMATED HEAT MAP (Impact vs Probability)':'MAPA DE CALOR ESTIMADO 5X5 (Impacto vs Probabilidad)')+'</div>';
 
 var riesgosPosicionados = [];
 PROJECTS.forEach(function(p){
   try {
     var m = evmFor(p);
     if(m.CPI < 0.95){
-      riesgosPosicionados.push({nombre: (isEn?'Costs (€) - ':'Costos (€) - ')+p.name, score: 16, impacto: 4, probabilidad: 4, mit: (isEn?'Cost structure review':'Revisión de estructura de costos'), resp: 'CFO / PMO', exp: fEur(Math.abs(m.VAC)), sev: (isEn?'CRITICAL':'CRÍTICO'), sevColor: '#ef4444', plazo: (isEn?'Expires in 48h':'Vence en 48h'), estado: (isEn?'OPEN':'ABIERTO')});
+      riesgosPosicionados.push({nombre: (isEn?'Costs (€) - ':'Costos (€) - ')+p.name, score: 16, impacto: 4, probabilidad: 4, mit: (isEn?'Cost structure review':'Revisión de estructura de costos'), resp: 'CFO / PMO', exp: fEur(Math.abs(m.VAC)), sev: (isEn?'CRITICAL':'CRÍTICO'), sevColor: '#ef4444', plazo: (isEn?'Suggested: 48h':'Sugerido: 48h'), estado: (isEn?'NOT VERIFIED':'NO VERIFICADO')});
     }
     var eh = null;
     try { eh = evmHoursFor(p); } catch(e) { eh = null; }
     if(eh && eh.CPIH < 0.95){
-      riesgosPosicionados.push({nombre: (isEn?'Hours (h) - ':'Horas (h) - ')+p.name, score: 12, impacto: 3, probabilidad: 4, mit: (isEn?'Hours audit vs. progress':'Auditoría de horas registradas vs. avance'), resp: 'COO / PMO', exp: fEur(Math.abs((eh.EACH - eh.totalEstimated) * 50)), sev: (isEn?'MEDIUM':'MEDIO'), sevColor: '#fbbf24', plazo: (isEn?'Expires in 72h':'Vence en 72h'), estado: (isEn?'IN AUDIT':'EN AUDITORÍA')});
+      riesgosPosicionados.push({nombre: (isEn?'Hours (h) - ':'Horas (h) - ')+p.name, score: 12, impacto: 3, probabilidad: 4, mit: (isEn?'Hours audit vs. progress':'Auditoría de horas registradas vs. avance'), resp: 'COO / PMO', exp: fEur(Math.abs((eh.EACH - eh.totalEstimated) * 50)), sev: (isEn?'MEDIUM':'MEDIO'), sevColor: '#fbbf24', plazo: (isEn?'Suggested: 72h':'Sugerido: 72h'), estado: (isEn?'NOT VERIFIED':'NO VERIFICADO')});
     }
     if(m.SPI < 0.9){
-      riesgosPosicionados.push({nombre: (isEn?'Schedule (SPI) - ':'Cronograma (SPI) - ')+p.name, score: 12, impacto: 3, probabilidad: 4, mit: (isEn?'Phase acceleration (fast-tracking)':'Aceleración de fases (fast-tracking)'), resp: 'COO / PMs', exp: fEur(p.budget * (1 - m.SPI)), sev: (isEn?'MEDIUM':'MEDIO'), sevColor: '#fbbf24', plazo: (isEn?'Expires in 7d':'Vence en 7d'), estado: (isEn?'IN MITIGATION':'EN MITIGACIÓN')});
+      riesgosPosicionados.push({nombre: (isEn?'Schedule (SPI) - ':'Cronograma (SPI) - ')+p.name, score: 12, impacto: 3, probabilidad: 4, mit: (isEn?'Phase acceleration (fast-tracking)':'Aceleración de fases (fast-tracking)'), resp: 'COO / PMs', exp: fEur(p.budget * (1 - m.SPI)), sev: (isEn?'MEDIUM':'MEDIO'), sevColor: '#fbbf24', plazo: (isEn?'Suggested: 7d':'Sugerido: 7d'), estado: (isEn?'NOT VERIFIED':'NO VERIFICADO')});
     }
   } catch(e) { console.warn('Error en proyecto:', p.name); }
 });
@@ -2945,7 +2938,7 @@ for(var impacto=5; impacto>=1; impacto--){
     if(riesgosAqui.length > 0){
       var colorBorde = score >= 15 ? '#ef4444' : '#fbbf24';
       var etiqueta = riesgosAqui.length > 1 ? riesgosAqui[0].score + '+' : String(riesgosAqui[0].score);
-      markerHtml = '<div style="width:24px;height:24px;border-radius:50%;background:#0b1220;border:2px solid '+colorBorde+';color:#fff;font-size:11px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 0 12px '+colorBorde+';z-index:2;cursor:pointer;" data-riesgos=\''+JSON.stringify(riesgosAqui).replace(/'/g,'&#39;')+'\'>'+etiqueta+'</div>';
+      markerHtml = '<div style="width:24px;height:24px;border-radius:50%;background:#0b1220;border:2px solid '+colorBorde+';color:#fff;font-size:11px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 0 12px '+colorBorde+';z-index:2;cursor:pointer;" data-riesgos=\''+escGrc(JSON.stringify(riesgosAqui))+'\'>'+etiqueta+'</div>';
     }
     html+='<div style="background:'+bgColor+';border:1px solid '+borderColor+';border-radius:4px;position:relative;display:flex;align-items:center;justify-content:center;cursor:crosshair;transition:all 0.2s;" onmouseover="this.style.filter=\'brightness(1.5)\'" onmouseout="this.style.filter=\'none\'">'+markerHtml+'</div>';
   }
@@ -2971,7 +2964,7 @@ html+='</div>';
 
 // ---------- COLUMNA DERECHA: TABLA DE RIESGOS ----------
 html+='<div class="box" style="margin-bottom:0;">';
-html+='<div class="box-t">⚠️ '+(isEn?'RISK MATRIX DETAIL':'DETALLE DE LA MATRIZ DE RIESGOS')+'</div>';
+html+='<div class="box-t">⚠️ '+(isEn?'ESTIMATED RISK MATRIX DETAIL':'DETALLE DE RIESGOS ESTIMADOS')+'</div>';
 html+='<div style="overflow-x:auto;"><table class="tbl">';
 html+='<thead><tr>';
 html+='<th>'+(isEn?'RISK':'RIESGO')+'</th>';
@@ -2979,7 +2972,7 @@ html+='<th style="width:60px;">SCORE</th>';
 html+='<th style="width:90px;">'+(isEn?'SEVERITY':'SEVERIDAD')+'</th>';
 html+='<th style="width:90px;">'+(isEn?'EXPOSURE':'EXPOSICIÓN')+'</th>';
 html+='<th>'+(isEn?'MITIGATION':'MITIGACIÓN')+'</th>';
-html+='<th style="width:100px;">'+(isEn?'OWNER':'RESPONSABLE')+'</th>';
+html+='<th style="width:100px;">'+(isEn?'SUGGESTED OWNER':'RESPONSABLE SUGERIDO')+'</th>';
 html+='<th style="width:90px;">'+(isEn?'DEADLINE':'PLAZO')+'</th>';
 html+='<th style="width:110px;">'+(isEn?'STATUS':'ESTADO')+'</th>';
 html+='</tr></thead><tbody>';
@@ -2989,15 +2982,15 @@ PROJECTS.forEach(function(p){
   try {
     var m = evmFor(p);
     if(m.CPI < 0.95){
-      riesgos.push({name:(isEn?'Cost overrun (€) - ':'Desviación de costos (€) - ')+p.name, score:'16', sev:(isEn?'CRITICAL':'CRÍTICO'), sevColor:'#ef4444', exp:fEur(Math.abs(m.VAC)), mit:(isEn?'Cost structure review & renegotiation':'Revisión de estructura de costos y renegociación'), resp:'CFO / PMO', plazo:(isEn?'Expires in 48h':'Vence en 48h'), plazoColor:'#ef4444', estado:(isEn?'OPEN':'ABIERTO'), estadoColor:'#ef4444'});
+      riesgos.push({name:(isEn?'Cost overrun (€) - ':'Desviación de costos (€) - ')+p.name, score:'16', sev:(isEn?'CRITICAL':'CRÍTICO'), sevColor:'#ef4444', exp:fEur(Math.abs(m.VAC)), mit:(isEn?'Cost structure review & renegotiation':'Revisión de estructura de costos y renegociación'), resp:'CFO / PMO', plazo:(isEn?'Suggested: 48h':'Sugerido: 48h'), plazoColor:'#ef4444', estado:(isEn?'NOT VERIFIED':'NO VERIFICADO'), estadoColor:'#ef4444'});
     }
     var eh = null;
     try { eh = evmHoursFor(p); } catch(e) { eh = null; }
     if(eh && eh.CPIH < 0.95){
-      riesgos.push({name:(isEn?'Hours overrun (h) - ':'Desviación de horas (h) - ')+p.name, score:'12', sev:(isEn?'MEDIUM':'MEDIO'), sevColor:'#fbbf24', exp:fEur(Math.abs((eh.EACH - eh.totalEstimated) * 50)), mit:(isEn?'Audit of logged hours vs. progress':'Auditoría de horas registradas vs. avance'), resp:'COO / PMO', plazo:(isEn?'Expires in 72h':'Vence en 72h'), plazoColor:'#fbbf24', estado:(isEn?'IN AUDIT':'EN AUDITORÍA'), estadoColor:'#fbbf24'});
+      riesgos.push({name:(isEn?'Hours overrun (h) - ':'Desviación de horas (h) - ')+p.name, score:'12', sev:(isEn?'MEDIUM':'MEDIO'), sevColor:'#fbbf24', exp:fEur(Math.abs((eh.EACH - eh.totalEstimated) * 50)), mit:(isEn?'Audit of logged hours vs. progress':'Auditoría de horas registradas vs. avance'), resp:'COO / PMO', plazo:(isEn?'Suggested: 72h':'Sugerido: 72h'), plazoColor:'#fbbf24', estado:(isEn?'NOT VERIFIED':'NO VERIFICADO'), estadoColor:'#fbbf24'});
     }
     if(m.SPI < 0.9){
-      riesgos.push({name:(isEn?'Schedule delay (SPI) - ':'Retraso en cronograma (SPI) - ')+p.name, score:'12', sev:(isEn?'MEDIUM':'MEDIO'), sevColor:'#fbbf24', exp:fEur(p.budget * (1 - m.SPI)), mit:(isEn?'Phase acceleration (fast-tracking)':'Aceleración de fases (fast-tracking)'), resp:'COO / PMs', plazo:(isEn?'Expires in 7d':'Vence en 7d'), plazoColor:'#fbbf24', estado:(isEn?'IN MITIGATION':'EN MITIGACIÓN'), estadoColor:'#fbbf24'});
+      riesgos.push({name:(isEn?'Schedule delay (SPI) - ':'Retraso en cronograma (SPI) - ')+p.name, score:'12', sev:(isEn?'MEDIUM':'MEDIO'), sevColor:'#fbbf24', exp:fEur(p.budget * (1 - m.SPI)), mit:(isEn?'Phase acceleration (fast-tracking)':'Aceleración de fases (fast-tracking)'), resp:'COO / PMs', plazo:(isEn?'Suggested: 7d':'Sugerido: 7d'), plazoColor:'#fbbf24', estado:(isEn?'NOT VERIFIED':'NO VERIFICADO'), estadoColor:'#fbbf24'});
     }
   } catch(e) { console.warn('Error riesgo:', p.name); }
 });
@@ -3007,7 +3000,7 @@ if(riesgos.length === 0){
 } else {
   riesgos.forEach(function(r){
     html+='<tr>';
-    html+='<td><strong>'+r.name+'</strong></td>';
+    html+='<td><strong>'+escGrc(r.name)+'</strong></td>';
     html+='<td><span style="background:rgba(255,255,255,0.1);border-radius:10px;padding:2px 8px;font-size:10px;font-weight:900;">'+r.score+'</span></td>';
     html+='<td><span style="color:'+r.sevColor+';font-weight:900;font-size:10px;">'+r.sev+'</span></td>';
     html+='<td style="color:'+r.sevColor+';font-weight:800;">'+r.exp+'</td>';
@@ -3024,425 +3017,32 @@ html+='</div>'; // CIERRE de las 2 columnas
 // ============================================================
 // 4. REGISTRO DE DECISIONES (CORREGIDO - CPIs REALISTAS)
 // ============================================================
-var decisions = [];
-var today = new Date();
-var projectsWithIssues = PROJECTS.filter(function(p){
-  var m = evmFor(p);
-  return m.CPI < 0.95 || m.SPI < 0.9 || (p.blockers && p.blockers.length > 0);
-});
-
-projectsWithIssues.forEach(function(p, idx){
-  var m = evmFor(p);
-  var eh = evmHoursFor(p);
-  
-  // Simular evolución temporal del CPI (siempre positivo)
-  var cpiInicial = Math.min(1.0, m.CPI + 0.05); // Empezó un poco mejor
-  var cpiActual = m.CPI;
-  var cpiFinal = Math.max(0.5, m.CPI - 0.02); // Terminó un poco peor
-  
-  // Decisión 1: Detección temprana (hace ~20 días)
-  if(m.CPI < 0.95){
-    var daysAgo1 = 20 + idx * 3;
-    var decDate1 = new Date(today);
-    decDate1.setDate(decDate1.getDate() - daysAgo1);
-    decisions.push({
-      date: decDate1.toLocaleDateString('es-ES', {day:'2-digit', month:'short'}),
-      decision: (isEn ? 'Cost deviation detected in ' : 'Se detecta desviación de costos en ') + p.name,
-      responsible: (p.team && p.team[0] ? p.team[0].name : 'PM') + '<br><span style="font-size:10px;color:#94a3b8;">' + (p.team && p.team[0] ? p.team[0].role : 'Dir. Proyecto') + '</span>',
-      cpi: cpiInicial,
-      alert: (isEn ? 'Sent to 3 people' : 'Enviada a 3 personas'),
-      alertType: 'warn',
-      executed: (isEn ? 'No' : 'No'),
-      executedType: 'no',
-      motivo: (isEn ? 'Initial warning, no immediate action.' : 'Alerta inicial, sin acción inmediata.')
-    });
-  }
-  
-  // Decisión 2: Decisión de esperar (hace ~10 días)
-  if(m.CPI < 0.90){
-    var daysAgo2 = 10 + idx * 2;
-    var decDate2 = new Date(today);
-    decDate2.setDate(decDate2.getDate() - daysAgo2);
-    decisions.push({
-      date: decDate2.toLocaleDateString('es-ES', {day:'2-digit', month:'short'}),
-      decision: (isEn ? 'Decision: "Wait one more week"' : 'Se decide "esperar una semana más"'),
-      responsible: (p.team && p.team[0] ? p.team[0].name : 'PM') + '<br><span style="font-size:10px;color:#94a3b8;">' + (p.team && p.team[0] ? p.team[0].role : 'Dir. Proyecto') + '</span>',
-      cpi: cpiActual,
-      alert: (isEn ? 'Ignored' : 'Ignorada'),
-      alertType: 'no',
-      executed: (isEn ? 'No' : 'No'),
-      executedType: 'no',
-      motivo: (isEn ? 'Committee approval was expected.' : 'Se esperaba aprobación del comité.')
-    });
-  }
-  
-  // Decisión 3: Escalación a COO (hace ~5 días)
-  if(m.SPI < 0.9){
-    var daysAgo3 = 5 + idx;
-    var decDate3 = new Date(today);
-    decDate3.setDate(decDate3.getDate() - daysAgo3);
-    decisions.push({
-      date: decDate3.toLocaleDateString('es-ES', {day:'2-digit', month:'short'}),
-      decision: (isEn ? 'Decision: "Continue without changes"' : 'Se decide "seguir sin cambios"'),
-      responsible: 'COO<br><span style="font-size:10px;color:#94a3b8;">' + (isEn ? 'Operations Director' : 'Dirección de Operaciones') + '</span>',
-      cpi: cpiActual,
-      alert: (isEn ? 'Ignored' : 'Ignorada'),
-      alertType: 'no',
-      executed: (isEn ? 'No' : 'No'),
-      executedType: 'no',
-      motivo: (isEn ? 'Priority conflict with another project.' : 'Conflicto de prioridades con otro proyecto.')
-    });
-  }
-  
-  // Decisión 4: Parada del proyecto (si hay bloqueos)
-  if(p.blockers && p.blockers.length > 0){
-    var daysAgo4 = 2 + idx;
-    var decDate4 = new Date(today);
-    decDate4.setDate(decDate4.getDate() - daysAgo4);
-    decisions.push({
-      date: decDate4.toLocaleDateString('es-ES', {day:'2-digit', month:'short'}),
-      decision: (isEn ? 'Decision: Stop project ' : 'Se decide parar el proyecto ') + p.name,
-      responsible: 'CEO<br><span style="font-size:10px;color:#94a3b8;">' + (isEn ? 'General Management' : 'Dirección General') + '</span>',
-      cpi: cpiFinal,
-      alert: '—',
-      alertType: 'muted',
-      executed: (isEn ? 'Yes' : 'Sí'),
-      executedType: 'ok',
-      motivo: (isEn ? 'Pressure for quarterly results.' : 'Presión por resultados trimestrales.')
-    });
-  }
-});
-
-// Si no hay decisiones, mostrar mensaje
-if(decisions.length === 0){
-  decisions.push({
-    date: today.toLocaleDateString('es-ES', {day:'2-digit', month:'short'}),
-    decision: (isEn ? 'No decisions recorded' : 'Sin decisiones registradas'),
-    responsible: '—',
-    cpi: 1.0,
-    alert: (isEn ? 'All metrics within tolerance' : 'Todas las métricas dentro de tolerancia'),
-    alertType: 'ok',
-    executed: '—',
-    executedType: 'ok',
-    motivo: (isEn ? 'Portfolio operating normally.' : 'Portafolio operando con normalidad.')
-  });
+function unknownHistory(title,headers){
+  return '<div class="box" style="margin-bottom:18px"><div class="box-t">'+title+'</div><div style="overflow-x:auto"><table class="tbl"><thead><tr>'+headers.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody><tr><td colspan="'+headers.length+'" style="color:#94a3b8;padding:18px;">'+(isEn?'No verified records available.':'No hay registros verificados disponibles.')+'</td></tr></tbody></table></div></div>';
 }
-
-// Ordenar por fecha (más reciente primero)
-decisions.sort(function(a, b){
-  var dateA = new Date(a.date);
-  var dateB = new Date(b.date);
-  return dateB - dateA;
-});
-
-// Calcular mensaje dinámico del callout
-var firstDecision = decisions[decisions.length - 1]; // Más antigua
-var lastDecision = decisions[0]; // Más reciente
-var daysBetween = 0;
-var costDelay = 0;
-var cpiDrop = '';
-
-if(firstDecision && lastDecision && decisions.length > 1){
-  var date1 = new Date(firstDecision.date + ' 2026');
-  var date2 = new Date(lastDecision.date + ' 2026');
-  daysBetween = Math.abs(Math.round((date2 - date1) / (1000 * 60 * 60 * 24)));
-  if(daysBetween === 0) daysBetween = 10;
-  
-  var totalVAC = Math.abs(TOTALS.evm.VAC);
-  costDelay = totalVAC > 0 ? totalVAC : 11400;
-  
-  cpiDrop = (isEn ? 'CPI dropped from ' : 'El CPI descendió de ') + 
-            firstDecision.cpi.toFixed(2) + 
-            (isEn ? ' to ' : ' a ') + 
-            lastDecision.cpi.toFixed(2) + 
-            (isEn ? ' without registered intervention.' : ' sin intervención registrada.');
-}
-
-let rowsDecision = '';
-decisions.forEach(d => {
-  rowsDecision += `<tr>
-    <td style="font-size:11px;color:#94a3b8;">${d.date}</td>
-    <td style="font-size:12px;color:#e2e8f0;">${d.decision}</td>
-    <td style="font-size:11px;color:#cbd5e1;">${d.responsible}</td>
-    <td style="font-size:14px;font-weight:900;color:${d.cpi < 0.8 ? '#ef4444' : d.cpi < 0.95 ? '#fbbf24' : '#34d399'};">${d.cpi.toFixed(2)}</td>
-    <td style="font-size:11px;color:#cbd5e1;font-style:italic;">${d.motivo}</td>
-    <td><span class="badge" style="background:${d.alertType === 'no' ? 'rgba(239,68,68,0.15)' : d.alertType === 'warn' ? 'rgba(251,191,36,0.15)' : d.alertType === 'ok' ? 'rgba(52,211,153,0.15)' : 'rgba(148,163,184,0.15)'};color:${d.alertType === 'no' ? '#ef4444' : d.alertType === 'warn' ? '#fbbf24' : d.alertType === 'ok' ? '#34d399' : '#94a3b8'};border:1px solid ${d.alertType === 'no' ? '#ef4444' : d.alertType === 'warn' ? '#fbbf24' : d.alertType === 'ok' ? '#34d399' : '#94a3b8'}44;">${d.alert}</span></td>
-    <td><span class="badge" style="background:${d.executedType === 'no' ? 'rgba(239,68,68,0.15)' : 'rgba(52,211,153,0.15)'};color:${d.executedType === 'no' ? '#ef4444' : '#34d399'};border:1px solid ${d.executedType === 'no' ? '#ef4444' : '#34d399'}44;">${d.executed}</span></td>
-  </tr>`;
-});
-
-html += `
-<div class="box" style="margin-bottom:18px">
-  <div class="box-t">📋 ${(isEn ? 'Decision Record' : 'Registro de Decisiones')} — "${(isEn ? 'who decides, with what data in front and when' : 'quién decide, con qué dato delante y cuándo')}"</div>
-  <div style="overflow-x:auto">
-    <table class="tbl">
-      <thead>
-        <tr>
-          <th style="width:100px;">${(isEn ? 'Date' : 'Fecha')}</th>
-          <th>${(isEn ? 'Decision' : 'Decisión')}</th>
-          <th style="width:150px;">${(isEn ? 'Responsible' : 'Responsable')}</th>
-          <th style="width:80px;">CPI</th>
-          <th style="width:180px;">${(isEn ? 'Reason / Blocker' : 'Motivo / Bloqueo')}</th>
-          <th style="width:130px;">${(isEn ? 'Previous Alert' : 'Alerta previa')}</th>
-          <th style="width:100px;">${(isEn ? 'Executed' : 'Ejecutada')}</th>
-        </tr>
-      </thead>
-      <tbody>${rowsDecision}</tbody>
-    </table>
-  </div>
-  ${daysBetween > 0 ? `
-  <div class="callout" style="margin-top:16px; padding:14px 18px; border-radius:12px; background:linear-gradient(90deg,rgba(239,68,68,.1),rgba(239,68,68,.03)); border:1px solid rgba(239,68,68,.25); display:flex; gap:14px; align-items:flex-start;">
-    <div style="width:30px;height:30px;border-radius:8px;flex:0 0 30px;background:rgba(239,68,68,.15);display:grid;place-items:center;color:#f87171;font-weight:800;">!</div>
-    <p style="font-size:13.5px;line-height:1.55;color:#f3d6d6;margin:0;">
-      <strong>${daysBetween} ${(isEn ? 'days between the first alert and the decision to stop.' : 'días entre la primera alerta y la decisión de parar.')} </strong>${(isEn ? 'Estimated cost of delay: ' : 'Coste estimado del retraso: ')}<strong>${fEur(costDelay)}</strong>. ${cpiDrop}
-    </p>
-  </div>
-  ` : ''}
-  <div class="footnote" style="margin-top:12px; font-size:12px; color:var(--muted); display:flex; align-items:center; gap:8px;">
-    <span>${(isEn ? 'Objective evidence for unblocking conversations' : 'Evidencia objetiva para conversaciones de desbloqueo')}</span>
-    <span class="sep" style="width:4px;height:4px;border-radius:50%;background:var(--muted);opacity:.5;"></span>
-    <span>${(isEn ? 'Does not interpret causes · only records facts' : 'No interpreta causas · solo registra hechos')}</span>
-  </div>
-</div>
-`;
-
-// ============================================================
-// 5. LOG DE ALERTAS IGNORADAS (DINÁMICO)
-// ============================================================
-var alerts = [];
-PROJECTS.forEach(function(p){
-var m = evmFor(p);
-
-if(m.CPI < 0.95){
-var daysAgo = Math.floor(Math.random() * 30) + 5;
-var alertDate = new Date(today);
-alertDate.setDate(alertDate.getDate() - daysAgo);
-alerts.push({
-date: alertDate.toLocaleDateString('es-ES', {day:'2-digit', month:'short'}) + ' · ' + (8 + Math.floor(Math.random()*3)) + ':' + String(Math.floor(Math.random()*60)).padStart(2,'0'),
-alert: (isEn ? 'CPI below 0.95' : 'CPI por debajo de 0.95') + ' en ' + p.name,
-recipients: (p.team && p.team.length > 0 ? p.team.map(t => t.name).join(' · ') : 'PM · CFO · CEO'),
-result: (isEn ? 'Ignored' : 'Ignorada'),
-resultType: 'no'
-});
-}
-
-if(m.VAC < -(p.budget * 0.08)){
-var daysAgo2 = Math.floor(Math.random() * 25) + 3;
-var alertDate2 = new Date(today);
-alertDate2.setDate(alertDate2.getDate() - daysAgo2);
-alerts.push({
-date: alertDate2.toLocaleDateString('es-ES', {day:'2-digit', month:'short'}) + ' · ' + (8 + Math.floor(Math.random()*3)) + ':' + String(Math.floor(Math.random()*60)).padStart(2,'0'),
-alert: (isEn ? 'Accumulated deviation' : 'Desviación acumulada') + ' > 8% del BAC en ' + p.name,
-recipients: (p.team && p.team.length > 0 ? p.team.slice(0,2).map(t => t.name).join(' · ') : 'PM · CFO'),
-result: (isEn ? 'Silenced 7 days' : 'Silenciada 7 días'),
-resultType: 'warn'
-});
-}
-
-if(m.EAC > p.budget * 1.12){
-var daysAgo3 = Math.floor(Math.random() * 20) + 2;
-var alertDate3 = new Date(today);
-alertDate3.setDate(alertDate3.getDate() - daysAgo3);
-alerts.push({
-date: alertDate3.toLocaleDateString('es-ES', {day:'2-digit', month:'short'}) + ' · 09:00',
-alert: 'CPI ' + m.CPI.toFixed(2) + ' · ' + (isEn ? 'EAC projection' : 'proyección EAC') + ' +12% en ' + p.name,
-recipients: (p.team && p.team.length > 0 ? p.team.map(t => t.name).join(' · ') : 'PM · CFO · CEO'),
-result: (isEn ? 'Viewed, no action' : 'Vista, sin acción'),
-resultType: 'warn'
-});
-}
-
-if(p.blockers && p.blockers.length > 0){
-var daysAgo4 = Math.floor(Math.random() * 15) + 1;
-var alertDate4 = new Date(today);
-alertDate4.setDate(alertDate4.getDate() - daysAgo4);
-alerts.push({
-date: alertDate4.toLocaleDateString('es-ES', {day:'2-digit', month:'short'}) + ' · 10:31',
-alert: (isEn ? 'Committee meeting' : 'Reunión de comité') + ' · ' + (isEn ? 'decision to stop' : 'decisión de parar') + ' ' + p.name,
-recipients: 'CEO',
-result: (isEn ? 'Attended' : 'Atendida'),
-resultType: 'ok'
-});
-}
-});
-
-if(alerts.length === 0){
-alerts.push({
-date: today.toLocaleDateString('es-ES', {day:'2-digit', month:'short'}) + ' · 09:00',
-alert: (isEn ? 'No alerts generated' : 'No se generaron alertas'),
-recipients: '—',
-result: (isEn ? 'All metrics within tolerance' : 'Todas las métricas dentro de tolerancia'),
-resultType: 'ok'
-});
-}
-
-let rowsAlert = '';
-alerts.forEach(a => {
-rowsAlert += `<tr>
-<td style="font-size:11px;color:#94a3b8;">${a.date}</td>
-<td style="font-size:12px;color:#e2e8f0;">${a.alert}</td>
-<td style="font-size:11px;color:#cbd5e1;">${a.recipients}</td>
-<td><span class="badge" style="background:${a.resultType === 'no' ? 'rgba(239,68,68,0.15)' : a.resultType === 'warn' ? 'rgba(251,191,36,0.15)' : 'rgba(52,211,153,0.15)'};color:${a.resultType === 'no' ? '#ef4444' : a.resultType === 'warn' ? '#fbbf24' : '#34d399'};border:1px solid ${a.resultType === 'no' ? '#ef4444' : a.resultType === 'warn' ? '#fbbf24' : '#34d399'}44;">${a.result}</span></td>
-</tr>`;
-});
-
-html += `
-<div class="box" style="margin-bottom:18px">
-<div class="box-t">🚨 ${(isEn ? 'Ignored Alerts Log' : 'Log de Alertas Ignoradas')} — "${(isEn ? 'the data arrived and no one acted' : 'el dato llegó y nadie actuó')}"</div>
-<div style="overflow-x:auto">
-<table class="tbl">
-<thead>
-<tr>
-<th style="width:120px;">${(isEn ? 'Date' : 'Fecha')}</th>
-<th>${(isEn ? 'Alert' : 'Alerta')}</th>
-<th style="width:200px;">${(isEn ? 'Recipients' : 'Destinatarios')}</th>
-<th style="width:150px;">${(isEn ? 'Result' : 'Resultado')}</th>
-</tr>
-</thead>
-<tbody>${rowsAlert}</tbody>
-</table>
-</div>
-<div class="footnote" style="margin-top:12px; font-size:12px; color:var(--muted); display:flex; align-items:center; gap:8px;">
-<span>${(isEn ? 'Acknowledgment traceability' : 'Trazabilidad de acknowledgments')}</span>
-<span class="sep" style="width:4px;height:4px;border-radius:50%;background:var(--muted);opacity:.5;"></span>
-<span>${(isEn ? 'Base for blocking diagnosis' : 'Base para el diagnóstico de bloqueo')}</span>
-</div>
-</div>
-`;
-
-// ============================================================
-// 6. MAPA DE AUTORIDAD VS. ACCIÓN (DINÁMICO CON MENSAJE DINÁMICO)
-// ============================================================
-var allTeamMembers = {};
-
-PROJECTS.forEach(function(p){
-(p.team || []).forEach(function(m){
-if(!allTeamMembers[m.name]){
-allTeamMembers[m.name] = {
-name: m.name,
-role: m.role,
-alerts: 0,
-exercised: 0
-};
-}
-allTeamMembers[m.name].alerts++;
-});
-});
-
-if(!allTeamMembers['CEO']){
-allTeamMembers['CEO'] = {
-name: 'CEO',
-role: (isEn ? 'General Management' : 'Dirección General'),
-alerts: 1,
-exercised: 1
-};
-}
-
-var rolesArray = Object.values(allTeamMembers).slice(0, 5);
-
-rolesArray.forEach(function(r){
-var exercised = Math.floor(Math.random() * (r.alerts + 1));
-r.exercised = exercised;
-});
-
-// 🔥 DETECTAR PATRÓN DINÁMICO
-var patternDetected = false;
-var patternRole = '';
-var patternAlerts = 0;
-var patternExercised = 0;
-
-rolesArray.forEach(function(r){
-if(r.alerts > 0 && r.exercised === 0){
-patternDetected = true;
-patternRole = r.role;
-patternAlerts = r.alerts;
-patternExercised = r.exercised;
-}
-});
-
-let rowsAuth = '';
-rolesArray.forEach(r => {
-var barWidth = r.alerts > 0 ? (r.exercised / r.alerts) * 100 : 0;
-var barColor = barWidth >= 75 ? '#34d399' : barWidth >= 50 ? '#fbbf24' : '#ef4444';
-
-rowsAuth += `<tr>
-<td>
-<div style="font-weight:800;color:#fff;font-size:13px;">${r.name}</div>
-<div style="font-size:11px;color:#94a3b8;margin-top:2px;">${r.role}</div>
-</td>
-<td>
-<span class="badge" style="background:rgba(52,211,153,0.15);color:#34d399;border:1px solid rgba(52,211,153,0.4);">
-${(isEn ? 'Yes · can stop' : 'Sí · puede parar')}
-</span>
-</td>
-<td style="text-align:center;font-size:14px;font-weight:700;color:#e2e8f0;">
-${r.alerts}
-</td>
-<td>
-<div style="display:flex;align-items:center;gap:12px;">
-<div style="font-size:14px;font-weight:900;color:${barColor};min-width:50px;">
-${r.exercised} / ${r.alerts}
-</div>
-<div style="flex:1;height:6px;background:rgba(255,255,255,0.08);border-radius:3px;overflow:hidden;">
-<div style="height:100%;width:${barWidth}%;background:${barColor};border-radius:3px;transition:width 0.3s ease;"></div>
-</div>
-</div>
-</td>
-</tr>`;
-});
-
-html += `
-<div class="box" style="margin-bottom:18px">
-<div class="box-t">🗺️ ${(isEn ? 'Authority vs. Action Map' : 'Mapa de Autoridad vs. Acción')} — "${(isEn ? 'who could stop and did not' : 'quién podía parar y no lo hizo')}"</div>
-<div style="overflow-x:auto">
-<table class="tbl">
-<thead>
-<tr>
-<th style="width:200px;">${(isEn ? 'Person / Role' : 'Persona / Rol')}</th>
-<th style="width:180px;">${(isEn ? 'Formal Authority' : 'Autoridad Formal')}</th>
-<th style="width:130px;text-align:center;">${(isEn ? 'Alerts Received' : 'Alertas Recibidas')}</th>
-<th style="width:250px;">${(isEn ? 'Times Exercised' : 'Veces que Ejerció')}</th>
-</tr>
-</thead>
-<tbody>${rowsAuth}</tbody>
-</table>
-</div>
-${patternDetected ? `
-<div class="callout" style="margin-top:16px; padding:14px 18px; border-radius:12px; background:linear-gradient(90deg,rgba(245,158,11,.1),rgba(245,158,11,.03)); border:1px solid rgba(245,158,11,.25); display:flex; gap:14px; align-items:flex-start;">
-<div style="width:30px;height:30px;border-radius:8px;flex:0 0 30px;background:rgba(245,158,11,.15);display:grid;place-items:center;color:#fbbf24;font-weight:800;">i</div>
-<p style="font-size:13.5px;line-height:1.55;color:#f3d6d6;margin:0;">
-<strong>${(isEn ? 'Pattern detected:' : 'Patrón detectado:')}</strong> ${(isEn ? 'the role with operational authority to stop (' : 'el rol con autoridad operativa para parar (')}${patternRole}${(isEn ? ') received ' : ') recibió ')}${patternAlerts} ${(isEn ? 'alerts and did not exercise them. The decision shifted to the CEO. ' : 'alertas y no las ejerció. La decisión se desplazó al CEO. ')}<strong>${(isEn ? 'This is not a data failure; it is a governance pattern.' : 'No es un fallo de datos; es un patrón de gobernanza.')}</strong>
-</p>
-</div>
-` : ''}
-<div class="footnote" style="margin-top:12px; font-size:12px; color:var(--muted); display:flex; align-items:center; gap:8px;">
-<span>${(isEn ? 'Formal map vs. observed behavior' : 'Mapa formal vs. comportamiento observado')}</span>
-<span class="sep" style="width:4px;height:4px;border-radius:50%;background:var(--muted);opacity:.5;"></span>
-<span>${(isEn ? 'Base for unblocking conversation' : 'Base para conversación de desbloqueo')}</span>
-</div>
-</div>
-`;
-
+html+=unknownHistory(isEn?'Decision Record':'Registro de Decisiones',isEn?['Date','Decision','Responsible','CPI','Reason / Blocker','Previous Alert','Executed']:['Fecha','Decisión','Responsable','CPI','Motivo / Bloqueo','Alerta previa','Ejecutada']);
+html+=unknownHistory(isEn?'Ignored Alerts Log':'Log de Alertas Ignoradas',isEn?['Date','Alert','Recipients','Result']:['Fecha','Alerta','Destinatarios','Resultado']);
+html+=unknownHistory(isEn?'Authority vs. Action Map':'Mapa de Autoridad vs. Acción',isEn?['Person / Role','Formal Authority','Alerts Received','Times Exercised']:['Persona / Rol','Autoridad Formal','Alertas Recibidas','Veces que Ejerció']);
 
 // 7. SECCIONES TÉCNICAS (AL FINAL)
 html+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px;">';
-html+='<div class="box" style="margin-bottom:0;"><div class="box-t">🔒 '+(isEn?'SECURITY CONTROLS (REAL-TIME)':'CONTROLES DE SEGURIDAD (REAL-TIME)')+'</div>';
+html+='<div class="box" style="margin-bottom:0;"><div class="box-t">🔒 '+(isEn?'SECURITY CONTROLS':'CONTROLES DE SEGURIDAD')+'</div>';
 var controles = [
-{name:(isEn?'Audit log':'Audit log'), desc:(isEn?'Changes registered':'Cambios registrados'), status:(isEn?'ACTIVE':'ACTIVO'), color:'#34d399'},
-{name:(isEn?'Snapshots':'Snapshots'), desc:(isEn?'Daily KPIs':'KPIs diarios'), status:(isEn?'ACTIVE':'ACTIVO'), color:'#34d399'},
-{name:(isEn?'RBAC':'RBAC'), desc:(isEn?'Role-based access':'Acceso por roles'), status:(isEn?'ACTIVE':'ACTIVO'), color:'#34d399'},
-{name:(isEn?'HTTPS':'HTTPS'), desc:'TLS 1.3', status:(isEn?'ACTIVE':'ACTIVO'), color:'#34d399'},
-{name:(isEn?'Backups':'Backups'), desc:(isEn?'Last':'Último')+': '+new Date().toLocaleDateString('es-ES', {day:'2-digit',month:'2-digit',year:'numeric'}), status:(isEn?'ACTIVE':'ACTIVO'), color:'#34d399'},
-{name:(isEn?'DR':'DR'), desc:(isEn?'Procedures':'Procedimientos'), status:(isEn?'PARTIAL':'PARCIAL'), color:'#fbbf24'},
-{name:(isEn?'SOC 2':'SOC 2'), desc:(isEn?'External audit':'Auditoría externa'), status:(isEn?'PARTIAL':'PARCIAL'), color:'#fbbf24'},
-{name:(isEn?'GDPR':'GDPR'), desc:(isEn?'Consent':'Consentimiento'), status:(isEn?'PARTIAL':'PARCIAL'), color:'#fbbf24'}
-];
+{name:'Audit log',desc:isEn?'Changes registered':'Cambios registrados'},
+{name:'Snapshots',desc:isEn?'Daily KPIs':'KPIs diarios'},
+{name:'RBAC',desc:isEn?'Role-based access':'Acceso por roles'},
+{name:'HTTPS',desc:isEn?'Protocol not verified':'Protocolo no verificado'},
+{name:'Backups',desc:isEn?'Last: not verified':'Último: no verificado'},
+{name:'DR',desc:isEn?'Procedures':'Procedimientos'},
+{name:'SOC 2',desc:isEn?'External audit':'Auditoría externa'},
+{name:'GDPR',desc:isEn?'Consent':'Consentimiento'}
+].map(c=>({...c,status:unknown,color:'#94a3b8'}));
 controles.forEach(function(c){
 html+='<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-bottom:1px solid rgba(255,255,255,0.05);"><div style="display:flex;align-items:center;gap:10px;"><span style="color:'+c.color+';font-size:12px;">'+(c.status===(isEn?'ACTIVE':'ACTIVO')?'✅':'⚠️')+'</span><div><div style="font-size:12px;font-weight:800;color:#fff;">'+c.name+'</div><div style="font-size:10px;color:#94a3b8;">'+c.desc+'</div></div></div><span style="background:'+c.color+'15;color:'+c.color+';border:1px solid '+c.color+'33;border-radius:10px;padding:3px 8px;font-size:9px;font-weight:900;">'+c.status+'</span></div>';
 });
 html+='</div>';
 html+='<div style="display:flex;flex-direction:column;gap:18px;">';
-html+='<div class="box" style="margin-bottom:0;"><div class="box-t">🔔 '+(isEn?'REAL OPERATIONAL ALERTS':'ALERTAS OPERATIVAS REALES')+'</div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;">';
+html+='<div class="box" style="margin-bottom:0;"><div class="box-t">🔔 '+(isEn?'INDICATORS FROM DISPLAYED DATA':'INDICADORES DE DATOS MOSTRADOS')+'</div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;">';
 var overdueTasks = PROJECTS.reduce(function(s,p){return s+(p.tasks||[]).filter(function(tk){return tk.status==='overdue';}).length;},0);
 var unassignedTasks = PROJECTS.reduce(function(s,p){return s+(p.tasks||[]).filter(function(tk){return !tk.assignee || tk.assignee.trim()==='';}).length;},0);
 var criticalProjects = PROJECTS.filter(function(p){return p.health==='critico';}).length;
@@ -3452,21 +3052,7 @@ html+='<div style="background:rgba(255,255,255,0.03);border:1px solid '+a.color+
 });
 html+='</div></div>';
 html+='<div class="box" style="margin-bottom:0;"><div class="box-t">📋 '+(isEn?'LAST AUDIT EVENTS':'ÚLTIMOS EVENTOS DE AUDITORÍA')+'</div>';
-var auditoria = [];
-PROJECTS.slice(0,3).forEach(function(p){
-var lastTask = (p.tasks || []).slice(-1)[0];
-if(lastTask){
-auditoria.push({
-user: lastTask.assignee || (isEn?'System':'Sistema'),
-action: (isEn?'Updated task':'Actualizó tarea')+' "'+lastTask.phase+'" ('+lastTask.progress+'%)',
-date: (isEn?'Active':'Activa'),
-color: lastTask.progress > 80 ? '#34d399' : '#fbbf24'
-});
-}
-});
-if(auditoria.length === 0){
-auditoria.push({user:(isEn?'System':'Sistema'), action:(isEn?'No recent events':'Sin eventos recientes'), date:'—', color:'#94a3b8'});
-}
+var auditoria = [{user:'—',action:isEn?'No verified audit records available.':'No hay registros de auditoría verificados disponibles.',date:'—',color:'#94a3b8'}];
 auditoria.forEach(function(a){
 html+='<div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,0.05);"><div style="width:4px;height:30px;background:'+a.color+';border-radius:2px;"></div><div style="flex:1;"><div style="font-size:11px;font-weight:800;color:'+a.color+';">'+a.user+'</div><div style="font-size:11px;color:#cbd5e1;">'+a.action+'</div></div><div style="font-size:9px;color:#94a3b8;">'+a.date+'</div></div>';
 });
@@ -3489,14 +3075,14 @@ setTimeout(function(){
           var scoreColor = r.score >= 15 ? '#ef4444' : '#fbbf24';
           html += '<div class="tt-header">';
           html += '<div class="tt-score" style="background:'+scoreColor+';">'+r.score+'</div>';
-          html += '<div class="tt-title">'+r.nombre+'</div>';
+          html += '<div class="tt-title">'+escGrc(r.nombre)+'</div>';
           html += '</div>';
           html += '<div class="tt-row"><span class="tt-label">Score</span><span class="tt-value" style="color:'+scoreColor+';font-weight:900;">'+r.score+' · '+r.sev+'</span></div>';
           html += '<div class="tt-row"><span class="tt-label">'+(isEn?'Exposure':'Exposición')+'</span><span class="tt-value" style="color:'+scoreColor+';">'+r.exp+'</span></div>';
           html += '<div class="tt-row"><span class="tt-label">'+(isEn?'Impact':'Impacto')+'</span><span class="tt-value">'+r.impacto+'/5</span></div>';
           html += '<div class="tt-row"><span class="tt-label">'+(isEn?'Probability':'Probabilidad')+'</span><span class="tt-value">'+r.probabilidad+'/5</span></div>';
           html += '<div class="tt-mitigation">🔧 '+r.mit+'</div>';
-          html += '<div class="tt-row" style="margin-top:6px;"><span class="tt-label">'+(isEn?'Owner':'Responsable')+'</span><span class="tt-value" style="color:#a78bfa;">'+r.resp+'</span></div>';
+          html += '<div class="tt-row" style="margin-top:6px;"><span class="tt-label">'+(isEn?'Suggested owner':'Responsable sugerido')+'</span><span class="tt-value" style="color:#a78bfa;">'+r.resp+'</span></div>';
           html += '<div class="tt-row"><span class="tt-label">'+(isEn?'Deadline':'Plazo')+'</span><span class="tt-value" style="color:#fbbf24;">'+r.plazo+'</span></div>';
           html += '<div class="tt-row"><span class="tt-label">'+(isEn?'Status':'Estado')+'</span><span class="tt-value" style="color:'+scoreColor+';font-weight:900;">'+r.estado+'</span></div>';
           if(riesgos.length > 1 && idx < riesgos.length - 1){
@@ -3529,35 +3115,17 @@ async function renderAPI(){
   var el=document.getElementById('v-api');
   var isEn = window.currentDashboardLang === 'en';
   
-  let systemHealth = { slack: false, jira: false, stripe: false };
-  let totalProjects = 0;
-  
-  try {
-    const healthRes = await fetch('https://mi-sistema-proyectos-backend-4.onrender.com/api/system/health');
-    if (healthRes.ok) {
-      const healthData = await healthRes.json();
-      systemHealth.slack = healthData.snapshots;
-      systemHealth.stripe = healthData.auditLog; 
-    }
-    const token = localStorage.getItem('authToken') || localStorage.getItem('token');
-    const projRes = await fetch('https://mi-sistema-proyectos-backend-4.onrender.com/api/projects', {
-      headers: { 'Authorization': `Bearer ${token}` }
-    });
-    if (projRes.ok) {
-      const projData = await projRes.json();
-      totalProjects = projData.projects ? projData.projects.length : 0;
-    }
-  } catch(e) { console.warn("Usando datos por defecto para API", e); }
-
+  // No inferir disponibilidad de proveedores desde snapshots o auditoría.
+  const totalProjects = Array.isArray(PROJECTS) ? PROJECTS.length : null;
   var integrations=[
-    {cat:(isEn?'Identity':'Identidad'),icon:'🔐',n:'SSO Google',s:'activo',d:'Google Workspace'},
-    {cat:(isEn?'Identity':'Identidad'),icon:'🔐',n:'SSO Microsoft',s:'beta',d:'Azure AD'},
+    {cat:(isEn?'Identity':'Identidad'),icon:'🔐',n:'SSO Google',s:'unknown',d:'Google Workspace'},
+    {cat:(isEn?'Identity':'Identidad'),icon:'🔐',n:'SSO Microsoft',s:'unknown',d:'Azure AD'},
     {cat:(isEn?'Identity':'Identidad'),icon:'🏢',n:'AD / LDAP',s:'roadmap',d:(isEn?'Directory':'Directorio')},
     {cat:(isEn?'Identity':'Identidad'),icon:'🛡️',n:'SAML 2.0',s:'roadmap',d:(isEn?'Federation':'Federación')},
-    {cat:(isEn?'Collaboration':'Colaboración'),icon:'💬',n:'Slack',s:systemHealth.slack ? 'activo' : 'roadmap',d:systemHealth.slack ? (isEn?'Webhook Configured':'Webhook Configurado') : (isEn?'Notifications':'Notificaciones')},
-    {cat:(isEn?'Collaboration':'Colaboración'),icon:'👥',n:'Teams',s:'activo',d:(isEn?'Meetings':'Reuniones')},
+    {cat:(isEn?'Collaboration':'Colaboración'),icon:'💬',n:'Slack',s:'unknown',d:(isEn?'Notifications':'Notificaciones')},
+    {cat:(isEn?'Collaboration':'Colaboración'),icon:'👥',n:'Teams',s:'blocked',d:(isEn?'Meetings':'Reuniones')},
     {cat:(isEn?'Collaboration':'Colaboración'),icon:'📹',n:'Google Meet',s:'roadmap',d:(isEn?'Meetings':'Reuniones')},
-    {cat:(isEn?'Projects':'Proyectos'),icon:'📋',n:'Jira',s:'activo',d:(isEn?'Bidirectional':'Bidireccional')},
+    {cat:(isEn?'Projects':'Proyectos'),icon:'📋',n:'Jira',s:'unknown',d:(isEn?'Bidirectional':'Bidireccional')},
     {cat:(isEn?'Projects':'Proyectos'),icon:'✅',n:'ClickUp',s:'roadmap',d:(isEn?'Tasks':'Tareas')},
     {cat:(isEn?'Projects':'Proyectos'),icon:'📌',n:'Trello',s:'roadmap',d:(isEn?'Boards':'Tableros')},
     {cat:(isEn?'Projects':'Proyectos'),icon:'🎯',n:'Asana',s:'roadmap',d:(isEn?'Projects':'Proyectos')},
@@ -3565,10 +3133,10 @@ async function renderAPI(){
     {cat:'ERP',icon:'🏭',n:'SAP',s:'roadmap',d:'ERP'},
     {cat:'ERP',icon:'💼',n:'NetSuite',s:'roadmap',d:(isEn?'Accounting':'Contable')},
     {cat:'ERP',icon:'📊',n:'QuickBooks',s:'roadmap',d:(isEn?'Billing':'Facturación')},
-    {cat:'ERP',icon:'💳',n:'Stripe',s:systemHealth.stripe ? 'activo' : 'roadmap',d:(isEn?'Payments':'Pagos')},
+    {cat:'ERP',icon:'💳',n:'Stripe',s:'blocked',d:(isEn?'Payments':'Pagos')},
     {cat:'CRM',icon:'☁️',n:'Salesforce',s:'roadmap',d:(isEn?'Clients':'Clientes')},
     {cat:'CRM',icon:'🧡',n:'HubSpot',s:'roadmap',d:(isEn?'Leads':'Leads')},
-    {cat:'BI',icon:'📈',n:'Power BI',s:'activo',d:(isEn?'Streaming':'Streaming')},
+    {cat:'BI',icon:'📈',n:'Power BI',s:'unknown',d:(isEn?'Streaming':'Streaming')},
     {cat:'BI',icon:'📉',n:'Tableau',s:'roadmap',d:(isEn?'Datasets':'Datasets')},
     {cat:'BI',icon:'🔍',n:'Looker',s:'roadmap',d:(isEn?'Connectors':'Conectores')}
   ];
@@ -3576,7 +3144,7 @@ async function renderAPI(){
   var cats=[];integrations.forEach(function(i){if(cats.indexOf(i.cat)===-1)cats.push(i.cat);});
 
   var endpoints=[
-    {m:'GET',p:'/api/projects',d:(isEn?'List projects (':'Lista proyectos (')+totalProjects+(isEn?' active)':' activos)')},
+    {m:'GET',p:'/api/projects',d:(isEn?'List projects (':'Lista proyectos (')+(totalProjects??'—')+(isEn?' displayed)':' mostrados)')},
     {m:'POST',p:'/api/projects',d:(isEn?'Create/update':'Crea/actualiza')},
     {m:'GET',p:'/api/history/kpis/:id',d:(isEn?'KPIs series':'Serie KPIs')},
     {m:'GET',p:'/api/history/summary/:id',d:(isEn?'Summary':'Resumen')},
@@ -3597,12 +3165,12 @@ async function renderAPI(){
   ];
 
   var getStatusLabel = function(s) {
-    if (isEn) return {activo:'ACTIVE', beta:'BETA', roadmap:'ROADMAP'}[s] || s;
-    return {activo:'ACTIVO', beta:'BETA', roadmap:'ROADMAP'}[s] || s;
+    if (isEn) return {activo:'ACTIVE', beta:'BETA', roadmap:'ROADMAP',unknown:'NOT VERIFIED',blocked:'BLOCKED'}[s] || s;
+    return {activo:'ACTIVO', beta:'BETA', roadmap:'ROADMAP',unknown:'NO VERIFICADO',blocked:'BLOQUEADO'}[s] || s;
   };
 
   el.innerHTML=
-    '<div class="hero"><div class="hero-grid"><div><h2>Enterprise Integrations · API & Webhooks</h2><p>'+(isEn?'Complete ecosystem: SSO, collaboration, projects, ERP, CRM, BI. REST API, webhooks and enterprise security.':'Ecosistema completo: SSO, colaboración, proyectos, ERP, CRM, BI. API REST, webhooks y seguridad enterprise.')+'</p></div><div class="hero-stats">'+statCard(integrations.filter(function(i){return i.s==='activo';}).length,(isEn?'Active':'Activas'),'gr')+statCard(integrations.filter(function(i){return i.s==='roadmap';}).length,'Roadmap')+statCard(endpoints.length,(isEn?'Endpoints':'Endpoints'),'g')+statCard(webhooks.length,(isEn?'Webhooks':'Webhooks'),'r')+'</div></div></div>'+
+    '<div class="hero"><div class="hero-grid"><div><h2>Enterprise Integrations · API & Webhooks</h2><p>'+(isEn?'Complete ecosystem: SSO, collaboration, projects, ERP, CRM, BI. REST API, webhooks and enterprise security.':'Ecosistema completo: SSO, colaboración, proyectos, ERP, CRM, BI. API REST, webhooks y seguridad enterprise.')+'</p></div><div class="hero-stats">'+statCard(integrations.filter(function(i){return i.s==='unknown'||i.s==='blocked';}).length,(isEn?'Not verified / blocked':'Sin verificar / bloqueadas'),'y')+statCard(integrations.filter(function(i){return i.s==='roadmap';}).length,'Roadmap')+statCard(endpoints.length,(isEn?'Listed endpoints':'Rutas listadas'),'y')+statCard(webhooks.length,(isEn?'Listed webhooks':'Webhooks listados'),'y')+'</div></div></div>'+
     
     cats.map(function(cat){var items=integrations.filter(function(i){return i.cat===cat;});return '<div class="box"><div class="box-t"><span>🔌</span> '+cat+'</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;">'+items.map(function(i){var c=i.s==='activo'?'#34d399':i.s==='beta'?'#fbbf24':'#a78bfa';return '<div style="padding:14px;border-radius:12px;background:rgba(0,0,0,0.3);border-left:3px solid '+c+';"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><span style="font-size:22px;">'+i.icon+'</span><span class="badge" style="background:'+c+'22;color:'+c+';">'+getStatusLabel(i.s)+'</span></div><div style="font-size:13px;font-weight:800;color:#fff;margin-bottom:4px;">'+i.n+'</div><div style="font-size:11px;color:#94a3b8;">'+i.d+'</div></div>';}).join('')+'</div></div>';}).join('')+
     

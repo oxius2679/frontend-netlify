@@ -90,6 +90,14 @@ if (typeof window.obtenerProyectoActual !== 'function') {
 
 // 1. abrirPanelCompleto
 window.abrirPanelCompleto = function() {
+    const zackyGate = window.ZackyLicenciasNavegacion;
+    if (!zackyGate || zackyGate.modo !== 'nuevo') return;
+    if (zackyGate && zackyGate.modo === 'nuevo') {
+        if (typeof zackyGate.puede !== 'function' || zackyGate.puede('pmVirtual') !== true) {
+            if (typeof window.showNotification === 'function') window.showNotification((window.ZackyMensajeLicenciaV2?.("pmVirtual") ?? "Esta funcion requiere el plan Professional o superior."), 'error');
+            return;
+        }
+    }
     const proyecto = window.obtenerProyectoActual ? window.obtenerProyectoActual() : null;
     if (!proyecto) {
         alert(window.translations.noProject);
@@ -2449,6 +2457,14 @@ if (window.I18N) {
 // Dentro de cargarIngles, después de definir window.I18N y las demás funciones:
 
 window.abrirPanelCompleto = function() {
+    const zackyGate = window.ZackyLicenciasNavegacion;
+    if (!zackyGate || zackyGate.modo !== 'nuevo') return;
+    if (zackyGate && zackyGate.modo === 'nuevo') {
+        if (typeof zackyGate.puede !== 'function' || zackyGate.puede('pmVirtual') !== true) {
+            if (typeof window.showNotification === 'function') window.showNotification((window.ZackyMensajeLicenciaV2?.("pmVirtual") ?? "Esta funcion requiere el plan Professional o superior."), 'error');
+            return;
+        }
+    }
     const proyecto = window.obtenerProyectoActual ? window.obtenerProyectoActual() : null;
     if (!proyecto) {
         alert(window.I18N.noProject);

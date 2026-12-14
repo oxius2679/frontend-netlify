@@ -1,3 +1,54 @@
+if (window.location.origin !== 'https://thejacksonssolutions.netlify.app') throw new Error('Origen frontend no autorizado para esta publicacion');
+// 317: las rutas antiguas solo delegan; nunca escriben ni leen por su cuenta.
+async function zackyGuardar317() {
+    const p = window.ZackyPersistencia317;
+    return p ? (await p.guardar()) === true : false;
+}
+async function zackyRefrescar317() {
+    const p = window.ZackyPersistencia317;
+    return p ? (await p.refrescar()) === true : false;
+}
+async function zackyCargar317() {
+    const p = window.ZackyPersistencia317;
+    const ciclo = window.ZackyCicloLicenciasActivoV2;
+    if (!p || window.ZackyLicenciasNavegacion?.modo !== 'nuevo' || ciclo?.modo !== 'nuevo') return false;
+    const token = localStorage.getItem('authToken');
+    if (!token || !await ciclo.actualizar() || token !== localStorage.getItem('authToken')) return false;
+    return zackyRefrescar317();
+}
+async function zackyAceptarPendiente318(tokenSesion, origen, tokenInvitacion) {
+    if (!tokenInvitacion || !tokenSesion || localStorage.getItem('authToken') !== tokenSesion) return false;
+    try {
+        const res = await fetch(origen + '/api/invitations/accept', {
+            method: 'POST', headers: {'Content-Type':'application/json', Authorization:'Bearer '+tokenSesion},
+            body: JSON.stringify({token:tokenInvitacion})
+        });
+        const data = await res.json();
+        if (localStorage.getItem('authToken') !== tokenSesion) return false;
+        if (!res.ok || !data.success) return false;
+        if (localStorage.getItem('pendingInviteToken') === tokenInvitacion) localStorage.removeItem('pendingInviteToken');
+        return true;
+    } catch { return false; }
+}
+async function zackyAceptarTrasLogin318(tokenSesion, origen) {
+    const pendiente = localStorage.getItem('pendingInviteToken');
+    if (!pendiente) return;
+    if (!await zackyAceptarPendiente318(tokenSesion, origen, pendiente)) {
+        if (localStorage.getItem('authToken') === tokenSesion) alert('No se pudo aceptar la invitación. Conserva el enlace y ábrelo con la cuenta invitada.');
+    }
+}
+function zackyIdProyecto300(lista, indice) {
+    if (!Array.isArray(lista) || !Number.isSafeInteger(indice) || indice < 0) return null;
+    const id = lista[indice]?.id;
+    if (typeof id === 'number') return Number.isSafeInteger(id) && id > 0 ? String(id) : null;
+    return typeof id === 'string' && id.length > 0 && id.length <= 128 && id.trim() === id && !['undefined','null','nan'].includes(id.toLowerCase()) ? id : null;
+}
+function zackyUnirProyecto300(socket, lista, indice) {
+    const id = zackyIdProyecto300(lista, indice);
+    if (!socket?.connected || id === null) return false;
+    socket.emit('join-project', id);
+    return true;
+}
 // ============================================================================
 // 🚑 FIX REAL: GUARDAR DEPENDENCIAS Y DIBUJAR GANTT SIN ROMPER NADA
 // ============================================================================
@@ -2417,6 +2468,7 @@ function loadConfig(pk) {
     }
 
     window.calculateAndShowEVMPreview = function() {
+    if (window.ZackyLicenciasNavegacion?.puede?.('dashboardBasico') !== true) return;
       // Si hay un override guardado, aplicarlo ANTES de llamar al original
       if (typeof window.__forcedProjectIndex === 'number') {
         const idx = window.__forcedProjectIndex;
@@ -2437,6 +2489,7 @@ function loadConfig(pk) {
      Reemplazo de showCostConfigurationPanel
      ═══════════════════════════════════════════════════════════ */
   window.showCostConfigurationPanel = function () {
+    if (window.ZackyLicenciasNavegacion?.puede?.('dashboardBasico') !== true) return;
     console.log('💰 Abriendo panel de configuración de costos (con selector por proyecto)');
 
     const old = document.getElementById('costConfigOverlay');
@@ -3252,6 +3305,10 @@ window.addEventListener('load', function () {
 
         const original = window.showView;
         window.showView = function(viewName, ...args) {
+    if (window.ZackyLicenciasNavegacion?.modo !== 'nuevo' || window.ZackyLicenciasNavegacion?.puedeVista?.(viewName) !== true) {
+        if (navigator.userActivation?.isActive) { const aviso=window.ZackyMensajeLicenciaV2?.(viewName,true) || 'No se ha podido verificar el acceso a esta vista.'; if(typeof showNotification==='function')showNotification(aviso,'error'); else window.alert(aviso); }
+        return;
+    }
             // Si el Gantt está abierto y vamos a otra vista → limpiar
             const ganttAbierto = !!document.getElementById('premiumExecutiveGantt');
             const targetEsGantt = viewName === 'gantt' || viewName === 'ganttPro';
@@ -3657,25 +3714,37 @@ window.addEventListener('load', function () {
 
     // 3. Si es admin, forzar premium (SIN dejarlo volver a free)
     if (userEmail && ADMINS_PREMIUM.includes(userEmail)) {
-        localStorage.setItem('userPlan', 'premium');
-        localStorage.setItem('userLicense', 'premium');
+        /* Elevacion local retirada en preproduccion V2 */
+        /* Elevacion local retirada en preproduccion V2 */
         console.log('👑 Acceso Premium forzado para:', userEmail);
     }
 
     // 4. Sincronizar licenseManager con el plan real
     function sincronizarLicense() {
-        const plan = localStorage.getItem('userPlan') || 'free';
-        
-        if (!window.licenseManager) {
-            window.licenseManager = {
-                license: plan,
-                canAccess: function() { return plan === 'premium' || plan === 'professional'; }
-            };
-        } else {
-            window.licenseManager.license = plan;
+        // ZACKY V2: leer el plan personal vigente en cada acceso, no una instantanea del arranque.
+        function planPersonalConfirmado() {
+            try {
+                const gate = window.ZackyLicenciasNavegacion;
+                const estado = gate?.modo === 'nuevo' ? gate.estado?.() : null;
+                if (estado?.modo === 'nuevo' && ['free', 'elite', 'professional', 'premium'].includes(estado.plan)) return estado.plan;
+            } catch (_) { /* Sin estado confirmado no se eleva la licencia. */ }
+            return 'free';
         }
-        
-        console.log('🔑 LicenseManager sincronizado →', plan);
+        if (!window.licenseManager) window.licenseManager = {};
+        Object.defineProperty(window.licenseManager, 'license', {
+            configurable: true,
+            enumerable: true,
+            get: planPersonalConfirmado,
+            set(_plan) { /* Los escritores antiguos no cambian el plan personal V2. */ }
+        });
+        window.licenseManager.canAccess = function(feature) {
+            try {
+                const gate = window.ZackyLicenciasNavegacion;
+                return gate?.modo === 'nuevo' && gate?.puede?.(feature) === true;
+            } catch (_) { return false; }
+        };
+        const plan = planPersonalConfirmado();
+        console.log('🔑 LicenseManager sincronizado V2 →', plan);
         return plan;
     }
 
@@ -3721,37 +3790,9 @@ window.addEventListener('load', function () {
             sincronizarLicense();
             
             if (window.licenseManager) {
-                const originalCanAccess = window.licenseManager.canAccess;
-                window.licenseManager.canAccess = function(feature) {
-                    const plan = localStorage.getItem('userPlan') || 'free';
-                    
-                    // ✅ SOLO Premium tiene acceso total garantizado
-                    if (plan === 'premium') {
-                        return true;
-                    }
-                    
-                    // ✅ Professional respeta su configuración de PLANES_CONFIG
-                    if (plan === 'professional') {
-                        if (typeof PLANES_CONFIG !== 'undefined' && PLANES_CONFIG.professional) {
-                            return PLANES_CONFIG.professional.caracteristicas[feature] === true;
-                        }
-                    }
-                    
-                    // ✅ Elite respeta su configuración
-                    if (plan === 'elite') {
-                        if (typeof PLANES_CONFIG !== 'undefined' && PLANES_CONFIG.elite) {
-                            return PLANES_CONFIG.elite.caracteristicas[feature] === true;
-                        }
-                    }
-                    
-                    // Si no, delegar al original
-                    if (typeof originalCanAccess === 'function') {
-                        return originalCanAccess.call(this, feature);
-                    }
-                    
-                    return false;
-                };
-                console.log('✅ canAccess sobrescrito correctamente (Professional ya respeta su plan)');
+                // ZACKY V2: sincronizarLicense instala canAccess ligado al motor V2.
+                // No volver a conceder acceso por un valor de localStorage.
+                console.log('✅ canAccess delegado al motor personal V2');
             }
         }, 1000);
     });
@@ -4174,236 +4215,8 @@ window.addEventListener('load', function () {
 // ============================================================
 // 🔥 OBTENER ESTADO DE PRUEBA DESDE EL BACKEND
 // ============================================================
-window.fetchTrialStatus = async function() {
-    try {
-        const token = localStorage.getItem('token');
-        if (!token) return;
-
-        const response = await fetch('https://mi-sistema-proyectos-backend-4.onrender.com/api/trial-status', {
-            headers: { 'Authorization': `Bearer ${token}` }
-        });
-
-        if (response.ok) {
-            window.trialStatus = await response.json();
-            console.log('📊 Estado de prueba:', window.trialStatus);
-        } else {
-            console.error('❌ Error obteniendo estado:', response.status);
-        }
-    } catch (error) {
-        console.error('❌ Error en fetchTrialStatus:', error);
-    }
-};
-
-// BLOQUEO DE PRUEBA EXPIRADA - DEFINITIVO
-function verificarBloqueoPrueba() {
-  // ⭐⭐⭐ EXCEPCIÓN ELITE: reports NUNCA se bloquea ⭐⭐⭐
-  const vistaActual = window.vistaActual || '';
-  if (localStorage.getItem('userPlan') === 'elite' && 
-      (vistaActual === 'reports' || vistaActual === 'reportes')) {
-    return false; // No bloquear Status del Proyecto en Elite
-  }
-  
-  const esBloqueado = window.licenseManager.trialExpired && window.licenseManager.license === 'free';
-
-
-  // ============================================
-  // 1. SI DEBE ESTAR BLOQUEADO → APLICAR BLOQUEO
-  // ============================================
-  if (esBloqueado) {
-    // Deshabilitar botones de creación/edición
-    const selectores = [
-      '#createProjectBtn', '.new-project-btn',
-      '.task-edit-btn', '.task-delete-btn',
-      '.project-edit-btn', '.project-delete-btn',
-      '.task-status-select', '.task-assignee-select',
-      '.task-due-date-input', '.task-description-edit',
-      '.drag-handle', '.sortable-handle',
-      '#newTaskBtn', '#addTaskBtn', '#saveTaskBtn',
-      '#addRiskBtn', '#addActionBtn', '#addMilestoneBtn'
-    ];
-    document.querySelectorAll(selectores.join(',')).forEach(el => {
-      if (el) {
-        el.disabled = true;
-        el.style.opacity = '0.3';
-        el.style.cursor = 'not-allowed';
-        el.title = '🔒 Prueba expirada - Contrata un plan';
-        el.style.pointerEvents = 'none';
-      }
-    });
-
-    // Bloquear Drag & Drop
-    document.querySelectorAll('.kanban-column, .task-item, .gantt-task, .draggable, .task-card').forEach(el => {
-      el.style.pointerEvents = 'none';
-      el.style.opacity = '0.6';
-      el.draggable = false;
-    });
-
-    // Interceptar localStorage (guardar referencia original)
-    if (!window._originalSetItem) {
-      window._originalSetItem = localStorage.setItem;
-    }
-    localStorage.setItem = function(key, value) {
-      if (['projects', 'projectsData', 'projectData', 'tasks', 'project'].includes(key)) {
-        console.warn('🚫 Intento de guardar bloqueado (trial expirado)');
-        return;
-      }
-      window._originalSetItem.call(this, key, value);
-    };
-
-    // Interceptar fetch
-    if (!window._originalFetch) {
-      window._originalFetch = window.fetch;
-    }
-    window.fetch = function(url, options) {
-      if (typeof url === 'string' && url.includes('/api/')) {
-        const method = options?.method || 'GET';
-        const isGet = ['GET', 'HEAD', 'OPTIONS'].includes(method);
-        const isSafe = url.includes('/api/trial-status') || url.includes('/api/auth');
-        if (!isGet && !isSafe) {
-          window.licenseManager.bloquearSistema();
-          return Promise.reject(new Error('Prueba expirada - operación bloqueada'));
-        }
-      }
-      return window._originalFetch.call(this, url, options);
-    };
-
-    // Interceptar funciones globales
-    const funciones = [
-      'createNewProject', 'createProject', 'addProject', 'saveProject',
-      'saveTaskChanges', 'createNewTask', 'addTask', 'saveTask',
-      'deleteTask', 'editTask', 'updateTask', 'updateProject',
-      'editProject', 'saveProjectChanges', 'updateTaskStatus',
-      'moveTask', 'addComment', 'updateComment', 'deleteComment'
-    ];
-    funciones.forEach(funcName => {
-      if (typeof window[funcName] === 'function') {
-        if (!window[`_${funcName}_original`]) {
-          window[`_${funcName}_original`] = window[funcName];
-        }
-        window[funcName] = function() {
-          if (window.licenseManager.trialExpired && window.licenseManager.license === 'free') {
-            window.licenseManager.bloquearSistema();
-            return;
-          }
-          return window[`_${funcName}_original`].apply(this, arguments);
-        };
-      }
-    });
-
-    // Mostrar mensaje fijo en la parte superior
-    if (!document.getElementById('bloqueoPruebaMsg')) {
-      const msg = document.createElement('div');
-      msg.id = 'bloqueoPruebaMsg';
-      msg.style.cssText = `
-        position: fixed;
-        top: 0;
-        left: 0;
-        width: 100%;
-        background: #dc3545;
-        color: white;
-        padding: 14px 20px;
-        z-index: 9999998;
-        font-weight: bold;
-        text-align: center;
-        font-size: 16px;
-        box-shadow: 0 4px 20px rgba(220,53,69,0.6);
-        cursor: pointer;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 12px;
-      `;
-      msg.innerHTML = `
-        <span>⛔</span>
-        <span>PRUEBA TERMINADA - Haz clic aquí para ver los planes y reactivar el sistema</span>
-        <span>⛔</span>
-      `;
-      msg.onclick = () => window.licenseManager.bloquearSistema();
-      document.body.prepend(msg);
-      document.body.style.paddingTop = '70px';
-    }
-
-    return true;
-  }
-
-  // ============================================
-  // 2. SI NO DEBE ESTAR BLOQUEADO → ELIMINAR BLOQUEO
-  // ============================================
-  else {
-    // 2.1 Eliminar banner rojo
-    const msg = document.getElementById('bloqueoPruebaMsg');
-    if (msg) msg.remove();
-    document.body.style.paddingTop = '0';
-
-    // 2.2 Eliminar modal de bloqueo si existe
-    const modal = document.getElementById('modalExpiracion');
-    if (modal) modal.remove();
-
-    // 2.3 Restaurar botones
-    const selectores = [
-      '#createProjectBtn', '.new-project-btn',
-      '.task-edit-btn', '.task-delete-btn',
-      '.project-edit-btn', '.project-delete-btn',
-      '.task-status-select', '.task-assignee-select',
-      '.task-due-date-input', '.task-description-edit',
-      '.drag-handle', '.sortable-handle',
-      '#newTaskBtn', '#addTaskBtn', '#saveTaskBtn',
-      '#addRiskBtn', '#addActionBtn', '#addMilestoneBtn'
-    ];
-    document.querySelectorAll(selectores.join(',')).forEach(el => {
-      if (el) {
-        el.disabled = false;
-        el.style.opacity = '';
-        el.style.cursor = '';
-        el.title = '';
-        el.style.pointerEvents = '';
-      }
-    });
-
-    // 2.4 Restaurar Drag & Drop
-    document.querySelectorAll('.kanban-column, .task-item, .gantt-task, .draggable, .task-card').forEach(el => {
-      el.style.pointerEvents = '';
-      el.style.opacity = '';
-      el.draggable = true;
-    });
-
-    // 2.5 Restaurar localStorage
-    if (window._originalSetItem) {
-      localStorage.setItem = window._originalSetItem;
-      window._originalSetItem = null;
-    }
-
-    // 2.6 Restaurar fetch
-    if (window._originalFetch) {
-      window.fetch = window._originalFetch;
-      window._originalFetch = null;
-    }
-
-    // 2.7 Restaurar funciones interceptadas
-    const funciones = [
-      'createNewProject', 'createProject', 'addProject', 'saveProject',
-      'saveTaskChanges', 'createNewTask', 'addTask', 'saveTask',
-      'deleteTask', 'editTask', 'updateTask', 'updateProject',
-      'editProject', 'saveProjectChanges', 'updateTaskStatus',
-      'moveTask', 'addComment', 'updateComment', 'deleteComment'
-    ];
-    funciones.forEach(funcName => {
-      if (window[`_${funcName}_original`]) {
-        window[funcName] = window[`_${funcName}_original`];
-        window[`_${funcName}_original`] = null;
-      }
-    });
-
-    // 2.8 Forzar actualización de la vista actual (para refrescar elementos visuales)
-    if (typeof refreshCurrentView === 'function') {
-      setTimeout(refreshCurrentView, 100);
-    }
-
-    console.log('✅ Bloqueo eliminado correctamente');
-    return false;
-  }
-}
-
+// V2: el fin de la prueba no deshabilita controles ni intercepta fetch/localStorage.
+function verificarBloqueoPrueba() { return false; }
 
 // ============================================================
 // 📊 GOOGLE ANALYTICS 4 - SEGUIMIENTO DE USUARIOS REALES
@@ -6598,45 +6411,7 @@ function renderKanbanTasks(tasks = null) {
     }, 100);
 }
 // 3. OBSERVADOR ADICIONAL (por si la vista Board se activa después de renderizar)
-(function ensureBoardButton() {
-    function addButtonIfMissing() {
-        const boardView = document.getElementById('boardView');
-        if (boardView && boardView.classList.contains('active') && !document.getElementById('reportButtonBoard')) {
-            let header = boardView.querySelector('.kanban-header, .board-header, header');
-            if (!header) {
-                header = document.createElement('div');
-                header.className = 'kanban-header';
-                header.style.cssText = 'display: flex; justify-content: flex-end; padding: 10px 0 15px 0; margin-bottom: 10px;';
-                boardView.insertBefore(header, boardView.firstChild);
-            }
-            const btn = document.createElement('button');
-            btn.id = 'reportButtonBoard';
-            btn.innerHTML = '<i class="fas fa-chart-line"></i> Reporte Ejecutivo';
-            btn.style.cssText = 'background: linear-gradient(135deg, #8b5cf6, #6d28d9); border: none; color: white; padding: 12px 24px; border-radius: 40px; font-weight: bold; cursor: pointer; font-size: 14px; display: inline-flex; align-items: center; gap: 8px; margin-left: 15px; transition: all 0.3s ease; box-shadow: 0 2px 5px rgba(0,0,0,0.2);';
-            btn.onclick = generarReporteBoard;
-            btn.onmouseenter = () => btn.style.transform = 'translateY(-2px)';
-            btn.onmouseleave = () => btn.style.transform = 'translateY(0)';
-            header.appendChild(btn);
-            console.log('✅ Botón Reporte Ejecutivo añadido por observador');
-        }
-    }
-    const target = document.getElementById('boardView');
-    if (target) {
-        const observer = new MutationObserver(() => addButtonIfMissing());
-        observer.observe(target, { attributes: true });
-        addButtonIfMissing();
-    } else {
-        const interval = setInterval(() => {
-            const el = document.getElementById('boardView');
-            if (el) {
-                clearInterval(interval);
-                const observer = new MutationObserver(() => addButtonIfMissing());
-                observer.observe(el, { attributes: true });
-                addButtonIfMissing();
-            }
-        }, 500);
-    }
-})();
+// ZACKY V2: retirado observador del reporte duplicado; reportButtonBoardNuevo permanece en action-buttons.
 
 console.log('✅ Código de reporte ejecutivo cargado correctamente');
 
@@ -7327,31 +7102,32 @@ function renderBoardTasks() {
   renderColumn('overdueList', overdue);
 
   // Contadores
-  document.getElementById('pendingCount').textContent = pending.length;
-  document.getElementById('inProgressCount').textContent = inProgress.length;
-  document.getElementById('completedCount').textContent = completed.length;
-  document.getElementById('overdueCount').textContent = overdue.length;
+  {const el=document.getElementById('pendingCount');if(el)el.textContent=pending.length;}
+  {const el=document.getElementById('inProgressCount');if(el)el.textContent=inProgress.length;}
+  {const el=document.getElementById('completedCount');if(el)el.textContent=completed.length;}
+  {const el=document.getElementById('overdueCount');if(el)el.textContent=overdue.length;}
 
   // Poblar filtros
   populateFilters(tasks);
 }
 
+function traducirKanbanLegacy306(key){const m={"column_empty":["Sin tareas","No tasks"],"task_unassigned":["Sin asignar","Unassigned"],"task_no_date":["Sin fecha","No date"],"status_pending":["Pendiente","Pending"],"status_inProgress":["En progreso","In progress"],"status_completed":["Completada","Completed"],"status_overdue":["Rezagada","Overdue"],"priority_baja":["Baja","Low"],"priority_media":["Media","Medium"],"priority_alta":["Alta","High"],"priority_low":["Baja","Low"],"priority_medium":["Media","Medium"],"priority_high":["Alta","High"],"task_assigned_to":["Asignado a","Assigned to"],"task_deadline":["Fecha limite","Deadline"],"task_status":["Estado","Status"],"task_priority":["Prioridad","Priority"],"task_edit":["Editar","Edit"],"task_delete":["Eliminar","Delete"],"filter_all":["Todos","All"],"confirm_delete":["¿Eliminar tarea?","Delete task?"],"task_deleted":["Tarea eliminada","Task deleted"]};return Object.hasOwn(m,key)?m[key][localStorage.getItem("preferredLanguage")==="en"?1:0]:key;}
 // ===== RENDERIZAR COLUMNA =====
 function renderColumn(containerId, tasks) {
   const container = document.getElementById(containerId);
   if (!container) return;
 
   if (tasks.length === 0) {
-    container.innerHTML = `<div class="empty-column">${translate('column_empty')}</div>`;
+    container.innerHTML = `<div class="empty-column">${traducirKanbanLegacy306('column_empty')}</div>`;
     return;
   }
 
   let html = '';
   tasks.forEach((task, i) => {
-    const assigned = task.assignee || translate('task_unassigned');
-    const deadline = task.deadline ? formatDate(task.deadline) : translate('task_no_date');
-    const statusText = translate(`status_${task.status || 'pending'}`);
-    const priorityText = translate(`priority_${task.priority || 'medium'}`);
+    const assigned = task.assignee || traducirKanbanLegacy306('task_unassigned');
+    const deadline = task.deadline ? formatDate(task.deadline) : traducirKanbanLegacy306('task_no_date');
+    const statusText = traducirKanbanLegacy306(`status_${task.status || 'pending'}`);
+    const priorityText = traducirKanbanLegacy306(`priority_${task.priority || 'medium'}`);
     const statusClass = `status-${task.status || 'pending'}`;
     const priorityClass = `priority-${task.priority || 'medium'}`;
 
@@ -7359,14 +7135,14 @@ function renderColumn(containerId, tasks) {
       <div class="task-card">
         <div class="task-title">${task.title || task.name || 'Sin título'}</div>
         <div class="task-details">
-          <div><strong>${translate('task_assigned_to')}</strong> ${assigned}</div>
-          <div><strong>${translate('task_deadline')}</strong> ${deadline}</div>
-          <div><strong>${translate('task_status')}</strong> <span class="${statusClass}">${statusText}</span></div>
-          <div><strong>${translate('task_priority')}</strong> <span class="${priorityClass}">${priorityText}</span></div>
+          <div><strong>${traducirKanbanLegacy306('task_assigned_to')}</strong> ${assigned}</div>
+          <div><strong>${traducirKanbanLegacy306('task_deadline')}</strong> ${deadline}</div>
+          <div><strong>${traducirKanbanLegacy306('task_status')}</strong> <span class="${statusClass}">${statusText}</span></div>
+          <div><strong>${traducirKanbanLegacy306('task_priority')}</strong> <span class="${priorityClass}">${priorityText}</span></div>
         </div>
         <div class="task-actions">
-          <button onclick="editTask(${i})" title="${translate('task_edit')}">✏️</button>
-          <button onclick="deleteTask(${i})" title="${translate('task_delete')}">🗑️</button>
+          <button onclick="editTask(${i})" title="${traducirKanbanLegacy306('task_edit')}">✏️</button>
+          <button onclick="deleteTask(${i})" title="${traducirKanbanLegacy306('task_delete')}">🗑️</button>
         </div>
       </div>
     `;
@@ -7382,7 +7158,7 @@ function populateFilters(tasks) {
 
   const current = select.value;
   const assignees = [...new Set(tasks.map(t => t.assignee).filter(Boolean))];
-  const allText = translate('filter_all');
+  const allText = traducirKanbanLegacy306('filter_all');
   
   select.innerHTML = `<option value="">${allText}</option>`;
   assignees.forEach(a => {
@@ -7393,26 +7169,26 @@ function populateFilters(tasks) {
 
 // ===== FORMATEAR FECHA =====
 function formatDate(dateString) {
-  if (!dateString) return translate('task_no_date');
+  if (!dateString) return traducirKanbanLegacy306('task_no_date');
   try {
     const d = new Date(dateString);
-    if (isNaN(d.getTime())) return translate('task_no_date');
-    const locale = translator.currentLang === 'es' ? 'es-ES' : 'en-US';
+    if (isNaN(d.getTime())) return traducirKanbanLegacy306('task_no_date');
+    const locale = localStorage.getItem('preferredLanguage') === 'es' ? 'es-ES' : 'en-US';
     return d.toLocaleDateString(locale, { day: '2-digit', month: '2-digit', year: 'numeric' });
   } catch {
-    return translate('task_no_date');
+    return traducirKanbanLegacy306('task_no_date');
   }
 }
 
 // ===== ELIMINAR TAREA =====
 window.deleteTask = function(index) {
-  if (!confirm(translate('confirm_delete'))) return;
+  if (!confirm(traducirKanbanLegacy306('confirm_delete'))) return;
   const project = projects[currentProjectIndex];
   if (!project || !project.tasks[index]) return;
   project.tasks.splice(index, 1);
   saveProjects();
   renderBoardTasks();
-  showNotification(translate('task_deleted'));
+  showNotification(traducirKanbanLegacy306('task_deleted'));
 };
 
 // ===== EDITAR TAREA =====
@@ -7463,511 +7239,43 @@ loadUserProjectsAndRefresh().then(success => {
 // 🔒 SISTEMA DE PRUEBA DE 7 DÍAS - VERSIÓN DEFINITIVA
 // ============================================================
 
-(function sistemaPruebaCompleto() {
-    console.log('🎯 Iniciando sistema de prueba de 7 días...');
-
-    // ============================================
-    // 1. OBTENER ESTADO DEL BACKEND
-    // ============================================
-    window.fetchTrialStatus = async function() {
-        try {
-            const token = localStorage.getItem('authToken') || localStorage.getItem('token');
-            if (!token) return null;
-
-            const response = await fetch('https://mi-sistema-proyectos-backend-4.onrender.com/api/trial-status', {
-                headers: {
-                    'Authorization': `Bearer ${token}`,
-                    'Content-Type': 'application/json'
-                }
-            });
-
-            if (!response.ok) throw new Error('Error al obtener estado');
-
-            const data = await response.json();
-            window.trialStatus = data;
-            console.log('📊 Estado de prueba:', data);
-            return data;
-        } catch (error) {
-            console.error('❌ Error en fetchTrialStatus:', error);
-            return null;
-        }
-    };
-
-    // ============================================
-    // 2. MODAL BONITO DE PRUEBA EXPIRADA
-    // ============================================
- window.mostrarModalPruebaExpirada = function() {
-    if (document.getElementById('modalPruebaExpirada')) return;
-
-    // Variable para controlar la vista actual
-    let vistaActual = 'expirado'; // 'expirado' o 'planes'
-
-    // Overlay
-    const overlay = document.createElement('div');
-    overlay.id = 'modalPruebaExpirada';
-    overlay.style.cssText = `
-        position: fixed;
-        top: 0; left: 0;
-        width: 100%; height: 100%;
-        background: rgba(0,0,0,0.85);
-        backdrop-filter: blur(12px);
-        z-index: 9999999;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        animation: fadeIn 0.3s ease;
-        padding: 1.5rem;
-    `;
-
-    // Contenedor del modal
-    const modal = document.createElement('div');
-    modal.style.cssText = `
-        background: linear-gradient(145deg, #1a1a2e, #16213e);
-        max-width: 600px;
-        width: 100%;
-        max-height: 90vh;
-        overflow-y: auto;
-        padding: 2.5rem 2rem;
-        border-radius: 30px;
-        box-shadow: 0 30px 80px rgba(0,0,0,0.6), 0 0 0 1px rgba(139, 92, 246, 0.2);
-        border: 1px solid rgba(139, 92, 246, 0.3);
-        position: relative;
-        animation: slideUp 0.4s ease;
-        scrollbar-width: thin;
-        scrollbar-color: #8b5cf6 transparent;
-    `;
-    modal.innerHTML = `
-        <button onclick="window.cerrarModalPruebaExpirada()" style="
-            position: sticky;
-            top: 0;
-            float: right;
-            background: rgba(239,68,68,0.8);
-            border: none;
-            color: white;
-            width: 40px;
-            height: 40px;
-            border-radius: 50%;
-            font-size: 1.5rem;
-            cursor: pointer;
-            transition: all 0.3s;
-            z-index: 10;
-            margin-bottom: 1rem;
-        " onmouseover="this.style.background='#ef4444'" onmouseout="this.style.background='rgba(239,68,68,0.8)'">✕</button>
-        <div id="modalPruebaContent">
-            <!-- Contenido dinámico -->
-        </div>
-    `;
-
-    overlay.appendChild(modal);
-    document.body.appendChild(overlay);
-
-    // Función para renderizar la vista
-    function renderVista(vista) {
-        const content = document.getElementById('modalPruebaContent');
-        if (!content) return;
-
-        if (vista === 'expirado') {
-            content.innerHTML = `
-                <div style="text-align: center;">
-                    <div style="font-size: 70px; margin-bottom: 10px;">⛔</div>
-                    <h2 style="color: #fff; font-size: 28px; font-weight: 700; margin-bottom: 12px;">
-                        Período de Prueba Terminado
-                    </h2>
-                    <div style="width: 60px; height: 3px; background: linear-gradient(90deg, #8b5cf6, #a78bfa); margin: 0 auto 20px;"></div>
-                    <p style="color: #cbd5e1; font-size: 16px; line-height: 1.7; margin-bottom: 30px;">
-                        Tu período de prueba de 7 días ha expirado.<br>
-                        <strong style="color: #a78bfa;">Para seguir usando el sistema, elige un plan de pago.</strong>
-                    </p>
-                    <div style="display: flex; gap: 15px; justify-content: center; flex-wrap: wrap;">
-                        <button onclick="window.cambiarVistaPlanes()" style="
-                            background: linear-gradient(135deg, #8b5cf6, #6d28d9);
-                            color: white;
-                            padding: 14px 40px;
-                            border-radius: 60px;
-                            font-weight: 700;
-                            font-size: 17px;
-                            border: none;
-                            cursor: pointer;
-                            box-shadow: 0 8px 25px rgba(139,92,246,0.4);
-                            transition: transform 0.2s, box-shadow 0.2s;
-                        " onmouseover="this.style.transform='scale(1.05)';this.style.boxShadow='0 12px 35px rgba(139,92,246,0.6)'" onmouseout="this.style.transform='scale(1)';this.style.boxShadow='0 8px 25px rgba(139,92,246,0.4)'">
-                            ✨ Ver Planes Premium
-                        </button>
-                        <button onclick="window.cerrarModalPruebaExpirada()" style="
-                            background: transparent;
-                            color: #94a3b8;
-                            border: 1px solid #334155;
-                            padding: 14px 30px;
-                            border-radius: 60px;
-                            font-weight: 600;
-                            font-size: 15px;
-                            cursor: pointer;
-                            transition: background 0.2s, color 0.2s;
-                        " onmouseover="this.style.background='#1e293b';this.style.color='#f1f5f9'" onmouseout="this.style.background='transparent';this.style.color='#94a3b8'">
-                            Cerrar
-                        </button>
-                    </div>
-                    <p style="color: #64748b; font-size: 13px; margin-top: 20px;">
-                        💳 Si ya pagaste, contacta a <a href="#" style="color: #a78bfa; text-decoration: none;" onclick="window.mostrarContactoVentas(); return false;">soporte</a>
-                    </p>
-                </div>
-            `;
-        } else if (vista === 'planes') {
-            // Aquí mostramos los planes de precios (similares a los de la landing page)
-            content.innerHTML = `
-                <h2 style="color: #fff; text-align: center; font-size: 24px; margin-bottom: 1.5rem;">🌟 Elige tu plan</h2>
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.5rem;">
-                    <!-- Plan Professional -->
-                    <div style="background: rgba(30,41,59,0.7); border-radius: 16px; padding: 1.5rem; border: 2px solid rgba(99,102,241,0.3);">
-                        <h3 style="color: #fff; font-size: 1.2rem; margin-bottom: 0.5rem;">Professional</h3>
-                        <div style="font-size: 2rem; font-weight: 800; color: #fff;">€30</div>
-                        <div style="color: #94a3b8; font-size: 0.9rem;">/usuario · mes</div>
-                        <ul style="list-style: none; padding: 0; margin: 1rem 0; text-align: left; color: #cbd5e1; font-size: 0.85rem;">
-                            <li style="padding: 0.3rem 0;">✅ Proyectos ilimitados</li>
-                            <li style="padding: 0.3rem 0;">✅ Gantt Ejecutivo</li>
-                            <li style="padding: 0.3rem 0;">✅ EVM / Rentabilidad</li>
-                            <li style="padding: 0.3rem 0;">✅ Dashboard 4D</li>
-                            <li style="padding: 0.3rem 0;">✅ 4 Agentes IA</li>
-                        </ul>
-                        <a href="https://buy.stripe.com/cNibJ2fxq4mlaJccBCcfK01?prefilled_promo_code=ZACKY20" target="_blank" style="display: block; background: linear-gradient(135deg, #6366f1, #8b5cf6); color: white; text-align: center; padding: 0.8rem; border-radius: 50px; text-decoration: none; font-weight: 600;">Contratar</a>
-                    </div>
-                    <!-- Plan Premium -->
-                    <div style="background: rgba(30,41,59,0.7); border-radius: 16px; padding: 1.5rem; border: 2px solid rgba(245,158,11,0.3); position: relative;">
-                        <div style="position: absolute; top: -10px; left: 50%; transform: translateX(-50%); background: #f59e0b; padding: 0.2rem 1rem; border-radius: 20px; font-size: 0.7rem; font-weight: 700; color: #0a0a1a;">MÁS POPULAR</div>
-                        <h3 style="color: #fff; font-size: 1.2rem; margin-bottom: 0.5rem;">Premium</h3>
-                        <div style="font-size: 2rem; font-weight: 800; color: #fff;">€79</div>
-                        <div style="color: #94a3b8; font-size: 0.9rem;">/usuario · mes</div>
-                        <ul style="list-style: none; padding: 0; margin: 1rem 0; text-align: left; color: #cbd5e1; font-size: 0.85rem;">
-                            <li style="padding: 0.3rem 0;">🔥 Todo Professional</li>
-                            <li style="padding: 0.3rem 0;">✅ Colaboración en tiempo real</li>
-                            <li style="padding: 0.3rem 0;">✅ PM Virtual IA</li>
-                            <li style="padding: 0.3rem 0;">✅ Soporte VIP 24/7</li>
-                            <li style="padding: 0.3rem 0;">✅ APP móvil</li>
-                        </ul>
-                        <button onclick="window.mostrarContactoVentas()" style="display: block; width: 100%; background: linear-gradient(135deg, #f59e0b, #ef4444); color: white; border: none; padding: 0.8rem; border-radius: 50px; font-weight: 600; cursor: pointer;">Contactar Ventas</button>
-                    </div>
-                </div>
-                <div style="text-align: center; margin-top: 1rem;">
-                    <button onclick="window.cambiarVistaExpirado()" style="background: transparent; color: #94a3b8; border: 1px solid #334155; padding: 0.6rem 1.5rem; border-radius: 30px; cursor: pointer; transition: 0.2s;" onmouseover="this.style.background='#1e293b';this.style.color='#f1f5f9'" onmouseout="this.style.background='transparent';this.style.color='#94a3b8'">
-                        ← Volver
-                    </button>
-                    <button onclick="window.cerrarModalPruebaExpirada()" style="background: transparent; color: #94a3b8; border: none; padding: 0.6rem 1.5rem; cursor: pointer;">Cerrar</button>
-                </div>
-            `;
-        }
+// V2: indicador no bloqueante basado en el estado autenticado de licencias.
+window.mostrarBadgePrueba = function(estado = window.ZackyLicenciasNavegacion?.estado?.()) {
+    const existente = document.getElementById('pruebaBadge');
+    const ahora = Date.now();
+    const fin = new Date(estado?.trialEndDate).getTime();
+    const inicio = new Date(estado?.trialStartDate).getTime();
+    if (!estado || estado.modo !== 'nuevo' || estado.plan !== 'free' ||
+        estado.trialActive !== true || !estado.trialStartDate || !(inicio <= ahora && ahora < fin)) {
+        existente?.remove();
+        return;
     }
-
-    // Funciones globales para cambiar vistas
-    window.cambiarVistaPlanes = function() {
-        vistaActual = 'planes';
-        renderVista('planes');
-    };
-
-    window.cambiarVistaExpirado = function() {
-        vistaActual = 'expirado';
-        renderVista('expirado');
-    };
-
-    window.mostrarContactoVentas = function() {
-        alert(
-            '📞 CONTACTO DE VENTAS\n\n' +
-            '👤 Angel Jackson\n' +
-            '📧 angel.jackson@thejacksonssolutions.com\n' +
-            '📱 +34 634 122 273\n' +
-            '💬 WhatsApp: +34 634 122 273\n\n' +
-            'Estamos disponibles para atenderte.'
-        );
-    };
-
-    // Renderizar vista inicial
-    renderVista('expirado');
-
-    // Inyectar estilos de animación si no existen
-    if (!document.getElementById('modalPruebaStyles')) {
-        const style = document.createElement('style');
-        style.id = 'modalPruebaStyles';
-        style.textContent = `
-            @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-            @keyframes slideUp { from { transform: translateY(30px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
-        `;
-        document.head.appendChild(style);
+    const dias = Math.ceil((fin - ahora) / 86400000);
+    const en = localStorage.getItem('preferredLanguage') === 'en';
+    const badge = existente || document.createElement('div');
+    badge.id = 'pruebaBadge';
+    const texto = en ? `Elite trial: ${dias} days` : `Prueba Elite: ${dias} días`;
+    if (badge.textContent !== texto) badge.textContent = texto;
+    badge.title = en ? 'Your Free plan remains available after the trial.' : 'Tu plan Free continúa gratis al finalizar la prueba.';
+    if (!existente) {
+        badge.style.cssText = 'position:fixed;bottom:80px;right:20px;background:linear-gradient(135deg,#8b5cf6,#6d28d9);color:white;padding:10px 20px;border-radius:20px;font-size:13px;font-weight:600;z-index:999999;cursor:pointer;';
+        badge.onclick = () => window.showLicensesView?.();
+        document.body.appendChild(badge);
     }
 };
-
-// Función para cerrar el modal
-window.cerrarModalPruebaExpirada = function() {
-    const modal = document.getElementById('modalPruebaExpirada');
-    if (modal) modal.remove();
-    // Limpiar variables globales
-    delete window.cambiarVistaPlanes;
-    delete window.cambiarVistaExpirado;
-    delete window.mostrarContactoVentas;
+window.pruebaActiva = function() {
+    const s = window.ZackyLicenciasNavegacion?.estado?.();
+    return !!(s?.modo === 'nuevo' && s.plan === 'free' && s.trialActive === true &&
+        s.trialStartDate && new Date(s.trialStartDate).getTime() <= Date.now() && new Date(s.trialEndDate).getTime() > Date.now());
 };
-
-    // ============================================
-    // 3. MOSTRAR BADGE
-    // ============================================
-    window.mostrarBadgePrueba = function() {
-        const badgeExistente = document.getElementById('pruebaBadge');
-        if (badgeExistente) badgeExistente.remove();
-
-        if (!window.trialStatus) return;
-
-        if (window.trialStatus.plan && window.trialStatus.plan !== 'free') {
-            return;
-        }
-
-        if (window.trialStatus.trialActive) {
-            const badge = document.createElement('div');
-            badge.id = 'pruebaBadge';
-            badge.style.cssText = `
-                position: fixed;
-                bottom: 80px;
-                right: 20px;
-                background: linear-gradient(135deg, #8b5cf6, #6d28d9);
-                color: white;
-                padding: 10px 20px;
-                border-radius: 20px;
-                font-size: 13px;
-                font-weight: 600;
-                z-index: 999999;
-                box-shadow: 0 4px 15px rgba(139, 92, 246, 0.4);
-                cursor: pointer;
-                border: 1px solid rgba(255,255,255,0.2);
-            `;
-
-            const dias = window.trialStatus.daysRemaining;
-            const texto = dias !== null ? `⏳ Prueba: ${dias} días` : '🚀 Prueba activa';
-            badge.textContent = texto;
-
-            badge.onclick = function() {
-                alert(
-                    `📊 ESTADO DE PRUEBA\n\n` +
-                    `📅 Inicio: ${window.trialStatus.trialStartDate ? new Date(window.trialStatus.trialStartDate).toLocaleDateString() : 'N/A'}\n` +
-                    `⏳ Días restantes: ${dias !== null ? dias : 'Ilimitado'}\n` +
-                    `📈 Plan: ${window.trialStatus.plan}`
-                );
-            };
-            document.body.appendChild(badge);
-            console.log('✅ Badge de prueba mostrado');
-        } else {
-            console.log('⛔ Prueba expirada - Sin badge');
-        }
-    };
-
-    // ============================================
-    // 4. VERIFICAR SI PRUEBA ESTÁ ACTIVA
-    // ============================================
-   function pruebaActiva() {
-  if (window.trialStatus && window.trialStatus.plan && window.trialStatus.plan !== 'free') {
-    return true;
-  }
-  if (!window.trialStatus || !window.trialStatus.trialActive) {
-    return false;
-  }
-  return true;
-}
-window.pruebaActiva = pruebaActiva;
-
-    // ============================================
-    // 5. BLOQUEO DEFINITIVO DE FUNCIONES
-    // ============================================
-    function bloquearFunciones() {
-        // Deshabilitar botones
-        document.querySelectorAll('#createProjectBtn, .new-project-btn, [data-action="create-project"], #newProjectBtn, .create-project-btn').forEach(b => {
-            b.disabled = true;
-            b.style.opacity = '0.5';
-            b.style.cursor = 'not-allowed';
-            b.title = 'Prueba expirada - actualiza a premium';
-        });
-
-        // Interceptar localStorage
-        const originalSetItem = localStorage.setItem;
-        localStorage.setItem = function(key, value) {
-            if (key === 'projects' || key === 'projectsData' || key === 'projectData') {
-                console.warn('🚫 Intento de guardar proyecto bloqueado');
-                return;
-            }
-            originalSetItem.call(this, key, value);
-        };
-
-        // Interceptar fetch POST a /api/projects
-        const originalFetch = window.fetch;
-        window.fetch = function(url, options) {
-            if (typeof url === 'string' && url.includes('/api/projects') && options?.method === 'POST') {
-                window.mostrarModalPruebaExpirada();
-                return Promise.reject(new Error('Prueba expirada'));
-            }
-            return originalFetch.call(this, url, options);
-        };
-
-        // Interceptar funciones comunes de creación
-        const funcionesAInterceptar = [
-            'createNewProject', 'createProject', 'addProject', 'saveProject',
-            'saveTaskChanges', 'createNewTask', 'addTask', 'saveTask',
-            'deleteTask', 'removeTask', 'moveTaskUp', 'moveTaskDown',
-            'editTask', 'updateTask'
-        ];
-
-        funcionesAInterceptar.forEach(funcName => {
-            if (typeof window[funcName] === 'function') {
-                const original = window[funcName];
-                window[funcName] = function() {
-                    if (!pruebaActiva()) {
-                        window.mostrarModalPruebaExpirada();
-                        return;
-                    }
-                    return original.apply(this, arguments);
-                };
-                console.log(`✅ Función ${funcName} interceptada`);
-            }
-        });
-
-        // Mensaje persistente
-        if (!document.getElementById('bloqueoPruebaMsg')) {
-            const msg = document.createElement('div');
-            msg.id = 'bloqueoPruebaMsg';
-            msg.style.cssText = `
-                position: fixed;
-                top: 10px;
-                left: 50%;
-                transform: translateX(-50%);
-                background: #dc3545;
-                color: white;
-                padding: 15px 30px;
-                border-radius: 10px;
-                z-index: 999999;
-                font-weight: bold;
-                box-shadow: 0 4px 15px rgba(220,53,69,0.5);
-                text-align: center;
-                cursor: pointer;
-            `;
-            msg.textContent = '⛔ PRUEBA TERMINADA - Haz clic para ver planes';
-            msg.onclick = () => window.mostrarModalPruebaExpirada();
-            document.body.prepend(msg);
-        }
-    }
-
-    // ============================================
-    // 6. INICIAR SISTEMA DE PRUEBA
-    // ============================================
-    window.iniciarSistemaPrueba = async function() {
-        const token = localStorage.getItem('authToken') || localStorage.getItem('token');
-        if (!token) {
-            console.log('⏳ Sin sesión activa');
-            return;
-        }
-
-        await window.fetchTrialStatus();
-        window.mostrarBadgePrueba();
-
-        if (window.trialStatus && window.trialStatus.plan === 'free' && !window.trialStatus.trialActive) {
-            window.verificarBloqueoPrueba();  // <--- Asegúrate de que está aquí
-            setTimeout(window.mostrarModalPruebaExpirada, 1500);
-        }
-    };
-
-    // ============================================
-    // 7. EJECUCIÓN AUTOMÁTICA
-    // ============================================
-    function ejecutarPrueba() {
-        setTimeout(window.iniciarSistemaPrueba, 800);
-    }
-
-    if (localStorage.getItem('authToken') || localStorage.getItem('token')) {
-        console.log('🔓 Sesión activa - Verificando prueba...');
-        ejecutarPrueba();
-    }
-
-    // Interceptar login
-    if (typeof window.login === 'function' && !window._loginInterceptado) {
-        const loginOriginal = window.login;
-        window.login = async function() {
-            const result = await loginOriginal.apply(this, arguments);
-            ejecutarPrueba();
-            return result;
-        };
-        window._loginInterceptado = true;
-        console.log('✅ Login interceptado');
-    }
-
-    // Monitorear cambios de token
-    let ultimoToken = localStorage.getItem('authToken') || localStorage.getItem('token');
-    setInterval(() => {
-        const tokenActual = localStorage.getItem('authToken') || localStorage.getItem('token');
-        if (tokenActual && tokenActual !== ultimoToken) {
-            ultimoToken = tokenActual;
-            ejecutarPrueba();
-        }
-    }, 3000);
-
-    console.log('✅ Sistema de prueba 7 días ACTIVADO (con bloqueo total)');
-    console.log('📌 Usuario puede VER pero NO CREAR/MODIFICAR si la prueba expiró');
-})();
-
-
-
-
-
-
-
+window.mostrarModalPruebaExpirada = function() { return false; };
+window.cerrarModalPruebaExpirada = function() { document.getElementById('modalPruebaExpirada')?.remove(); };
+window.iniciarSistemaPrueba = async function() { return fetchTrialStatus(); };
 
 // ============================================
 // 🔧 FUNCIÓN PARA FORZAR SINCRONIZACIÓN DESDE CONSOLA
 // ============================================
-window.forceSyncCollaborativeProjects = async function() {
-    console.log('🔄 Forzando sincronización de proyectos colaborativos...');
-    
-    const token = localStorage.getItem('authToken');
-    if (!token) {
-        console.error('❌ No hay token');
-        alert('❌ No hay sesión activa');
-        return;
-    }
-    
-    try {
-        const response = await fetch('https://mi-sistema-proyectos-backend-4.onrender.com/api/user/projects', {
-            headers: { 'Authorization': 'Bearer ' + token }
-        });
-        
-        if (!response.ok) {
-            alert('❌ Error: ' + response.status);
-            return;
-        }
-        
-        const data = await response.json();
-        
-        if (data.collaboratedProjects) {
-            console.log(`📦 ${data.collaboratedProjects.length} proyectos colaborativos encontrados`);
-            
-            const proyectosExistentesIds = new Set(projects.map(p => p.id));
-            let cambios = 0;
-            
-            data.collaboratedProjects.forEach(proyecto => {
-                if (!proyectosExistentesIds.has(proyecto.id)) {
-                    projects.push(proyecto);
-                    cambios++;
-                    console.log(`   ✅ Agregado: ${proyecto.name}`);
-                }
-            });
-            
-            if (cambios > 0) {
-                localStorage.setItem('projects', JSON.stringify(projects));
-                console.log(`✅ ${cambios} proyectos sincronizados`);
-                
-                if (typeof renderProjects === 'function') renderProjects();
-                if (typeof renderKanbanTasks === 'function') renderKanbanTasks();
-                
-                alert(`✅ ${cambios} proyectos colaborativos sincronizados`);
-            } else {
-                alert('ℹ️ No hay nuevos proyectos colaborativos');
-            }
-        }
-    } catch (error) {
-        console.error('Error:', error);
-        alert('❌ Error al sincronizar');
-    }
-};
+window.forceSyncCollaborativeProjects = zackyRefrescar317;
 
 console.log('💡 Para forzar sincronización usa: forceSyncCollaborativeProjects()');
 
@@ -7977,12 +7285,8 @@ console.log('💡 Para forzar sincronización usa: forceSyncCollaborativeProject
 (function cargarColaboracionUI() {
     if (document.getElementById('colabFloatBtn')) return;
     
-    const script = document.createElement('script');
-    script.src = 'colaboracion-ui.js';
-    script.onload = function() {
-        console.log('✅ Sistema de colaboración UI cargado');
-    };
-    document.head.appendChild(script);
+    // 328: modulo historico no recuperado en 307; no solicitar un archivo inexistente.
+    console.warn('Colaboracion: modulo flotante historico no disponible en esta revision.');
 })();
 
 
@@ -8006,95 +7310,15 @@ console.log('💡 Para forzar sincronización usa: forceSyncCollaborativeProject
         }
     }
     
-    function refreshProjectsAfterInvitation() {
-        console.log('🔄 Forzando actualización de proyectos...');
-        
-        const token = localStorage.getItem('authToken');
-        const clienteId = localStorage.getItem('clienteId');
-        
-        if (!token || !clienteId) {
-            console.log('⚠️ No hay token o clienteId, omitiendo');
-            return;
-        }
-        
-        fetch(`https://mi-sistema-proyectos-backend-4.onrender.com/api/projects/cliente/${clienteId}`, {
-            headers: { 'Authorization': `Bearer ${token}` }
-        })
-        .then(res => res.json())
-        .then(data => {
-            if (data.projects && data.projects.length > 0) {
-                window.projects = data.projects;
-                localStorage.setItem('projects', JSON.stringify(data.projects));
-                console.log('✅ Proyectos actualizados:', window.projects.map(p => p.name));
-                
-                // Aplicar filtro de colaboradores
-                if (typeof filtrarProyectosPorUsuario === 'function') {
-                    filtrarProyectosPorUsuario();
-                }
-                
-                // Renderizar interfaz
-                if (typeof renderProjects === 'function') {
-                    renderProjects();
-                }
-                if (typeof selectProject === 'function') {
-                    selectProject(0);
-                }
-                
-                console.log('✅ Interfaz actualizada después de invitación');
-            }
-        })
-        .catch(err => console.error('❌ Error:', err));
-    }
+    function refreshProjectsAfterInvitation() { return zackyRefrescar317(); }
 })();
 
 
 
 
-// Función para sincronizar progreso con horas registradas
-function sincronizarProgresoGlobal() {
-    if (!projects || projects.length === 0) return;
-    
-    const project = projects[currentProjectIndex];
-    if (!project) return;
-    
-    let cambios = false;
-    
-    project.tasks.forEach(task => {
-        const horasEstimadas = task.estimatedTime || 0;
-        const horasRegistradas = task.timeLogged || 0;
-        let nuevoProgreso = task.progress || 0;
-        
-        if (task.status === 'completed') {
-            nuevoProgreso = 100;
-        } else if (horasEstimadas > 0 && horasRegistradas > 0) {
-            nuevoProgreso = Math.min(99, Math.round((horasRegistradas / horasEstimadas) * 100));
-        } else if (horasRegistradas === 0 && task.status !== 'completed') {
-            nuevoProgreso = 0;
-        }
-        
-        if (task.progress !== nuevoProgreso) {
-            task.progress = nuevoProgreso;
-            cambios = true;
-        }
-    });
-    
-    if (cambios) {
-        localStorage.setItem('projects', JSON.stringify(projects));
-        if (typeof safeSave === 'function') safeSave();
-        console.log('🔄 Progresos sincronizados automáticamente');
-    }
-}
+// La lectura o seleccion de un proyecto no modifica sus tareas.
+// El coordinador versionado calcula el progreso de cambios explicitos de horas/estimacion.
 
-// Ejecutar al cargar la página
-document.addEventListener('DOMContentLoaded', sincronizarProgresoGlobal);
-// Ejecutar también al cambiar de proyecto
-if (typeof selectProject === 'function') {
-    const originalSelect = selectProject;
-    selectProject = function(index) {
-        originalSelect(index);
-        setTimeout(sincronizarProgresoGlobal, 100);
-    };
-}
 
 
 
@@ -8263,90 +7487,16 @@ if (esAdmin) {
 // 🎯 CARGAR DATOS Y FILTRAR PROYECTOS
 // ============================================
 
-async function safeLoadConFiltro() {
-    console.log('🔄 Cargando proyectos con filtro de permisos...');
-    
-    // Cargar desde localStorage (o backend)
-    const stored = localStorage.getItem('projects');
-    if (stored) {
-        const proyectosCargados = JSON.parse(stored);
-        projects.length = 0;
-        projects.push(...proyectosCargados);
-        console.log(`📦 Cargados ${projects.length} proyectos desde localStorage`);
-    }
-    
-    // Filtrar según el usuario actual
-    filtrarProyectosPorUsuario();
-    
-    // Guardar los proyectos filtrados de vuelta en localStorage
-    localStorage.setItem('projects', JSON.stringify(projects));
-    
-    // Renderizar la interfaz
-    if (typeof renderProjects === 'function') {
-        renderProjects();
-    }
-    
-    if (typeof renderKanbanTasks === 'function' && currentProjectIndex !== undefined) {
-        renderKanbanTasks();
-    }
-    
-    return true;
-}
+async function safeLoadConFiltro() { return zackyCargar317(); }
 
 
 
 // ============================================
 // 🎯 PROCESAR INVITACIÓN PENDIENTE DESPUÉS DEL LOGIN
 // ============================================
-(function procesarInvitacionPendiente() {
-    const pendingInvitation = localStorage.getItem('pendingInvitation');
-    
-    if (pendingInvitation) {
-        try {
-            const invitation = JSON.parse(pendingInvitation);
-            console.log('🎉 Invitación pendiente detectada:', invitation);
-            
-            // Verificar si ya tenemos un token (usuario logueado)
-            const token = localStorage.getItem('authToken');
-            
-            if (token && invitation.clienteId) {
-                console.log('✅ Usuario logueado, aplicando invitación...');
-                
-                // Guardar el clienteId
-                localStorage.setItem('clienteId', invitation.clienteId);
-                
-                // Mostrar mensaje de bienvenida
-                setTimeout(() => {
-                    if (typeof showNotification === 'function') {
-                        showNotification(`🎉 Bienvenido al proyecto "${invitation.proyectoNombre}" como ${invitation.rol}`, 'success');
-                    } else {
-                        alert(`🎉 Bienvenido al proyecto "${invitation.proyectoNombre}" como ${invitation.rol}`);
-                    }
-                }, 1000);
-                
-                // Limpiar la invitación pendiente
-                localStorage.removeItem('pendingInvitation');
-                
-                // Forzar recarga de proyectos
-                setTimeout(() => {
-                    if (typeof forceFullRefresh === 'function') {
-                        forceFullRefresh();
-                    } else if (typeof safeLoad === 'function') {
-                        safeLoad().then(() => {
-                            if (typeof renderProjects === 'function') renderProjects();
-                            if (typeof renderKanbanTasks === 'function') renderKanbanTasks();
-                        });
-                    }
-                }, 500);
-            } else {
-                console.log('⏳ Esperando login del usuario para aplicar invitación...');
-                // No eliminamos pendingInvitation aún, esperamos el login
-            }
-        } catch (e) {
-            console.error('Error procesando invitación pendiente:', e);
-            localStorage.removeItem('pendingInvitation');
-        }
-    }
+(function descartarIdentidadInvitacionLegacy318() {
+    // Los datos de invitacion antiguos no acreditan titularidad ni cambian clienteId.
+    if (localStorage.getItem('pendingInvitation')) localStorage.removeItem('pendingInvitation');
 })();
 
 
@@ -8359,40 +7509,8 @@ async function safeLoadConFiltro() {
 
 // 🔧 FORZAR CONSISTENCIA DE CLIENTE ID - VERSIÓN MEJORADA
 (function syncClientId() {
-  // 1. Primero, verificar si hay forceClienteId en la URL (para invitaciones)
-  const urlParams = new URLSearchParams(window.location.search);
-  const forceClienteId = urlParams.get('forceClienteId');
-  
-  if (forceClienteId) {
-    localStorage.setItem('clienteId', forceClienteId);
-    console.log('✅ ClienteId forzado desde URL:', forceClienteId);
-    // Limpiar la URL (quitar el parámetro forceClienteId)
-    window.history.replaceState({}, document.title, window.location.pathname);
-  }
-  
-  // 2. Luego, verificar clienteId normal (URL o localStorage)
-  const urlClientId = urlParams.get('clienteId');
-  const localClientId = localStorage.getItem('clienteId');
-  
-  // Prioridad: forceClienteId > URL > localStorage
-  const finalClientId = forceClienteId || urlClientId || localClientId;
-  
-  if (finalClientId) {
-    localStorage.setItem('clienteId', finalClientId);
-    console.log('✅ ClientId sincronizado:', finalClientId);
-    
-    // Forzar recarga de datos si cambió
-    if (localClientId && urlClientId && localClientId !== urlClientId) {
-      console.log('🔄 ClientId cambió, recargando datos...');
-      setTimeout(() => {
-        if (typeof window.forceFullRefresh === 'function') {
-          window.forceFullRefresh();
-        } else {
-          location.reload();
-        }
-      }, 500);
-    }
-  }
+    // Ignorar clienteId y forceClienteId suministrados por URL.
+    // La inicializacion autenticada existente obtiene clienteId de la sesion.
 })();
 
 
@@ -8881,6 +7999,14 @@ async function safeLoadConFiltro() {
 
     // ========== ABRIR MODAL ==========
     window.abrirModal3D = function() {
+    const zackyGate = window.ZackyLicenciasNavegacion;
+    if (!zackyGate || zackyGate.modo !== 'nuevo') return;
+    if (zackyGate && zackyGate.modo === 'nuevo') {
+        if (typeof zackyGate.puede !== 'function' || zackyGate.puede('executiveDashboard3D') !== true) {
+            if (typeof window.showNotification === 'function') window.showNotification((window.ZackyMensajeLicenciaV2?.("executiveDashboard3D") ?? "Esta funcion requiere el plan Professional o superior."), 'error');
+            return;
+        }
+    }
         const datos = obtenerDatosReales();
         if (!datos) {
             alert('No hay proyecto seleccionado');
@@ -9689,45 +8815,8 @@ async function safeLoadConFiltro() {
     // ========================================
     // VERIFICAR PREMIUM (para TODOS los usuarios)
     // ========================================
-    async function verificarPremium() {
-// 🛑 BLOQUEO PARA PRUEBA: Si forzamos 'elite', no sobrescribir desde el backend
-  if (localStorage.getItem('userPlan') === 'elite') {
-    console.log('🛑 [PRUEBA] Respetando plan Elite forzado, no se consulta al backend.');
-    return;
-  }
-        try {
-            const token = localStorage.getItem('authToken');
-            if (!token) return;
-            
-            const res = await fetch(`${API_URL}/api/verificar-premium`, {
-                headers: { 'Authorization': `Bearer ${token}` }
-            });
-            
-            const data = await res.json();
-            
-            if (data.plan && data.plan !== 'free') {
-                if (localStorage.getItem('userPlan') !== data.plan) {
-                    localStorage.setItem('userPlan', data.plan);
-                    localStorage.setItem('userLicense', data.plan);
-                    console.log(`🎉 Plan ${data.plan.toUpperCase()} asignado`);
-                    // Recargar para aplicar cambios visuales
-                    location.reload();
-                }
-            } else {
-                if (localStorage.getItem('userPlan') !== 'free') {
-                    localStorage.setItem('userPlan', 'free');
-                    localStorage.setItem('userLicense', 'free');
-                    console.log(`🔓 Plan FREE asignado`);
-                    location.reload();
-                }
-            }
-        } catch(e) {
-            console.log("⚠️ Error verificando premium:", e.message);
-        }
-    }
-    
-    // Ejecutar verificación (para TODOS)
-    verificarPremium();
+    // La autoridad de licencia es ZackyCicloLicenciasV2. No asignar planes ni recargar desde el verificador antiguo.
+
     
     // ========================================
     // SOLO PARA ADMIN - Panel y botón
@@ -10345,6 +9434,7 @@ if (originalSaveTaskChanges) {
     
     // Función que calcula y actualiza los pronósticos
     window.actualizarEVMCompleto = function() {
+    if (window.ZackyLicenciasNavegacion?.puede?.('dashboardBasico') !== true) return;
         console.log('🔮 Actualizando EVM completo...');
         
         const tasks = projects[currentProjectIndex]?.tasks || [];
@@ -11352,6 +10442,14 @@ async function imprimirReporteRH() {
     // DASHBOARD PRINCIPAL
     // ============================================
     function showRealDashboard() {
+    const zackyGate = window.ZackyLicenciasNavegacion;
+    if (!zackyGate || zackyGate.modo !== 'nuevo') return;
+    if (zackyGate && zackyGate.modo === 'nuevo') {
+        if (typeof zackyGate.puede !== 'function' || zackyGate.puede('recursosHumanos') !== true) {
+            if (typeof window.showNotification === 'function') window.showNotification((window.ZackyMensajeLicenciaV2?.("recursosHumanos") ?? "Esta funcion requiere el plan Professional o superior."), 'error');
+            return;
+        }
+    }
         const allTasks = getAllTasks();
         if (allTasks.length === 0) {
             alert('❌ No hay tareas con asignados en este proyecto');
@@ -27304,6 +26402,7 @@ function renderScrum(container) {
 
 // ========== SECCIÓN DASHBOARD (CON ESTILOS Y TRADUCCIONES) ==========
 function renderDashboard(container) {
+  if (window.ZackyLicenciasNavegacion?.puede?.('dashboardBasico') !== true) return;
   // ========== FUNCIONES AUXILIARES INTERNAS ==========
   function formatDate(date) {
     if (!(date instanceof Date) || isNaN(date)) return '--/--/----';
@@ -28005,6 +27104,13 @@ function renderPmVirtualStats(container) {
 
 // ========== PANEL PRINCIPAL ==========
 function abrirPanelCompleto() {
+        // ZACKY V2: el permiso se verifica tambien al abrir directamente el panel.
+        if (window.ZackyLicenciasNavegacion?.estado?.()?.modo !== 'nuevo' || window.ZackyLicenciasNavegacion?.puede?.('pmVirtual') !== true) {
+            const zackyPMMsgV2 = window.ZackyMensajeLicenciaV2?.('pmVirtual') || 'PM Virtual requiere Professional o superior.';
+            if (typeof window.showNotification === 'function') window.showNotification(zackyPMMsgV2, 'error');
+            else window.alert(zackyPMMsgV2);
+            return;
+        }
     // 🔒 Verificación de licencia
     if (!window.licenseManager.canAccess('pmVirtual')) {
         const lang = localStorage.getItem('preferredLanguage') || 'es';
@@ -28321,8 +27427,12 @@ async function loginUser(email, password) {
     const data = await response.json();
     
     if (data.success) {
-      localStorage.setItem('authToken', data.token);
+      window.ZackyCicloLicenciasActivoV2?.invalidar();
+localStorage.setItem('authToken', data.token);
+void window.ZackyCicloLicenciasActivoV2?.activarSesion();
       window.authToken = data.token;
+      await zackyAceptarTrasLogin318(data.token, API_URL);
+      if (localStorage.getItem('authToken') !== data.token) throw new Error('Sesion cambiada');
       showNotification('✅ Bienvenido!');
       return data.user;
     } else {
@@ -28350,8 +27460,10 @@ firebase.auth().onAuthStateChanged(async (user) => {
     const data = await res.json();
     if (data.token) {
       // Guardar el token real de tu backend
+      window.ZackyCicloLicenciasActivoV2?.invalidar();
       localStorage.setItem('authToken', data.token);
       localStorage.setItem('userEmail', user.email);
+      void window.ZackyCicloLicenciasActivoV2?.activarSesion();
       
       // ==================== 🔥 NUEVO: Extraer clienteId del token ====================
       try {
@@ -28369,6 +27481,8 @@ firebase.auth().onAuthStateChanged(async (user) => {
       }
       // ==================== FIN NUEVO ====================
       
+      await zackyAceptarTrasLogin318(data.token, 'https://mi-sistema-proyectos-backend-4.onrender.com');
+      if (localStorage.getItem('authToken') !== data.token) return;
       // Recargar solo si no estamos en medio de una operación crítica
       if (!window.location.search.includes('payment=success')) {
         location.reload();
@@ -28383,6 +27497,7 @@ function getCurrentUser() {
 
 // Cerrar sesión
 async function logoutUser() {
+  window.ZackyCicloLicenciasActivoV2?.invalidar();
   try {
     await firebase.auth().signOut();
     console.log('✅ Sesión cerrada');
@@ -29309,6 +28424,16 @@ setInterval(verificarNuevasTareas, 3000);
     function escapeHtml(str) { if (!str) return ''; return str.replace(/[&<>]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[m])); }
 
     window.mostrarPanel = function() {
+        if(window.ZackyLicenciasNavegacion?.puede?.("integraciones")!==true)return;
+
+    const zackyGate = window.ZackyLicenciasNavegacion;
+    if (!zackyGate || zackyGate.modo !== 'nuevo') return;
+    if (zackyGate && zackyGate.modo === 'nuevo') {
+        if (typeof zackyGate.puede !== 'function' || zackyGate.puede('integraciones') !== true) {
+            if (typeof window.showNotification === 'function') window.showNotification((window.ZackyMensajeLicenciaV2?.("integraciones") ?? "Esta funcion requiere el plan Professional o superior."), 'error');
+            return;
+        }
+    }
         const existing = document.getElementById('panel100Final');
         if (existing) existing.remove();
         
@@ -30283,10 +29408,11 @@ function showLicensesView() {
     existingModal.remove();
   }
   
-  const currentLicense = window.licenseManager?.license || 'free';
+  const currentLicense = window.ZackyLicenciasNavegacion?.estado?.()?.plan || 'free';
   
   const modal = document.createElement('div');
   modal.id = 'licensesModal';
+  modal.dataset.zackyCurrentPlan = currentLicense;
   modal.style.cssText = `
     position: fixed;
     top: 0;
@@ -30314,7 +29440,7 @@ function showLicensesView() {
       
       <div style="background: #2a2a2a; padding: 15px; border-radius: 10px; margin-bottom: 25px;">
         <h3 style="margin: 0 0 10px 0; color: #FFD700;">Tu plan actual: <span style="color: #4CAF50; text-transform: capitalize;">${currentLicense}</span></h3>
-        <p style="margin: 0; color: #cccccc;">${currentLicense === 'free' ? 'Plan gratuito con funcionalidades básicas' : currentLicense === 'professional' ? 'Plan profesional con todas las funcionalidades avanzadas' : 'Plan premium para empresas con colaboración avanzada'}</p>
+        <p style="margin: 0; color: #cccccc;">${currentLicense === 'free' ? 'Plan gratuito permanente: 1 proyecto propio y funciones básicas' : currentLicense === 'elite' ? 'Plan Elite con gestión de hasta 10 proyectos, Status, plantillas, Gantt básico y Curva S' : currentLicense === 'professional' ? 'Plan profesional con todas las funcionalidades avanzadas' : currentLicense === 'premium' ? 'Plan premium para empresas con colaboración avanzada' : 'Plan no verificado'}</p>
       </div>
       
    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; margin-bottom: 25px;">
@@ -30329,13 +29455,15 @@ function showLicensesView() {
       <li style="margin: 5px 0;">✓ Plantillas (253)</li>
       <li style="margin: 5px 0;">✓ Gantt Básico</li>
       <li style="margin: 5px 0; color: #666666;">✗ Rentabilidad</li>
-      <li style="margin: 5px 0; color: #666666;">✗ Dashboard Básico</li>
+      <li style="margin: 5px 0; color: #666666;">✗ Dashboard con EVM</li>
+      <li style="margin: 5px 0;">✓ Status del Proyecto</li>
+      <li style="margin: 5px 0;">✓ Curva S</li>
       <li style="margin: 5px 0; color: #666666;">✗ PM Virtual</li>
       <li style="margin: 5px 0; color: #666666;">✗ Gantt Ejecutivo</li>
       <li style="margin: 5px 0; color: #666666;">✗ Dashboard 4D</li>
       <li style="margin: 5px 0; color: #666666;">✗ Reportes Ejecutivos</li>
     </ul>
-    <button id="selectFreePlan" 
+    <button id="selectElitePlan"
             style="width: 100%; padding: 10px; background: ${currentLicense === 'elite' ? '#4CAF50' : '#FF9800'}; color: white; border: none; border-radius: 5px; cursor: pointer;">
       ${currentLicense === 'elite' ? 'Plan actual' : 'Seleccionar'}
     </button>
@@ -30349,7 +29477,7 @@ function showLicensesView() {
     <ul style="list-style: none; padding: 0; margin: 0 0 20px 0; color: #cccccc;">
       <li style="margin: 5px 0;">✓ Todo lo de ELITE</li>
       <li style="margin: 5px 0;">✓ Rentabilidad</li>
-      <li style="margin: 5px 0;">✓ Dashboard Básico</li>
+      <li style="margin: 5px 0;">✓ Dashboard con EVM</li>
       <li style="margin: 5px 0;">✓ PM Virtual (panel completo)</li>
       <li style="margin: 5px 0;">✓ Gantt Ejecutivo (vista GanttPro)</li>
       <li style="margin: 5px 0;">✓ Dashboard 4D</li>
@@ -30386,36 +29514,7 @@ function showLicensesView() {
   </div>
 </div>
 
-<!-- SCRIPT PARA ASIGNAR EVENTOS A LOS BOTONES -->
-<script>
-  // Esta función se ejecuta cuando el modal está abierto y los botones existen
-  (function() {
-    // Buscamos los botones por su ID
-    var eliteBtn = document.getElementById('selectFreePlan');
-    var profBtn = document.getElementById('selectProfessionalPlan');
-    var premBtn = document.getElementById('selectPremiumPlan');
-    
-    // Asignamos eventos a cada uno (si existen)
-    if (eliteBtn) {
-      eliteBtn.addEventListener('click', function() {
-        // Reemplaza con tu URL de Stripe para ELITE
-        window.location.href = 'https://checkout.stripe.com/...?plan=elite';
-      });
-    }
-    if (profBtn) {
-      profBtn.addEventListener('click', function() {
-        // Reemplaza con tu URL de Stripe para PROFESSIONAL
-        window.location.href = 'https://checkout.stripe.com/...?plan=professional';
-      });
-    }
-    if (premBtn) {
-      premBtn.addEventListener('click', function() {
-        // Reemplaza con tu URL de Stripe para PREMIUM
-        window.location.href = 'https://checkout.stripe.com/...?plan=premium';
-      });
-    }
-  })();
-</script>
+
       
       <div style="background: #2a2a2a; padding: 20px; border-radius: 10px;">
         <h3 style="margin: 0 0 15px 0; color: #FFD700;">¿Tienes un código de licencia?</h3>
@@ -30438,24 +29537,31 @@ function showLicensesView() {
     modal.remove();
   };
   
-  document.getElementById('selectFreePlan').onclick = () => {
-    if (currentLicense !== 'free') {
-      showLicensesView_activatePlan('free');
-    }
+  // Acceso funcional a facturas, tarjeta y cancelacion. Sin redisenar el modal.
+  const portalButton = document.createElement('button');
+  portalButton.type = 'button';
+  portalButton.textContent = 'Gestionar facturación y suscripción';
+  portalButton.onclick = () => {
+    if (typeof globalThis.ZackyCheckoutV2?.abrirPortal === 'function') void globalThis.ZackyCheckoutV2.abrirPortal();
+    else showNotification('No se ha cargado el módulo de facturación. Recarga la página.', 'error');
   };
-  
-  document.getElementById('selectProfessionalPlan').onclick = () => {
-    if (currentLicense !== 'professional') {
-      showLicensesView_activatePlan('professional');
-    }
-  };
-  
-  document.getElementById('selectPremiumPlan').onclick = () => {
-    if (currentLicense !== 'premium') {
-      showLicensesView_activatePlan('premium');
-    }
-  };
-  
+  modal.querySelector('#closeLicensesModal').parentElement.insertBefore(portalButton, modal.querySelector('#closeLicensesModal'));
+
+  // Control funcional para deshacer una bajada sin cancelar la suscripcion.
+  const cambioButton = document.createElement('button');
+  cambioButton.type = 'button';
+  cambioButton.textContent = 'Consultar o deshacer cambio programado';
+  cambioButton.onclick = () => { if(typeof globalThis.ZackyCheckoutV2?.consultarCambio==='function') void globalThis.ZackyCheckoutV2.consultarCambio(); };
+  modal.querySelector('#closeLicensesModal').parentElement.insertBefore(cambioButton, modal.querySelector('#closeLicensesModal'));
+  // Los tres planes de pago usan el mismo adaptador autenticado.
+  for (const [id, plan] of [['selectElitePlan','elite'],['selectProfessionalPlan','professional'],['selectPremiumPlan','premium']]) {
+    const boton = modal.querySelector('#' + id);
+    if (!boton) continue;
+    boton.onclick = () => {
+      if (currentLicense !== plan) void showLicensesView_activatePlan(plan);
+    };
+  }
+
   document.getElementById('activateLicenseCode').onclick = () => {
     showLicensesView_activateCode();
   };
@@ -30463,68 +29569,12 @@ function showLicensesView() {
 
 // Función para activar plan
 async function showLicensesView_activatePlan(plan) {
-  // 🔑 USAR EL TOKEN GUARDADO EN LUGAR DE FIREBASE AUTH
-  const token = localStorage.getItem('authToken');
-  if (!token) {
-    showNotification('🔒 Debes iniciar sesión para actualizar tu plan.');
-    return;
+  const checkout = globalThis.ZackyCheckoutV2;
+  if (typeof checkout?.gestionar !== 'function') {
+    showNotification('No se ha cargado el modulo de contratacion V2. Recarga la pagina.','error');
+    return false;
   }
-
-  // Decodificar el token para obtener email y uid
-  let payload;
-  try {
-    payload = JSON.parse(atob(token.split('.')[1]));
-  } catch (e) {
-    showNotification('❌ Sesión inválida. Por favor inicia sesión de nuevo.');
-    return;
-  }
-
-  if (plan === 'free') {
-    const expiresAt = new Date(Date.now() + 20 * 24 * 60 * 60 * 1000);
-    localStorage.setItem('userLicense', 'free');
-    localStorage.setItem('licenseExpiresAt', expiresAt.getTime());
-    
-    const notification = showNotification(`✅ Plan FREE activado por 20 días (hasta ${expiresAt.toLocaleDateString()})`);
-    setTimeout(() => {
-      if (notification && notification.parentNode) {
-        notification.parentNode.removeChild(notification);
-      }
-    }, 5000);
-    
-    document.getElementById('licensesModal')?.remove();
-    location.reload();
-    
-  } else if (plan === 'professional' || plan === 'premium') {
-    try {
-      showNotification('🚀 Redirigiendo a Stripe para pago seguro...', 3000);
-      
-      const response = await fetch('https://mi-sistema-proyectos-backend-4.onrender.com/api/create-checkout-session', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          userId: payload.uid,
-          email: payload.email,
-          plan: plan,
-          successUrl: window.location.origin + '/?payment=success',
-          cancelUrl: window.location.origin + '/?payment=cancelled'
-        })
-      });
-      
-      const session = await response.json();
-      
-      if (session.url) {
-        window.location.href = session.url;
-      } else {
-        throw new Error('No se pudo crear la sesión de pago');
-      }
-      
-    } catch (error) {
-      console.error('Error al crear sesión de pago:', error);
-      showNotification('❌ Error al procesar el pago. Intenta de nuevo.', 5000);
-    }
-  }
+  return checkout.gestionar(plan);
 }
 // Función para activar código
 function showLicensesView_activateCode() {
@@ -30874,6 +29924,7 @@ const originalDOMContentLoaded = () => {
 
 // === CERRAR SESIÓN ===
 function logout() {
+  window.ZackyCicloLicenciasActivoV2?.invalidar();
   localStorage.removeItem('authToken');
   showNotification('✅ Sesión cerrada correctamente');
   setTimeout(() => {
@@ -31018,137 +30069,10 @@ checkBackendStatus(); // ejecutar inmediatamente al iniciar
 
 
 // ==================== SAFE SAVE MEJORADO ====================
-async function safeSave(clienteId) {
-  console.group('📤 Guardando datos...');
-  
-  // Obtener clienteId
-  if (!clienteId) {
-    clienteId = localStorage.getItem('clienteId');
-  }
-  if (!clienteId) {
-    console.error('❌ No se pudo obtener clienteId');
-    console.groupEnd();
-    return false;
-  }
-
-  // 1. Guardar en localStorage SIEMPRE
-  localStorage.setItem('projects', JSON.stringify(projects));
-  localStorage.setItem('currentProjectIndex', String(currentProjectIndex));
-  console.log('📦 Datos guardados en localStorage');
-
-  // 2. Obtener token
-  const token = localStorage.getItem('authToken');
-  if (!token) {
-    console.warn('⚠️ No hay token, solo guardado local');
-    console.groupEnd();
-    return true;
-  }
-
-  // 3. Intentar guardar en backend
-  try {
-    console.log('➡️ Guardando en backend...');
-    const response = await fetch(`${API_URL}/api/projects`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${token}`
-      },
-      body: JSON.stringify({
-        projects: projects,
-        currentProjectIndex: currentProjectIndex,
-        clienteId: clienteId
-      })
-    });
-
-    if (response.ok) {
-      console.log('✅ Datos guardados en MongoDB');
-      
-      // Notificar a WebSocket
-      if (window.tiempoRealSocket && window.tiempoRealSocket.connected) {
-        window.tiempoRealSocket.emit('project-updated', {
-          projectId: currentProjectIndex,
-          action: 'saved',
-          timestamp: Date.now(),
-          clienteId: clienteId
-        });
-      }
-    } else {
-      console.warn('⚠️ Error en backend:', response.status);
-    }
-  } catch (error) {
-    console.warn('⚠️ Error de red al guardar en backend:', error.message);
-  }
-
-  console.groupEnd();
-  return true;
-}
+async function safeSave() { return zackyGuardar317(); }
 
 // ==================== SAFE LOAD MEJORADO - SIN CREACIÓN AUTOMÁTICA ====================
-async function safeLoad() {
-    console.group('📥 Cargando datos...');
-    console.log('⏰ Inicio de safeLoad:', new Date().toISOString());
-    
-    // 1. Cargar desde localStorage
-    const savedProjects = localStorage.getItem('projects');
-    let localProjects = [];
-    if (savedProjects) {
-        try {
-            localProjects = JSON.parse(savedProjects);
-            console.log(`📦 [LOCALSTORAGE] ${localProjects.length} proyectos:`, localProjects.map(p => p.name));
-        } catch (e) {
-            console.warn('Error parsing localStorage:', e);
-        }
-    }
-
-    // 2. Si hay proyectos locales, usarlos directamente SIN consultar backend
-    if (localProjects.length > 0) {
-        projects = localProjects;
-        currentProjectIndex = parseInt(localStorage.getItem('currentProjectIndex') || '0');
-        console.log(`✅ [FINAL] ${projects.length} proyectos cargados desde LOCALSTORAGE (sin tocar backend)`);
-        console.groupEnd();
-        return true;
-    }
-
-    // 3. Si NO hay proyectos locales, intentar cargar desde backend
-    console.log('🔍 No hay datos locales, consultando backend...');
-    const token = localStorage.getItem('authToken');
-    const clienteId = localStorage.getItem('clienteId');
-    if (token && clienteId) {
-        try {
-            const response = await fetch(`${API_URL}/api/projects?clienteId=${clienteId}`, {
-                headers: { 'Authorization': `Bearer ${token}` }
-            });
-            if (response.ok) {
-                const data = await response.json();
-                if (data.projects && data.projects.length > 0) {
-                    projects = data.projects;
-                    currentProjectIndex = data.currentProjectIndex || 0;
-                    localStorage.setItem('projects', JSON.stringify(projects));
-                    localStorage.setItem('currentProjectIndex', currentProjectIndex);
-                    console.log(`✅ [BACKEND] ${projects.length} proyectos cargados desde backend`);
-                    console.groupEnd();
-                    return true;
-                }
-            }
-        } catch (error) {
-            console.warn('Error cargando desde backend:', error.message);
-        }
-    }
-
-    // 🔥 4. NO CREAR PROYECTO DE EJEMPLO - Dejar array vacío si no hay datos
-    // ❌ ELIMINADO: proyectos = [{ id: Date.now(), name: 'Mi Primer Proyecto', ... }];
-    projects = [];
-    localStorage.setItem('projects', JSON.stringify(projects));
-    console.log('📝 No hay proyectos. Array vacío.');
-    console.groupEnd();
-    
-    // Opcional: mostrar un mensaje al usuario para que cree un proyecto
-    // if (typeof showNotification === 'function') {
-    //     showNotification('No hay proyectos. Crea uno nuevo.', 'info');
-    // }
-    
-    return true;
-}
+async function safeLoad() { return zackyCargar317(); }
 // ============================================
 // 🔥 FILTRAR PROYECTOS SEGÚN PERMISOS DEL USUARIO
 // ============================================
@@ -31230,54 +30154,7 @@ function filtrarProyectosPorUsuario() {
 
 
 // Función para forzar refresco desde backend
-async function forceRefreshFromBackend() {
-    console.log('🔄 [POLLING] Refrescando desde /api/user/projects...');
-    
-    try {
-        const token = localStorage.getItem('authToken');
-        if (!token) return;
-        
-        // ✅ ENDPOINT CORRECTO
-        const response = await fetch(`${API_URL}/api/user/projects`, {
-            headers: { 
-                'Authorization': `Bearer ${token}`,
-                'Content-Type': 'application/json'
-            }
-        });
-        
-        if (!response.ok) return;
-        
-        const data = await response.json();
-        
-        if (!data.success) return;
-        
-        const owned = data.ownedProjects || [];
-        const collab = data.collaboratedProjects || [];
-        const collabIds = new Set(collab.map(p => p.id));
-        
-        const nuevos = [...owned, ...collab].map(p => ({
-            ...p,
-            isCollaborative: collabIds.has(p.id)
-        }));
-        
-        const huboCambios = JSON.stringify(nuevos) !== JSON.stringify(projects);
-        projects = nuevos;
-        
-        if (currentProjectIndex >= projects.length) {
-            currentProjectIndex = 0;
-        }
-        
-        localStorage.setItem('projects', JSON.stringify(projects));
-        
-        if (huboCambios) {
-            console.log(`🔄 [POLLING] Cambios detectados: ${owned.length} propios + ${collab.length} colaborativos`);
-            if (typeof renderProjects === 'function') renderProjects();
-            if (typeof refreshCurrentView === 'function') refreshCurrentView();
-        }
-    } catch(e) {
-        // Silencioso — no rompemos el polling si falla
-    }
-}
+async function forceRefreshFromBackend() { return zackyRefrescar317(); }
 
 
 
@@ -31333,7 +30210,7 @@ window.methodologyManager = new MethodologyManager();
 // ============================================
 const PLANES_CONFIG = {
     free: {
-        nombre: 'FREE TRIAL',
+        nombre: 'FREE',
         duracionDias: 7,
         precio: 0,
         limiteProyectos: 1,
@@ -31355,8 +30232,8 @@ const PLANES_CONFIG = {
         caracteristicas: {
             kanban: true, lista: true, calendario: true, asignacionHoras: true, reports: true,
             plantillas: true, ganttBasico: true, 
-            dashboard: true,          // ✅ DESBLOQUEADO PARA ELITE
-            dashboardBasico: true,    // ✅ DESBLOQUEADO PARA ELITE
+            dashboard: false,         // Dashboard con EVM: Professional o Premium
+            dashboardBasico: false,
             dashboard4D: false, pmVirtual: true, ganttEjecutivo: false, reportesEjecutivos: false, 
             gestionCambios: false, recursosHumanos: false, rrhh: false, automatizacion: false, 
             storytelling: false, centroComandoIA: false, inicio: false, agentesIA: false, 
@@ -31408,108 +30285,31 @@ class LicenseManager {
         this.verifyTrialExpiration();
     }
 
-    verifyTrialExpiration() {
-        if (this.license === 'free') {
-            let trialStart = localStorage.getItem('freeTrialStart');
-            
-            // 🆕 SI ES USUARIO NUEVO, INICIAMOS LA PRUEBA HOY
-            if (!trialStart) {
-                localStorage.setItem('freeTrialStart', new Date().toISOString());
-                trialStart = localStorage.getItem('freeTrialStart');
-            }
-            
-            const start = new Date(trialStart);
-            const now = new Date();
-            const daysDiff = Math.floor((now - start) / (1000 * 60 * 60 * 24));
-            
-            if (daysDiff >= 7) {
-                this.trialExpired = true;
-                console.warn('⛔ Trial de 7 días expirado.');
-            } else {
-                this.trialExpired = false;
-                console.log(`⏳ Trial activo. Días restantes: ${7 - daysDiff}`);
-            }
-        }
-    }
+    // Flag antiguo de bloqueo total: ya no representa la vigencia de la prueba avanzada.
+    get trialExpired() { return false; }
+    set trialExpired(_valor) { /* Los escritores antiguos no bloquean Free. */ }
+    verifyTrialExpiration() { return false; }
 
    canAccess(feature) {
-    console.log(`🔍 Verificando acceso a: ${feature} para plan: ${this.license}`);
-    
-    // 1. FREE con trial expirado → BLOQUEADO COMPLETO
-    if (this.license === 'free' && this.trialExpired) {
-        console.log('❌ FREE con trial expirado: BLOQUEADO');
-        return false;
-    }
-
-    // 2. FREE con trial activo → SOLO CARACTERÍSTICAS BÁSICAS
-    if (this.license === 'free' && !this.trialExpired) {
-        const freeFeatures = ['kanban', 'lista', 'calendario', 'asignacionHoras', 'reports'];
-        const allowed = freeFeatures.includes(feature);
-        console.log(`📋 FREE trial activo - ${feature}: ${allowed ? '✅ PERMITIDO' : '❌ BLOQUEADO'}`);
-        return allowed;
-    }
-
-    // 3. Planes de pago → según configuración
-    if (PLANES_CONFIG[this.license]) {
-        const allowed = PLANES_CONFIG[this.license].caracteristicas[feature] === true;
-        console.log(`💎 Plan ${this.license} - ${feature}: ${allowed ? '✅ PERMITIDO' : '❌ BLOQUEADO'}`);
-        return allowed;
-    }
-
-    console.log('⚠️ Plan no reconocido:', this.license);
-    return false;
-}
+    return window.ZackyLicenciasNavegacion?.modo === 'nuevo' && window.ZackyLicenciasNavegacion?.puede?.(feature) === true;
+   }
 
     canCreateProject() {
-        if (this.license === 'free' && this.trialExpired) return false;
-        
-        if (this.license === 'free' && !this.trialExpired) {
-            const proyectosActuales = JSON.parse(localStorage.getItem('projects') || '[]').length;
-            return proyectosActuales < 1;
-        }
-        
-        if (PLANES_CONFIG[this.license]) {
-            const proyectosActuales = JSON.parse(localStorage.getItem('projects') || '[]').length;
-            return proyectosActuales < PLANES_CONFIG[this.license].limiteProyectos;
-        }
-        return true;
+        const gate = window.ZackyLicenciasNavegacion;
+        const estado = gate?.estado?.();
+        if (estado?.modo !== 'nuevo' || gate.puede('kanban') !== true) return false;
+        if (estado.limiteProyectos === null) return true;
+        if (!Number.isInteger(estado.limiteProyectos)) return false;
+        const propios = projects.filter(p => p && p.esColaborativo !== true).length;
+        return propios < estado.limiteProyectos;
     }
 
     upgradePlan(newPlan) {
-        if (!PLANES_CONFIG[newPlan]) return false;
-        this.license = newPlan;
-        this.trialExpired = false;
-        localStorage.setItem('userPlan', newPlan);
-        localStorage.removeItem('freeTrialStart');
-        
-        const modal = document.getElementById('modalExpiracion');
-        if (modal) modal.remove();
-        
-        return true;
+        // Ningun cambio local concede una licencia.
+        return false;
     }
 
-    bloquearSistema() {
-        if (document.getElementById('modalExpiracion')) return;
-        const modal = document.createElement('div');
-        modal.id = 'modalExpiracion';
-        modal.innerHTML = `
-        <div style="position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.95);z-index:9999999;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(8px);">
-            <div style="background:linear-gradient(135deg,#1e293b,#0f172a);padding:45px;border-radius:24px;max-width:500px;width:90%;text-align:center;border:2px solid #ef4444;box-shadow:0 0 60px rgba(239,68,68,0.3);">
-                <div style="font-size:64px;margin-bottom:15px;">⛔</div>
-                <h2 style="color:#ef4444;font-size:28px;margin-bottom:10px;">Acceso Bloqueado</h2>
-                <p style="color:#94a3b8;font-size:16px;margin-bottom:25px;line-height:1.6;">
-                    Tu período de prueba de 7 días ha terminado.<br>
-                    <strong style="color:#fca5a5;">Selecciona un plan de pago</strong> para continuar.
-                </p>
-                <div style="display:flex;flex-direction:column;gap:12px;">
-                    <button onclick="window.licenseManager.upgradePlan('elite')" style="background:linear-gradient(135deg,#facc15,#eab308);color:#0f172a;padding:14px;border:none;border-radius:10px;font-weight:bold;font-size:16px;cursor:pointer;">⭐ ELITE - €9/mes</button>
-                    <button onclick="window.licenseManager.upgradePlan('professional')" style="background:linear-gradient(135deg,#3b82f6,#2563eb);color:white;padding:14px;border:none;border-radius:10px;font-weight:bold;font-size:16px;cursor:pointer;">🚀 PROFESSIONAL - €30/mes</button>
-                    <button onclick="window.licenseManager.upgradePlan('premium')" style="background:linear-gradient(135deg,#8b5cf6,#6d28d9);color:white;padding:14px;border:none;border-radius:10px;font-weight:bold;font-size:16px;cursor:pointer;">💎 PREMIUM - €79/mes</button>
-                </div>
-            </div>
-        </div>`;
-        document.body.appendChild(modal);
-    }
+    bloquearSistema() { return false; }
 }
 window.licenseManager = new LicenseManager();
 
@@ -31593,40 +30393,7 @@ window.checkPlanAccess = checkPlanAccess;
 // 💳 FUNCIÓN GLOBAL PARA SELECCIONAR PLAN
 // ============================================
 window.selectPlan = function(plan) {
-  const token = localStorage.getItem('authToken');
-  if (!token) {
-    showNotification('🔒 Debes iniciar sesión para seleccionar un plan.');
-    return;
-  }
-
-  if (plan === 'elite' || plan === 'professional' || plan === 'premium') {
-    // 🔥 MODO PRUEBA LOCAL (sin Stripe) - Descomenta estas líneas para probar sin backend
-    // window.licenseManager.upgradePlan(plan);
-    // alert('✅ Plan ' + plan.toUpperCase() + ' activado en modo prueba.');
-    // location.reload();
-    // return;
-
-    // 🔥 MODO PRODUCCIÓN (con Stripe) - Esta es la versión que debes usar en producción
-    fetch('https://mi-sistema-proyectos-backend-4.onrender.com/api/create-checkout-session', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ 
-        plan: plan, 
-        userId: obtenerUserId() 
-      })
-    })
-    .then(res => res.json())
-    .then(data => {
-      if (data.url) {
-        window.location.href = data.url;
-      } else {
-        alert('Error al crear sesión de pago: ' + (data.error || 'desconocido'));
-      }
-    })
-    .catch(err => alert('Error de conexión: ' + err.message));
-  } else {
-    showNotification('Plan no válido');
-  }
+  return showLicensesView_activatePlan(plan);
 };
 
 
@@ -31651,7 +30418,7 @@ function obtenerUserId() {
 // 🔒 FUNCIÓN UNIFICADA PARA PROTEGER VISTAS
 // ============================================
 function requirePremiumAccess(featureName, callback) {
-    if (window.licenseManager.canAccess(featureName)) {
+    if (window.ZackyLicenciasNavegacion?.modo === 'nuevo' && window.ZackyLicenciasNavegacion?.puede?.(featureName) === true) {
         if (typeof callback === 'function') {
             callback();
         }
@@ -31691,36 +30458,15 @@ let currentProjectIndex = 0;
 // ============================================
 // 🔒 ESTADO DE PRUEBA DESDE EL BACKEND
 // ============================================
-let trialStatus = {
-    plan: 'free',
-    trialActive: true,
-    daysRemaining: null,
-    trialStartDate: null
-};
-
+let trialStatus = null;
 async function fetchTrialStatus() {
-    try {
-        const token = localStorage.getItem('authToken');
-        if (!token) {
-            console.warn('⚠️ Sin token, no se puede obtener estado de prueba');
-            return false;
-        }
-        const response = await fetch('https://mi-sistema-proyectos-backend-4.onrender.com/api/trial-status', {
-            headers: { 'Authorization': 'Bearer ' + token }
-        });
-        if (!response.ok) throw new Error('Error al obtener estado de prueba');
-        const data = await response.json();
-        trialStatus = data;
-        console.log('📊 Estado de prueba actualizado:', trialStatus);
-        return true;
-    } catch (error) {
-        console.error('❌ Error obteniendo estado de prueba:', error);
-        // En caso de error, asumir que la prueba está activa para no bloquear al usuario
-        trialStatus = { plan: 'free', trialActive: true, daysRemaining: 7 };
-        return false;
-    }
+    const ciclo = window.ZackyCicloLicenciasActivoV2;
+    if (ciclo?.modo === 'nuevo') await ciclo.actualizar();
+    trialStatus = window.ZackyLicenciasNavegacion?.estado?.() || null;
+    window.trialStatus = trialStatus;
+    window.mostrarBadgePrueba?.(trialStatus);
+    return trialStatus;
 }
-
 
 // ========== FUNCIONES AUXILIARES BÁSICAS ==========
 
@@ -32915,6 +31661,14 @@ function generarTareasReales(nombreProyecto, numTareas) {
 
 // 5. FUNCIÓN PRINCIPAL USAR PLANTILLA
 window.usarPlantilla = function(nombre) {
+    if (window.ZackyLicenciasNavegacion?.puede?.('plantillas') !== true) {
+        showNotification('Esta funcion requiere Elite o una prueba vigente.', 'error');
+        return;
+    }
+    if (!window.licenseManager.canCreateProject()) {
+        showNotification('Has alcanzado el límite de proyectos propios de tu plan.', 'error');
+        return;
+    }
     console.log('📋 Usando plantilla:', nombre);
     const datos = window.plantillasEjecutivas[nombre];
     if (!datos) {
@@ -33052,6 +31806,14 @@ function actualizarSidebarConEliminar(proyectos) {
 window.mostrarModalPlantillas = function() {
     const existing = document.getElementById('modalPlantillasProfesional');
     if (existing) { existing.remove(); return; }
+    const zackyGate = window.ZackyLicenciasNavegacion;
+    if (!zackyGate || zackyGate.modo !== 'nuevo') return;
+    if (zackyGate && zackyGate.modo === 'nuevo') {
+        if (typeof zackyGate.puede !== 'function' || zackyGate.puede('plantillas') !== true) {
+            if (typeof window.showNotification === 'function') window.showNotification((window.ZackyMensajeLicenciaV2?.("plantillas") ?? "Esta funcion requiere el plan Elite o superior."), 'error');
+            return;
+        }
+    }
     
     // ===== FUNCIÓN TRADUCIR CATEGORÍA DENTRO DEL MODAL =====
     function traducirCategoria(categoria) {
@@ -36531,8 +35293,8 @@ function createCompleteGanttForCurrentProject() {
   console.log('🚀 Creando Gantt completo...');
 
 
-  if (currentProjectIndex >= projects.length) {
-    alert('❌ Proyecto no válido');
+  if (!Array.isArray(projects) || !Number.isInteger(currentProjectIndex) || !projects[currentProjectIndex]) {
+    showNotification('Selecciona un proyecto antes de abrir el Gantt Ejecutivo.', 'error');
     return;
   }
   
@@ -37884,6 +36646,10 @@ setTimeout(() => {
   const originalShowView = window.showView;
   if (typeof originalShowView === 'function') {
     window.showView = function(view) {
+    if (window.ZackyLicenciasNavegacion?.modo !== 'nuevo' || window.ZackyLicenciasNavegacion?.puedeVista?.(view) !== true) {
+        if (navigator.userActivation?.isActive) { const aviso=window.ZackyMensajeLicenciaV2?.(view,true) || 'No se ha podido verificar el acceso a esta vista.'; if(typeof showNotification==='function')showNotification(aviso,'error'); else window.alert(aviso); }
+        return;
+    }
       originalShowView(view);
       if (view === 'ganttPro' || view === 'gantt') {
         setTimeout(actualizarPintadoCritico, 300);
@@ -38519,11 +37285,19 @@ console.log('🟡 SCRIPT LLEGA HASTA AQUÍ');
 // 📊 GANTT BÁSICO ELITE - CON LÍNEAS DE DEPENDENCIA ELEGANTES Y TOOLTIPS EJECUTIVOS
 // ============================================
 window.showBasicGantt = function() {
+  const zackyNav = window.ZackyLicenciasNavegacion;
+  if (!zackyNav || zackyNav.modo !== 'nuevo') return;
+    if (zackyNav && zackyNav.modo === 'nuevo') {
+    if (!zackyNav.puedeVista('gantt')) {
+        if (typeof showNotification === 'function') showNotification((window.ZackyMensajeLicenciaV2?.("ganttBasico") ?? "Esta funcion requiere el plan Elite o superior."), 'error');
+        return;
+    }
+  }
   try {
     console.log('📊 Abriendo Gantt Básico Elite con dependencias elegantes');
 
     const userPlan = localStorage.getItem('userPlan') || 'free';
-    if (userPlan === 'free' && window.licenseManager && window.licenseManager.trialExpired) {
+    if (!(zackyNav && zackyNav.modo === 'nuevo') && userPlan === 'free' && window.licenseManager && window.licenseManager.trialExpired) {
       if (typeof window.licenseManager.bloquearSistema === 'function') {
         window.licenseManager.bloquearSistema();
       }
@@ -39191,6 +37965,10 @@ window.showBasicGantt = function() {
 // FUNCIONES PARA GESTIONAR DEPENDENCIAS (sin cambios)
 // ============================================
 window.addBasicGanttDependency = function() {
+  if (window.ZackyLicenciasNavegacion?.puede?.('ganttBasico') !== true) {
+    showNotification('Esta funcion requiere Elite o una prueba vigente.', 'error');
+    return;
+  }
   const fromIndex = document.getElementById('depFromTask').value;
   const toIndex = document.getElementById('depToTask').value;
   if (fromIndex === '' || toIndex === '') {
@@ -39258,6 +38036,10 @@ window.renderBasicGanttDependencies = function() {
 };
 
 window.deleteBasicGanttDependency = function(index) {
+  if (window.ZackyLicenciasNavegacion?.puede?.('ganttBasico') !== true) {
+    showNotification('Esta funcion requiere Elite o una prueba vigente.', 'error');
+    return;
+  }
   window.basicGanttDependencies.splice(index, 1);
   const project = projects[currentProjectIndex];
   if (project) {
@@ -39934,6 +38716,7 @@ window.retryBurndownChart = function() {
 
 // ========== FUNCIÓN VALOR GANADO (EVM) COMPLETA ==========
 function crearDashboardEVMCompleto() {
+    if (window.ZackyLicenciasNavegacion?.puede?.('dashboardBasico') !== true) return;
 
   const mode = window.__EVM_MODE__ || 'hours';
   const unit = mode === 'costs' ? '€' : 'h';
@@ -40486,6 +39269,7 @@ function setupEVMFunctions(ganttContainer) {
   
   // Función para exportar reporte
   window.exportEVMReport = function() {
+    if (window.ZackyLicenciasNavegacion?.puede?.('dashboardBasico') !== true) return;
     if (window.evmChartInstance) {
       const link = document.createElement('a');
       link.download = `evm-report-${new Date().toISOString().slice(0,10)}.png`;
@@ -40507,6 +39291,7 @@ function setupEVMFunctions(ganttContainer) {
 
 
 function loadEVMDataAndRender() {
+    if (window.ZackyLicenciasNavegacion?.puede?.('dashboardBasico') !== true) return;
   const ganttContainer = document.getElementById('premiumExecutiveGantt');
   if (!ganttContainer) return;
 
@@ -41002,6 +39787,7 @@ window.retryEVMChart = function() {
 
 // ========== PANEL DE CONFIGURACIÓN DE COSTOS ==========
 function showCostConfigurationPanel() {
+    if (window.ZackyLicenciasNavegacion?.puede?.('dashboardBasico') !== true) return;
   console.log("💰 Abriendo panel de configuración de costos...");
   
   // Crear overlay
@@ -41833,6 +40619,7 @@ window.loadDefaultConfiguration = function() {
 // ========== CÁLCULO EVM CON DATOS REALES ==========
 
 window.calculateAndShowEVMPreview = function() {
+    if (window.ZackyLicenciasNavegacion?.puede?.('dashboardBasico') !== true) return;
   if (!window.currentCostConfig || typeof projects === 'undefined' || projects.length === 0) {
     alert('❌ No hay datos de proyectos o configuración de costos');
     return;
@@ -44985,233 +43772,15 @@ function initWebSocket() {
             socketConnected = true;
             if (currentProjectIndex !== undefined && currentProjectIndex !== null) {
                 console.log('📡 Unido a sala de proyecto:', currentProjectIndex);
-                socket.emit('join-project', currentProjectIndex);
+                zackyUnirProyecto300(socket, projects, currentProjectIndex);
             }
             if (typeof showNotification === 'function') {
                 showNotification('🔗 Conectado en tiempo real', 'success');
             }
         });
         
-        socket.on('project-updated', async (data) => {
-            console.log('📡 Evento project-updated recibido', data);
-            try {
-                // Esperar un pelín por si el backend aún está escribiendo
-                await new Promise(r => setTimeout(r, 300));
-
-                // Usar la misma ruta que el polling: propios + colaborativos
-                if (typeof window.forceRefreshFromBackend === 'function') {
-                    await window.forceRefreshFromBackend();
-                } else {
-                    // Fallback si la función no existe
-                    const token = localStorage.getItem('authToken');
-                    const res = await fetch(`${API_URL}/api/user/projects`, {
-                        headers: { 'Authorization': `Bearer ${token}` }
-                    });
-                    const json = await res.json();
-                    const owned = json.ownedProjects || [];
-                    const collab = json.collaboratedProjects || [];
-                    window.projects = [...owned, ...collab];
-                    localStorage.setItem('projects', JSON.stringify(window.projects));
-                }
-
-                // Forzar re-render visual
-                if (typeof window.renderProjects === 'function') window.renderProjects();
-                if (typeof window.renderKanbanTasks === 'function') {
-                    window.renderKanbanTasks();
-                }
-                console.log('✅ Vista actualizada automáticamente');
-            } catch (err) {
-                console.error('Error actualizando proyectos:', err);
-            }
-        });
-        
-      socket.on('project-created', (data) => {
-    console.log('🎉 Evento project-created recibido:', data);
-    
-    if (!data || !data.project) {
-        console.warn('⚠️ Datos de proyecto inválidos');
-        return;
-    }
-    
-    // Verificar si el proyecto ya existe por ID
-    const existingIndex = projects.findIndex(p => p.id === data.project.id);
-    
-    if (existingIndex !== -1) {
-        console.log(`🔄 Proyecto ya existe, actualizando: ${data.project.name}`);
-        projects[existingIndex] = data.project;
-    } else {
-        console.log(`✅ Agregando nuevo proyecto: ${data.project.name}`);
-        projects.push(data.project);
-    }
-    
-    // Guardar en localStorage
-    localStorage.setItem('projects', JSON.stringify(projects));
-    
-    // ========== ACTUALIZAR SELECTOR DE PROYECTOS ==========
-    const projectSelect = document.getElementById('projectSelect');
-    console.log('🔍 Buscando projectSelect:', projectSelect);
-    
-    if (projectSelect) {
-        // Guardar el valor actual seleccionado
-        const currentValue = projectSelect.value;
-        console.log(`📌 Valor actual seleccionado: ${currentValue}`);
-        
-        // Limpiar y reconstruir el selector
-        projectSelect.innerHTML = '';
-        projects.forEach((project, idx) => {
-            const option = document.createElement('option');
-            option.value = idx;
-            option.textContent = project.name;
-            projectSelect.appendChild(option);
-        });
-        
-        // Restaurar selección si el proyecto actual aún existe
-        if (projects[currentValue]) {
-            projectSelect.value = currentValue;
-            console.log(`✅ Selección restaurada: ${currentValue}`);
-        } else if (projects.length > 0) {
-            // Si el proyecto actual ya no existe, seleccionar el primero
-            projectSelect.value = 0;
-            // También actualizar currentProjectIndex si es necesario
-            if (typeof selectProject === 'function') {
-                selectProject(0);
-            }
-            console.log(`⚠️ Proyecto anterior no existe, seleccionado índice 0`);
-        }
-        
-        console.log(`📋 Selector actualizado con ${projects.length} proyectos`);
-    } else {
-        console.warn('⚠️ No se encontró el elemento projectSelect en el DOM');
-        
-        // Intentar encontrar el selector por otros IDs comunes
-        const altSelect = document.getElementById('projectSelector') || 
-                          document.querySelector('select[id*="project"]') ||
-                          document.querySelector('select[name*="project"]');
-        
-        if (altSelect) {
-            console.log('🔍 Selector alternativo encontrado:', altSelect.id || altSelect.name);
-            // Actualizar el selector alternativo de manera similar
-            const currentValue = altSelect.value;
-            altSelect.innerHTML = '';
-            projects.forEach((project, idx) => {
-                const option = document.createElement('option');
-                option.value = idx;
-                option.textContent = project.name;
-                altSelect.appendChild(option);
-            });
-            if (projects[currentValue]) {
-                altSelect.value = currentValue;
-            } else if (projects.length > 0) {
-                altSelect.value = 0;
-            }
-        }
-    }
-    
-    // ========== ACTUALIZAR MENÚ LATERAL DE PROYECTOS ==========
-    const projectListContainer = document.getElementById('projectList') || 
-                                  document.querySelector('.project-list') ||
-                                  document.querySelector('[data-projects-container]');
-    
-    if (projectListContainer && typeof renderProjects === 'function') {
-        renderProjects();
-        console.log('✅ Lista de proyectos actualizada');
-    }
-    
-    // Mostrar notificación
-    if (typeof showNotification === 'function') {
-        showNotification(`📡 Proyecto "${data.project.name}" ${existingIndex !== -1 ? 'actualizado' : 'creado'} por otro usuario`, 'info');
-    }
-    
-    // Refrescar la vista actual si es necesario
-    if (typeof refreshCurrentView === 'function') {
-        refreshCurrentView();
-    }
-});
-        
-        socket.on('task-created', (data) => {
-            console.log('📢 Evento recibido: task-created', data);
-            if (data.projectId != currentProjectIndex) return;
-            const project = projects[currentProjectIndex];
-            if (!project) return;
-            if (project.tasks.some(t => t.id === data.task.id)) return;
-            project.tasks.push(data.task);
-            updateLocalStorage();
-            refreshCurrentView();
-            if (typeof showNotification === 'function') {
-                showNotification(`📡 Nueva tarea "${data.task.name}" agregada`, 'info');
-            }
-        });
-        
-        socket.on('task-updated', (data) => {
-            console.log('📢 Evento recibido: task-updated', data);
-            if (!data || data.projectId === undefined || data.projectId === null) {
-                console.warn('⚠️ Datos inválidos');
-                return;
-            }
-            if (Number(data.projectId) !== Number(currentProjectIndex)) return;
-            const project = projects[currentProjectIndex];
-            if (!project || !project.tasks) return;
-            const taskIndex = project.tasks.findIndex(t => t.id == data.taskId);
-            if (taskIndex !== -1 && data.task) {
-                project.tasks[taskIndex] = data.task;
-                localStorage.setItem('projects', JSON.stringify(projects));
-                if (typeof renderKanbanTasks === 'function') renderKanbanTasks();
-                if (typeof showNotification === 'function') {
-                    showNotification(`📡 Tarea "${data.task.name}" actualizada en tiempo real`, 'info');
-                }
-                console.log('🎉 Sincronización completada exitosamente');
-            } else {
-                if (typeof forceRefreshFromBackend === 'function') forceRefreshFromBackend();
-            }
-        });
-        
-        socket.on('task-deleted', (data) => {
-            console.log('📢 Evento recibido: task-deleted', data);
-            if (data.projectId != currentProjectIndex) return;
-            const project = projects[currentProjectIndex];
-            if (!project) return;
-            const idx = project.tasks.findIndex(t => t.id === data.taskId);
-            if (idx !== -1) {
-                const taskName = project.tasks[idx].name;
-                project.tasks.splice(idx, 1);
-                updateLocalStorage();
-                refreshCurrentView();
-                if (typeof showNotification === 'function') {
-                    showNotification(`📡 Tarea "${taskName}" eliminada`, 'info');
-                }
-            }
-        });
-        
-       socket.on('task-moved', (data) => {
-    console.log('📢 Evento recibido: task-moved', data);
-
-    // 🔥 Buscar por projectDbId (ID único real), no por índice local
-    let project = null;
-
-    if (data.projectDbId) {
-        project = projects.find(p => String(p.id) === String(data.projectDbId));
-    }
-
-    // Fallback: si no hay projectDbId, usar el índice como antes
-    if (!project && data.projectId == currentProjectIndex) {
-        project = projects[currentProjectIndex];
-    }
-
-    if (!project) {
-        console.warn('⚠️ No se encontró el proyecto para task-moved');
-        return;
-    }
-
-    const task = project.tasks.find(t => String(t.id) === String(data.taskId));
-    if (task && task.status !== data.newStatus) {
-        task.status = data.newStatus;
-        updateLocalStorage();
-        refreshCurrentView();
-        if (typeof showNotification === 'function') {
-            showNotification(`📡 Tarea "${task.name}" movida a ${data.newStatus}`, 'info');
-        }
-    }
-});
+        // El coordinador instala los eventos de proyectos/tareas, sin mutaciones legacy.
+        window.ZackyPersistencia317?.conectar();
         
         socket.on('user-joined', function(data) {
             console.log('👤 Usuario unido:', data);
@@ -45247,7 +43816,7 @@ function initWebSocket() {
             window.socketConnected = true;
             socketConnected = true;
             if (currentProjectIndex !== undefined) {
-                socket.emit('join-project', currentProjectIndex);
+                zackyUnirProyecto300(socket, projects, currentProjectIndex);
             }
         });
         
@@ -45259,121 +43828,11 @@ function initWebSocket() {
 
 
 
-        // ========== MANEJADORES DE EVENTOS DE TAREAS ==========
-        socket.on('task-created', (data) => {
-            console.log('📢 Evento recibido: task-created', data);
-            if (data.projectId != currentProjectIndex) return;
-            const project = projects[currentProjectIndex];
-            if (!project) return;
-            if (project.tasks.some(t => t.id === data.task.id)) return;
-            project.tasks.push(data.task);
-            updateLocalStorage();
-            refreshCurrentView();
-            if (typeof showNotification === 'function') {
-                showNotification(`📡 Nueva tarea "${data.task.name}" agregada`, 'info');
-            }
-        });
-
-        
-        socket.on('task-deleted', (data) => {
-            console.log('📢 Evento recibido: task-deleted', data);
-            if (data.projectId != currentProjectIndex) return;
-            const project = projects[currentProjectIndex];
-            if (!project) return;
-            const idx = project.tasks.findIndex(t => t.id === data.taskId);
-            if (idx !== -1) {
-                const taskName = project.tasks[idx].name;
-                project.tasks.splice(idx, 1);
-                updateLocalStorage();
-                refreshCurrentView();
-                if (typeof showNotification === 'function') {
-                    showNotification(`📡 Tarea "${taskName}" eliminada`, 'info');
-                }
-            }
-        });
-
-        socket.on('task-moved', (data) => {
-            console.log('📢 Evento recibido: task-moved', data);
-            if (data.projectId != currentProjectIndex) return;
-            const project = projects[currentProjectIndex];
-            if (!project) return;
-            const task = project.tasks.find(t => t.id === data.taskId);
-console.log('🔎 ¿Encontró la tarea?', !!task, '| Buscando id:', data.taskId, typeof data.taskId, '| IDs en el proyecto:', project.tasks.map(t => `${t.id} (${typeof t.id})`));
-            if (task && task.status !== data.newStatus) {
-                task.status = data.newStatus;
-                updateLocalStorage();
-                refreshCurrentView();
-                if (typeof showNotification === 'function') {
-                    showNotification(`📡 Tarea "${task.name}" movida a ${data.newStatus}`, 'info');
-                }
-            }
-        });
-
-
-
+    // Manejadores redundantes fuera del ambito de socket retirados.
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 // Función para forzar refresco desde backend
-async function forceRefreshFromBackend() {
-    console.log('🔄 Forzando refresh desde backend...');
-    
-    try {
-        const token = localStorage.getItem('authToken');
-        const clienteId = localStorage.getItem('clienteId');
-        
-        if (!token) {
-            console.warn('⚠️ No hay token');
-            return;
-        }
-        
-        // Cargar datos frescos
-        const response = await fetch(`${API_URL}/api/projects?clienteId=${clienteId || ''}`, {
-            headers: { 
-                'Authorization': `Bearer ${token}`,
-                'Content-Type': 'application/json'
-            }
-        });
-        
-        if (response.ok) {
-            const data = await response.json();
-            console.log('✅ Datos frescos recibidos');
-            
-            if (data.projects) {
-                // Actualizar variable global
-                window.projects = data.projects;
-                
-                // Actualizar vista actual
-                refreshCurrentView();
-                
-                if (typeof showNotification === 'function') {
-                    // showNotification('🔄 Datos sincronizados', 'success'); // COMENTADO - ya no molesta
-                }
-            }
-        } else {
-            console.warn('⚠️ Error obteniendo datos frescos:', response.status);
-        }
-    } catch (error) {
-        console.error('❌ Error en forceRefreshFromBackend:', error);
-    }
-}
+async function forceRefreshFromBackend() { return zackyRefrescar317(); }
 
 // Función para refrescar la vista actual
 function refreshCurrentView() {
@@ -45474,8 +43933,7 @@ async function register() {
     
     const data = await res.json();
     if (res.ok) {
-      // 🔥 NUEVO: Guardar fecha de inicio de prueba FREE
-      localStorage.setItem('freeTrialStart', new Date().toISOString());
+      // El servidor registra el inicio; nunca reiniciar una prueba desde el navegador.
       localStorage.setItem('userPlan', 'free');
       
       alert('✅ Cuenta creada. Ahora inicia sesión.');
@@ -45508,45 +43966,14 @@ async function login() {
         const data = await res.json();
         
         if (res.ok) {
-            localStorage.setItem('authToken', data.token);
+            window.ZackyCicloLicenciasActivoV2?.invalidar();
+localStorage.setItem('authToken', data.token);
+void window.ZackyCicloLicenciasActivoV2?.activarSesion();
             localStorage.setItem('user', JSON.stringify(data.user));
             
-            // 🔥 NUEVO: Verificar si hay invitación pendiente
-            const pendingInviteToken = localStorage.getItem('pendingInviteToken');
-            
-            if (pendingInviteToken) {
-                console.log('🎉 Invitación pendiente detectada, cargando proyectos colaborativos...');
-                
-                // Cargar proyectos desde el backend (incluye colaborativos)
-                try {
-                    const resProjects = await fetch(`${API_URL}/api/user/projects`, {
-                        headers: { 'Authorization': `Bearer ${data.token}` }
-                    });
-                    const dataProjects = await resProjects.json();
-                    
-                    if (dataProjects.success) {
-                        const owned = dataProjects.ownedProjects || [];
-                        const collab = dataProjects.collaboratedProjects || [];
-                        const todosLosProyectos = [...owned, ...collab];
-                        
-                        window.projects = todosLosProyectos;
-                        localStorage.setItem('projects', JSON.stringify(todosLosProyectos));
-                        
-                        console.log(`✅ ${todosLosProyectos.length} proyectos cargados (${owned.length} propios, ${collab.length} colaborativos)`);
-                        
-                        // Eliminar el token pendiente
-                        localStorage.removeItem('pendingInviteToken');
-                        
-                        // Mostrar mensaje de bienvenida
-                        setTimeout(() => {
-                            alert(`🎉 ¡Bienvenido! Tienes ${collab.length} proyecto(s) colaborativo(s) disponible(s).`);
-                        }, 500);
-                    }
-                } catch (err) {
-                    console.error('Error cargando proyectos colaborativos:', err);
-                }
-            }
-            
+            await zackyAceptarTrasLogin318(data.token, API_URL);
+            if (localStorage.getItem('authToken') !== data.token) return;
+
             // Recargar la página
             location.reload();
         } else {
@@ -46819,6 +45246,7 @@ function renderListTasks(tasks = null) {
  * FUNCIONES DEL DASHBOARD
  ******************************/
 function renderDashboard() {
+  if (window.ZackyLicenciasNavegacion?.puede?.('dashboardBasico') !== true) return;
   const project = projects[currentProjectIndex];
   if (!project) return;
 
@@ -47060,6 +45488,7 @@ function updateProjectStartDate() {
 
 
 function renderDashboardCharts() {
+  if (window.ZackyLicenciasNavegacion?.puede?.('dashboardBasico') !== true) return;
     console.log("🎯 INICIANDO renderDashboardCharts");
 
     const stats = getStats();
@@ -48702,24 +47131,17 @@ setTimeout(() => {
 function createNewProject() {
 
 
- // 🔥 NUEVO: Verificar si la prueba FREE expiró
-  const userPlan = localStorage.getItem('userPlan') || 'free';
-  if (userPlan === 'free') {
-    const pruebaActiva = verificarPruebaFree();  // <-- LLAMADA AQUÍ
-    if (!pruebaActiva) {
-      showNotification('⚠️ Tu período de prueba de 7 días ha expirado. Actualiza a Professional para continuar.', 'error');
-      return;
-    }
-  }
-
-
-  // 👇 AÑADE ESTAS LÍNEAS AL INICIO 👇
-  const savedProjects = JSON.parse(localStorage.getItem('projects') || '[]');
-  if (localStorage.getItem('userPlan') === 'free' && savedProjects.length >= 1) {
-    showNotification('💡 El plan Free permite solo 1 proyecto. Actualiza a Professional.');
+  // La fecha de la prueba no bloquea la creación de proyectos Free.
+  const gate = window.ZackyLicenciasNavegacion;
+  const estado = gate?.estado?.();
+  if (estado?.modo !== 'nuevo' || gate.puede('kanban') !== true) {
+    showNotification('No se ha podido verificar tu licencia. Vuelve a intentarlo.', 'error');
     return;
   }
-  // 👆 HASTA AQUÍ 👆
+  if (!window.licenseManager.canCreateProject()) {
+    showNotification('Has alcanzado el límite de proyectos propios de tu plan.', 'error');
+    return;
+  }
 
   const projectName = prompt('Ingrese el nombre del proyecto:');
   if (!projectName) return;
@@ -49023,32 +47445,20 @@ function updateProjectSelectionStyles() {
 function selectProject(index) {
     console.log('🧭 selectProject llamado con índice:', index);
     
-    // 🔥 USAR proyectos filtrados en lugar de projects directamente
-    const userEmail = localStorage.getItem('userEmail');
-    const esAdmin = userEmail === 'ajackson2672@gmail.com';
-    
-    let proyectosPermitidos = projects;
-    
-    if (!esAdmin && window.ColaboradoresAPI) {
-        const misProyectos = window.ColaboradoresAPI.misProyectos(userEmail);
-        const nombresPermitidos = misProyectos.map(p => p.nombre);
-        proyectosPermitidos = projects.filter(p => nombresPermitidos.includes(p.name));
-    }
-    
-    // Validar índice
-    if (index < 0 || index >= proyectosPermitidos.length) {
-        console.warn(`⚠️ Índice de proyecto inválido (${index})`);
+    // La lista lateral ya entrega el indice real del arreglo recibido del servidor.
+    // No reinterpretarlo como indice de una segunda lista filtrada por correo/nombre.
+    if (typeof index === 'string' && /^(0|[1-9][0-9]*)$/.test(index)) index = Number(index);
+    if (!Number.isSafeInteger(index) || index < 0 || index >= projects.length) {
+        showNotification('Selecciona un proyecto disponible.', 'error');
         return;
     }
-    
-    const project = proyectosPermitidos[index];
+    const project = projects[index];
     if (!project) return;
-    
-       // Actualizar índice actual (este es el índice dentro de proyectosPermitidos)
     currentProjectIndex = index;
-
-    // Guardar en localStorage
-    localStorage.setItem('currentProjectIndex', index);
+    window.projects = projects;
+    window.currentProjectIndex = index;
+    localStorage.setItem('currentProjectIndex', String(index));
+    localStorage.setItem('selectedProjectIndex', String(index));
 
     // OXI-08C: Sincronizar el contexto ejecutivo al seleccionar proyecto.
     if (
@@ -49065,7 +47475,7 @@ function selectProject(index) {
     
     // 🔥 SOCKET → unir al proyecto
     if (window.tiempoRealSocket && currentProjectIndex !== undefined) {
-        window.tiempoRealSocket.emit("join-project", currentProjectIndex);
+        zackyUnirProyecto300(window.tiempoRealSocket, projects, currentProjectIndex);
     }
     // 📝 Actualizar nombres del proyecto en todas las vistas
     const projectNameDisplay = document.getElementById('projectName');
@@ -49141,8 +47551,8 @@ function selectProject(index) {
     
     // 🔥 Actualizar estilos del menú lateral
     setTimeout(() => {
-        document.querySelectorAll('.project-item').forEach((item, i) => {
-            if (i === index) {
+        document.querySelectorAll('.project-item').forEach((item) => {
+            if (Number(item.dataset.projectIndex) === index) {
                 item.style.background = 'rgba(52, 152, 219, 0.2)';
                 item.style.border = '1px solid #3498db';
                 const checkmark = item.querySelector('div > div:last-child');
@@ -52011,38 +50421,19 @@ document.addEventListener('DOMContentLoaded', async () => {
 // 👇👇👇 VERIFICACIÓN DE STRIPE - COLOCA ESTO PRIMERO 👇👇👇
   // Verificar si venimos de Stripe con éxito
   const urlParams = new URLSearchParams(window.location.search);
-  if (urlParams.get('payment') === 'success') {
-    showNotification('✅ ¡Pago exitoso! Obteniendo tu plan...');
-    
-    // Consultar al backend para saber el plan real
-    fetch('/api/verificar-premium', {
-        headers: { 'Authorization': 'Bearer ' + localStorage.getItem('authToken') }
-    })
-    .then(r => r.json())
-    .then(data => {
-        if (data.plan && data.plan !== 'free') {
-            localStorage.setItem('userPlan', data.plan);
-            localStorage.setItem('userLicense', data.plan);
-            console.log('✅ Licencia actualizada a:', data.plan);
-            showNotification(`✅ ¡Plan ${data.plan.toUpperCase()} activado!`, 'success');
-        } else {
-            // Fallback: si el backend dice free, pero el pago fue exitoso, forzar premium
-            localStorage.setItem('userPlan', 'premium');
-            localStorage.setItem('userLicense', 'premium');
-            console.log('⚠️ Backend dijo free, pero forzamos premium por seguridad.');
-        }
-        // Eliminar parámetro sin recargar
-        window.history.replaceState({}, document.title, window.location.pathname);
-        // Recargar para aplicar cambios completos
-        location.reload();
-    })
-    .catch(() => {
-        // Si falla la consulta, al menos guardar algo
-        localStorage.setItem('userPlan', 'premium');
-        localStorage.setItem('userLicense', 'premium');
-        window.history.replaceState({}, document.title, window.location.pathname);
-        location.reload();
-    });
+  if (urlParams.get('checkout') === 'success' || urlParams.get('payment') === 'success') {
+    // Un retorno de Stripe no es prueba de pago. Solo el estado autenticado V2 concede derechos.
+    const ciclo = window.ZackyCicloLicenciasActivoV2;
+    try {
+        if (ciclo?.modo === 'nuevo') await ciclo.actualizar();
+    } catch (_) {}
+    if (typeof showNotification === 'function') showNotification('Retorno de Stripe recibido. Consulta el plan confirmado por el servidor; la activacion puede estar pendiente.');
+    urlParams.delete('payment');
+    urlParams.delete('checkout');
+    const u = new URL(window.location.href);
+    u.searchParams.delete('payment');
+    u.searchParams.delete('checkout');
+    window.history.replaceState({}, document.title, u.pathname + u.search + u.hash);
 }
   // 👆👆👆 HASTA AQUÍ 👆👆👆
 
@@ -52060,7 +50451,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 // ✅ ACCESO PREMIUM AUTOMÁTICO PARA EL DESARROLLADOR
 const currentUserEmail = localStorage.getItem('userEmail');
 if (currentUserEmail === 'ajackson2672@gmail.com') {
-  localStorage.setItem('userPlan', 'premium');
+  /* Elevacion local retirada en preproduccion V2 */
   // console.log('👑 Acceso premium activado para desarrollador'); // COMENTADO PARA PRUEBA FREE
 
 
@@ -53079,6 +51470,7 @@ function updateStatusProgress() {
 
 // === FUNCIONES DE REPORTES - GENERAR VISTA ===
 function generateReports(tasks = null) {
+  if (!Array.isArray(projects) || !projects[currentProjectIndex]) return;
   console.log("📊 Generando reportes ejecutivos...");
   
   // Obtener datos actuales
@@ -54450,6 +52842,12 @@ document.addEventListener('DOMContentLoaded', function () {
    * FUNCIÓN PARA MOSTRAR GANTT COMO VISTA *
    **************************************/
 window.showExecutiveGantt = async function() {
+    if (window.ZackyLicenciasNavegacion?.modo !== 'nuevo') return;
+    if (window.ZackyLicenciasNavegacion?.puede?.('ganttEjecutivo') !== true) {
+      if (window.ZackyLicenciasNavegacion?.puede?.('ganttBasico') === true) return window.showBasicGantt?.();
+      return;
+    }
+
   const userPlan = localStorage.getItem('userPlan') || 'free';
   
   //  Si es plan Elite, redirigir al Gantt Básico
@@ -54554,7 +52952,8 @@ console.log('✅ Función showExecutiveGantt() cargada. Usa: showExecutiveGantt(
 
 
 // Cargar configuración del sistema
-loadSystemConfiguration();
+if (typeof loadSystemConfiguration === "function") loadSystemConfiguration();
+else console.warn("Configuracion inicial del sistema no disponible en esta revision.");
 
 // Crear botón de configuración si no existe
 if (!document.getElementById('configButton')) {
@@ -55696,6 +54095,12 @@ document.addEventListener('DOMContentLoaded', function () {
    * FUNCIÓN PARA MOSTRAR GANTT COMO VISTA *
    **************************************/
   window.showExecutiveGantt = function() {
+    if (window.ZackyLicenciasNavegacion?.modo !== 'nuevo') return;
+    if (window.ZackyLicenciasNavegacion?.puede?.('ganttEjecutivo') !== true) {
+      if (window.ZackyLicenciasNavegacion?.puede?.('ganttBasico') === true) return window.showBasicGantt?.();
+      return;
+    }
+
     // 🔒 PROTECCIÓN CON requirePremiumAccess
     requirePremiumAccess('ganttEjecutivo', function() {
         console.log('🚀 Mostrando Gantt Ejecutivo como vista principal...');
@@ -56808,17 +55213,7 @@ function recalculateDependencyLines() {
         }
     };
     
-    // === NUEVO: Polling cada 3 segundos para sincronizar ===
-    setInterval(() => {
-        console.log('🔄 Polling: refrescando datos...');
-        if (typeof forceRefreshFromBackend === 'function') {
-            forceRefreshFromBackend().catch(() => {
-                location.reload();
-            });
-        } else {
-            location.reload();
-        }
-    }, 3000);
+    // El coordinador colaboracion-tiempo-real.js conserva el refresco autenticado cada 30 segundos, al reconectar y al recibir eventos. No recargar la pagina ante fallos.
     // ===================================================
     
     protectActionButtons();
@@ -60969,6 +59364,14 @@ window.SystemAssistant = {
         this.isVisible = false;
  },
     toggleAssistant: function() {
+    const zackyGate = window.ZackyLicenciasNavegacion;
+    if (!this.isVisible && (!zackyGate || zackyGate.modo !== 'nuevo')) return;
+    if (!this.isVisible && zackyGate && zackyGate.modo === 'nuevo') {
+        if (typeof zackyGate.puede !== 'function' || zackyGate.puede('oxiExecutiveAI') !== true) {
+            if (typeof window.showNotification === 'function') window.showNotification((window.ZackyMensajeLicenciaV2?.("oxiExecutiveAI") ?? "Esta funcion requiere el plan Premium o superior."), 'error');
+            return;
+        }
+    }
         const assistant = document.getElementById('systemAssistant');
 
         if (!assistant) return;
@@ -63643,18 +62046,18 @@ window.addEventListener('load', () => {
 
   // ZACKY: Guardar tarea se gestiona solo en createTaskForm.
 
-  // 3️⃣ Botón Cancelar
-  const cancelBtn = document.querySelector('#cancelTaskBtn');
+  // ZACKY MODAL-CANCELAR-01: cancelar solo el formulario de Nueva Tarea.
+  const cancelBtn = document.getElementById('cancelTaskBtn');
   if (cancelBtn) {
     cancelBtn.addEventListener('click', e => {
       e.preventDefault();
       e.stopPropagation();
-      const form = document.querySelector('#newTaskForm, .task-form');
-      if (form) form.style.display = 'none';
-      console.log('❌ Formulario de nueva tarea cerrado');
+      const form = document.getElementById('createTaskForm');
+      const modal = document.getElementById('createTaskModal');
+      if (!form || !modal || !form.contains(cancelBtn) || !modal.contains(form)) return;
+      form.reset();
+      modal.style.display = 'none';
     });
-  } else {
-    console.warn('⚠️ No se encontró botón Cancelar (#cancelTaskBtn)');
   }
 
   // 4️⃣ Drag & Drop — reactivar si está deshabilitado
@@ -63673,20 +62076,7 @@ setTimeout(() => {
 
   // ZACKY: No volver a registrar Guardar tarea desde el temporizador.
 
-  // 2️⃣ BOTÓN CANCELAR TAREA
-  const cancelBtn = document.querySelector('#cancelTaskBtn, .cancel-btn');
-  if (cancelBtn) {
-    cancelBtn.addEventListener('click', e => {
-      e.preventDefault();
-      console.log('❌ Cancelar tarea clic detectado');
-      const form = document.querySelector('#taskForm') || cancelBtn.closest('form');
-      if (form) form.reset();
-      else console.warn('⚠️ No se encontró formulario de tarea');
-    });
-    console.log('✅ Botón Cancelar reenganchado');
-  } else {
-    console.warn('⚠️ Botón Cancelar no encontrado');
-  }
+  // ZACKY MODAL-CANCELAR-01: Cancelar se registra una sola vez en load.
 
   // 3️⃣ DRAG & DROP
   if (typeof initDragAndDrop === 'function') {
@@ -64153,7 +62543,10 @@ function initWebSocketEnhanced() {
                 window.tiempoRealSocket.disconnect();
             }
             
+            const token = localStorage.getItem('authToken');
+            if (!token) return;
             window.tiempoRealSocket = io('https://mi-sistema-proyectos-backend-4.onrender.com', {
+                auth: { token },
                 transports: ['websocket', 'polling']
             });
             
@@ -65410,78 +63803,14 @@ function addGanttToSidebarMenu() {
   // Si no se encontró menú lateral, crear uno simple
   if (!sidebarFound) {
     console.log('⚠️ No se encontró menú lateral, creando uno simple...');
-    createSimpleGanttMenu();
+    if(typeof createSimpleGanttMenu==='function') createSimpleGanttMenu();
   }
 }
 
 
 // ========== BUSCAR TAMBIÉN EN BARRA DE NAVEGACIÓN SUPERIOR ==========
 function addGanttToTopNav() {
-  console.log('🔍 Buscando barra de navegación superior...');
-  
-  const navSelectors = [
-    'header', '.header', '.top-bar', '.navbar',
-    '.main-nav', '.nav', '.navigation',
-    '[role="navigation"]', 'nav'
-  ];
-  
-  navSelectors.forEach(selector => {
-    const nav = document.querySelector(selector);
-    if (nav && nav !== document.querySelector('#simpleGanttMenu')) {
-      console.log(`✅ Barra de navegación encontrada: ${selector}`);
-      
-     // 🔧 BOTÓN DEL HEADER ELIMINADO - Ya no se crea (se mantiene solo el de la barra lateral)
-/*
-// Crear botón para Gantt
-const ganttButton = document.createElement('button');
-ganttButton.id = 'topNavGanttButton';
-ganttButton.innerHTML = `
-  <span style="display: flex; align-items: center; gap: 8px;">
-    <span>📊</span>
-    <span>Gantt</span>
-  </span>
-`;
-// ... resto del código del botón
-*/
-      
-      ganttButton.style.cssText = `
-        background: linear-gradient(45deg, #3498db, #2ecc71);
-        border: none;
-        color: white;
-        padding: 8px 16px;
-        border-radius: 6px;
-        cursor: pointer;
-        font-weight: 600;
-        margin-left: 10px;
-        transition: all 0.3s;
-        display: flex;
-        align-items: center;
-        gap: 8px;
-      `;
-      
-      ganttButton.addEventListener('mouseenter', function() {
-        this.style.transform = 'translateY(-2px)';
-        this.style.boxShadow = '0 5px 15px rgba(52, 152, 219, 0.4)';
-      });
-      
-      ganttButton.addEventListener('mouseleave', function() {
-        this.style.transform = 'translateY(0)';
-        this.style.boxShadow = 'none';
-      });
-      
-      ganttButton.addEventListener('click', function(e) {
-        e.preventDefault();
-        console.log('🚀 Abriendo Gantt desde barra superior...');
-        createPremiumGanttWithYourData();
-      });
-      
-      // Insertar en la barra de navegación
-      nav.appendChild(ganttButton);
-      console.log('✅ Botón de Gantt agregado a la barra superior');
-      
-      return;
-    }
-  });
+  // Mantener el boton superior desactivado, segun el codigo original. El menu lateral permanece.
 }
 
 // ========== INICIALIZAR CUANDO EL SISTEMA ESTÉ LISTO ==========
@@ -65501,7 +63830,7 @@ function initializeGanttMenuIntegration() {
       if (!document.querySelector('#simpleGanttMenu') && 
           !document.querySelector('#topNavGanttButton') &&
           !document.querySelector('[href*="gantt"], [onclick*="Gantt"]')) {
-        createSimpleGanttMenu();
+        if(typeof createSimpleGanttMenu==='function') createSimpleGanttMenu();
       }
     }, 3000);
     
@@ -66279,6 +64608,7 @@ narrative.style.color = color; // Para darle el color al texto
 
 
 window.showEVMForecast = function (retry = 0) {
+    if (window.ZackyLicenciasNavegacion?.puede?.('dashboardBasico') !== true) return;
   console.log('📈 Ejecutando showEVMForecast');
 
   const eacEl = document.getElementById('eacValue');
@@ -71256,6 +69586,7 @@ window.exportGanttData = function () {
 
 
 window.openEVMDashboardCosts = function () {
+    if (window.ZackyLicenciasNavegacion?.puede?.('dashboardBasico') !== true) return;
     console.log('💰 Abriendo Dashboard EVM de COSTOS');
 
     // Forzar modo costos
@@ -71388,6 +69719,7 @@ function renderEVMForecast(evm) {
   const original = window.showEVMForecast;
 
   window.showEVMForecast = function () {
+    if (window.ZackyLicenciasNavegacion?.puede?.('dashboardBasico') !== true) return;
     console.log('📈 Ejecutando showEVMForecast');
 
     // ==========================
@@ -71431,6 +69763,7 @@ function renderEVMForecast(evm) {
 
 // 🔁 Exponer función para el botón HTML
 window.openEVMDashboard = function() {
+    if (window.ZackyLicenciasNavegacion?.puede?.('dashboardBasico') !== true) return;
     console.log('🧭 openEVMDashboard llamado');
     
     // Si ya está en modo costos, no forzar horas
@@ -71451,6 +69784,7 @@ window.openEVMDashboard = function() {
 
 // 🔁 REPARAR BOTÓN "VALOR GANADO / EVM DASHBOARD"
 window.openEVMDashboard = function () {
+    if (window.ZackyLicenciasNavegacion?.puede?.('dashboardBasico') !== true) return;
   console.log('🧭 openEVMDashboard llamado → FORZANDO HORAS');
 
   // ✅ FORZAR SIEMPRE MODO HORAS
@@ -71735,6 +70069,12 @@ if (window.showExecutiveGantt) {
     const originalGanttFunction = window.showExecutiveGantt;
     
     window.showExecutiveGantt = function() {
+    if (window.ZackyLicenciasNavegacion?.modo !== 'nuevo') return;
+    if (window.ZackyLicenciasNavegacion?.puede?.('ganttEjecutivo') !== true) {
+      if (window.ZackyLicenciasNavegacion?.puede?.('ganttBasico') === true) return window.showBasicGantt?.();
+      return;
+    }
+
         console.log('🎬 [VISTA COMPLETA] Iniciando Gantt...');
         
         // Ocultar boardView inmediatamente
@@ -74308,6 +72648,16 @@ document.getElementById('btnEstadoCronograma')?.addEventListener('click', functi
 // Proteger la función real del Gantt si se llama directamente
 const originalGanttFunction = window.createCompleteGanttForCurrentProject;
 window.createCompleteGanttForCurrentProject = function() {
+  const zackyNav = window.ZackyLicenciasNavegacion;
+  if (!zackyNav || zackyNav.modo !== 'nuevo') return;
+    if (zackyNav && zackyNav.modo === 'nuevo') {
+      if (!zackyNav.puedeVista('ganttPro')) {
+          if (typeof showNotification === 'function') showNotification((window.ZackyMensajeLicenciaV2?.("ganttEjecutivo") ?? "Esta funcion requiere el plan Professional o superior."), 'error');
+          return;
+      }
+      if (typeof originalGanttFunction === 'function') return originalGanttFunction.apply(this, arguments);
+      return;
+  }
   const userPlan = localStorage.getItem('userPlan') || 'free';
   
   // 🎯 Si es plan Elite, redirigir al Gantt Básico
@@ -74337,6 +72687,20 @@ window.createCompleteGanttForCurrentProject = function() {
  * FUNCIONES DE CONTROL DE VISTAS (CORREGIDA Y COMPLETA)
  *******************************/
 function showView(view) {
+    if (window.ZackyLicenciasNavegacion?.modo !== 'nuevo' || window.ZackyLicenciasNavegacion?.puedeVista?.(view) !== true) {
+        if (navigator.userActivation?.isActive) { const aviso=window.ZackyMensajeLicenciaV2?.(view,true) || 'No se ha podido verificar el acceso a esta vista.'; if(typeof showNotification==='function')showNotification(aviso,'error'); else window.alert(aviso); }
+        return;
+    }
+
+    const zackyNav = window.ZackyLicenciasNavegacion;
+    if (!zackyNav || zackyNav.modo !== 'nuevo') return;
+    if (zackyNav && zackyNav.modo === 'nuevo') {
+        if (!zackyNav.puedeVista(view)) {
+            if (typeof showNotification === 'function') showNotification((window.ZackyMensajeLicenciaV2?.(view,true) ?? "Acceso no autorizado por la licencia."), 'error');
+            return;
+        }
+        if (view === 'gantt') return window.showBasicGantt();
+    } else {
     console.log("🧭 Navegando a vista:", view);
     
     // ============================================
@@ -74379,14 +72743,13 @@ function showView(view) {
             'calendar',     // Calendario
             'timeAllocation' // Asignación de Horas
         ],
-        // ELITE: Free + Status + Dashboard Básico
+        // ELITE: Free + Status
         elite: [
             'board', 
             'list', 
             'calendar', 
             'timeAllocation',
-            'reports',      // Status del Proyecto
-            'dashboard'     // ✅ Dashboard Básico (PERMITIDO EN ELITE)
+            'reports'       // Status del Proyecto
         ],
         // PROFESSIONAL: Elite + vistas avanzadas
         professional: [
@@ -74452,7 +72815,18 @@ function showView(view) {
     // ============================================
     // ✅ PERMITIR ACCESO - LÓGICA NORMAL
     // ============================================
-        // LIC-02: Validar el destino antes de cambiar la vista.
+    }
+        // 333: el Gantt Ejecutivo crea su propio overlay; no existe un ganttProView estatico.
+    if (view === 'ganttPro') {
+        if (!Array.isArray(projects) || !Number.isInteger(currentProjectIndex) || !projects[currentProjectIndex]) {
+            showNotification('Selecciona un proyecto antes de abrir el Gantt Ejecutivo.', 'error');
+            return;
+        }
+        if (typeof window.createCompleteGanttForCurrentProject === 'function') return window.createCompleteGanttForCurrentProject();
+        showNotification('El Gantt Ejecutivo no esta disponible.', 'error');
+        return;
+    }
+    // LIC-02: Validar el destino antes de cambiar la vista.
     const targetView = document.getElementById(view + 'View');
 
     if (!targetView) {
@@ -74570,8 +72944,12 @@ window.login = async function() {
     const data = await res.json();
     
     if (res.ok) {
-      localStorage.setItem('authToken', data.token);
+      window.ZackyCicloLicenciasActivoV2?.invalidar();
+localStorage.setItem('authToken', data.token);
+void window.ZackyCicloLicenciasActivoV2?.activarSesion();
       localStorage.setItem('user', JSON.stringify(data.user));
+      await zackyAceptarTrasLogin318(data.token, window.API_URL);
+      if (localStorage.getItem('authToken') !== data.token) return;
       location.reload();
     }
   } catch(err) {
@@ -74591,7 +72969,7 @@ console.log('✅ Login corregido al final del script');
 
 // Verificar licencia al cargar la página
 document.addEventListener('DOMContentLoaded', async () => {
-  const user = firebase.auth().currentUser;
+  const user = null;
   
   if (user) {
     try {
@@ -75990,6 +74368,20 @@ const estilos4D = `
 const originalShowViewFn = window.showView;
 
 window.showView = function(view, ...args) {
+    if (window.ZackyLicenciasNavegacion?.modo !== 'nuevo' || window.ZackyLicenciasNavegacion?.puedeVista?.(view) !== true) {
+        if (navigator.userActivation?.isActive) { const aviso=window.ZackyMensajeLicenciaV2?.(view,true) || 'No se ha podido verificar el acceso a esta vista.'; if(typeof showNotification==='function')showNotification(aviso,'error'); else window.alert(aviso); }
+        return;
+    }
+    const zackyNav = window.ZackyLicenciasNavegacion;
+    if (!zackyNav || zackyNav.modo !== 'nuevo') return;
+    if (zackyNav && zackyNav.modo === 'nuevo') {
+        if (!zackyNav.puedeVista(view)) {
+            if (typeof showNotification === 'function') showNotification((window.ZackyMensajeLicenciaV2?.(view,true) ?? "Acceso no autorizado por la licencia."), 'error');
+            return;
+        }
+        if (typeof originalShowViewFn === 'function') return originalShowViewFn.apply(this, [view, ...args]);
+        return;
+    }
 
     // Conservar el Gantt Basico para el plan Elite.
     if (view === 'gantt' || view === 'ganttPro') {
@@ -76109,37 +74501,8 @@ if (window.SlackNotifier && typeof SlackNotifier.taskMoved === 'function') {
     
     if (typeof renderKanbanTasks === 'function') renderKanbanTasks();
     
-    // FORZAR SINCRONIZACIÓN CON EL BACKEND para que las otras ventanas reciban project-updated
-    if (typeof forceSync === 'function') {
-        forceSync();
-        console.log('🔄 Sincronización forzada con backend (forceSync)');
-    } else if (typeof saveProjectsToBackend === 'function') {
-        saveProjectsToBackend();
-        console.log('🔄 Sincronización forzada con backend (saveProjectsToBackend)');
-    } else {
-        // Fallback: guardar manualmente con fetch
-        const token = localStorage.getItem('token');
-        const clienteId = localStorage.getItem('clienteId');
-        if (token && clienteId) {
-            fetch('https://mi-sistema-proyectos-backend-4.onrender.com/api/projects', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': 'Bearer ' + token
-                },
-                body: JSON.stringify({
-                    projects: projects,
-                    currentProjectIndex: currentProjectIndex,
-                    clienteId: clienteId
-                })
-            })
-            .then(response => response.json())
-            .then(data => console.log('✅ Guardado manual en backend exitoso', data))
-            .catch(err => console.error('❌ Error en guardado manual:', err));
-        } else {
-            console.warn('⚠️ No se pudo sincronizar con backend: faltan token o clienteId');
-        }
-    }
+    // Sin POST alternativo ni confirmacion falsa.
+    return zackyGuardar317();
 }
 function forzarDragDrop() {
     const tareas = document.querySelectorAll('.task-card');
@@ -76249,7 +74612,7 @@ async function enviarInvitacion() {
         });
         
         const data = await response.json();
-        console.log('📦 Respuesta del backend:', data);
+        console.log('Respuesta del backend recibida');
         
         if (!response.ok || !data.success) {
             throw new Error(data.error || 'Error en backend');
@@ -76257,7 +74620,7 @@ async function enviarInvitacion() {
         
         // ✅ USAR LA URL QUE YA GENERA EL BACKEND (evita errores de dominio)
         const enlace = data.url;
-        console.log('🔗 Link generado por backend:', enlace);
+        console.log('Enlace generado por backend');
         
         // Intentar enviar correo con EmailJS (opcional, no bloquea si falla)
         if (typeof emailjs !== 'undefined') {
@@ -78842,8 +77205,7 @@ function generarProyectoIA(e) {
                 return;
             }
 
-            if (typeof window.safeSave !== 'function' ||
-                !String(window.safeSave).includes('[v5.2]')) {
+            if (typeof window.ZackyPersistencia317?.guardar !== 'function') {
                 alert('❌ El sistema de guardado v5.2 no está disponible.');
                 return;
             }
@@ -79428,6 +77790,7 @@ function generarDocumentoDesdeSelector() {
 // 16. RENDERIZAR CENTRO DE COMANDO IA 4D
 // ============================================
 function renderCentroComandoIA() {
+    if (!(window.ZackyLicenciasNavegacion?.modo === 'nuevo' && window.ZackyLicenciasNavegacion.puedeVista('inicio'))) return;
     const container = document.getElementById('inicioView');
     if (!container) return;
     
@@ -79507,6 +77870,14 @@ function registrarPlantillasEnInicio() {
     };
     
     window.usarPlantillaEjecutiva = function(nombre) {
+    if (window.ZackyLicenciasNavegacion?.puede?.('plantillas') !== true) {
+        showNotification('Esta funcion requiere Elite o una prueba vigente.', 'error');
+        return;
+    }
+    if (!window.licenseManager.canCreateProject()) {
+        showNotification('Has alcanzado el límite de proyectos propios de tu plan.', 'error');
+        return;
+    }
         const datos = window.plantillasEjecutivas[nombre];
         if (!datos) return;
         
@@ -80540,55 +78911,7 @@ setTimeout(() => {
 // ============================================
 // 🚀 SISTEMA DE ACTUALIZACIÓN AUTOMÁTICA
 // ============================================
-setInterval(function() {
-    // Solo verificar si hay cambios (sin mostrar errores)
-    if (window.tiempoRealSocket && !window.tiempoRealSocket.connected) {
-        const token = localStorage.getItem('authToken');
-        const clienteId = localStorage.getItem('clienteId');
-        
-        fetch(`https://mi-sistema-proyectos-backend-4.onrender.com/api/projects?clienteId=${clienteId}`, {
-            headers: { 'Authorization': `Bearer ${token}` }
-        })
-        .then(res => res.json())
-        .then(data => {
-            if (data.projects && window.projects && 
-                data.projects[0].tasks.length !== window.projects[0].tasks.length) {
-                window.projects = data.projects;
-                localStorage.setItem('projects', JSON.stringify(data.projects));
-                if (typeof window.renderKanbanTasks === 'function') {
-                    window.renderKanbanTasks();
-                }
-            }
-        })
-        .catch(() => {}); // Ignorar errores silenciosamente
-    }
-}, 3000); // Cada 10 segundos
-
-
-// ============================================
-// 🚨 ACTUALIZACIÓN AUTOMÁTICA (NO TOCAR)
-// ============================================
-setInterval(function() {
-    const token = localStorage.getItem('authToken');
-    const clienteId = localStorage.getItem('clienteId');
-    
-    fetch(`https://mi-sistema-proyectos-backend-4.onrender.com/api/projects?clienteId=${clienteId}`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-    })
-    .then(res => res.json())
-    .then(data => {
-        if (data.projects) {
-            window.projects = data.projects;
-            localStorage.setItem('projects', JSON.stringify(data.projects));
-            if (typeof window.renderKanbanTasks === 'function') {
-                window.renderKanbanTasks();
-            }
-        }
-    })
-    .catch(() => {});
-}, 3000);
-
-console.log('✅ ACTUALIZACIÓN AUTOMÁTICA INSTALADA');
+// 317: el coordinador conserva el sondeo autenticado cada 30 segundos.
 
 
 
@@ -82736,230 +81059,8 @@ function generarReporteBoard() {
 // ==================================================
 // SISTEMA DE SINCRONIZACIÓN AUTOMÁTICA (FINAL)
 // ==================================================
-(function autoSync() {
-  console.log('🔄 Iniciando sistema de sincronización automática...');
-
-  // Función que recarga datos desde el servidor y actualiza la interfaz
-  window.forceFullRefresh = async function() {
-    const token = localStorage.getItem('authToken');
-    const clienteId = localStorage.getItem('clienteId');
-    if (!token || !clienteId) return;
-    try {
-      const res = await fetch(`https://mi-sistema-proyectos-backend-4.onrender.com/api/projects?clienteId=${clienteId}`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-      const data = await res.json();
-      if (data.projects) {
-        const oldProjects = window.projects;
-        window.projects = data.projects;
-        localStorage.setItem('projects', JSON.stringify(data.projects));
-        // Si los datos cambiaron, refrescar la vista actual
-        if (JSON.stringify(oldProjects) !== JSON.stringify(data.projects)) {
-          console.log('🔄 Datos actualizados desde servidor');
-          // Refrescar la vista activa
-          if (typeof renderKanbanTasks === 'function') renderKanbanTasks();
-          else if (typeof refreshCurrentView === 'function') refreshCurrentView();
-          else if (typeof renderDashboard === 'function') renderDashboard();
-        }
-      }
-    } catch (e) {
-      // Silenciar errores de red para no molestar
-    }
-  };
-
- // 1. Polling cada 30 segundos (optimizado para rendimiento)
-// ANTES: setInterval(() => window.forceFullRefresh(), 5000); // ← CADA 5 SEGUNDOS = LENTO
-setInterval(() => {
-    // Solo refrescar si NO hay drag activo
-    if (window.__dragInProgress || window.__dragMode) {
-        console.log('⏸️ Polling pausado durante drag & drop');
-        return;
-    }
-    window.forceFullRefresh();
-}, 30000); // ← CADA 30 SEGUNDOS = RÁPIDO
-
-  // 2. Escuchar eventos WebSocket si están disponibles
-  if (window.tiempoRealSocket) {
-    window.tiempoRealSocket.on('task-changed', () => window.forceFullRefresh());
-    // window.tiempoRealSocket.on('project-updated', () => window.forceFullRefresh());
-    console.log('✅ WebSocket conectado');
-  }
-
-
-// Manejador definitivo para project-updated
-window.tiempoRealSocket.on('project-updated', (data) => {
-    console.log('📡 Evento project-updated recibido:', data);
-    if (data.projectId !== currentProjectIndex) return;
-    fetch(`https://mi-sistema-proyectos-backend-4.onrender.com/api/projects?clienteId=${localStorage.getItem('clienteId')}`, {
-        headers: { 'Authorization': 'Bearer ' + (window.authToken || localStorage.getItem('token')) }
-    })
-    .then(res => res.json())
-    .then(data => {
-        if (data.projects) {
-            projects.length = 0;
-            projects.push(...data.projects);
-            currentProjectIndex = data.currentProjectIndex;
-            localStorage.setItem('projects', JSON.stringify(projects));
-            localStorage.setItem('currentProjectIndex', currentProjectIndex);
-            if (typeof renderKanbanTasks === 'function') renderKanbanTasks();
-            console.log('✅ Vista actualizada');
-        }
-    })
-    .catch(err => console.error('Error:', err));
-});
-
-  // 3. Sobrescribir funciones clave para forzar recarga después de acciones locales
-  const originalCreate = window.createNewTask;
-  const originalSave = window.saveTaskChanges;
-  const originalDelete = window.deleteTask;
-  const originalDrop = window.handleDrop;
-
-  window.createNewTask = function(e) {
-    const result = originalCreate ? originalCreate(e) : null;
-    setTimeout(() => window.forceFullRefresh(), 500);
-    return result;
-  };
-  window.saveTaskChanges = function(taskId) {
-    // 🔥 GUARDAR LA TAREA ANTES DE MODIFICARLA
-    const project = projects[currentProjectIndex];
-    const taskBefore = project?.tasks?.find(t => t.id === taskId);
-    
-    // Ejecutar la función original
-    const result = originalSave ? originalSave(taskId) : null;
-    
-    // 🔥 NOTIFICAR A SLACK DESPUÉS DE GUARDAR
-    setTimeout(() => {
-        const taskAfter = project?.tasks?.find(t => t.id === taskId);
-        if (taskAfter && window.SlackNotifier) {
-            // Si hay cambios, notificar
-            const changes = [];
-            if (taskBefore && taskBefore.name !== taskAfter.name) changes.push('nombre');
-            if (taskBefore && taskBefore.priority !== taskAfter.priority) changes.push('prioridad');
-            if (taskBefore && taskBefore.status !== taskAfter.status) changes.push('estado');
-            if (taskBefore && taskBefore.assignee !== taskAfter.assignee) changes.push('responsable');
-            
-            if (changes.length > 0) {
-                SlackNotifier.taskUpdated(taskAfter, project.name, changes.join(', '));
-                console.log('📢 Notificación a Slack: Tarea actualizada', taskAfter.name);
-            }
-        }
-        window.forceFullRefresh();
-    }, 500);
-    
-    return result;
-};
-
-
- window.deleteTask = function(taskStr) {
-    console.log('🗑️ deleteTask (con Slack) ejecutándose...');
-    
-    let task;
-    try {
-        task = JSON.parse(decodeURIComponent(taskStr));
-    } catch (e) {
-        try {
-            task = JSON.parse(taskStr);
-        } catch (e2) {
-            console.error('❌ Error decodificando tarea:', taskStr);
-            return;
-        }
-    }
-    
-    if (!task || !task.id) {
-        console.error('❌ Tarea inválida');
-        return;
-    }
-    
-    const project = projects[currentProjectIndex];
-    if (!project) {
-        console.error('❌ No hay proyecto');
-        return;
-    }
-    
-    if (!confirm('¿Eliminar la tarea "' + task.name + '"?')) {
-        return;
-    }
-    
-    // Eliminar localmente
-    project.tasks = project.tasks.filter(function(t) {
-        return t.id !== task.id;
-    });
-    
-    // Guardar en localStorage
-    localStorage.setItem('projects', JSON.stringify(projects));
-    
-    // ✅ EMITIR EVENTO WEBSOCKET
-    if (window.tiempoRealSocket && window.tiempoRealSocket.connected) {
-      window.tiempoRealSocket.emit('task-deleted', {
-    projectId: String(project.id),
-    projectDbId: String(project.id),
-    taskId: task.id,
-            taskName: task.name,
-            userId: localStorage.getItem('userId') || 'anonimo',
-            timestamp: new Date().toISOString()
-        });
-        console.log('📤 Emitido task-deleted');
-    }
-    
-    // ✅ NOTIFICAR A SLACK
-    if (window.SlackNotifier && typeof SlackNotifier.taskDeleted === 'function') {
-        SlackNotifier.taskDeleted(task.name, project.name);
-        console.log('📢 Notificación a Slack enviada (eliminación)');
-    } else {
-        console.warn('⚠️ SlackNotifier no disponible');
-    }
-    
-    // Actualizar vistas
-    actualizarAsignados();
-    aplicarFiltros();
-    generatePieChart(getStats());
-    updateProjectProgress();
-    showNotification('Tarea "' + task.name + '" eliminada');
-    
-    // Disparar eventos
-    document.dispatchEvent(new Event('taskDeleted'));
-    document.dispatchEvent(new Event('tasksRendered'));
-    
-    setTimeout(function() {
-        if (typeof actualizarContadoresColumnas === 'function') actualizarContadoresColumnas();
-        if (typeof refreshBurndown === 'function') refreshBurndown();
-        if (typeof forceRefreshCalendar === 'function') forceRefreshCalendar();
-        
-        const activeView = getActiveView();
-        if (activeView === 'list' && typeof renderListTasks === 'function') renderListTasks();
-        if (activeView === 'board' && typeof renderKanbanTasks === 'function') renderKanbanTasks();
-        if (activeView === 'dashboard' && typeof renderDashboard === 'function') renderDashboard();
-        if (activeView === 'reports' && typeof generateReports === 'function') generateReports();
-        if (activeView === 'timeAllocation' && typeof loadTimeAllocationData === 'function') loadTimeAllocationData();
-    }, 100);
-    
-    console.log('✅ Tarea eliminada:', task.name);
-};
-  window.handleDrop = function(e) {
-    // 🔥 OBTENER LA TAREA Y EL ESTADO ANTES DE MOVERLA
-    const project = projects[currentProjectIndex];
-    const taskId = e.dataTransfer?.getData('text/plain');
-    const task = project?.tasks?.find(t => String(t.id) === String(taskId));
-    const oldStatus = task ? task.status : null;
-    
-    // Ejecutar la función original (que mueve la tarea)
-    const result = originalDrop ? originalDrop(e) : null;
-    
-    // 🔥 NOTIFICAR DESPUÉS DE MOVER
-    setTimeout(() => {
-        const updatedTask = project?.tasks?.find(t => String(t.id) === String(taskId));
-        if (updatedTask && oldStatus && oldStatus !== updatedTask.status && window.SlackNotifier) {
-            SlackNotifier.taskMoved(updatedTask, oldStatus, updatedTask.status, project.name);
-            console.log('📢 Notificación a Slack: Tarea movida', updatedTask.name, oldStatus, '→', updatedTask.status);
-        }
-        window.forceFullRefresh();
-    }, 500);
-    
-    return result;
-};
-
-  console.log('✅ Sincronización activada (polling cada 5s + WebSocket)');
-})();
+// 317: sin wrappers de acciones ni sondeo paralelo. Se conservan las funciones originales de tareas y Slack.
+window.forceFullRefresh = zackyRefrescar317;
 
 
 
@@ -82975,12 +81076,9 @@ if (typeof initWebSocket === 'function') {
 
 
 
-// Sincronización entre pestañas mediante localStorage
+// 317: sincronizar entre pestañas sin recargar ni descartar ediciones.
 window.addEventListener('storage', function(e) {
-    if (e.key === 'task-moved') {
-        console.log('🔄 Sincronización: recargando página');
-        location.reload();
-    }
+    if (e.key === 'task-moved' || e.key === 'sync-flag') window.ZackyPersistencia317?.solicitar();
 });
 
 
@@ -83113,7 +81211,8 @@ window.addEventListener('storage', function(e) {
 
 // Al final del script.js, después de todo
 setTimeout(() => {
-    cargarWebhookSlack();
+    if (typeof cargarWebhookSlack === "function") cargarWebhookSlack();
+    else console.warn("Carga historica de webhook Slack no disponible; no recuperar secretos en el navegador.");
 }, 2000);
 
 
@@ -83135,35 +81234,11 @@ setTimeout(() => {
 
 // 1. Función verificarPruebaFree (la que faltaba)
 function verificarPruebaFree() {
-    const startDate = localStorage.getItem('freeTrialStart');
-    if (!startDate) {
-        // Si no hay fecha de inicio, crear una nueva
-        localStorage.setItem('freeTrialStart', new Date().toISOString());
-        return true;
-    }
-    
-    const start = new Date(startDate);
-    const today = new Date();
-    const daysDiff = Math.floor((today - start) / (1000 * 60 * 60 * 24));
-    
-    // Prueba de 15 días
-    return daysDiff <= 15;
+    return window.ZackyLicenciasNavegacion?.puede?.('kanban') === true;
 }
-
-// 2. Función mostrarDiasRestantesFree
 function mostrarDiasRestantesFree() {
-    const startDate = localStorage.getItem('freeTrialStart');
-    if (!startDate) return;
-    
-    const start = new Date(startDate);
-    const today = new Date();
-    const daysUsed = Math.floor((today - start) / (1000 * 60 * 60 * 24));
-    const daysLeft = Math.max(0, 15 - daysUsed);
-    
-    if (daysLeft <= 3 && daysLeft > 0) {
-        console.log(`⚠️ Quedan ${daysLeft} días de prueba FREE`);
-    }
-    return daysLeft;
+    const s = window.ZackyLicenciasNavegacion?.estado?.();
+    return window.pruebaActiva?.() ? Math.ceil((new Date(s.trialEndDate).getTime() - Date.now()) / 86400000) : 0;
 }
 
 // 3. Función loadProjects (si no existe)
@@ -83255,60 +81330,7 @@ function forceRenderSidebar() {
 }
 
 // 9. SOBRESCRIBIR safeLoad para evitar el error
-const originalSafeLoad = window.safeLoad;
-window.safeLoad = async function() {
-    console.log('🔄 safeLoad - versión corregida');
-    try {
-        const token = localStorage.getItem('authToken');
-        const clienteId = localStorage.getItem('clienteId');
-        
-        // Intentar cargar desde localStorage primero
-        const savedProjects = localStorage.getItem('projects');
-        if (savedProjects) {
-            window.projects = JSON.parse(savedProjects);
-            console.log(`✅ ${window.projects.length} proyectos cargados desde localStorage`);
-        }
-        
-        // Si hay token, intentar cargar desde backend
-        if (token && clienteId && window.projects.length === 0) {
-            try {
-                const response = await fetch(`https://mi-sistema-proyectos-backend-4.onrender.com/api/projects?clienteId=${clienteId}`, {
-                    headers: { 'Authorization': `Bearer ${token}` }
-                });
-                if (response.ok) {
-                    const data = await response.json();
-                    if (data.projects && data.projects.length > 0) {
-                        window.projects = data.projects;
-                        localStorage.setItem('projects', JSON.stringify(data.projects));
-                        console.log(`✅ ${window.projects.length} proyectos cargados desde backend`);
-                    }
-                }
-            } catch(e) {
-                console.warn('Error cargando desde backend:', e.message);
-            }
-        }
-        
-        // Si no hay proyectos, crear uno de ejemplo
-        if (!window.projects || window.projects.length === 0) {
-            window.projects = [{
-                id: Date.now(),
-                name: "Mi Primer Proyecto",
-                clienteId: clienteId,
-                tasks: [],
-                totalProjectTime: 0
-            }];
-            localStorage.setItem('projects', JSON.stringify(window.projects));
-            console.log('📝 Proyecto de ejemplo creado');
-        }
-        
-        window.currentProjectIndex = 0;
-        return true;
-        
-    } catch(error) {
-        console.error('Error en safeLoad:', error);
-        return false;
-    }
-};
+window.safeLoad = zackyCargar317;
 
 // 10. EJECUTAR FIX INMEDIATAMENTE
 setTimeout(() => {
@@ -83923,7 +81945,7 @@ window.procesarInvitacionURL = async function() {
     const token = urlParams.get('token');
     if (!token) return; // No es una página de invitación, salir silenciosamente
 
-    console.log('🔑 Procesando invitación con token:', token);
+    console.log('Procesando invitación');
 
     // Esperar 1.5s a que el sistema de login cargue el authToken en localStorage
     setTimeout(async () => {
@@ -83947,49 +81969,13 @@ window.procesarInvitacionURL = async function() {
             });
             
             const dataAccept = await resAccept.json();
+            if (localStorage.getItem('authToken') !== authToken) return;
             
             if (resAccept.ok && dataAccept.success) {
                 alert(`✅ ¡Bienvenido al proyecto "${dataAccept.proyectoNombre}"!`);
                 
-               // 2. 🔥 CLAVE: Obtener proyectos del backend y FILTRARLOS
-console.log('🔄 Sincronizando proyectos desde el backend...');
-const resProjects = await fetch('https://mi-sistema-proyectos-backend-4.onrender.com/api/user/projects', {
-    headers: { 'Authorization': `Bearer ${authToken}` }
-});
-const dataProjects = await resProjects.json();
-
-if (dataProjects.success) {
-    const owned = dataProjects.ownedProjects || [];
-    const collab = dataProjects.collaboratedProjects || [];
-    const todosLosProyectos = [...owned, ...collab];
-    
-    // 🔥 FILTRO DE SEGURIDAD: Solo mantener proyectos propios o colaborativos
-    const userEmail = JSON.parse(localStorage.getItem('user') || '{}').email;
-    const userClienteId = localStorage.getItem('clienteId');
-    
-    const proyectosPermitidos = todosLosProyectos.filter(project => {
-        if (userEmail === 'ajackson2672@gmail.com') return true; // Admin ve todo
-        if (project.clienteId === userClienteId) return true; // Es dueño
-        if (project.colaboradores && Array.isArray(project.colaboradores) && project.colaboradores.includes(userEmail)) return true; // Es colaborador
-        return false;
-    });
-
-    console.log(`✅ Se encontraron ${owned.length} propios y ${collab.length} colaborativos. Filtrados a ${proyectosPermitidos.length} permitidos.`);
-    
-    // 3. Actualizar la memoria y el localStorage CON LOS FILTRADOS
-    window.projects = proyectosPermitidos;
-    localStorage.setItem('projects', JSON.stringify(proyectosPermitidos));
-    localStorage.setItem('currentProjectIndex', '0');
-    
-    // 4. FORZAR RENDERIZADO DEL MENÚ LATERAL
-    if (typeof renderProjects === 'function') {
-        renderProjects();
-        console.log('✅ Menú lateral actualizado.');
-    }
-    if (typeof renderKanbanTasks === 'function') {
-        renderKanbanTasks();
-    }
-}
+                // Invitacion confirmada: consultar por el coordinador, sin sustituir el modelo local.
+                if (!await zackyRefrescar317()) window.ZackyPersistencia317?.solicitar();
                 
                 // 5. Limpiar la URL para que no se vuelva a ejecutar al recargar
                 window.history.replaceState({}, document.title, window.location.pathname);
@@ -84044,7 +82030,7 @@ if (window.location.search.includes('token=')) {
                 
                 // Unirse al proyecto actual si existe
                 if (typeof currentProjectIndex !== 'undefined' && currentProjectIndex !== null) {
-                    window.collaborationSocket.emit('join-project', currentProjectIndex);
+                    zackyUnirProyecto300(window.collaborationSocket, projects, currentProjectIndex);
                     console.log(`📁 Unido a sala project-${currentProjectIndex}`);
                 }
             });
@@ -84143,7 +82129,7 @@ if (window.location.search.includes('token=')) {
                 const result = originalSelectProject(index);
                 
                 if (window.collaborationSocket && window.collaborationSocket.connected) {
-                    window.collaborationSocket.emit('join-project', index);
+                    zackyUnirProyecto300(window.collaborationSocket, projects, index);
                     console.log(`📁 Unido a sala project-${index}`);
                 }
                 
@@ -84210,36 +82196,7 @@ console.log('📌 Uso: openInviteModal(índice_del_proyecto)');
 // ============================================
 // 🔄 SINCRONIZACIÓN SEGURA DE PROYECTOS (FUSIÓN)
 // ============================================
-(async function syncProjectsSafely() {
-    console.log('🔄 Sincronizando proyectos de forma segura...');
-    const token = localStorage.getItem('authToken');
-    if (!token) return;
-
-    try {
-        const res = await fetch('https://mi-sistema-proyectos-backend-4.onrender.com/api/user/projects', {
-            headers: { 'Authorization': 'Bearer ' + token }
-        });
-        const data = await res.json();
-
-        if (data.success && data.projects) {
-            // ✅ FUSIÓN SEGURA: El backend ya nos devuelve la lista unificada
-            window.projects = data.projects;
-            localStorage.setItem('projects', JSON.stringify(data.projects));
-
-            console.log(`✅ Sincronización exitosa: ${data.projects.length} proyectos totales`);
-
-            // ✅ ACTUALIZAR EL MENÚ LATERAL Y LA VISTA CON LA FUNCIÓN OFICIAL
-            if (typeof renderProjects === 'function') {
-                renderProjects();
-            }
-            if (typeof renderKanbanTasks === 'function') {
-                renderKanbanTasks();
-            }
-        }
-    } catch (error) {
-        console.error('❌ Error sincronizando proyectos:', error);
-    }
-})();
+// 317: sincronizacion inicial a cargo del coordinador.
 
 
 
@@ -84252,7 +82209,7 @@ console.log('📌 Uso: openInviteModal(índice_del_proyecto)');
 // Agregar botón al sidebar
 setTimeout(() => {
     const sidebar = document.querySelector('aside, #sidebar, .sidebar');
-    if (sidebar && !document.getElementById('reExecutiveBtn')) {
+    if (sidebar && typeof window.RealEstateExecutive?.launch === 'function' && !document.getElementById('reExecutiveBtn')) {
         const btn = document.createElement('button');
         btn.id = 'reExecutiveBtn';
         btn.innerHTML = '🏆 Real Estate Executive';
@@ -84306,66 +82263,7 @@ setTimeout(() => {
 // ============================================
 // 🔄 SINCRONIZAR PROYECTOS COLABORATIVOS AL CARGAR
 // ============================================
-(async function syncCollaborativeProjectsOnLoad() {
-    console.log('🔄 Verificando proyectos colaborativos...');
-    
-    const token = localStorage.getItem('authToken');
-    if (!token) {
-        console.log('ℹ️ No hay sesión activa');
-        return;
-    }
-    
-    // Esperar a que el sistema esté listo
-    setTimeout(async () => {
-        try {
-            console.log('📡 Consultando proyectos colaborativos...');
-            const response = await fetch('https://mi-sistema-proyectos-backend-4.onrender.com/api/user/projects', {
-                headers: { 'Authorization': 'Bearer ' + token }
-            });
-            
-            if (!response.ok) {
-                console.warn('⚠️ Error obteniendo proyectos colaborativos:', response.status);
-                return;
-            }
-            
-            const data = await response.json();
-            
-            if (data.collaboratedProjects && data.collaboratedProjects.length > 0) {
-                console.log(`📦 ${data.collaboratedProjects.length} proyectos colaborativos encontrados`);
-                
-                // ✅ FUSIONAR CON projects ACTUALES
-                const proyectosExistentesIds = new Set(projects.map(p => p.id));
-                let cambios = 0;
-                
-                data.collaboratedProjects.forEach(proyectoCollab => {
-                    if (!proyectosExistentesIds.has(proyectoCollab.id)) {
-                        projects.push(proyectoCollab);
-                        cambios++;
-                        console.log(`   ✅ Proyecto colaborativo agregado: ${proyectoCollab.name}`);
-                    }
-                });
-                
-                if (cambios > 0) {
-                    // ✅ GUARDAR EN LOCALSTORAGE (caché)
-                    localStorage.setItem('projects', JSON.stringify(projects));
-                    console.log(`✅ ${cambios} proyectos colaborativos sincronizados`);
-                    
-                    // ✅ ACTUALIZAR MENÚ LATERAL
-                    if (typeof renderProjects === 'function') {
-                        renderProjects();
-                    }
-                    if (typeof renderKanbanTasks === 'function') {
-                        renderKanbanTasks();
-                    }
-                }
-            } else {
-                console.log('ℹ️ No hay proyectos colaborativos');
-            }
-        } catch (error) {
-            console.error('❌ Error sincronizando proyectos colaborativos:', error);
-        }
-    }, 3000); // Esperar 3 segundos para que todo cargue
-})();
+// 317: proyectos colaborativos se leen por el coordinador autorizado.
 
 
 
@@ -84412,7 +82310,7 @@ function mostrarModalRenovacion() {
     <div style="background: #1a1a2e; padding: 30px; border-radius: 16px; max-width: 400px; text-align: center; color: white; border: 1px solid #ff6b6b;">
       <h2 style="color: #ff6b6b;">⚠️ Licencia Expirada</h2>
       <p style="margin: 15px 0;">Tu licencia premium ha vencido. Para seguir usando todas las funciones, renueva tu suscripción.</p>
-      <button onclick="window.location.href='https://starlit-phoenix-8ff1bb.netlify.app/pricing.html'" style="background: #ff6b6b; color: white; border: none; padding: 12px 24px; border-radius: 8px; font-size: 16px; cursor: pointer; margin-top: 10px;">
+      <button onclick="window.location.href='https://mi-sistema-proyectos-backend-4.onrender.com/pricing.html'" style="background: #ff6b6b; color: white; border: none; padding: 12px 24px; border-radius: 8px; font-size: 16px; cursor: pointer; margin-top: 10px;">
         🔄 Renovar Ahora
       </button>
       <button onclick="this.closest('#modalRenovacion').remove()" style="background: transparent; color: #aaa; border: 1px solid #555; padding: 8px 16px; border-radius: 6px; margin-left: 10px; cursor: pointer;">
@@ -84752,151 +82650,10 @@ window.addEventListener('DOMContentLoaded', async () => {
 // ============================================
 // 🚀 SISTEMA DE PERSISTENCIA AISLADO POR CLIENTE (CORREGIDO)
 // ============================================
-(function() {
-console.log('🚀 Iniciando sistema de persistencia AISLADO POR CLIENTE...');
-
-// 1. safeLoad: Carga SOLO los proyectos del clienteId actual
-window.safeLoad = async function() {
-console.log('📥 Cargando proyectos aislados por clienteId...');
-const token = localStorage.getItem('authToken');
-const clienteId = localStorage.getItem('clienteId');
-
-try {
-// SIEMPRE intentar cargar desde el backend con la ruta CORRECTA
-if (token && clienteId) {
-try {
-console.log(`📡 Consultando backend para clienteId: ${clienteId}`);
-const response = await fetch(`https://mi-sistema-proyectos-backend-4.onrender.com/api/projects/cliente/${clienteId}`, {
-headers: { 'Authorization': `Bearer ${token}` }
-});
-if (response.ok) {
-const data = await response.json();
-if (data.projects) {
-window.projects = data.projects;
-// Sobrescribir localStorage con los proyectos correctos de ESTE usuario
-localStorage.setItem('projects', JSON.stringify(window.projects));
-console.log(`✅ ${window.projects.length} proyectos cargados y guardados desde backend`);
-return Promise.resolve(true);
-}
-}
-} catch(e) {
-console.warn('Error cargando desde backend:', e.message);
-}
-}
-
-// Fallback a localStorage (FILTRADO para evitar ver proyectos de otros usuarios)
-const savedProjects = localStorage.getItem('projects');
-if (savedProjects) {
-try {
-const parsed = JSON.parse(savedProjects);
-if (clienteId) {
-const userEmail = JSON.parse(localStorage.getItem('user') || '{}').email;
-// Filtrar SOLO los proyectos de este clienteId o donde sea colaborador
-window.projects = parsed.filter(p => 
-p.clienteId === clienteId || 
-(p.colaboradores && Array.isArray(p.colaboradores) && p.colaboradores.includes(userEmail))
-);
-} else {
-window.projects = parsed;
-}
-localStorage.setItem('projects', JSON.stringify(window.projects));
-console.log(`✅ ${window.projects.length} proyectos cargados desde localStorage (filtrados)`);
-} catch(e) {
-console.warn('Error al parsear localStorage:', e);
-window.projects = [];
-}
-}
-
-// Si no hay datos, crear proyecto de ejemplo
-if (!window.projects || window.projects.length === 0) {
-window.projects = [{
-id: Date.now(),
-name: 'Mi Primer Proyecto',
-clienteId: clienteId || 'sin_cliente',
-tasks: [],
-totalProjectTime: 0
-}];
-localStorage.setItem('projects', JSON.stringify(window.projects));
-console.log('📝 Proyecto de ejemplo creado');
-}
-
-window.currentProjectIndex = 0;
-return Promise.resolve(true);
-} catch(error) {
-console.error('Error en safeLoad:', error);
-return Promise.resolve(false);
-}
-};
-
-// 2. safeSave: Guarda en localStorage y backend
-window.safeSave = function() {
-console.log('💾 Guardando proyectos...');
-localStorage.setItem('projects', JSON.stringify(window.projects));
-localStorage.setItem('currentProjectIndex', String(window.currentProjectIndex || 0));
-
-// También guardar en backend
-const token = localStorage.getItem('authToken');
-const clienteId = localStorage.getItem('clienteId');
-if (token && clienteId) {
-fetch('https://mi-sistema-proyectos-backend-4.onrender.com/api/projects', {
-method: 'POST',
-headers: {
-'Content-Type': 'application/json',
-'Authorization': `Bearer ${token}`
-},
-body: JSON.stringify({
-projects: window.projects,
-currentProjectIndex: window.currentProjectIndex || 0,
-clienteId: clienteId
-})
-}).catch(err => console.warn('Error guardando en backend:', err));
-}
-
-console.log('✅ Proyectos guardados');
-return Promise.resolve(true);
-};
-
-// 3. forceRefreshFromBackend: Usa la ruta CORRECTA
-window.forceRefreshFromBackend = async function() {
-const token = localStorage.getItem('authToken');
-const clienteId = localStorage.getItem('clienteId');
-if (!token || !clienteId) return;
-
-try {
-console.log(`🔄 Forzando refresh desde backend para clienteId: ${clienteId}`);
-const res = await fetch(`https://mi-sistema-proyectos-backend-4.onrender.com/api/projects/cliente/${clienteId}`, {
-headers: { 'Authorization': `Bearer ${token}` }
-});
-if (res.ok) {
-const data = await res.json();
-if (data.projects) {
-const oldProjects = window.projects;
-window.projects = data.projects;
-localStorage.setItem('projects', JSON.stringify(data.projects));
-
-if (JSON.stringify(oldProjects) !== JSON.stringify(data.projects)) {
-console.log('🔄 Datos actualizados desde servidor');
-if (typeof renderKanbanTasks === 'function') renderKanbanTasks();
-else if (typeof refreshCurrentView === 'function') refreshCurrentView();
-else if (typeof renderDashboard === 'function') renderDashboard();
-}
-}
-}
-} catch (e) {
-console.error('❌ Error en forceRefreshFromBackend:', e);
-}
-};
-
-// 4. Cargar proyectos AHORA
-window.safeLoad().then(() => {
-if (typeof renderProjects === 'function') renderProjects();
-if (typeof renderKanbanTasks === 'function') renderKanbanTasks();
-console.log(`✅ Renderizado completado con ${window.projects.length} proyectos`);
-});
-
-console.log('🚀 Sistema de persistencia AISLADO POR CLIENTE activado');
-console.log('📌 Los proyectos se filtran por clienteId para evitar que usuarios vean proyectos de otros');
-})();
+// 317: sin persistencia alternativa, incluso antes de cargar el coordinador.
+window.safeLoad = zackyCargar317;
+window.safeSave = zackyGuardar317;
+window.forceRefreshFromBackend = zackyRefrescar317;
 
 
 
@@ -84919,6 +82676,16 @@ console.log('📌 Los proyectos se filtran por clienteId para evitar que usuario
     
     // Redefinimos la función globalmente
     window.createCompleteGanttForCurrentProject = function() {
+        const zackyNav = window.ZackyLicenciasNavegacion;
+        if (!zackyNav || zackyNav.modo !== 'nuevo') return;
+    if (zackyNav && zackyNav.modo === 'nuevo') {
+            if (!zackyNav.puedeVista('ganttPro')) {
+                if (typeof showNotification === 'function') showNotification((window.ZackyMensajeLicenciaV2?.("ganttEjecutivo") ?? "Esta funcion requiere el plan Professional o superior."), 'error');
+                return;
+            }
+            if (typeof _realOriginalGantt === 'function') return _realOriginalGantt.apply(this, arguments);
+            return;
+        }
         const userPlan = localStorage.getItem('userPlan') || 'free';
         console.log('🔍 [INTERCEPTOR] Plan detectado:', userPlan);
         
@@ -84952,14 +82719,3 @@ console.log('📌 Los proyectos se filtran por clienteId para evitar que usuario
     };
     console.log('✅ Interceptor de Gantt instalado correctamente.');
 })();
-
-
-
-
-
-
-
-
-
-
-

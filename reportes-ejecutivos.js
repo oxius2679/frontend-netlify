@@ -1321,41 +1321,20 @@ window.REPORTES_I18N = REPORTES_I18N;
 // FUNCIONES AUXILIARES - CON SELECCIÓN DE PROYECTO
 // ============================================
 function obtenerProyectoActual() {
-let idx = localStorage.getItem('selectedProjectIndex');
-if (idx !== null) {
-idx = parseInt(idx, 10);
-} else {
-idx = typeof window.currentProjectIndex !== 'undefined' ? window.currentProjectIndex : 0;
-}
 const proyectos = obtenerTodosProyectos();
-if (proyectos && proyectos.length > 0 && idx >= 0 && idx < proyectos.length) {
-if (typeof window.currentProjectIndex !== 'undefined') {
-window.currentProjectIndex = idx;
+const idx = typeof currentProjectIndex !== 'undefined' ? currentProjectIndex : -1;
+return Number.isSafeInteger(idx) && idx >= 0 ? proyectos[idx] || null : null;
 }
-return proyectos[idx];
-}
-return null;
-}
-// ✅ CAMBIO 1: versión robusta con fallback a localStorage
 function obtenerTodosProyectos() {
-if (typeof window.projects !== 'undefined' && Array.isArray(window.projects) && window.projects.length > 0) return window.projects;
-if (typeof projects !== 'undefined' && Array.isArray(projects) && projects.length > 0) return projects;
-const claves = ['proyectos', 'projects', 'pm_proyectos', 'pm_projects'];
-for (const clave of claves) {
-try {
-const data = JSON.parse(localStorage.getItem(clave));
-if (Array.isArray(data) && data.length > 0) return data;
-} catch (e) { /* seguir buscando */ }
-}
-return [];
+// No cargar listas antiguas de otras sesiones desde localStorage.
+return typeof projects !== 'undefined' && Array.isArray(projects) ? projects : [];
 }
 function cambiarProyecto(index) {
 const proyectos = obtenerTodosProyectos();
-if (!proyectos || index < 0 || index >= proyectos.length) return;
-localStorage.setItem('selectedProjectIndex', String(index));
-if (typeof window.currentProjectIndex !== 'undefined') {
-window.currentProjectIndex = index;
-}
+if (!Number.isSafeInteger(index) || index < 0 || index >= proyectos.length) return;
+if (typeof window.selectProject !== 'function') return;
+window.selectProject(index);
+if (typeof currentProjectIndex === 'undefined' || currentProjectIndex !== index) return;
 const selector = document.getElementById('projectSelector');
 if (selector) {
 selector.value = index;
@@ -1377,14 +1356,8 @@ window._ventanaPrevia = null;   // ← AGREGA ESTA LÍNEA
 function initProjectSelector() {
 const proyectos = obtenerTodosProyectos();
 if (!proyectos || proyectos.length === 0) return null;
-let idx = localStorage.getItem('selectedProjectIndex');
-if (idx === null) {
-idx = typeof window.currentProjectIndex !== 'undefined' ? window.currentProjectIndex : 0;
-localStorage.setItem('selectedProjectIndex', String(idx));
-} else {
-idx = parseInt(idx, 10);
-}
-if (idx >= proyectos.length) idx = 0;
+let idx = typeof currentProjectIndex !== 'undefined' ? currentProjectIndex : 0;
+if (!Number.isSafeInteger(idx) || idx < 0 || idx >= proyectos.length) idx = 0;
 const container = document.createElement('div');
 container.style.cssText = 'display: flex; align-items: center; gap: 12px; margin-left: 20px;';
 const label = document.createElement('span');
@@ -1406,9 +1379,9 @@ select.appendChild(option);
 select.addEventListener('change', function() {
 const newIdx = parseInt(this.value, 10);
 cambiarProyecto(newIdx);
+const nombre = proyectos[newIdx]?.name || '';
 const displayText = document.getElementById('selectorDisplayText');
 if (displayText) {
-const nombre = proyectos[newIdx]?.name || '';
 displayText.textContent = `${_t('selector_titulo')} ${nombre}`;
 }
 const notif = document.createElement('div');
@@ -1586,6 +1559,14 @@ console.log('✅ Botón flotante de reportes creado (fallback)');
 // 🌐 MODAL CON TARJETAS + SELECTOR DE PROYECTOS
 // ============================================
 function mostrarModalReportes() {
+    const zackyGate = window.ZackyLicenciasNavegacion;
+    if (!zackyGate || zackyGate.modo !== 'nuevo') return;
+    if (zackyGate && zackyGate.modo === 'nuevo') {
+        if (typeof zackyGate.puede !== 'function' || zackyGate.puede('centroInformesEjecutivos') !== true) {
+            if (typeof window.showNotification === 'function') window.showNotification((window.ZackyMensajeLicenciaV2?.("centroInformesEjecutivos") ?? "Esta funcion requiere el plan Professional o superior."), 'error');
+            return;
+        }
+    }
 const modalExistente = document.getElementById('modalReportesEjecutivos');
 if (modalExistente) modalExistente.remove();
 const reportes = [

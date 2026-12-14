@@ -6401,6 +6401,12 @@
 
 /* 🔐 Helper: ¿El usuario tiene plan premium? */
 function isPremiumUser() {
+    if (window.ZackyLicenciasNavegacion?.modo !== 'nuevo' || window.ZackyLicenciasNavegacion?.puede?.("executiveSuite") !== true) return false;
+
+    const zackyGate = window.ZackyLicenciasNavegacion;
+    if (zackyGate && zackyGate.modo === 'nuevo') {
+        return typeof zackyGate.puede === 'function' && zackyGate.puede('executiveSuite') === true;
+    }
   if (window.licenseManager && window.licenseManager.license) {
     return window.licenseManager.license === 'premium';
   }

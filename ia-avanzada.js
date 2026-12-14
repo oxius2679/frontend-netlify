@@ -1037,6 +1037,14 @@
     // 3. DASHBOARD
     // ============================================================
     async function showQuantumDashboard() {
+    const zackyGate = window.ZackyLicenciasNavegacion;
+    if (!zackyGate || zackyGate.modo !== 'nuevo') return;
+    if (zackyGate && zackyGate.modo === 'nuevo') {
+        if (typeof zackyGate.puede !== 'function' || zackyGate.puede('centroControlPM') !== true) {
+            if (typeof window.showNotification === 'function') window.showNotification((window.ZackyMensajeLicenciaV2?.("centroControlPM") ?? "Esta funcion requiere el plan Professional o superior."), 'error');
+            return;
+        }
+    }
         console.log('[QUANTUM] Abriendo dashboard v12.2...');
         
         const project = getCurrentProject();

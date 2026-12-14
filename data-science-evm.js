@@ -1069,7 +1069,7 @@
       const tone = CPI >= 1 && SPI >= 1 ? 'positivo' :
                    (CPI < 0.85 || SPI < 0.85) ? 'alerta' : 'cauteloso';
 
-      let story = `<strong>📖 Reporte Ejecutivo — ${projectName}</strong><br><br>`;
+      let story = `<strong>📖 Reporte Ejecutivo — ${escapeHtml(projectName)}</strong><br><br>`;
 
       if (tone === 'positivo') {
         story += `El estado general del proyecto es <em>${health}</em>. Con un avance de <strong>${pctComp.toFixed(1)}%</strong> sobre un presupuesto de <strong>${fmtMoney(BAC)}</strong>, el equipo demuestra una ejecución disciplinada. El <strong>CPI de ${CPI.toFixed(2)}</strong> indica que por cada euro invertido se genera más valor que el planificado, mientras que el <strong>SPI de ${SPI.toFixed(2)}</strong> confirma que el ritmo de ejecución supera o iguala el cronograma. `;
@@ -1093,7 +1093,7 @@
       // Red neuronal
       if (metrics.nn) {
         const conf = (metrics.nn.confidence * 100).toFixed(1);
-        story += `<br><br>El modelo de <strong>red neuronal entrenado localmente</strong> (${metrics.nn.trainedEpochs} épocas) proyecta una probabilidad de cumplimiento global del <strong>${conf}%</strong>. Las tareas con mayor riesgo predictivo identificadas son: <em>${metrics.nn.perTask.slice(0, 3).map(t => t.name?.substring(0, 30)).join(', ')}</em>.`;
+        story += `<br><br>El modelo de <strong>red neuronal entrenado localmente</strong> (${metrics.nn.trainedEpochs} épocas) proyecta una probabilidad de cumplimiento global del <strong>${conf}%</strong>. Las tareas con mayor riesgo predictivo identificadas son: <em>${escapeHtml(metrics.nn.perTask.slice(0, 3).map(t => t.name?.substring(0, 30)).join(', '))}</em>.`;
       }
 
       return story;
@@ -1101,6 +1101,7 @@
   };
 
   const fmtMoney = n => '€' + Math.round(n || 0).toLocaleString('es-ES');
+  const escapeHtml = text => String(text ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
   /* ==========================================================
      SECCIÓN 10 · ASSISTANT ENGINE
@@ -1629,8 +1630,8 @@
                   ${metrics.anomalies.length ? `
                     ${metrics.anomalies.slice(0, 6).map(a => `
                       <div class="ds-anomaly">
-                        <strong>${a.task?.substring(0, 45)}</strong><br>
-                        Progreso ${a.progress}% · Z-score: ${a.z} · <em>${a.type}</em>
+                        <strong>${escapeHtml(a.task?.substring(0, 45))}</strong><br>
+                        Progreso ${escapeHtml(a.progress)}% · Z-score: ${a.z} · <em>${a.type}</em>
                       </div>
                     `).join('')}
                   ` : `<div style="color:#22c55e;font-size:13px;">✅ No se detectaron anomalías estadísticas.</div>`}
@@ -1653,7 +1654,7 @@
                       ${metrics.nn.perTask.map(t => `
                         <div style="margin-bottom:10px;">
                           <div style="display:flex;justify-content:space-between;font-size:12px;color:#ddd6fe;margin-bottom:4px;">
-                            <span>${(t.name || '').substring(0, 45)}</span>
+                            <span>${escapeHtml((t.name || '').substring(0, 45))}</span>
                             <strong style="color:${t.risk > 0.6 ? '#ef4444' : t.risk > 0.3 ? '#f59e0b' : '#22c55e'}">${(t.risk * 100).toFixed(0)}%</strong>
                           </div>
                           <div class="ds-bar"><div class="ds-bar-fill" style="--c:${t.risk > 0.6 ? '#ef4444' : t.risk > 0.3 ? '#f59e0b' : '#22c55e'};width:0" data-w="${t.risk * 100}%"></div></div>
@@ -1671,8 +1672,8 @@
                   <div class="ds-rec" style="--c:${r.c};">
                     <div class="ds-rec-badge">${r.p}</div>
                     <div class="ds-rec-text">
-                      <div class="ds-rec-title">${r.title}</div>
-                      <div class="ds-rec-detail">${r.detail}</div>
+                      <div class="ds-rec-title">${escapeHtml(r.title)}</div>
+                      <div class="ds-rec-detail">${escapeHtml(r.detail)}</div>
                     </div>
                   </div>
                 `).join('')}
@@ -1692,7 +1693,7 @@
                   </div>
                   <div class="ds-chat-log" id="ds-chat-log">
                     <div class="ds-chat-msg bot">
-                      <div class="ds-chat-bubble">👋 Hola. Soy tu analista ejecutivo IA. Puedo responder sobre finanzas, cronograma, tareas, predicciones, anomalías y recomendaciones del proyecto <strong>${project?.name || ''}</strong>. ¿Qué quieres saber?</div>
+                      <div class="ds-chat-bubble">👋 Hola. Soy tu analista ejecutivo IA. Puedo responder sobre finanzas, cronograma, tareas, predicciones, anomalías y recomendaciones del proyecto <strong>${escapeHtml(project?.name || '')}</strong>. ¿Qué quieres saber?</div>
                     </div>
                   </div>
                                                      <div class="ds-mic-status" id="ds-mic-status">🎤 Grabando... Habla con claridad y vuelve a pulsar el micrófono para transcribir.</div>
@@ -1750,7 +1751,7 @@
           <div class="ds-comparison-empty">Selecciona 2 o más proyectos para comparar:</div>
           <div class="ds-comparison-selector" id="ds-comparison-selector">
             ${projects.map((p, i) => `
-              <div class="ds-comparison-chip" data-index="${i}">${p.name}</div>
+              <div class="ds-comparison-chip" data-index="${i}">${escapeHtml(p.name)}</div>
             `).join('')}
           </div>
           <div id="ds-comparison-content"></div>
@@ -1902,7 +1903,7 @@
         const c = colors[(rank - 1) % colors.length];
         html += `
           <div class="ds-comparison-card" style="--c:${c};">
-            <div class="ds-comparison-card-name">${p.project.name}</div>
+            <div class="ds-comparison-card-name">${escapeHtml(p.project.name)}</div>
             <div class="ds-comparison-card-rank" style="background:${c};">RANKING #${rank}</div>
             <div style="font-size:36px;font-weight:900;color:${c};margin-top:8px;text-shadow:0 0 20px ${c};">${p.kpis.score}<span style="font-size:16px;color:#8b7cb8;">/100</span></div>
             <div style="font-size:10px;color:#a78bfa;letter-spacing:2px;text-transform:uppercase;margin-top:4px;">Score de Salud</div>
@@ -1935,7 +1936,7 @@
           <thead>
             <tr>
               <th>Métrica</th>
-              ${projectData.map(p => `<th class="ds-col-value">${p.project.name.substring(0, 25)}</th>`).join('')}
+              ${projectData.map(p => `<th class="ds-col-value">${escapeHtml(String(p.project.name ?? "").substring(0, 25))}</th>`).join('')}
             </tr>
           </thead>
           <tbody>
@@ -2003,9 +2004,9 @@
         const analysisEl = document.getElementById('ds-comparison-analysis');
         if (analysisEl) {
           if (data.success) {
-            analysisEl.innerHTML = data.answer.replace(/\n/g, '<br>');
+            analysisEl.innerHTML = this.escapeHtml(data.answer).replace(/\n/g, '<br>');
           } else {
-            analysisEl.innerHTML = `⚠️ ${data.error || 'No se pudo generar el análisis.'}`;
+            analysisEl.innerHTML = `⚠️ ${this.escapeHtml(data.error || 'No se pudo generar el análisis.')}`;
           }
         }
       } catch (error) {
@@ -2093,10 +2094,10 @@
         }
 
         list.innerHTML = data.conversaciones.map(c => `
-          <div class="ds-history-item" data-id="${c.id}">
-            <div class="ds-history-item-delete" data-delete="${c.id}">✕</div>
+          <div class="ds-history-item" data-id="${this.escapeHtml(c.id)}">
+            <div class="ds-history-item-delete" data-delete="${this.escapeHtml(c.id)}">✕</div>
             <div class="ds-history-item-meta">
-              <span class="ds-history-item-rol">${c.rol || 'PMO'}</span>
+              <span class="ds-history-item-rol">${this.escapeHtml(c.rol || 'PMO')}</span>
               <span>${new Date(c.timestamp).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })}</span>
             </div>
             <div class="ds-history-item-question">❓ ${this.escapeHtml(c.pregunta)}</div>
@@ -2141,14 +2142,14 @@
         <div class="ds-chat-msg bot">
           <div class="ds-chat-bubble">
             📚 <strong>Conversación recuperada del historial</strong><br>
-            <span style="font-size: 11px; opacity: 0.7;">Rol: ${conv.rol || 'PMO'} · ${new Date(conv.timestamp).toLocaleString('es-ES')}</span>
+            <span style="font-size: 11px; opacity: 0.7;">Rol: ${this.escapeHtml(conv.rol || 'PMO')} · ${new Date(conv.timestamp).toLocaleString('es-ES')}</span>
           </div>
         </div>
         <div class="ds-chat-msg user">
           <div class="ds-chat-bubble">${this.escapeHtml(conv.pregunta)}</div>
         </div>
         <div class="ds-chat-msg bot">
-          <div class="ds-chat-bubble">${conv.respuesta}</div>
+          <div class="ds-chat-bubble">${this.escapeHtml(conv.respuesta).replace(/\n/g, '<br>') }</div>
         </div>
       `;
       log.scrollTop = log.scrollHeight;
@@ -2745,10 +2746,7 @@
 
     // Helper: escapar HTML para evitar XSS
     escapeHtml(text) {
-      if (!text) return '';
-      const div = document.createElement('div');
-      div.textContent = text;
-      return div.innerHTML;
+      return escapeHtml(text);
     },
 
 
@@ -2777,18 +2775,18 @@
 
         // Si hay adjunto, mostrar miniatura en el chat del usuario
         let bubbleContent = '';
-        if (imgAdjunta) {
-          bubbleContent += `<img src="data:${imgAdjunta.mimeType};base64,${imgAdjunta.data}" class="ds-chat-msg-image" alt="${imgAdjunta.fileName}" />`;
+        if (imgAdjunta && /^(image\/(png|jpeg|webp|gif))$/.test(imgAdjunta.mimeType) && typeof imgAdjunta.data==='string' && /^[A-Za-z0-9+/]+={0,2}$/.test(imgAdjunta.data)) {
+          bubbleContent += `<img src="data:${imgAdjunta.mimeType};base64,${imgAdjunta.data}" class="ds-chat-msg-image" alt="${this.escapeHtml(imgAdjunta.fileName)}" />`;
         }
         if (docAdjunto) {
           const icono = UI.getIconoDocumento(docAdjunto.fileName);
           bubbleContent += `<div style="padding:10px 14px;background:rgba(139,92,246,0.15);border-radius:10px;margin-bottom:8px;font-size:12px;border-left:3px solid #a78bfa;">
-            ${icono} <strong>${docAdjunto.fileName}</strong><br>
+            ${icono} <strong>${this.escapeHtml(docAdjunto.fileName)}</strong><br>
             <span style="opacity:0.75;font-size:11px;">${docAdjunto.chars.toLocaleString('es-ES')} caracteres${docAdjunto.truncado ? ' (truncado)' : ''}</span>
           </div>`;
         }
         if (question.trim()) {
-          bubbleContent += `<div>${question}</div>`;
+          bubbleContent += `<div>${this.escapeHtml(question)}</div>`;
         }
 
                log.insertAdjacentHTML('beforeend', `<div class="ds-chat-msg user"><div class="ds-chat-bubble">${bubbleContent}</div></div>`);
@@ -2800,7 +2798,7 @@
           // 🖼️ Limpiar imagen DESPUÉS de enviarla
           UI.quitarImagen();
 
-          log.insertAdjacentHTML('beforeend', `<div class="ds-chat-msg bot"><div class="ds-chat-bubble">${answer}</div></div>`);
+          log.insertAdjacentHTML('beforeend', `<div class="ds-chat-msg bot"><div class="ds-chat-bubble">${this.escapeHtml(answer).replace(/\n/g, '<br>')}</div></div>`);
           log.scrollTop = log.scrollHeight;
         } catch (e) {
           // 🖼️ Limpiar también si hay error
@@ -2977,7 +2975,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<title>Reporte Ejecutivo IA — ${k.project}</title>
+<title>Reporte Ejecutivo IA — ${escapeHtml(k.project)}</title>
 <style>
   @page { size: A4; margin: 18mm 16mm; }
   * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -3153,7 +3151,7 @@
   </div>
   <div class="cover-bottom-block">
     <div class="cover-project-label">Proyecto</div>
-    <div class="cover-project">${k.project}</div>
+    <div class="cover-project">${escapeHtml(k.project)}</div>
     <div class="cover-bottom" style="margin-top: 40px;">
       <div>ROL ACTIVO · ${ROL_ACTIVO}</div>
       <div>GENERADO · ${fechaGeneracion}</div>
@@ -3165,7 +3163,7 @@
 <div class="page">
   <div class="page-header">
     <h2 class="page-header-title">Resumen Ejecutivo</h2>
-    <div class="page-header-meta">${k.project}</div>
+    <div class="page-header-meta">${escapeHtml(k.project)}</div>
   </div>
 
   <div class="section">
@@ -3211,14 +3209,14 @@
     </table>
   </div>
 
-  <div class="footer-note">Executive Intelligence Report · ${k.project}</div>
+  <div class="footer-note">Executive Intelligence Report · ${escapeHtml(k.project)}</div>
 </div>
 
 <!-- PÁGINA 2: ANÁLISIS PREDICTIVO -->
 <div class="page">
   <div class="page-header">
     <h2 class="page-header-title">Análisis Predictivo</h2>
-    <div class="page-header-meta">${k.project}</div>
+    <div class="page-header-meta">${escapeHtml(k.project)}</div>
   </div>
 
   <div class="section">
@@ -3276,7 +3274,7 @@
       <tbody>
         ${metrics.nn.perTask.slice(0, 5).map(t => `
           <tr>
-            <td>${(t.name || '').substring(0, 60)}</td>
+            <td>${escapeHtml((t.name || '').substring(0, 60))}</td>
             <td class="value-col" style="color:${t.risk > 0.6 ? '#ef4444' : t.risk > 0.3 ? '#f59e0b' : '#22c55e'};">${(t.risk * 100).toFixed(0)}%</td>
           </tr>
         `).join('')}
@@ -3284,14 +3282,14 @@
     </table>
   </div>` : ''}
 
-  <div class="footer-note">Executive Intelligence Report · ${k.project}</div>
+  <div class="footer-note">Executive Intelligence Report · ${escapeHtml(k.project)}</div>
 </div>
 
 <!-- PÁGINA 3: RECOMENDACIONES -->
 <div class="page">
   <div class="page-header">
     <h2 class="page-header-title">Recomendaciones Ejecutivas</h2>
-    <div class="page-header-meta">${k.project}</div>
+    <div class="page-header-meta">${escapeHtml(k.project)}</div>
   </div>
 
   <div class="section">
@@ -3300,8 +3298,8 @@
       <div class="rec-item">
         <div class="rec-badge" style="background: ${r.c};">${r.p}</div>
         <div class="rec-content">
-          <div class="rec-title">${r.title}</div>
-          <div class="rec-detail">${r.detail}</div>
+          <div class="rec-title">${escapeHtml(r.title)}</div>
+          <div class="rec-detail">${escapeHtml(r.detail)}</div>
         </div>
       </div>
     `).join('')}
@@ -3312,14 +3310,14 @@
     <h3 class="section-title">Consultas Clave al Asistente IA</h3>
     ${conversaciones.map(c => `
       <div class="chat-item">
-        <div class="chat-meta">${c.rol || 'PMO'} · ${new Date(c.timestamp).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })}</div>
-        <div class="chat-q">❓ ${c.pregunta}</div>
-        <div class="chat-a">${c.respuesta.replace(/<[^>]*>/g, '').substring(0, 500)}${c.respuesta.length > 500 ? '...' : ''}</div>
+        <div class="chat-meta">${escapeHtml(c.rol || 'PMO')} · ${new Date(c.timestamp).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })}</div>
+        <div class="chat-q">❓ ${escapeHtml(c.pregunta)}</div>
+        <div class="chat-a">${escapeHtml(String(c.respuesta ?? '').substring(0, 500))}${String(c.respuesta ?? '').length > 500 ? '...' : ''}</div>
       </div>
     `).join('')}
   </div>` : ''}
 
-  <div class="footer-note">Executive Intelligence Report · ${k.project} · CONFIDENCIAL</div>
+  <div class="footer-note">Executive Intelligence Report · ${escapeHtml(k.project)} · CONFIDENCIAL</div>
 </div>
 
 </body>

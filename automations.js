@@ -855,6 +855,14 @@
     // 17. MODAL PRINCIPAL (TRADUCIDO)
     // ============================================================
     window.openAutomationCenter = async function() {
+    const zackyGate = window.ZackyLicenciasNavegacion;
+    if (!zackyGate || zackyGate.modo !== 'nuevo') return;
+    if (zackyGate && zackyGate.modo === 'nuevo') {
+        if (typeof zackyGate.puede !== 'function' || zackyGate.puede('automatizacion') !== true) {
+            if (typeof window.showNotification === 'function') window.showNotification((window.ZackyMensajeLicenciaV2?.("automatizacion") ?? "Esta funcion requiere el plan Professional o superior."), 'error');
+            return;
+        }
+    }
         const existing = document.getElementById('automationPremiumModal');
         if (existing) existing.remove();
 

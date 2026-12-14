@@ -21,7 +21,7 @@
         // Roles que siempre ven el botón (aunque no estén en la lista)
         allowedRoles: ['admin'],
         // URL del dashboard dedicado
-        dashboardUrl: 'https://orfer.thejacksonssolutions.com',
+        dashboardUrl: 'https://disabled.invalid',
         // Texto y estilo del botón
         buttonText: '⚡ ORFER MOBILITY HUB'
     };

@@ -50,7 +50,7 @@
   <!-- Librerías externas -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.18.0/dist/tf.min.js"></script>
   <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/lodash@4.17.21/lodash.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -60,7 +60,7 @@
   <script src="https://unpkg.com/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.mi
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
 
 
 
@@ -2325,7 +2325,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
   <script src="ai.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.18.0/dist/tf.min.js"></script>
+  <!-- 330: TensorFlow 4.18.0 ya cargado en head. -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
@@ -2336,6 +2336,7 @@
     <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
   <script src="security-hardening.js"></script>
     <script src="financial-sync.js"></script>
+    <script src="licencias-modulares/checkout-v2.js"></script>
     <script src="script.js"></script>
    <script src="guardado-versionado.js"></script>
     <script src="colaboracion-tiempo-real.js?v=5.2"></script>
@@ -2352,7 +2353,7 @@
 
 
 
-    <script src="evm.js"></script>
+    <!-- 328: evm.js contiene un documento HTML, no un modulo JS. Se conserva el archivo original. -->
   <script src="automations.js"></script>
     <script src="reportes-ejecutivos.js"></script>
   <script src="health-predictive.js"></script>
@@ -3631,6 +3632,7 @@ window.setLanguage = function(lang) {
         console.log('✅ Botón de Reporte Ejecutivo activado');
       }
 
+      window.reasignarEventoReporte = asegurarBotonReporteEjecutivo;
       setTimeout(function() {
       asegurarBotonReporteEjecutivo();
       }, 500);
@@ -3673,7 +3675,7 @@ window.setLanguage = function(lang) {
     window.currentLang = () => currentLang;
     window.toggleLanguage = toggleLanguage;
     window.updateTranslations = updateTranslations;
-    window.reasignarEventoReporte = reasignarEventoReporte;
+    // 328: el enlace se instala dentro del alcance de asegurarBotonReporteEjecutivo.
 
     window.setLanguage = function(lang) {
       if (lang === 'es' || lang === 'en') {
@@ -5664,6 +5666,8 @@ window.setLanguage = function(lang) {
 
     // ========== MOSTRAR PANEL (CON TRADUCCIONES) ==========
     window.mostrarPanel = function() {
+        if(window.ZackyLicenciasNavegacion?.puede?.("integraciones")!==true)return;
+
         const existing = document.getElementById('panel100Final');
         if (existing) existing.remove();
 
@@ -6210,6 +6214,8 @@ window.setLanguage = function(lang) {
     // 4. RENDERIZAR VISTA INICIO (VERSIÓN VIP EXECUTIVE — INLINE STYLES)
     // ============================================================
     window.renderCentroComandoIA = function() {
+        if(window.ZackyLicenciasNavegacion?.puede?.("centroComandoIA")!==true)return;
+
         console.log('🎨 renderCentroComandoIA (VIP Executive — INLINE)');
 
         // Estilos solo para animaciones y hover (layout va inline)
@@ -8345,6 +8351,7 @@ window.setLanguage = function(lang) {
     // 2. Parchear showView para que ejecute traducciones después de mostrar la vista
     const originalShowView = window.showView;
     window.showView = function(view) {
+    if (window.ZackyLicenciasNavegacion?.modo !== 'nuevo' || window.ZackyLicenciasNavegacion?.puedeVista?.(view) !== true) return;
         console.log('🧭 showView llamado:', view);
         // Llamar a la función original (si existe)
         if (typeof originalShowView === 'function') {
@@ -8635,6 +8642,7 @@ window.setLanguage = function(lang) {
     if (typeof window.showView === 'function') {
         const originalShowView = window.showView;
         window.showView = function(view) {
+    if (window.ZackyLicenciasNavegacion?.modo !== 'nuevo' || window.ZackyLicenciasNavegacion?.puedeVista?.(view) !== true) return;
             console.log('🧭 showView llamado:', view);
             originalShowView(view);
             // Si la vista es "board" o "list", el menú puede haber cambiado
@@ -8770,6 +8778,7 @@ window.setLanguage = function(lang) {
     if (typeof window.showView === 'function') {
         const originalShowView = window.showView;
         window.showView = function(view) {
+    if (window.ZackyLicenciasNavegacion?.modo !== 'nuevo' || window.ZackyLicenciasNavegacion?.puedeVista?.(view) !== true) return;
             originalShowView(view);
             if (view === 'reports' || view === 'Reports') {
                 setTimeout(traducirTituloDistribucion, 500);
@@ -16226,7 +16235,6 @@ window.print = function() {
 };
 })();
 console.log('✅ Fix final de impresión instalado');
-})();
 </script>
 <!-- 🤖 TRADUCCIÓN IA PREDICTOR - SIN RETRASOS -->
 <script>
@@ -25960,6 +25968,14 @@ if (typeof window.abrirModal3D === 'function' && !window.__modal3DFijado) {
     const original = window.abrirModal3D;
     
     window.abrirModal3D = function() {
+    const zackyGate = window.ZackyLicenciasNavegacion;
+    if (!zackyGate || zackyGate.modo !== 'nuevo') return;
+    if (zackyGate && zackyGate.modo === 'nuevo') {
+        if (typeof zackyGate.puede !== 'function' || zackyGate.puede('executiveDashboard3D') !== true) {
+            if (typeof window.showNotification === 'function') window.showNotification((window.ZackyMensajeLicenciaV2?.("executiveDashboard3D") ?? "Esta funcion requiere el plan Professional o superior."), 'error');
+            return;
+        }
+    }
         console.log('🎯 Interceptando abrirModal3D...');
         const result = original.apply(this, arguments);
         
@@ -29995,6 +30011,7 @@ console.log('📌 MutationObserver como respaldo');
     const originalShowView = window.showView;
     if (originalShowView) {
         window.showView = function(view) {
+    if (window.ZackyLicenciasNavegacion?.modo !== 'nuevo' || window.ZackyLicenciasNavegacion?.puedeVista?.(view) !== true) return;
             originalShowView(view);
             if (view === 'timeAllocation') {
                 setTimeout(translateTimeAllocationView, 200);
@@ -31627,6 +31644,14 @@ console.log('📌 MutationObserver como respaldo');
     }
 
     window.openAutomationCenter = async function() {
+    const zackyGate = window.ZackyLicenciasNavegacion;
+    if (!zackyGate || zackyGate.modo !== 'nuevo') return;
+    if (zackyGate && zackyGate.modo === 'nuevo') {
+        if (typeof zackyGate.puede !== 'function' || zackyGate.puede('automatizacion') !== true) {
+            if (typeof window.showNotification === 'function') window.showNotification((window.ZackyMensajeLicenciaV2?.("automatizacion") ?? "Esta funcion requiere el plan Professional o superior."), 'error');
+            return;
+        }
+    }
         const existing = document.getElementById('automationPremiumModal');
         if (existing) existing.remove();
         
@@ -32066,6 +32091,7 @@ console.log('📌 MutationObserver como respaldo');
     const originalShowView = window.showView;
     if (originalShowView) {
         window.showView = function(viewName) {
+    if (window.ZackyLicenciasNavegacion?.modo !== 'nuevo' || window.ZackyLicenciasNavegacion?.puedeVista?.(viewName) !== true) return;
             const result = originalShowView.apply(this, arguments);
             if (viewName === 'reports') {
                 setTimeout(fixMixedText, 200);
@@ -32980,6 +33006,7 @@ console.log('📌 MutationObserver como respaldo');
     if (typeof window.showView === 'function' && !window.__showView_parcheado) {
         const originalShowView = window.showView;
         window.showView = function(viewName) {
+    if (window.ZackyLicenciasNavegacion?.modo !== 'nuevo' || window.ZackyLicenciasNavegacion?.puedeVista?.(viewName) !== true) return;
             originalShowView(viewName);
             if (viewName === 'gantt' || viewName === 'Gantt') {
                 ejecutarConRetraso(500);
@@ -33002,6 +33029,7 @@ console.log('📌 MutationObserver como respaldo');
 
     console.log('🛠️ Sistema de corrección y traducción del Gantt instalado (con fix para "members asignados").');
 })();
+</script>
 
 
 <!-- ============================================================ -->
@@ -34425,7 +34453,7 @@ console.log('📌 MutationObserver como respaldo');
 <!-- 🔒 BLOQUEO ELITE DEFINITIVO - SIN ROMPER MODOS DE TRABAJO -->
 <script>
 (function() {
-  if (localStorage.getItem('userPlan') !== 'elite') return;
+  return; // Parche Elite historico retirado en candidato V2
   console.log('🔒 [ELITE] Aplicando bloqueos puntuales...');
 
   // 1. NOTIFICACIÓN
@@ -34543,7 +34571,7 @@ console.log('📌 MutationObserver como respaldo');
 <!-- 🔧 FIX QUIRÚRGICO: Dashboard BLOQUEADO + Reports DESBLOQUEADO -->
 <script>
 (function() {
-  if (localStorage.getItem('userPlan') !== 'elite') return;
+  return; // Parche Elite historico retirado en candidato V2
   console.log('🔧 [ELITE FIX] Arreglando Dashboard y Reports...');
 
   // ============================================
@@ -34609,6 +34637,7 @@ console.log('📌 MutationObserver como respaldo');
     if (typeof window.showView === 'function' && !window.showView.__reportsFixed) {
       const originalShowView = window.showView;
       window.showView = function(viewName) {
+    if (window.ZackyLicenciasNavegacion?.modo !== 'nuevo' || window.ZackyLicenciasNavegacion?.puedeVista?.(viewName) !== true) return;
         // ⭐⭐⭐ EXCEPCIÓN: reports SIEMPRE permitido en Elite ⭐⭐⭐
         if (viewName === 'reports' || viewName === 'reports ' || viewName === 'reportes') {
           console.log('✅ [FIX] reports PERMITIDO - Status del Proyecto');
@@ -34710,7 +34739,7 @@ console.log('📌 MutationObserver como respaldo');
 <!-- 🔒 BLOQUEO: EXECUTIVE DASHBOARD 3D (Modal Premium) -->
 <script>
 (function() {
-  if (localStorage.getItem('userPlan') !== 'elite') return;
+  return; // Parche Elite historico retirado en candidato V2
   console.log('🔒 [ELITE] Bloqueando Executive Dashboard 3D (modal)...');
 
   // 1. NOTIFICACIÓN
@@ -34867,6 +34896,7 @@ console.log('📌 MutationObserver como respaldo');
 
   console.log('🔒 [ELITE] Executive Dashboard 3D (modal) bloqueado completamente');
 })();
+</script>
 
 <!-- 🔒 BLOQUEO DEFINITIVO: Centro de Comando 4D IA -->
 <script>
@@ -34878,7 +34908,7 @@ console.log('📌 MutationObserver como respaldo');
 
   // 2. SOBREESCRIBIR LA FUNCIÓN con verificación de plan
   window.renderCentroComandoIA = function() {
-    const plan = localStorage.getItem('userPlan') || 'free';
+    const plan = window.ZackyLicenciasNavegacion?.puede?.('centroComandoIA') === true ? 'premium' : 'free';
     
     // Planes que NO pueden acceder al Centro de Comando
     if (plan === 'free' || plan === 'elite' || plan === 'professional') {
@@ -34903,7 +34933,8 @@ console.log('📌 MutationObserver como respaldo');
   if (typeof window.showView === 'function') {
     const showView_Original = window.showView;
     window.showView = function(vista) {
-      const plan = localStorage.getItem('userPlan') || 'free';
+    if (window.ZackyLicenciasNavegacion?.modo !== 'nuevo' || window.ZackyLicenciasNavegacion?.puedeVista?.(vista) !== true) return;
+      const plan = window.ZackyLicenciasNavegacion?.puede?.('centroComandoIA') === true ? 'premium' : 'free';
       
       if (vista === 'inicio' && (plan === 'free' || plan === 'elite' || plan === 'professional')) {
         const msg = '🔒 Centro de Comando 4D IA requiere plan Premium.';
@@ -34926,18 +34957,9 @@ console.log('📌 MutationObserver como respaldo');
     if (btn && !btn.dataset.bloqueoDefinitivo) {
       btn.dataset.bloqueoDefinitivo = 'true';
       
-      // Agregar candado visual
-      if (!btn.querySelector('.lock-badge')) {
-        const lock = document.createElement('span');
-        lock.className = 'lock-badge';
-        lock.textContent = ' 🔒';
-        lock.style.cssText = 'font-size:12px;margin-left:5px;';
-        btn.appendChild(lock);
-      }
-      
       // Interceptar click en fase de captura
       btn.addEventListener('click', function(e) {
-        const plan = localStorage.getItem('userPlan') || 'free';
+        const plan = window.ZackyLicenciasNavegacion?.puede?.('centroComandoIA') === true ? 'premium' : 'free';
         if (plan === 'free' || plan === 'elite' || plan === 'professional') {
           e.preventDefault();
           e.stopPropagation();
@@ -36084,6 +36106,12 @@ if (columna) {
 
 
 
+<script src="licencias-modulares/licencias-frontend.js"></script>
+<script src="licencias-modulares/observacion-adaptador.js"></script>
+<script src="licencias-modulares/licencias-admin-panel.js"></script>
+<script src="licencias-modulares/puente-licencias-v2.js"></script>
+<script src="licencias-modulares/ciclo-licencias-v2.js"></script>
+<script src="licencias-modulares/integracion-publicacion-v2.js"></script>
 </body>
 </html>
  

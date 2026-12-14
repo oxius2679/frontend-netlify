@@ -1,0 +1,326 @@
+/* ============================================
+   TEMA PREMIUM COMPLETO - SISTEMA DE PROYECTOS
+   Estilo: Jira / Monday / Asana / ClickUp
+   Versión: 1.0
+   ============================================ */
+
+/* === FUENTE MODERNA === */
+@import url('https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap');
+
+/* === VARIABLES === */
+:root {
+    --primary: #7c3aed;
+    --primary-dark: #6d28d9;
+    --primary-light: #8b5cf6;
+    --primary-soft: #a78bfa;
+    --primary-glow: rgba(139, 92, 246, 0.4);
+    --secondary: #06b6d4;
+    --success: #10b981;
+    --warning: #f59e0b;
+    --danger: #ef4444;
+    --bg-dark: #0a0a0f;
+    --bg-card: #111827;
+    --bg-card-hover: #1f2937;
+    --text-primary: #f9fafb;
+    --text-secondary: #9ca3af;
+    --border: #374151;
+    --border-glow: rgba(139, 92, 246, 0.3);
+}
+
+/* === RESET Y BASE === */
+* {
+    box-sizing: border-box;
+}
+
+body {
+    background: radial-gradient(ellipse at top, #1a1a2e, #0a0a0f) !important;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif !important;
+    color: var(--text-primary) !important;
+    min-height: 100vh !important;
+}
+
+/* === HEADER PREMIUM === */
+header {
+    background: rgba(17, 24, 39, 0.85) !important;
+    backdrop-filter: blur(16px) !important;
+    border-bottom: 1px solid var(--border-glow) !important;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3) !important;
+    padding: 12px 32px !important;
+}
+
+.logo {
+    background: linear-gradient(135deg, var(--primary-soft), var(--primary), var(--primary-light)) !important;
+    -webkit-background-clip: text !important;
+    -webkit-text-fill-color: transparent !important;
+    font-weight: 800 !important;
+    letter-spacing: -0.5px !important;
+}
+
+/* ===== MENÚ LATERAL ===== */
+aside {
+    background: rgba(17, 24, 39, 0.95) !important;
+    backdrop-filter: blur(12px) !important;
+    border-right: 1px solid var(--border-glow) !important;
+    box-shadow: 8px 0 30px rgba(0, 0, 0, 0.3) !important;
+}
+
+aside h3 {
+    color: var(--primary-soft) !important;
+    font-size: 11px !important;
+    letter-spacing: 2px !important;
+    margin: 24px 20px 12px 20px !important;
+    text-transform: uppercase !important;
+    font-weight: 700 !important;
+}
+
+aside ul li {
+    margin: 4px 12px !important;
+    padding: 10px 16px !important;
+    border-radius: 12px !important;
+    transition: all 0.25s ease !important;
+    color: var(--text-secondary) !important;
+    font-weight: 500 !important;
+}
+
+aside ul li:hover {
+    background: rgba(139, 92, 246, 0.15) !important;
+    color: white !important;
+    transform: translateX(4px) !important;
+}
+
+/* ===== KANBAN BOARD ===== */
+#boardView {
+    background: transparent !important;
+}
+
+.kanban-board {
+    display: flex !important;
+    gap: 24px !important;
+    overflow-x: auto !important;
+    padding: 8px 4px 20px 4px !important;
+}
+
+.column {
+    background: rgba(17, 24, 39, 0.6) !important;
+    backdrop-filter: blur(8px) !important;
+    border-radius: 20px !important;
+    min-width: 340px !important;
+    border: 1px solid var(--border-glow) !important;
+    transition: all 0.3s ease !important;
+}
+
+.column:hover {
+    border-color: var(--primary-light) !important;
+    box-shadow: 0 8px 25px rgba(139, 92, 246, 0.15) !important;
+    transform: translateY(-2px) !important;
+}
+
+.column h3 {
+    color: white !important;
+    font-size: 16px !important;
+    font-weight: 600 !important;
+    border-bottom: 2px solid var(--primary) !important;
+    display: inline-block !important;
+    padding: 16px 20px 12px 20px !important;
+    margin: 0 !important;
+}
+
+/* ===== TARJETAS DE TAREAS ===== */
+.premium-task, .task-card {
+    background: linear-gradient(135deg, #1f2937 0%, #111827 100%) !important;
+    border-radius: 16px !important;
+    margin: 12px !important;
+    padding: 16px !important;
+    border: 1px solid rgba(139, 92, 246, 0.2) !important;
+    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1) !important;
+    cursor: pointer !important;
+}
+
+.premium-task:hover, .task-card:hover {
+    transform: translateY(-4px) !important;
+    border-color: var(--primary) !important;
+    box-shadow: 0 12px 25px rgba(0, 0, 0, 0.3), 0 0 0 1px rgba(139, 92, 246, 0.3) !important;
+}
+
+.premium-task h4, .task-card h4 {
+    color: white !important;
+    font-weight: 700 !important;
+    margin-bottom: 8px !important;
+}
+
+/* ===== BOTONES GLOBALES ===== */
+button, .blue-btn, .action-btn, .btn {
+    background: linear-gradient(135deg, var(--primary), var(--primary-dark)) !important;
+    border: none !important;
+    border-radius: 12px !important;
+    padding: 10px 20px !important;
+    font-weight: 600 !important;
+    font-size: 13px !important;
+    transition: all 0.25s ease !important;
+    box-shadow: 0 2px 8px var(--primary-glow) !important;
+    cursor: pointer !important;
+}
+
+button:hover, .blue-btn:hover {
+    transform: translateY(-2px) !important;
+    box-shadow: 0 8px 20px var(--primary-glow) !important;
+    filter: brightness(1.05) !important;
+}
+
+/* ===== DASHBOARD ===== */
+.dashboard-card, .stat-box, .metric-card {
+    background: rgba(17, 24, 39, 0.7) !important;
+    backdrop-filter: blur(8px) !important;
+    border-radius: 20px !important;
+    border: 1px solid var(--border-glow) !important;
+    padding: 20px !important;
+    transition: all 0.25s ease !important;
+}
+
+.dashboard-card:hover, .stat-box:hover {
+    transform: translateY(-4px) !important;
+    border-color: var(--primary) !important;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2) !important;
+}
+
+/* ===== TABLAS ===== */
+table {
+    background: rgba(17, 24, 39, 0.6) !important;
+    border-radius: 16px !important;
+    overflow: hidden !important;
+    width: 100% !important;
+}
+
+th {
+    background: #1f2937 !important;
+    color: var(--primary-soft) !important;
+    font-weight: 600 !important;
+    padding: 14px !important;
+}
+
+td {
+    padding: 12px !important;
+    border-bottom: 1px solid #374151 !important;
+    color: var(--text-secondary) !important;
+}
+
+tr:hover td {
+    background: rgba(139, 92, 246, 0.08) !important;
+}
+
+/* ===== MODALES ===== */
+.modal-content {
+    background: linear-gradient(135deg, #1f2937, #111827) !important;
+    border-radius: 24px !important;
+    border: 1px solid var(--border-glow) !important;
+    box-shadow: 0 25px 50px rgba(0, 0, 0, 0.5) !important;
+}
+
+.modal-content h3 {
+    color: white !important;
+    font-weight: 700 !important;
+}
+
+/* ===== INPUTS Y FORMULARIOS ===== */
+input, select, textarea {
+    background: #0f0f1a !important;
+    border: 1px solid #374151 !important;
+    border-radius: 12px !important;
+    padding: 12px 16px !important;
+    color: white !important;
+    transition: all 0.2s ease !important;
+}
+
+input:focus, select:focus, textarea:focus {
+    border-color: var(--primary) !important;
+    outline: none !important;
+    box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.2) !important;
+}
+
+/* ===== FILTROS ===== */
+.filter-bar {
+    background: rgba(17, 24, 39, 0.6) !important;
+    backdrop-filter: blur(8px) !important;
+    border-radius: 16px !important;
+    padding: 16px 20px !important;
+    margin-bottom: 20px !important;
+    border: 1px solid var(--border-glow) !important;
+}
+
+.filter-bar label {
+    color: var(--text-secondary) !important;
+    font-weight: 500 !important;
+}
+
+/* ===== SCROLLBAR GLOBAL ===== */
+::-webkit-scrollbar {
+    width: 6px !important;
+    height: 6px !important;
+}
+
+::-webkit-scrollbar-track {
+    background: #1f2937 !important;
+    border-radius: 10px !important;
+}
+
+::-webkit-scrollbar-thumb {
+    background: linear-gradient(135deg, var(--primary-soft), var(--primary)) !important;
+    border-radius: 10px !important;
+}
+
+/* ===== ANIMACIONES GLOBALES ===== */
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes glowPulse {
+    0% { box-shadow: 0 0 0 0 var(--primary-glow); }
+    70% { box-shadow: 0 0 0 8px rgba(139, 92, 246, 0); }
+    100% { box-shadow: 0 0 0 0 var(--primary-glow); }
+}
+
+.view-content {
+    animation: fadeInUp 0.35s cubic-bezier(0.2, 0.9, 0.4, 1.1) !important;
+}
+
+/* ===== BADGES DE PRIORIDAD ===== */
+[class*="priority-alta"], [class*="alta"] {
+    background: linear-gradient(135deg, #ef4444, #dc2626) !important;
+    border-radius: 20px !important;
+    padding: 4px 12px !important;
+    font-size: 11px !important;
+    font-weight: 600 !important;
+    color: white !important;
+}
+
+[class*="priority-media"], [class*="media"] {
+    background: linear-gradient(135deg, #f59e0b, #d97706) !important;
+    border-radius: 20px !important;
+    padding: 4px 12px !important;
+    font-size: 11px !important;
+    font-weight: 600 !important;
+    color: white !important;
+}
+
+[class*="priority-baja"], [class*="baja"] {
+    background: linear-gradient(135deg, #10b981, #059669) !important;
+    border-radius: 20px !important;
+    padding: 4px 12px !important;
+    font-size: 11px !important;
+    font-weight: 600 !important;
+    color: white !important;
+}
+
+/* ===== ELEMENTOS ACTIVOS ===== */
+.project-item.selected, .active-item {
+    background: linear-gradient(135deg, var(--primary), var(--primary-dark)) !important;
+    box-shadow: 0 4px 15px rgba(124, 58, 237, 0.4) !important;
+    animation: glowPulse 2s infinite !important;
+}

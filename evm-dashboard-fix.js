@@ -6,9 +6,11 @@
     console.log('🔧 Aplicando fix para Dashboard EVM...');
     
     let graficoInicializado = false;
+    const autorizado = () => window.ZackyLicenciasNavegacion?.puede?.('dashboardBasico') === true;
     
     // ========== 1. FUNCIÓN PARA CREAR/ACTUALIZAR GRÁFICO ==========
     function actualizarGraficoEVMDashboard() {
+        if (!autorizado()) return;
         const canvas = document.getElementById('evmChartCanvas');
         if (!canvas) return;
         
@@ -17,10 +19,8 @@
         const evEl = document.getElementById('evValue');
         const acEl = document.getElementById('acValue');
         
-        let PV = 124, EV = 85.03, AC = 85;
-        if (pvEl) PV = parseFloat(pvEl.textContent) || 124;
-        if (evEl) EV = parseFloat(evEl.textContent) || 85.03;
-        if (acEl) AC = parseFloat(acEl.textContent) || 85;
+        const PV = parseFloat(pvEl?.textContent), EV = parseFloat(evEl?.textContent), AC = parseFloat(acEl?.textContent);
+        if (![PV, EV, AC].every(Number.isFinite)) return;
         
         const maxVal = Math.max(PV, EV, AC, 100);
         
@@ -78,6 +78,7 @@
     
     // ========== 2. FUNCIÓN PRINCIPAL DE ACTUALIZACIÓN ==========
     window.actualizarDashboardEVMCompleto = function() {
+        if (!autorizado()) return;
         const project = projects[currentProjectIndex];
         if (!project) return;
         
@@ -180,19 +181,26 @@
     const originalOpenEVM = window.openEVMDashboard;
     if (originalOpenEVM) {
         window.openEVMDashboard = function() {
-            originalOpenEVM();
+            if (!autorizado()) return;
+            const result = originalOpenEVM.apply(this, arguments);
             setTimeout(() => window.actualizarDashboardEVMCompleto(), 500);
             setTimeout(() => window.actualizarDashboardEVMCompleto(), 1000);
+            return result;
         };
     }
     
     // ========== 4. OBSERVADOR ==========
-    const observer = new MutationObserver(() => {
-        if (document.querySelector('#eacValue, [class*="EAC"]')) {
-            setTimeout(window.actualizarDashboardEVMCompleto, 300);
+    const observer = new MutationObserver(mutations => {
+        if (!autorizado()) return;
+        // Ignorar las mutaciones de texto producidas por la propia actualizacion.
+        if (mutations.some(m => Array.from(m.addedNodes).some(n => n.nodeType === 1 && (n.matches?.('#eacValue, [class*="EAC"]') || n.querySelector?.('#eacValue, [class*="EAC"]')))) &&
+            document.querySelector('#eacValue, [class*="EAC"]')) {
+            setTimeout(() => window.actualizarDashboardEVMCompleto(), 300);
         }
     });
-    observer.observe(document.body, { childList: true, subtree: true });
+    const observar = () => observer.observe(document.body, { childList: true, subtree: true });
+    if (document.body) observar();
+    else document.addEventListener('DOMContentLoaded', observar, {once:true});
     
     console.log('✅ Fix para Dashboard EVM aplicado');
 })();

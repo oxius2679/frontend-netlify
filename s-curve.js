@@ -222,61 +222,18 @@
     // ============================================
     // 5. RENDERIZADO (con selector de proyecto)
     // ============================================
-    function render(container, project) {
-        const projects = getProjects();
-        if (projects.length === 0) {
-            container.innerHTML = `<div style="padding: 40px; text-align: center; color: #94a3b8;">${t('noData')}</div>`;
-            return;
-        }
+    function accesoCurvaS() {
+        const gate = global.ZackyLicenciasNavegacion;
+        if (gate?.estado?.()?.modo === 'nuevo' && gate?.puede?.('curvaS') === true) return true;
+        const msg = global.ZackyMensajeLicenciaV2?.('curvaS') || 'Curva S requiere Elite o superior.';
+        if (typeof global.showNotification === 'function') global.showNotification(msg, 'error');
+        else global.alert(msg);
+        return false;
+    }
 
-        // Si no se pasa proyecto, intentar obtener el activo
-        if (!project) {
-            project = getCurrentProject();
-        }
-        // Si aún no hay proyecto, usar el primero
-        if (!project && projects.length > 0) {
-            project = projects[0];
-        }
-        if (!project) {
-            container.innerHTML = `<div style="padding: 40px; text-align: center; color: #94a3b8;">${t('noData')}</div>`;
-            return;
-        }
-
-        currentProject = project;
-
-        const tasks = project.tasks || [];
-        if (tasks.length === 0) {
-            container.innerHTML = `
-                <div style="padding: 40px; text-align: center; color: #94a3b8;">
-                    <p>${t('noTasks')}</p>
-                    <p style="font-size: 14px; margin-top: 10px;">Proyecto: ${project.name}</p>
-                </div>
-            `;
-            return;
-        }
-
-        const data = calculateSCurve(tasks);
-        if (!data) {
-            container.innerHTML = `<div style="padding: 40px; text-align: center; color: #94a3b8;">${t('noData')}</div>`;
-            return;
-        }
-        sCurveData = data;
-
-        // --- Mostrar resultados en consola ---
-        console.log(`📈 Curva S para "${project.name}":`);
-        console.log(`  Planificado: ${data.totalPlanned.toFixed(2)}h, Real: ${data.totalActual.toFixed(2)}h, Desviación: ${data.deviation.toFixed(2)}%`);
-
-        const diff = data.deviation;
-        let statusText = t('onTrack');
-        let statusColor = '#10b981';
-        if (diff > 3) {
-            statusText = t('ahead');
-            statusColor = '#3b82f6';
-        } else if (diff < -3) {
-            statusText = t('behind');
-            statusColor = '#ef4444';
-        }
-
+    function prepararContenedor() {
+        if (sCurveContainer?._cleanup) { sCurveContainer._cleanup(); sCurveContainer._cleanup = null; }
+        if (sCurveChartInstance) { sCurveChartInstance.destroy(); sCurveChartInstance = null; }
         // Crear o limpiar contenedor
         if (sCurveContainer && sCurveContainer.parentNode) {
             sCurveContainer.innerHTML = '';
@@ -300,6 +257,86 @@
             `;
             document.body.appendChild(sCurveContainer);
         }
+    }
+
+    // Conserva abierto el mismo panel cuando aun no existen datos para graficar.
+    function mostrarSinDatos(mensaje, proyectos, proyecto) {
+        prepararContenedor();
+        sCurveData = null;
+        currentProject = proyecto || null;
+        const panel = document.createElement('div');
+        panel.style.cssText = 'background:linear-gradient(145deg,#0f172a,#1e293b);border-radius:32px;width:100%;max-width:1200px;max-height:90vh;padding:30px;border:2px solid rgba(139,92,246,0.3);color:white;box-sizing:border-box;';
+        const titulo = document.createElement('h2'); titulo.textContent = t('title');
+        const nota = document.createElement('p'); nota.textContent = mensaje; nota.style.color = '#94a3b8';
+        const cerrar = document.createElement('button'); cerrar.textContent = t('closeBtn');
+        cerrar.id = 'sCurveCloseBtn'; cerrar.style.cssText = 'background:rgba(239,68,68,0.2);border:1px solid #ef4444;color:#ef4444;padding:10px 20px;border-radius:40px;cursor:pointer;';
+        cerrar.addEventListener('click', closeSCurve);
+        panel.appendChild(titulo);
+        if (proyectos.length) {
+            const label = document.createElement('label'); label.textContent = t('selectProject') + ' ';
+            const selector = document.createElement('select'); selector.id = 'sCurveProjectSelector';
+            proyectos.forEach((p,i) => {const op=document.createElement('option');op.value=String(i);op.textContent=p.name+' ('+(p.tasks?.length||0)+')';op.selected=p===proyecto;selector.appendChild(op);});
+            selector.addEventListener('change',()=>{const p=proyectos[Number(selector.value)];if(p)render(sCurveContainer,p);});
+            label.appendChild(selector);panel.appendChild(label);
+        }
+        panel.appendChild(nota);panel.appendChild(cerrar);sCurveContainer.appendChild(panel);
+        const esc=e=>{if(e.key==='Escape')closeSCurve();};
+        document.addEventListener('keydown',esc);
+        sCurveContainer._cleanup=()=>document.removeEventListener('keydown',esc);
+    }
+
+    function render(container, project) {
+        if (!accesoCurvaS()) { closeSCurve(); return; }
+        const projects = getProjects();
+        if (projects.length === 0) {
+            mostrarSinDatos(t('noData'), projects, project);
+            return;
+        }
+
+        // Si no se pasa proyecto, intentar obtener el activo
+        if (!project) {
+            project = getCurrentProject();
+        }
+        // Si aún no hay proyecto, usar el primero
+        if (!project && projects.length > 0) {
+            project = projects[0];
+        }
+        if (!project) {
+            mostrarSinDatos(t('noData'), projects, project);
+            return;
+        }
+
+        currentProject = project;
+
+        const tasks = project.tasks || [];
+        if (tasks.length === 0) {
+            mostrarSinDatos(t('noTasks') + ' — ' + project.name, projects, project);
+            return;
+        }
+
+        const data = calculateSCurve(tasks);
+        if (!data) {
+            mostrarSinDatos(t('noData'), projects, project);
+            return;
+        }
+        sCurveData = data;
+
+        // --- Mostrar resultados en consola ---
+        console.log(`📈 Curva S para "${project.name}":`);
+        console.log(`  Planificado: ${data.totalPlanned.toFixed(2)}h, Real: ${data.totalActual.toFixed(2)}h, Desviación: ${data.deviation.toFixed(2)}%`);
+
+        const diff = data.deviation;
+        let statusText = t('onTrack');
+        let statusColor = '#10b981';
+        if (diff > 3) {
+            statusText = t('ahead');
+            statusColor = '#3b82f6';
+        } else if (diff < -3) {
+            statusText = t('behind');
+            statusColor = '#ef4444';
+        }
+
+        prepararContenedor();
 
         // Generar opciones del selector
         let optionsHtml = projects.map(p =>
@@ -517,6 +554,7 @@
         document.getElementById('sCurveCloseBtn')?.addEventListener('click', closeSCurve);
 
         document.getElementById('sCurveExportBtn')?.addEventListener('click', function() {
+            if (!accesoCurvaS()) { closeSCurve(); return; }
             const canvas = document.getElementById('sCurveChart');
             if (canvas) {
                 const link = document.createElement('a');
@@ -592,23 +630,19 @@
     // 7. LANZAR CURVA S
     // ============================================
     function launch() {
-        if (sCurveContainer) {
+        if (sCurveContainer?.parentNode) {
             closeSCurve();
             return;
         }
+        if (sCurveContainer) closeSCurve();
+        if (!accesoCurvaS()) return;
         const project = getCurrentProject();
         const projects = getProjects();
         if (projects.length === 0) {
             alert('❌ No hay proyectos disponibles.');
             return;
         }
-        const tempContainer = document.createElement('div');
-        tempContainer.id = 'sCurveTemp';
-        document.body.appendChild(tempContainer);
-        render(tempContainer, project || projects[0]);
-        setTimeout(() => {
-            if (tempContainer.parentNode) tempContainer.remove();
-        }, 100);
+        render(null, project || projects[0]);
     }
 
     // ============================================
