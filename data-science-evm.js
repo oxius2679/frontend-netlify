@@ -611,28 +611,32 @@
           const code = label.split(/[^A-Z]+/)[0];
           if (code !== target) continue;
           const node = k.querySelector('.vip-blue-kpi-value');
-          if (!node) return 0;
+          if (!node) return null;
           const raw = node.getAttribute('data-count');
           if (raw !== null && raw.trim() !== '') {
             const numeric = Number(raw);
             if (Number.isFinite(numeric)) return numeric;
           }
-          const v = node.textContent || '0';
-          return parseFloat(v.replace(/[^\d.-]/g, '')) || 0;
+          return null;
         }
-        return 0;
+        return null;
       };
 
       const BAC = getVal('BAC');
       const PV  = getVal('PV');
       const EV  = getVal('EV');
       const AC  = getVal('AC');
+      if (![BAC,PV,EV,AC].every(v => Number.isFinite(v) && v >= 0)) return null;
 
       // Proyecto activo
-      const gantt = document.getElementById('premiumExecutiveGantt');
-      const pIdx = parseInt(gantt?.dataset?.projectIndex) || window.currentProjectIndex || 0;
-      const project = window.projects?.[pIdx] || null;
-      const tasks = project?.tasks || [];
+      const projectId = overlay.dataset.zackyProjectId;
+      const matches = /^[A-Za-z0-9_-]{1,128}$/.test(projectId || '') && Array.isArray(window.projects) ? window.projects.filter(p => p && String(p.id) === projectId) : [];
+      if (matches.length !== 1) return null;
+      const project = matches[0];
+      const pIdx = window.projects.indexOf(project);
+      const selected = window.projects?.[window.currentProjectIndex];
+      if (selected && String(selected.id) !== projectId) return null;
+      const tasks = project.tasks || [];
 
       // Estados desde tabla del dashboard
       const statuses = [];
@@ -1425,7 +1429,8 @@
           return;
         }
 
-        const { BAC, PV, EV, AC, projectIndex } = data;
+        const { BAC, PV, EV, AC, project } = data;
+        if (window.ZackyLicenciasNavegacion?.puede?.('evolucionKPIs') !== true || !project || !/^[A-Za-z0-9_-]{1,128}$/.test(String(project.id ?? ''))) return;
         const CPI = AC > 0 ? EV / AC : 1;
         const SPI = PV > 0 ? EV / PV : 1;
         const EAC = CPI > 0 ? BAC / CPI : BAC;
@@ -1442,7 +1447,7 @@
           },
           body: JSON.stringify({
             clienteId,
-            projectIndex: projectIndex || 0,
+            projectId: String(project.id),
             kpis: {
               BAC: Math.round(BAC),
               PV: Math.round(PV),

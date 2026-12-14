@@ -726,16 +726,21 @@ if (PV === 0) return {
         }
 
         // --- Tareas ---
-        const projectIndex = parseInt(ganttContainer?.dataset?.projectIndex) || window.currentProjectIndex || 0;
-        const tasks = window.projects?.[projectIndex]?.tasks || [];
+        const projectId = evm?.projectId;
+        const validId = (typeof projectId === 'string' || Number.isSafeInteger(projectId)) && /^[A-Za-z0-9_-]{1,128}$/.test(String(projectId));
+        const matches = validId && Array.isArray(window.projects) ? window.projects.filter(p => p && String(p.id) === String(projectId)) : [];
+        const selected = window.projects?.[window.currentProjectIndex];
+        if (matches.length !== 1 || (selected && String(selected.id) !== String(projectId))) { alert('No se pudo identificar el proyecto de este cálculo. Vuelve a abrir la configuración de costos.'); return; }
+        const tasks = matches[0].tasks || [];
 
         
        // --- Normalizar EVM ---
-const BAC = +evm.BAC || 1;
-const EV  = +evm.EV  || 0;
-const AC  = +evm.AC  || 0;
-const PV  = +evm.PV  || BAC;
-const CPI = +evm.CPI || (AC > 0 ? EV / AC : 1);
+const BAC = evm.BAC;
+const EV  = evm.EV;
+const AC  = evm.AC;
+const PV  = evm.PV;
+if (![BAC,EV,AC,PV].every(v => Number.isFinite(v) && v >= 0)) { alert('Los indicadores de costos no son válidos.'); return; }
+const CPI = Number.isFinite(evm.CPI) ? evm.CPI : (AC > 0 ? EV / AC : 1);
 const SPI_num = PV > 0 ? EV / PV : 1;
 
 const EAC = CPI > 0 ? BAC / CPI : BAC;
@@ -771,7 +776,7 @@ const eficiencia = (CPI * 100).toFixed(1);
 
         recomendaciones.push('Convocar reunión ejecutiva de revisión en los próximos 7 días.');
 
-        const maxBar = Math.max(BAC, AC, EV, PV);
+        const maxBar = Math.max(1, BAC, AC, EV, PV);
 
         // --- HTML ---
         const html = `
@@ -986,6 +991,8 @@ const eficiencia = (CPI * 100).toFixed(1);
         // Insertar (en el Gantt si existe, si no, en body)
         if (ganttContainer) ganttContainer.insertAdjacentHTML('beforeend', html);
         else document.body.insertAdjacentHTML('beforeend', html);
+        const rendered = document.querySelector('.vip-blue-overlay');
+        if (rendered) rendered.dataset.zackyProjectId = String(projectId);
 
         // --- Animaciones KPI ---
         setTimeout(() => {

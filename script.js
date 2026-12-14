@@ -40944,6 +40944,7 @@ overlay.innerHTML = overlay.innerHTML.replace(/\$/g, '€');
 // ✅ GUARDAR EVM DE COSTOS GLOBAL
 // ===============================
 window.lastEVMPreviewData = {
+  projectId: currentProject.id,
   PV:  Math.round(PV),
   EV:  Math.round(EV),
   AC:  Math.round(AC),
