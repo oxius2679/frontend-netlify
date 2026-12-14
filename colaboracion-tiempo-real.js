@@ -242,6 +242,20 @@
     return true;
   }
 
+  function aplicarDelta357B(data){
+ try{
+  if(saving||window.__dragInProgress||window.__dragMode)return false;
+  const ctx=obtenerContexto(),id=String(data.projectDbId??data.projectId),d=data.movimiento357B;
+  if(!d||typeof d.taskId!=='string'||!['pending','inProgress','completed','overdue'].includes(d.newStatus))return false;
+  if(Object.hasOwn(d,'progress')&&(!Number.isFinite(d.progress)||d.progress<0||d.progress>100))return false;
+  const p=buscar(id),vista=ctx.vistas.get(id),v=ctx.modulo.obtenerVersion(id);
+  if(!vigente(ctx)||!p||!vista?.editable||ctx.sinBase.has(id)||ctx.modulo.tienePendientes(id)||!v||String(v.projectId)!==id||String(v.usuarioId)!==ctx.uid||v.huella!==d.huellaAnterior||!iguales(v.base?.tasks,p.tasks)||!iguales(vista.tareas,p.tasks))return false;
+  const ts=p.tasks.filter(t=>String(t.id)===d.taskId);if(ts.length!==1||ts[0].status===d.newStatus)return false;
+  const tarea={...cloneDeep(ts[0]),status:d.newStatus,...(Object.hasOwn(d,'progress')?{progress:d.progress}:{})};
+  return aplicarMovimientoConfirmado({...data,task:tarea,taskId:d.taskId,newStatus:d.newStatus});
+ }catch(_){return false;}
+}
+
   // Una notificacion HTTP confirmada necesita leer solo su proyecto,
   // no la lista completa ni las versiones de todos los proyectos.
   async function refrescarTareasConfirmadasZacky(id) {
@@ -691,7 +705,7 @@
     for (const evento of eventos) {
       socket.off(evento);
       socket.on(evento, data => {
-        if (!data) return;
+        if (!data || getSocket() !== socket) return;
         if (evento.startsWith('task-') && data.relayed !== true) return;
         if (evento.startsWith('task-')) {
           const id = data.projectDbId ?? data.projectId;
@@ -706,6 +720,10 @@
           return;
         }
         if (evento === 'task-changed') {
+          if(socket.auth?.token===localStorage.getItem('authToken')&&aplicarDelta357B(data)){
+            console.log('[Zacky 357B] Movimiento confirmado aplicado sin esperar HTTP');
+            revisarMovimientosZacky();return;
+          }
           const id = String(data.projectDbId ?? data.projectId);
           refrescarTareasConfirmadasZacky(id).then(ok => { if (!ok) solicitarRefresco(); });
           return;
