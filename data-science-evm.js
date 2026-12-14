@@ -1216,7 +1216,7 @@
       const API_URL = window.API_URL || 'https://mi-sistema-proyectos-backend-4.onrender.com';
 
       try {
-                       const payload = { question, projectData, role: ROL_ACTIVO };
+                       const payload = { question, projectData, role: ROL_ACTIVO, creditRequestId: globalThis.crypto?.randomUUID?.() };
         if (historicalContext) payload.historicalContext = historicalContext;
 
                 // 🖼️ Adjuntar imagen si existe (leer del estado de UI)
@@ -1252,6 +1252,7 @@
         });
 
         const data = await response.json();
+        void UI.actualizarCreditos356E();
 
                 document.getElementById(thinkingId)?.remove();
 
@@ -1690,6 +1691,12 @@
               <!-- ASISTENTE IA -->
               <div class="ds-card">
                 <h3 class="ds-card-title">${tr356C("🤖 Asistente IA Ejecutivo","🤖 Executive AI Assistant")}</h3>
+                <div id="ds-ai-credits-356e" hidden role="status" aria-live="polite" style="display:none;border:1px solid rgba(168,85,247,.45);border-radius:8px;padding:10px 12px;margin:8px 0 12px;">
+                  <strong>Zacky AI Credits · ${tr356C("Vista previa privada","Private preview")}</strong>
+                  <div id="ds-ai-credits-text-356e">${tr356C("Consultando saldo…","Checking balance…")}</div>
+                  <progress id="ds-ai-credits-bar-356e" value="0" max="1" hidden style="width:100%;accent-color:#a855f7;"></progress>
+                  <button type="button" class="ds-btn" id="ds-ai-credits-refresh-356e">${tr356C("Actualizar saldo","Refresh balance")}</button>
+                </div>
                 <div class="ds-chat-wrap">
                   <div class="ds-chat-suggest">
                     <span class="ds-chat-chip" data-q="${tr356C("¿Cuál es el CPI?","What is the CPI?")}">CPI</span>
@@ -2004,10 +2011,11 @@
           body: JSON.stringify({
             question: pregunta,
             projectData: { proyectos: projectDataPayload, modo: 'comparativa' },
-            role: ROL_ACTIVO
+            role: ROL_ACTIVO, creditRequestId: globalThis.crypto?.randomUUID?.()
           })
         });
         const data = await r.json();
+        void UI.actualizarCreditos356E();
 
         const analysisEl = document.getElementById('ds-comparison-analysis');
         if (analysisEl) {
@@ -2760,7 +2768,31 @@
 
 
 
+    async actualizarCreditos356E() {
+      const output=document.getElementById('ds-ai-credits-text-356e');
+      const bar=document.getElementById('ds-ai-credits-bar-356e');
+      const panel=document.getElementById('ds-ai-credits-356e');
+      if(!output||!bar||!panel)return;
+      const revision=(output._creditRevision356e||0)+1;output._creditRevision356e=revision;
+      bar.hidden=true;panel.hidden=true;panel.style.display='none';
+      try{
+        const token=localStorage.getItem('token')||localStorage.getItem('authToken');
+        if(!token)throw Error('SESSION');
+        const api='https://mi-sistema-proyectos-backend-4.onrender.com';
+        const r=await fetch(api+'/api/ai-credits/saldo',{headers:{Authorization:'Bearer '+token},cache:'no-store'});
+        const d=await r.json();
+        if(output._creditRevision356e!==revision||!output.isConnected||token!==(localStorage.getItem('token')||localStorage.getItem('authToken')))return;
+        if(d.code==='AI_CREDITS_DISABLED'){output.textContent=tr356C('Control de créditos aún no activado.','Credit control not enabled yet.');return;}
+        const c=d.credits;
+        if(!r.ok||!d.success||d.preview!==true||!c||![c.disponibles,c.cuotaMensual,c.usados,c.reservados].every(n=>Number.isSafeInteger(n)&&n>=0)||typeof c.mes!=='string'||!/^\d{4}-\d{2}$/.test(c.mes))throw Error('BALANCE');
+        const next=new Date(Date.UTC(Number(c.mes.slice(0,4)),Number(c.mes.slice(5,7)),1)).toISOString().slice(0,10);
+        output.textContent=tr356C('Disponibles: ','Available: ')+c.disponibles+' / '+c.cuotaMensual+' · '+tr356C('Consumidos: ','Used: ')+c.usados+' · '+tr356C('Reservados: ','Reserved: ')+c.reservados+' · '+tr356C('Renovación UTC: ','UTC renewal: ')+next+(c.bloqueadoGlobal?' · '+tr356C('Presupuesto bloqueado','Budget blocked'):'');
+        bar.max=Math.max(1,c.cuotaMensual);bar.value=Math.min(c.disponibles,bar.max);bar.hidden=false;panel.hidden=false;panel.style.display='';if(d.attemptUsed)output.textContent+=tr356C(' · Intento privado utilizado',' · Private attempt used');
+      }catch(e){if(output._creditRevision356e===revision&&output.isConnected){output.textContent=tr356C('Saldo no disponible.','Balance unavailable.');bar.hidden=true;}}
+    },
     wireEvents() {
+      document.getElementById('ds-ai-credits-refresh-356e')?.addEventListener('click',()=>this.actualizarCreditos356E());
+      void this.actualizarCreditos356E();
       const input = document.getElementById('ds-chat-input');
       const send = document.getElementById('ds-chat-send');
       const log = document.getElementById('ds-chat-log');
