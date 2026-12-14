@@ -29,6 +29,9 @@
 
   // Rol activo (persiste durante la sesión del overlay)
   let ROL_ACTIVO = CFG.defaultRole;
+  // 356C1: localizacion en origen; no traducir claves internas ni datos del usuario.
+  const tr356C = (es,en) => localStorage.getItem('preferredLanguage') === 'en' ? en : es;
+  const locale356C = () => tr356C('es-ES','en-GB');
 
   /* ==========================================================
      SECCIÓN 1 · ESTILOS VIP (autoinyectados)
@@ -983,70 +986,70 @@
       // Prioridad 1: Críticas
       if (CPI < 0.85) {
         recs.push({
-          p: 1, c: '#ef4444', title: '🚨 Control de costos urgente',
-          detail: `CPI = ${CPI.toFixed(2)}. Estás gastando ${(100 - CPI * 100).toFixed(1)}% más de lo que ganas. Implementar: auditoría de horas, congelar gastos no críticos, revisar alcance.`
+          p: 1, c: '#ef4444', title: tr356C("🚨 Control de costos urgente","🚨 Urgent cost control"),
+          detail: `CPI = ${CPI.toFixed(2)}. ${tr356C("Estás gastando ","You are spending ")}${(100 - CPI * 100).toFixed(1)}${tr356C("% más de lo que ganas. Implementar: auditoría de horas, congelar gastos no críticos, revisar alcance.","% more than you earn. Implement: time audits, freeze non-critical expenses, and review scope.")}`
         });
       }
       if (SPI < 0.85) {
         recs.push({
-          p: 1, c: '#ef4444', title: '🚨 Recuperar cronograma',
-          detail: `SPI = ${SPI.toFixed(2)}. Retraso significativo. Acción: fast-tracking en ruta crítica, añadir recursos en tareas bloqueantes, revisar dependencias.`
+          p: 1, c: '#ef4444', title: tr356C("🚨 Recuperar cronograma","🚨 Recover schedule"),
+          detail: `SPI = ${SPI.toFixed(2)}. ${tr356C("Retraso significativo. Acción: fast-tracking en ruta crítica, añadir recursos en tareas bloqueantes, revisar dependencias.","Significant delay. Action: fast-track the critical path, add resources to blocking tasks, and review dependencies.")}`
         });
       }
       if (metrics.monteCarlo?.probabilityOverBudget > 0.6) {
         recs.push({
-          p: 1, c: '#f97316', title: '⚠️ Alta probabilidad de sobrecosto',
-          detail: `${(metrics.monteCarlo.probabilityOverBudget * 100).toFixed(0)}% de probabilidad de exceder presupuesto. Reserva de contingencia recomendada.`
+          p: 1, c: '#f97316', title: tr356C("⚠️ Alta probabilidad de sobrecosto","⚠️ High probability of cost overrun"),
+          detail: `${(metrics.monteCarlo.probabilityOverBudget * 100).toFixed(0)}${tr356C("% de probabilidad de exceder presupuesto. Reserva de contingencia recomendada.","% probability of exceeding the budget. A contingency reserve is recommended.")}`
         });
       }
 
       // Prioridad 2: Optimización
       if (CPI >= 0.95 && CPI < 1.05) {
         recs.push({
-          p: 2, c: '#f59e0b', title: '📊 Eficiencia en zona de tolerancia',
-          detail: 'CPI en rango aceptable. Recomendación: mantener control semanal y detectar tempranamente desviaciones > 5%.'
+          p: 2, c: '#f59e0b', title: tr356C("📊 Eficiencia en zona de tolerancia","📊 Efficiency within tolerance"),
+          detail: tr356C("CPI en rango aceptable. Recomendación: mantener control semanal y detectar tempranamente desviaciones > 5%.","CPI within acceptable range. Maintain weekly controls and detect variances above 5% early.")
         });
       }
       if (SPI >= 0.95 && SPI < 1.05) {
         recs.push({
-          p: 2, c: '#f59e0b', title: '📅 Cronograma estable',
-          detail: 'SPI en rango. Revisar holguras de tareas no críticas para optimizar recursos.'
+          p: 2, c: '#f59e0b', title: tr356C("📅 Cronograma estable","📅 Stable schedule"),
+          detail: tr356C("SPI en rango. Revisar holguras de tareas no críticas para optimizar recursos.","SPI within range. Review float in non-critical tasks to optimize resources.")
         });
       }
       if (pctComp < 30) {
         recs.push({
-          p: 2, c: '#a78bfa', title: '🚀 Proyecto en fase temprana',
-          detail: `Solo ${pctComp.toFixed(1)}% completado. Oportunidad de corregir rumbo sin impacto grande. Establecer hitos semanales.`
+          p: 2, c: '#a78bfa', title: tr356C("🚀 Proyecto en fase temprana","🚀 Early-stage project"),
+          detail: `${tr356C("Solo ","Only ")}${pctComp.toFixed(1)}${tr356C("% completado. Oportunidad de corregir rumbo sin impacto grande. Establecer hitos semanales.","% complete. Opportunity to correct course without major impact. Set weekly milestones.")}`
         });
       }
 
       // Prioridad 3: Excelencia
       if (CPI > 1.08) {
         recs.push({
-          p: 3, c: '#22c55e', title: '🏆 Excelencia financiera',
-          detail: `CPI = ${CPI.toFixed(2)}. Ahorro respecto al plan. Considerar: ampliar alcance, adelantar entregas, documentar prácticas exitosas.`
+          p: 3, c: '#22c55e', title: tr356C("🏆 Excelencia financiera","🏆 Financial excellence"),
+          detail: `CPI = ${CPI.toFixed(2)}. ${tr356C("Ahorro respecto al plan. Considerar: ampliar alcance, adelantar entregas, documentar prácticas exitosas.","Savings against plan. Consider expanding scope, bringing deliveries forward, and documenting successful practices.")}`
         });
       }
       if (SPI > 1.08) {
         recs.push({
-          p: 3, c: '#22c55e', title: '⚡ Velocidad sobresaliente',
-          detail: `SPI = ${SPI.toFixed(2)}. Ritmo superior al plan. Liberar holgura, considerar adelantar hitos y reasignar equipo.`
+          p: 3, c: '#22c55e', title: tr356C("⚡ Velocidad sobresaliente","⚡ Outstanding velocity"),
+          detail: `SPI = ${SPI.toFixed(2)}. ${tr356C("Ritmo superior al plan. Liberar holgura, considerar adelantar hitos y reasignar equipo.","Pace exceeds plan. Release float, consider advancing milestones and reallocating the team.")}`
         });
       }
       if (metrics.clusters) {
         const criticas = metrics.clusters.find(c => c.label.includes('Críticas'));
         if (criticas && criticas.count > 0) {
           recs.push({
-            p: 2, c: '#f59e0b', title: `🎯 ${criticas.count} tarea(s) en cluster crítico`,
-            detail: 'Tareas con progreso significativamente inferior. Priorizar revisión individual y apoyo del equipo.'
+            p: 2, c: '#f59e0b', title: `🎯 ${criticas.count}${tr356C(" tarea(s) en cluster crítico"," task(s) in the critical cluster")}`,
+            detail: tr356C("Tareas con progreso significativamente inferior. Priorizar revisión individual y apoyo del equipo.","Tasks with significantly lower progress. Prioritize individual review and team support.")
           });
         }
       }
 
       if (!recs.length) {
         recs.push({
-          p: 3, c: '#22c55e', title: '✅ Proyecto bajo control',
-          detail: 'Todos los indicadores están dentro de tolerancia. Mantener monitoreo semanal y enfoque en prevención.'
+          p: 3, c: '#22c55e', title: tr356C("✅ Proyecto bajo control","✅ Project under control"),
+          detail: tr356C("Todos los indicadores están dentro de tolerancia. Mantener monitoreo semanal y enfoque en prevención.","All indicators are within tolerance. Maintain weekly monitoring and focus on prevention.")
         });
       }
 
@@ -1064,40 +1067,40 @@
       const CPI = AC > 0 ? EV / AC : 1;
       const SPI = PV > 0 ? EV / PV : 1;
       const pctComp = BAC > 0 ? (EV / BAC) * 100 : 0;
-      const projectName = project?.name || 'el proyecto';
+      const projectName = project?.name || tr356C("el proyecto","the project");
 
-      const health = CPI >= 1 && SPI >= 1 ? 'saludable' :
-                     CPI >= 1 || SPI >= 1 ? 'con desviaciones controlables' :
-                     'en situación crítica';
+      const health = CPI >= 1 && SPI >= 1 ? tr356C("saludable","healthy") :
+                     CPI >= 1 || SPI >= 1 ? tr356C("con desviaciones controlables","with manageable variances") :
+                     tr356C("en situación crítica","in critical condition");
 
       const tone = CPI >= 1 && SPI >= 1 ? 'positivo' :
                    (CPI < 0.85 || SPI < 0.85) ? 'alerta' : 'cauteloso';
 
-      let story = `<strong>📖 Reporte Ejecutivo — ${escapeHtml(projectName)}</strong><br><br>`;
+      let story = `<strong>${tr356C("📖 Reporte Ejecutivo — ","📖 Executive Report — ")}${escapeHtml(projectName)}</strong><br><br>`;
 
       if (tone === 'positivo') {
-        story += `El estado general del proyecto es <em>${health}</em>. Con un avance de <strong>${pctComp.toFixed(1)}%</strong> sobre un presupuesto de <strong>${fmtMoney(BAC)}</strong>, el equipo demuestra una ejecución disciplinada. El <strong>CPI de ${CPI.toFixed(2)}</strong> indica que por cada euro invertido se genera más valor que el planificado, mientras que el <strong>SPI de ${SPI.toFixed(2)}</strong> confirma que el ritmo de ejecución supera o iguala el cronograma. `;
+        story += `${tr356C("El estado general del proyecto es ","The overall project status is ")}<em>${health}</em>${tr356C(". Con un avance de ",". With progress of ")}<strong>${pctComp.toFixed(1)}%</strong>${tr356C(" sobre un presupuesto de "," against a budget of ")}<strong>${fmtMoney(BAC)}</strong>${tr356C(", el equipo demuestra una ejecución disciplinada. El ",", the team demonstrates disciplined execution. The ")}<strong>${tr356C("CPI de ","CPI of ")}${CPI.toFixed(2)}</strong>${tr356C(" indica que por cada euro invertido se genera más valor que el planificado, mientras que el "," indicates that each euro invested generates more value than planned, while the ")}<strong>${tr356C("SPI de ","SPI of ")}${SPI.toFixed(2)}</strong>${tr356C(" confirma que el ritmo de ejecución supera o iguala el cronograma. "," confirms that execution meets or exceeds the schedule. ")}`;
       } else if (tone === 'alerta') {
-        story += `El proyecto se encuentra <em>${health}</em>. Con un avance de <strong>${pctComp.toFixed(1)}%</strong>, se han consumido <strong>${fmtMoney(AC)}</strong> frente a un valor ganado de <strong>${fmtMoney(EV)}</strong>. El <strong>CPI de ${CPI.toFixed(2)}</strong> ${CPI < 0.85 ? 'indica sobrecosto significativo' : 'está al límite inferior de tolerancia'}, y el <strong>SPI de ${SPI.toFixed(2)}</strong> ${SPI < 0.85 ? 'evidencia retraso crítico en la ejecución' : 'refleja leve retraso en el cronograma'}. `;
+        story += `${tr356C("El proyecto se encuentra ","The project is ")}<em>${health}</em>${tr356C(". Con un avance de ",". With progress of ")}<strong>${pctComp.toFixed(1)}%</strong>${tr356C(", se han consumido ",", spending is ")}<strong>${fmtMoney(AC)}</strong>${tr356C(" frente a un valor ganado de "," against earned value of ")}<strong>${fmtMoney(EV)}</strong>${tr356C(". El ",". The ")}<strong>${tr356C("CPI de ","CPI of ")}${CPI.toFixed(2)}</strong> ${CPI < 0.85 ? tr356C("indica sobrecosto significativo","indicates a significant cost overrun") : tr356C("está al límite inferior de tolerancia","is at the lower tolerance limit")}${tr356C(", y el ",", and the ")}<strong>${tr356C("SPI de ","SPI of ")}${SPI.toFixed(2)}</strong> ${SPI < 0.85 ? tr356C("evidencia retraso crítico en la ejecución","indicates a critical execution delay") : tr356C("refleja leve retraso en el cronograma","reflects a slight schedule delay")}. `;
       } else {
-        story += `El proyecto avanza <em>${health}</em>. El avance acumulado es de <strong>${pctComp.toFixed(1)}%</strong>, con un valor ganado de <strong>${fmtMoney(EV)}</strong> sobre un costo real de <strong>${fmtMoney(AC)}</strong>. El <strong>CPI de ${CPI.toFixed(2)}</strong> y el <strong>SPI de ${SPI.toFixed(2)}</strong> sitúan la ejecución dentro de los rangos aceptables, aunque exigen monitoreo cercano. `;
+        story += `${tr356C("El proyecto avanza ","The project is progressing ")}<em>${health}</em>${tr356C(". El avance acumulado es de ",". Cumulative progress is ")}<strong>${pctComp.toFixed(1)}%</strong>${tr356C(", con un valor ganado de ",", with earned value of ")}<strong>${fmtMoney(EV)}</strong>${tr356C(" sobre un costo real de "," against actual cost of ")}<strong>${fmtMoney(AC)}</strong>${tr356C(". El ",". The ")}<strong>${tr356C("CPI de ","CPI of ")}${CPI.toFixed(2)}</strong>${tr356C(" y el "," and the ")}<strong>${tr356C("SPI de ","SPI of ")}${SPI.toFixed(2)}</strong>${tr356C(" sitúan la ejecución dentro de los rangos aceptables, aunque exigen monitoreo cercano. "," place execution within acceptable ranges, although close monitoring is required. ")}`;
       }
 
       // Monte Carlo
       if (metrics.monteCarlo) {
         const mc = metrics.monteCarlo;
-        story += `<br><br>Según <strong>${CFG.mcIterations} simulaciones Monte Carlo</strong>, el costo final estimado (EAC) tiene una probabilidad del <em>${(mc.probabilityOverBudget * 100).toFixed(0)}%</em> de exceder el presupuesto. El escenario optimista (P10) proyecta <strong>${fmtMoney(mc.p10)}</strong>, el escenario base (P50) <strong>${fmtMoney(mc.p50)}</strong>, y el pesimista (P90) <strong>${fmtMoney(mc.p90)}</strong>. `;
+        story += `<br><br>${tr356C("Según ","According to ")}<strong>${CFG.mcIterations}${tr356C(" simulaciones Monte Carlo"," Monte Carlo simulations")}</strong>${tr356C(", el costo final estimado (EAC) tiene una probabilidad del ",", the estimated final cost (EAC) has a probability of ")}<em>${(mc.probabilityOverBudget * 100).toFixed(0)}%</em>${tr356C(" de exceder el presupuesto. El escenario optimista (P10) proyecta "," of exceeding the budget. The optimistic scenario (P10) projects ")}<strong>${fmtMoney(mc.p10)}</strong>${tr356C(", el escenario base (P50) ",", the base scenario (P50) ")}<strong>${fmtMoney(mc.p50)}</strong>${tr356C(", y el pesimista (P90) ",", and the pessimistic scenario (P90) ")}<strong>${fmtMoney(mc.p90)}</strong>. `;
       }
 
       // Fecha estimada
       if (metrics.eta) {
-        story += `Con la velocidad actual, la finalización se proyecta para el <em>${metrics.eta.eta.toLocaleDateString('es-ES', { year: 'numeric', month: 'long', day: 'numeric' })}</em>, en aproximadamente <strong>${Math.round(metrics.eta.daysNeeded)} días</strong>. `;
+        story += `${tr356C("Con la velocidad actual, la finalización se proyecta para el ","At the current velocity, completion is projected for ")}<em>${metrics.eta.eta.toLocaleDateString(locale356C(), { year: 'numeric', month: 'long', day: 'numeric' })}</em>${tr356C(", en aproximadamente ",", in approximately ")}<strong>${Math.round(metrics.eta.daysNeeded)}${tr356C(" días"," days")}</strong>. `;
       }
 
       // Red neuronal
       if (metrics.nn) {
         const conf = (metrics.nn.confidence * 100).toFixed(1);
-        story += `<br><br>El modelo de <strong>red neuronal entrenado localmente</strong> (${metrics.nn.trainedEpochs} épocas) proyecta una probabilidad de cumplimiento global del <strong>${conf}%</strong>. Las tareas con mayor riesgo predictivo identificadas son: <em>${escapeHtml(metrics.nn.perTask.slice(0, 3).map(t => t.name?.substring(0, 30)).join(', '))}</em>.`;
+        story += `<br><br>${tr356C("El modelo de ","The ")}<strong>${tr356C("red neuronal entrenado localmente","locally trained neural network")}</strong> (${metrics.nn.trainedEpochs}${tr356C(" épocas) proyecta una probabilidad de cumplimiento global del "," epochs) projects an overall probability of meeting the target of ")}<strong>${conf}%</strong>${tr356C(". Las tareas con mayor riesgo predictivo identificadas son: ",". The tasks identified with the highest predicted risk are: ")}<em>${escapeHtml(metrics.nn.perTask.slice(0, 3).map(t => t.name?.substring(0, 30)).join(', '))}</em>.`;
       }
 
       return story;
@@ -1136,7 +1139,7 @@
 
         async respond(question) {
       const k = this.kb;
-      if (!k) return '⚠️ Aún no hay datos. Abre primero el dashboard EVM y pulsa 🧠 IA Analytics.';
+      if (!k) return tr356C("⚠️ Aún no hay datos. Abre primero el dashboard EVM y pulsa 🧠 IA Analytics.","⚠️ No data yet. Open the EVM dashboard first and select 🧠 AI Analytics.");
 
       // Indicador visual
       const log = document.getElementById('ds-chat-log');
@@ -1144,7 +1147,7 @@
       if (log) {
         log.insertAdjacentHTML('beforeend', `
           <div class="ds-chat-msg bot" id="${thinkingId}">
-            <div class="ds-chat-bubble">🧠 Analizando datos del proyecto...</div>
+            <div class="ds-chat-bubble">${tr356C("🧠 Analizando datos del proyecto...","🧠 Analyzing project data...")}</div>
           </div>
         `);
         log.scrollTop = log.scrollHeight;
@@ -1158,7 +1161,7 @@
       if (esPreguntaHistorica) {
         if (log) {
           const thinkEl = document.getElementById(thinkingId);
-          if (thinkEl) thinkEl.querySelector('.ds-chat-bubble').textContent = '📚 Consultando histórico...';
+          if (thinkEl) thinkEl.querySelector('.ds-chat-bubble').textContent = tr356C("📚 Consultando histórico...","📚 Checking history...");
         }
         historicalContext = await this.fetchHistoricalContext();
       }
@@ -1253,7 +1256,7 @@
                 document.getElementById(thinkingId)?.remove();
 
         if (!data.success) {
-          return `⚠️ ${data.error || 'No se pudo obtener respuesta del asistente.'}`;
+          return `⚠️ ${data.error || tr356C("No se pudo obtener respuesta del asistente.","Could not obtain an assistant response.")}`;
         }
 
         // 💬 Guardar conversación en MongoDB (silencioso, no bloquea UX)
@@ -1264,7 +1267,7 @@
       } catch (error) {
         document.getElementById(thinkingId)?.remove();
         console.error('❌ Error consultando IA:', error);
-        return '⚠️ Error de conexión con el asistente IA. Verifica tu conexión e intenta de nuevo.';
+        return tr356C("⚠️ Error de conexión con el asistente IA. Verifica tu conexión e intenta de nuevo.","⚠️ AI assistant connection error. Check your connection and try again.");
       }
     },
 
@@ -1380,7 +1383,7 @@
        async open() {
       const data = DataExtractor.extract();
       if (!data) {
-        alert('⚠️ Abre primero el dashboard EVM (Costos) para poder analizarlo.');
+        alert(tr356C("⚠️ Abre primero el dashboard EVM (Costos) para poder analizarlo.","⚠️ Open the EVM Costs dashboard first to analyze it."));
         return;
       }
 
@@ -1517,15 +1520,15 @@
                 <div class="ds-header-brand">
                   <div class="ds-logo">🧠</div>
                   <div>
-                    <h1 class="ds-title">IA EXECUTIVE ANALYTICS</h1>
+                    <h1 class="ds-title">${tr356C("IA EXECUTIVE ANALYTICS","AI EXECUTIVE ANALYTICS")}</h1>
                     <div class="ds-subtitle">Machine Learning · Deep Learning · Predictive Suite</div>
                   </div>
                 </div>
                 <div class="ds-header-actions">
-                  <button class="ds-btn ds-btn-primary" onclick="window.EVMAI.openHistory()">📚 Historial</button>
-                  <button class="ds-btn ds-btn-primary" onclick="window.EVMAI.openComparison()">⚖️ Comparar</button>
-                  <button class="ds-btn ds-btn-primary" onclick="window.EVMAI.exportReport()">📄 Exportar Reporte</button>
-                  <button class="ds-btn ds-btn-danger" onclick="window.EVMAI.close()">✕ Cerrar</button>
+                  <button class="ds-btn ds-btn-primary" onclick="window.EVMAI.openHistory()">${tr356C("📚 Historial","📚 History")}</button>
+                  <button class="ds-btn ds-btn-primary" onclick="window.EVMAI.openComparison()">${tr356C("⚖️ Comparar","⚖️ Compare")}</button>
+                  <button class="ds-btn ds-btn-primary" onclick="window.EVMAI.exportReport()">${tr356C("📄 Exportar Reporte","📄 Export Report")}</button>
+                  <button class="ds-btn ds-btn-danger" onclick="window.EVMAI.close()">${tr356C("✕ Cerrar","✕ Close")}</button>
                 </div>
               </div>
               <div class="ds-header-bottom">
@@ -1534,7 +1537,7 @@
                   <button class="ds-role-btn" data-role="CEO" title="Chief Executive Officer">👔 CEO</button>
                   <button class="ds-role-btn" data-role="COO" title="Chief Operating Officer">⚙️ COO</button>
                   <button class="ds-role-btn ds-role-active" data-role="PMO" title="Project Management Officer">🎯 PMO</button>
-                  <button class="ds-role-btn" data-role="Auditor" title="Auditor Senior">🔍 Auditor</button>
+                  <button class="ds-role-btn" data-role="Auditor" title="${tr356C("Auditor Senior","Senior Auditor")}">🔍 Auditor</button>
                 </div>
               </div>
             </div>
@@ -1548,34 +1551,34 @@
               <!-- KPI PREDICTIVOS -->
               <div class="ds-grid-4">
                 <div class="ds-kpi" style="--c:#a78bfa">
-                  <div class="ds-kpi-label">EAC · Proyección P50</div>
+                  <div class="ds-kpi-label">${tr356C("EAC · Proyección P50","EAC · P50 Forecast")}</div>
                   <div class="ds-kpi-value">${fmtMoney(EAC)}</div>
-                  <div class="ds-kpi-sub">Escenario base Monte Carlo</div>
+                  <div class="ds-kpi-sub">${tr356C("Escenario base Monte Carlo","Monte Carlo base scenario")}</div>
                 </div>
                 <div class="ds-kpi" style="--c:${VAC >= 0 ? '#22c55e' : '#ef4444'}">
-                  <div class="ds-kpi-label">VAC · Variación Final</div>
+                  <div class="ds-kpi-label">${tr356C("VAC · Variación Final","VAC · Variance at Completion")}</div>
                   <div class="ds-kpi-value">${VAC >= 0 ? '+' : '-'}${fmtMoney(Math.abs(VAC))}</div>
-                  <div class="ds-kpi-sub">${VAC >= 0 ? 'Ahorro proyectado' : 'Sobrecosto proyectado'}</div>
+                  <div class="ds-kpi-sub">${VAC >= 0 ? tr356C("Ahorro proyectado","Projected savings") : tr356C("Sobrecosto proyectado","Projected overrun")}</div>
                 </div>
                 <div class="ds-kpi" style="--c:#67e8f9">
-                  <div class="ds-kpi-label">Probabilidad de Sobrecosto</div>
+                  <div class="ds-kpi-label">${tr356C("Probabilidad de Sobrecosto","Probability of Cost Overrun")}</div>
                   <div class="ds-kpi-value">${(metrics.monteCarlo.probabilityOverBudget * 100).toFixed(0)}%</div>
-                  <div class="ds-kpi-sub">${CFG.mcIterations} simulaciones</div>
+                  <div class="ds-kpi-sub">${CFG.mcIterations}${tr356C(" simulaciones"," simulations")}</div>
                 </div>
                 <div class="ds-kpi" style="--c:${metrics.nn ? (metrics.nn.confidence >= 0.7 ? '#22c55e' : metrics.nn.confidence >= 0.4 ? '#f59e0b' : '#ef4444') : '#a78bfa'}">
-                  <div class="ds-kpi-label">Confianza Red Neuronal</div>
+                  <div class="ds-kpi-label">${tr356C("Confianza Red Neuronal","Neural Network Confidence")}</div>
                   <div class="ds-kpi-value">${metrics.nn ? (metrics.nn.confidence * 100).toFixed(1) + '%' : 'N/A'}</div>
-                  <div class="ds-kpi-sub">MLP 4-5-1 entrenada local</div>
+                  <div class="ds-kpi-sub">${tr356C("MLP 4-5-1 entrenada local","Locally trained MLP 4-5-1")}</div>
                 </div>
               </div>
 
               <!-- MONTE CARLO + ETA -->
               <div class="ds-grid-2">
                 <div class="ds-card">
-                  <h3 class="ds-card-title">🎲 Simulación Monte Carlo</h3>
+                  <h3 class="ds-card-title">${tr356C("🎲 Simulación Monte Carlo","🎲 Monte Carlo Simulation")}</h3>
                   <div style="display:flex;flex-direction:column;gap:14px;">
                     ${['p10', 'p50', 'p90'].map((k, i) => {
-                      const labels = ['Optimista (P10)', 'Base (P50)', 'Pesimista (P90)'];
+                      const labels = [tr356C("Optimista (P10)","Optimistic (P10)"), 'Base (P50)', tr356C("Pesimista (P90)","Pessimistic (P90)")];
                       const colors = ['#22c55e', '#a78bfa', '#ef4444'];
                       const val = metrics.monteCarlo[k];
                       const pct = (val / metrics.monteCarlo.p90) * 100;
@@ -1592,70 +1595,70 @@
                 </div>
 
                 <div class="ds-card">
-                  <h3 class="ds-card-title">📅 Proyección Temporal</h3>
+                  <h3 class="ds-card-title">${tr356C("📅 Proyección Temporal","📅 Time Forecast")}</h3>
                   ${metrics.eta ? `
                     <div style="font-size:14px;line-height:1.8;color:#ddd6fe;">
-                      <div style="margin-bottom:12px;">Con la velocidad actual, el proyecto finalizará el:</div>
+                      <div style="margin-bottom:12px;">${tr356C("Con la velocidad actual, el proyecto finalizará el:","At the current velocity, the project will finish on:")}</div>
                       <div style="font-size:22px;font-weight:900;color:#67e8f9;margin-bottom:16px;">
-                        ${metrics.eta.eta.toLocaleDateString('es-ES', { year: 'numeric', month: 'long', day: 'numeric' })}
+                        ${metrics.eta.eta.toLocaleDateString(locale356C(), { year: 'numeric', month: 'long', day: 'numeric' })}
                       </div>
                       <div style="display:flex;gap:20px;font-size:12px;">
                         <div>
-                          <div style="color:#a78bfa;font-size:10px;letter-spacing:2px;">DÍAS RESTANTES</div>
+                          <div style="color:#a78bfa;font-size:10px;letter-spacing:2px;">${tr356C("DÍAS RESTANTES","DAYS REMAINING")}</div>
                           <div style="font-size:20px;font-weight:800;color:#fff;margin-top:4px;">${Math.round(metrics.eta.daysNeeded)}</div>
                         </div>
                         <div>
-                          <div style="color:#a78bfa;font-size:10px;letter-spacing:2px;">VELOCIDAD</div>
-                          <div style="font-size:20px;font-weight:800;color:#fff;margin-top:4px;">${fmtMoney(metrics.eta.velocity)}/día</div>
+                          <div style="color:#a78bfa;font-size:10px;letter-spacing:2px;">${tr356C("VELOCIDAD","VELOCITY")}</div>
+                          <div style="font-size:20px;font-weight:800;color:#fff;margin-top:4px;">${fmtMoney(metrics.eta.velocity)}${tr356C("/día","/day")}</div>
                         </div>
                       </div>
                     </div>
-                  ` : `<div style="color:#a78bfa;font-size:13px;">No hay suficientes datos temporales para proyectar la fecha de finalización.</div>`}
+                  ` : `<div style="color:#a78bfa;font-size:13px;">${tr356C("No hay suficientes datos temporales para proyectar la fecha de finalización.","Insufficient time data to forecast the completion date.")}</div>`}
                 </div>
               </div>
 
               <!-- CLUSTERING + ANOMALÍAS -->
               <div class="ds-grid-2">
                 <div class="ds-card">
-                  <h3 class="ds-card-title">🧬 Clustering de Tareas (K-means)</h3>
+                  <h3 class="ds-card-title">${tr356C("🧬 Clustering de Tareas (K-means)","🧬 Task Clustering (K-means)")}</h3>
                   <div class="ds-cluster">
                     ${(metrics.clusters || []).map(c => `
                       <div class="ds-cluster-item" style="--c:${c.color};--bd:${c.color}44;--bg:linear-gradient(160deg, ${c.color}22, rgba(12,6,30,0.9));">
                         <div style="font-size:24px;margin-bottom:6px;">${c.label.split(' ')[0]}</div>
                         <strong style="color:${c.color}">${c.count}</strong>
-                        <span>${c.label.split(' ').slice(1).join(' ')}</span>
-                        <div style="font-size:10px;color:#a78bfa;margin-top:6px;">Prog. medio: ${c.centroid}%</div>
+                        <span>${tr356C(c.label.split(' ').slice(1).join(' '), ({'Críticas':'Critical','En desarrollo':'In progress','Saludables':'Healthy'})[c.label.split(' ').slice(1).join(' ')] || c.label.split(' ').slice(1).join(' '))}</span>
+                        <div style="font-size:10px;color:#a78bfa;margin-top:6px;">${tr356C("Prog. medio: ","Avg. progress: ")}${c.centroid}%</div>
                       </div>
                     `).join('')}
                   </div>
                 </div>
 
                 <div class="ds-card">
-                  <h3 class="ds-card-title">🚨 Anomalías Detectadas</h3>
+                  <h3 class="ds-card-title">${tr356C("🚨 Anomalías Detectadas","🚨 Detected Anomalies")}</h3>
                   ${metrics.anomalies.length ? `
                     ${metrics.anomalies.slice(0, 6).map(a => `
                       <div class="ds-anomaly">
                         <strong>${escapeHtml(a.task?.substring(0, 45))}</strong><br>
-                        Progreso ${escapeHtml(a.progress)}% · Z-score: ${a.z} · <em>${a.type}</em>
+                        ${tr356C("Progreso","Progress")} ${escapeHtml(a.progress)}% · Z-score: ${a.z} · <em>${tr356C(a.type, ({atrasada:'Behind',adelantada:'Ahead',vencida:'Overdue'})[a.type] || a.type)}</em>
                       </div>
                     `).join('')}
-                  ` : `<div style="color:#22c55e;font-size:13px;">✅ No se detectaron anomalías estadísticas.</div>`}
+                  ` : `<div style="color:#22c55e;font-size:13px;">${tr356C("✅ No se detectaron anomalías estadísticas.","✅ No statistical anomalies detected.")}</div>`}
                 </div>
               </div>
 
               <!-- RED NEURONAL -->
               ${metrics.nn ? `
                 <div class="ds-card">
-                  <h3 class="ds-card-title">🧠 Predicción Red Neuronal (MLP 4-5-1)</h3>
+                  <h3 class="ds-card-title">${tr356C("🧠 Predicción Red Neuronal (MLP 4-5-1)","🧠 Neural Network Prediction (MLP 4-5-1)")}</h3>
                   <div style="display:grid;grid-template-columns:1fr 2fr;gap:24px;align-items:center;">
                     <div style="text-align:center;">
                       <div style="font-size:56px;font-weight:900;color:${metrics.nn.confidence >= 0.7 ? '#22c55e' : metrics.nn.confidence >= 0.4 ? '#f59e0b' : '#ef4444'};text-shadow:0 0 30px currentColor;">
                         ${(metrics.nn.confidence * 100).toFixed(0)}%
                       </div>
-                      <div style="font-size:11px;color:#a78bfa;letter-spacing:2px;text-transform:uppercase;margin-top:6px;">Confianza de Cumplimiento</div>
+                      <div style="font-size:11px;color:#a78bfa;letter-spacing:2px;text-transform:uppercase;margin-top:6px;">${tr356C("Confianza de Cumplimiento","Completion Confidence")}</div>
                     </div>
                     <div>
-                      <div style="font-size:12px;color:#a78bfa;letter-spacing:2px;margin-bottom:10px;">TAREAS CON MAYOR RIESGO PREDICTIVO</div>
+                      <div style="font-size:12px;color:#a78bfa;letter-spacing:2px;margin-bottom:10px;">${tr356C("TAREAS CON MAYOR RIESGO PREDICTIVO","TASKS WITH HIGHEST PREDICTED RISK")}</div>
                       ${metrics.nn.perTask.map(t => `
                         <div style="margin-bottom:10px;">
                           <div style="display:flex;justify-content:space-between;font-size:12px;color:#ddd6fe;margin-bottom:4px;">
@@ -1672,7 +1675,7 @@
 
               <!-- RECOMENDACIONES -->
               <div class="ds-card">
-                <h3 class="ds-card-title">💡 Recomendaciones Priorizadas</h3>
+                <h3 class="ds-card-title">${tr356C("💡 Recomendaciones Priorizadas","💡 Prioritized Recommendations")}</h3>
                 ${metrics.recommendations.map(r => `
                   <div class="ds-rec" style="--c:${r.c};">
                     <div class="ds-rec-badge">${r.p}</div>
@@ -1686,35 +1689,35 @@
 
               <!-- ASISTENTE IA -->
               <div class="ds-card">
-                <h3 class="ds-card-title">🤖 Asistente IA Ejecutivo</h3>
+                <h3 class="ds-card-title">${tr356C("🤖 Asistente IA Ejecutivo","🤖 Executive AI Assistant")}</h3>
                 <div class="ds-chat-wrap">
                   <div class="ds-chat-suggest">
-                    <span class="ds-chat-chip" data-q="¿Cuál es el CPI?">CPI</span>
-                    <span class="ds-chat-chip" data-q="¿Cuándo termina el proyecto?">Fecha fin</span>
-                    <span class="ds-chat-chip" data-q="¿Qué debo hacer?">Recomendaciones</span>
-                    <span class="ds-chat-chip" data-q="¿Cuál es la probabilidad de sobrecosto?">Monte Carlo</span>
-                    <span class="ds-chat-chip" data-q="¿Qué anomalías detectaste?">Anomalías</span>
-                    <span class="ds-chat-chip" data-q="ayuda">Ayuda</span>
+                    <span class="ds-chat-chip" data-q="${tr356C("¿Cuál es el CPI?","What is the CPI?")}">CPI</span>
+                    <span class="ds-chat-chip" data-q="${tr356C("¿Cuándo termina el proyecto?","When will the project finish?")}">${tr356C("Fecha fin","Finish date")}</span>
+                    <span class="ds-chat-chip" data-q="${tr356C("¿Qué debo hacer?","What should I do?")}">${tr356C("Recomendaciones","Recommendations")}</span>
+                    <span class="ds-chat-chip" data-q="${tr356C("¿Cuál es la probabilidad de sobrecosto?","What is the probability of a cost overrun?")}">Monte Carlo</span>
+                    <span class="ds-chat-chip" data-q="${tr356C("¿Qué anomalías detectaste?","What anomalies did you detect?")}">${tr356C("Anomalías","Anomalies")}</span>
+                    <span class="ds-chat-chip" data-q="${tr356C("ayuda","help")}">${tr356C("Ayuda","Help")}</span>
                   </div>
                   <div class="ds-chat-log" id="ds-chat-log">
                     <div class="ds-chat-msg bot">
-                      <div class="ds-chat-bubble">👋 Hola. Soy tu analista ejecutivo IA. Puedo responder sobre finanzas, cronograma, tareas, predicciones, anomalías y recomendaciones del proyecto <strong>${escapeHtml(project?.name || '')}</strong>. ¿Qué quieres saber?</div>
+                      <div class="ds-chat-bubble">${tr356C("👋 Hola. Soy tu analista ejecutivo IA. Puedo responder sobre finanzas, cronograma, tareas, predicciones, anomalías y recomendaciones del proyecto ","👋 Hello. I am your executive AI analyst. I can answer questions about finances, schedule, tasks, predictions, anomalies and recommendations for project ")}<strong>${escapeHtml(project?.name || '')}</strong>${tr356C(". ¿Qué quieres saber?",". What would you like to know?")}</div>
                     </div>
                   </div>
-                                                     <div class="ds-mic-status" id="ds-mic-status">🎤 Grabando... Habla con claridad y vuelve a pulsar el micrófono para transcribir.</div>
+                                                     <div class="ds-mic-status" id="ds-mic-status">${tr356C("🎤 Grabando... Habla con claridad y vuelve a pulsar el micrófono para transcribir.","🎤 Recording... Speak clearly and press the microphone again to transcribe.")}</div>
                   <div class="ds-image-preview" id="ds-image-preview">
                     <img class="ds-image-preview-thumb" id="ds-image-preview-thumb" alt="Preview" />
                     <div class="ds-image-preview-info">
                       <div class="ds-image-preview-name" id="ds-image-preview-name">imagen.jpg</div>
                       <div class="ds-image-preview-size" id="ds-image-preview-size">0 KB</div>
                     </div>
-                    <button class="ds-image-preview-remove" id="ds-image-preview-remove">✕ Quitar</button>
+                    <button class="ds-image-preview-remove" id="ds-image-preview-remove">${tr356C("✕ Quitar","✕ Remove")}</button>
                   </div>
                   <div class="ds-chat-input-row">
-                    <input class="ds-chat-input" id="ds-chat-input" placeholder="Escribe tu pregunta, adjunta imagen o usa el micrófono..." />
-                    <button class="ds-btn-attach" id="ds-btn-attach" title="Adjuntar imagen">📎</button>
-                    <button class="ds-btn-mic" id="ds-btn-mic" title="Grabar pregunta por voz">🎤</button>
-                    <button class="ds-chat-send" id="ds-chat-send">Enviar</button>
+                    <input class="ds-chat-input" id="ds-chat-input" placeholder="${tr356C("Escribe tu pregunta, adjunta imagen o usa el micrófono...","Type your question, attach an image or use the microphone...")}" />
+                    <button class="ds-btn-attach" id="ds-btn-attach" title="${tr356C("Adjuntar imagen","Attach image")}">📎</button>
+                    <button class="ds-btn-mic" id="ds-btn-mic" title="${tr356C("Grabar pregunta por voz","Record a voice question")}">🎤</button>
+                    <button class="ds-chat-send" id="ds-chat-send">${tr356C("Enviar","Send")}</button>
                   </div>
                                    <input type="file" id="ds-file-input" accept="image/jpeg,image/png,image/webp,image/gif,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/msword" style="display:none" />
                 </div>
@@ -1723,7 +1726,7 @@
             </div>
 
             <div class="ds-footer">
-              Reporte generado ${new Date().toLocaleString('es-ES')} · IA Executive Analytics · CONFIDENCIAL
+              ${tr356C("Reporte generado ","Report generated ")}${new Date().toLocaleString(locale356C())}${tr356C(" · IA Executive Analytics · CONFIDENCIAL"," · AI Executive Analytics · CONFIDENTIAL")}
             </div>
           </div>
         </div>
@@ -2888,7 +2891,7 @@
     if (!headerActions) return;
     const btn = document.createElement('button');
     btn.className = 'ds-btn-ia';
-    btn.innerHTML = '🧠 IA Analytics';
+    btn.innerHTML = tr356C("🧠 IA Analytics","🧠 AI Analytics");
     btn.onclick = () => UI.open();
     headerActions.insertBefore(btn, headerActions.firstChild);
     console.log('🧠 [DataScience] Botón IA inyectado');
