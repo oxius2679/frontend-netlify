@@ -242,18 +242,22 @@
     return true;
   }
 
-  function aplicarDelta357B(data){
+  function aplicarDelta357C(data, avisar=()=>{}){
+ const no=motivo=>{avisar(motivo);return false;};
  try{
-  if(saving||window.__dragInProgress||window.__dragMode)return false;
+  if(saving||window.__dragInProgress||window.__dragMode)return no('edicion_activa');
   const ctx=obtenerContexto(),id=String(data.projectDbId??data.projectId),d=data.movimiento357B;
-  if(!d||typeof d.taskId!=='string'||!['pending','inProgress','completed','overdue'].includes(d.newStatus))return false;
-  if(Object.hasOwn(d,'progress')&&(!Number.isFinite(d.progress)||d.progress<0||d.progress>100))return false;
+  if(!d||typeof d.taskId!=='string'||!['pending','inProgress','completed','overdue'].includes(d.newStatus))return no('sin_delta_valido');
+  if(Object.hasOwn(d,'progress')&&(!Number.isFinite(d.progress)||d.progress<0||d.progress>100))return no('progreso_invalido');
   const p=buscar(id),vista=ctx.vistas.get(id),v=ctx.modulo.obtenerVersion(id);
-  if(!vigente(ctx)||!p||!vista?.editable||ctx.sinBase.has(id)||ctx.modulo.tienePendientes(id)||!v||String(v.projectId)!==id||String(v.usuarioId)!==ctx.uid||v.huella!==d.huellaAnterior||!iguales(v.base?.tasks,p.tasks)||!iguales(vista.tareas,p.tasks))return false;
-  const ts=p.tasks.filter(t=>String(t.id)===d.taskId);if(ts.length!==1||ts[0].status===d.newStatus)return false;
+  if(!vigente(ctx)||!p||!vista?.editable||ctx.sinBase.has(id)||ctx.modulo.tienePendientes(id))return no('vista_no_editable_o_pendiente');
+  if(!v||String(v.projectId)!==id||String(v.usuarioId)!==ctx.uid||v.huella!==d.huellaAnterior)return no('version_distinta');
+  if(!iguales(v.base?.tasks,p.tasks)||!iguales(vista.tareas,p.tasks))return no('tareas_locales_distintas');
+  const ts=p.tasks.filter(t=>String(t.id)===d.taskId);if(ts.length!==1||ts[0].status===d.newStatus)return no('tarea_ambigua_o_ya_actualizada');
   const tarea={...cloneDeep(ts[0]),status:d.newStatus,...(Object.hasOwn(d,'progress')?{progress:d.progress}:{})};
-  return aplicarMovimientoConfirmado({...data,task:tarea,taskId:d.taskId,newStatus:d.newStatus});
- }catch(_){return false;}
+  const ok=aplicarMovimientoConfirmado({...data,task:tarea,taskId:d.taskId,newStatus:d.newStatus});
+  avisar(ok?'directo':'vista_rechazada');return ok;
+ }catch(_){return no('error_local');}
 }
 
   // Una notificacion HTTP confirmada necesita leer solo su proyecto,
@@ -720,12 +724,16 @@
           return;
         }
         if (evento === 'task-changed') {
-          if(socket.auth?.token===localStorage.getItem('authToken')&&aplicarDelta357B(data)){
-            console.log('[Zacky 357B] Movimiento confirmado aplicado sin esperar HTTP');
-            revisarMovimientosZacky();return;
+          const inicioReceptor357C=performance.now();let motivo357C='sesion_distinta';
+          if(socket.auth?.token===localStorage.getItem('authToken')&&aplicarDelta357C(data,m=>{motivo357C=m;})){
+            revisarMovimientosZacky();
+            console.info('ZACKY 357C | receptor=directo | aplicar_ms='+Math.round(performance.now()-inicioReceptor357C));return;
           }
           const id = String(data.projectDbId ?? data.projectId);
-          refrescarTareasConfirmadasZacky(id).then(ok => { if (!ok) solicitarRefresco(); });
+          refrescarTareasConfirmadasZacky(id).then(ok => {
+            console.info('ZACKY 357C | receptor='+(ok?'lectura':'refresco_general')+' | motivo='+motivo357C+' | parcial_ms='+Math.round(performance.now()-inicioReceptor357C));
+            if (!ok) solicitarRefresco();
+          });
           return;
         }
         solicitarRefresco();
@@ -923,7 +931,8 @@
   },true);
   window.addEventListener('dragend',()=>{if(arrastre342)limpiarArrastre342();},true);
 
-  async function guardarMovimiento342(m) {
+  async function guardarMovimiento342(m, inicioCola357C=performance.now()) {
+    const inicioEmisor357C=performance.now();
     const {ctx,id,taskId,destino,base}=m;
     let p=buscar(id);
     const vista=ctx.vistas.get(id);
@@ -940,6 +949,7 @@
     if(!tareasLocales)throw Error('TAREA_NO_DISPONIBLE');
     const sesion=identidadActual();
     if(!sesion||!vigente(ctx))throw Error('SESION_NO_DISPONIBLE');
+    const inicioHttp357C=performance.now();
     // Se envia una version firmada, no un POST legacy ni un cambio local fingido.
     const controller=new AbortController();
     const timeout=setTimeout(()=>controller.abort(),30000);
@@ -952,6 +962,7 @@
       });
       data=await res.json();
     } finally {clearTimeout(timeout);}
+    const finHttp357C=performance.now();
     if(!res.ok||!data?.success||!version342(data.version,ctx,id))throw Error(data?.code||'HTTP_'+res.status);
     const confirmadas=data.version.base.tasks;
     const confirmada=confirmadas.filter(t=>String(t.id)===taskId);
@@ -970,6 +981,7 @@
       const selected=getProject(), lista=syncArrays(unifyProjects());
       terminarMovimientoZacky(m);
       if(getCanonicalProjectId()===id)repaint(lista,selected,false);
+      console.info('ZACKY 357C | emisor=confirmado | cola_ms='+Math.round(inicioEmisor357C-inicioCola357C)+' | preparacion_ms='+Math.round(inicioHttp357C-inicioEmisor357C)+' | http_ms='+Math.round(finHttp357C-inicioHttp357C)+' | vista_ms='+Math.round(performance.now()-finHttp357C));
       aviso342('Movimiento guardado en el servidor.','Task movement saved on the server.','success');
       return;
     }
@@ -984,8 +996,9 @@
     if(vistasMovimientosZacky.get(m.clave)!==m||m.enCurso||!vigente(m.ctx))return;
     const ctx=m.ctx;
     m.enCurso=true;saving++;saveEpoch++;
+    const inicioCola357C=performance.now();
     const turno=(ctx.colaGeneral||Promise.resolve()).then(async()=>{
-      try { await guardarMovimiento342(m); }
+      try { await guardarMovimiento342(m,inicioCola357C); }
       catch(error){ terminarMovimientoZacky(m,error?.message||'ERROR_MOVIMIENTO'); }
       finally {m.enCurso=false;saving--;if(refrescoSolicitado)solicitarRefresco();}
     });
