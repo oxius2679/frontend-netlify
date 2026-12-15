@@ -89,7 +89,8 @@ if (typeof window.obtenerProyectoActual !== 'function') {
 // ============================================================
 
 // 1. abrirPanelCompleto
-window.abrirPanelCompleto = function() {
+window.abrirPanelCompleto = function(zackyIdiomaArg) {
+    const zackyIdiomaTx=window.ZackyPMIdioma359K3B2B?.isPending(zackyIdiomaArg)?zackyIdiomaArg:null;
     const zackyGate = window.ZackyLicenciasNavegacion;
     if (!zackyGate || zackyGate.modo !== 'nuevo') return;
     if (zackyGate && zackyGate.modo === 'nuevo') {
@@ -175,7 +176,11 @@ header.appendChild(tabsContainer);
     closeBtn.textContent = window.translations.closeButton;
     closeBtn.style.cssText = 'background:rgba(239,68,68,0.2); border:1px solid #ef4444; color:#ef4444; padding:8px 16px; border-radius:8px; cursor:pointer;';
     closeBtn.onclick = () => overlay.remove();
-    header.appendChild(closeBtn);
+    const zackyIdiomaButtons=document.createElement('div');
+    zackyIdiomaButtons.style.cssText='display:flex;gap:10px;flex-wrap:wrap;';
+    if(window.ZackyPMIdioma359K3B2B)zackyIdiomaButtons.appendChild(window.ZackyPMIdioma359K3B2B.button(overlay,()=>activeTab,'es'));
+    zackyIdiomaButtons.appendChild(closeBtn);
+    header.appendChild(zackyIdiomaButtons);
 
     panel.appendChild(header);
 
@@ -190,7 +195,7 @@ zacky359k2Scroll.setAttribute('aria-label','PM Virtual');
 zacky359k2Scroll.appendChild(contentDiv);
 panel.appendChild(zacky359k2Scroll);
     overlay.appendChild(panel);
-    document.body.appendChild(overlay);
+    if(!zackyIdiomaTx)document.body.appendChild(overlay);
 
     function cargarContenido(tabId) {
         if (tabId === 'agents359a') window.renderZackyPMCommand359A(contentDiv);
@@ -218,8 +223,9 @@ else if (tabId === 'dashboard') window.renderPmVirtualStats(contentDiv);
         else if (tabId === 'scrum') window.renderScrum && window.renderScrum(contentDiv);
     }
 
-    cargarContenido(activeTab);
+    if(zackyIdiomaTx){const p359k=window.projects?.[window.currentProjectIndex];if(p359k?.id==null||String(p359k.id)!==zackyIdiomaTx.pid)throw Error('EN project mismatch');window.ZackyPMIdioma359K3B2B.mount(zackyIdiomaTx,overlay,()=>cargarContenido(activeTab));}else cargarContenido(activeTab);
 };
+window.ZackyAbrirPMEN359K3B2B=window.abrirPanelCompleto;
 
 // 2. renderDocumentos (con window.translations)
 window.renderDocumentos = function(container) {
@@ -2472,7 +2478,8 @@ if (window.I18N) {
 // 1. abrirPanelCompleto
 // Dentro de cargarIngles, después de definir window.I18N y las demás funciones:
 
-window.abrirPanelCompleto = function() {
+window.abrirPanelCompleto = function(zackyIdiomaArg) {
+    const zackyIdiomaTx=window.ZackyPMIdioma359K3B2B?.isPending(zackyIdiomaArg)?zackyIdiomaArg:null;
     const zackyGate = window.ZackyLicenciasNavegacion;
     if (!zackyGate || zackyGate.modo !== 'nuevo') return;
     if (zackyGate && zackyGate.modo === 'nuevo') {
@@ -2558,7 +2565,11 @@ header.appendChild(tabsContainer);
     closeBtn.textContent = window.I18N.closeButton;
     closeBtn.style.cssText = 'background:rgba(239,68,68,0.2); border:1px solid #ef4444; color:#ef4444; padding:8px 16px; border-radius:8px; cursor:pointer;';
     closeBtn.onclick = () => overlay.remove();
-    header.appendChild(closeBtn);
+    const zackyIdiomaButtons=document.createElement('div');
+    zackyIdiomaButtons.style.cssText='display:flex;gap:10px;flex-wrap:wrap;';
+    if(window.ZackyPMIdioma359K3B2B)zackyIdiomaButtons.appendChild(window.ZackyPMIdioma359K3B2B.button(overlay,()=>activeTab,'es'));
+    zackyIdiomaButtons.appendChild(closeBtn);
+    header.appendChild(zackyIdiomaButtons);
 
     panel.appendChild(header);
 
@@ -2573,7 +2584,7 @@ zacky359k2Scroll.setAttribute('aria-label','PM Virtual');
 zacky359k2Scroll.appendChild(contentDiv);
 panel.appendChild(zacky359k2Scroll);
     overlay.appendChild(panel);
-    document.body.appendChild(overlay);
+    if(!zackyIdiomaTx)document.body.appendChild(overlay);
 
     function cargarContenido(tabId) {
         if (tabId === 'agents359a') window.renderZackyPMCommand359A(contentDiv);
@@ -2601,8 +2612,9 @@ else if (tabId === 'dashboard') window.renderPmVirtualStats(contentDiv);
         else if (tabId === 'scrum') window.renderScrum && window.renderScrum(contentDiv);
     }
 
-    cargarContenido(activeTab);
+    if(zackyIdiomaTx){const p359k=window.projects?.[window.currentProjectIndex];if(p359k?.id==null||String(p359k.id)!==zackyIdiomaTx.pid)throw Error('EN project mismatch');window.ZackyPMIdioma359K3B2B.mount(zackyIdiomaTx,overlay,()=>cargarContenido(activeTab));}else cargarContenido(activeTab);
 };
+window.ZackyAbrirPMEN359K3B2B=window.abrirPanelCompleto;
 // 2. renderDocumentos
 window.renderDocumentos = function(container) {
   if (!container) return;

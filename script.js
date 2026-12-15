@@ -27037,7 +27037,55 @@ function renderPmVirtualStats(container) {
 
 
 // ========== PANEL PRINCIPAL ==========
-function abrirPanelCompleto() {
+window.ZackyPMIdioma359K3B2B=(function makeSwitch(w,d,openES){
+ let pending=null;
+ const id=()=>{const p=w.obtenerProyectoActual?.();return p?.id!=null&&String(p.id).length?String(p.id):null;};
+ const index=()=>String(w.currentProjectIndex);
+ const lang=el=>{const s=el?.querySelector('.zacky359k-family')?.textContent.trim();return s==='Dirección'?'es':s==='Direction'?'en':null;};
+ const isPending=t=>!!t&&t===pending;
+ const notify=(target)=>w.alert?.(target==='en'?'No se pudo cambiar el idioma de forma segura. Se conserva la vista actual.':'Could not switch language safely. The current view is preserved.');
+ function button(old,active,target){
+  const b=d.createElement('button');b.type='button';b.textContent=target==='en'?'🌐 EN':'🌐 ES';b.title=target==='en'?'Cambiar a inglés desde Dashboard':'Switch to Spanish from Dashboard';
+  b.style.cssText='background:linear-gradient(135deg,#3b82f6,#8b5cf6);border:none;color:white;padding:8px 20px;border-radius:8px;cursor:pointer;font-weight:bold;font-size:14px;';
+  b.onclick=()=>change(old,active(),target);return b;
+ }
+ function change(old,active,target){
+  if(pending)return false;
+  if(active!=='dashboard'){w.alert?.(target==='en'?'Para cambiar el idioma de forma segura, abre Dashboard. Conserva antes cualquier trabajo sin guardar.':'To switch language safely, open Dashboard. Preserve any unsaved work first.');return false;}
+  try{
+   const sel=old.querySelector('#pmVirtualProjectSelector'),header=old.querySelector('.zacky359k-header'),scroll=old.querySelector('.zacky359k2-scroll');
+   const wrapper=sel?.parentElement,nav=header?.querySelector('.zacky359k-nav'),label=wrapper?.children[1];
+   const pid=id(),idx=index(),from=lang(old);
+   if(d.getElementById('pmVirtualPanel')!==old||!pid||!sel||!header||!scroll||!nav||!label||wrapper.parentElement!==header||!/^\d+$/.test(idx)||sel.value!==idx||!from||target!==(from==='es'?'en':'es')||label.textContent!==(from==='es'?'Proyecto:':'Project:'))throw Error('identidad o estructura');
+   const route=target==='es'?openES:w.ZackyAbrirPMEN359K3B2B;
+   if(typeof route!=='function')throw Error('ruta no disponible');
+   const t={old,header,scroll,wrapper,nav,label,pid,idx,from,target,sel,scrolls:[header.scrollLeft,header.scrollTop,scroll.scrollLeft,scroll.scrollTop],done:false};
+   pending=t;route(t);if(!t.done)throw Error('apertura no completada');return true;
+  }catch(e){w.console?.warn?.('359K3B2B:',e.message);notify(target);return false;}finally{pending=null;}
+ }
+ function mount(t,next,render){
+  if(!isPending(t)||d.getElementById('pmVirtualPanel')!==t.old||id()!==t.pid||index()!==t.idx||lang(next)!==t.target||next.isConnected)throw Error('transición no válida');
+  const h=next.querySelector('.zacky359k-header'),n=h?.querySelector('.zacky359k-nav'),s=next.querySelector('.zacky359k2-scroll');
+  if(!h||!n||!s||next.querySelector('#pmVirtualProjectSelector'))throw Error('destino no válido');
+  let swapped=false;
+  const restore=(h,s)=>{h.scrollLeft=t.scrolls[0];h.scrollTop=t.scrolls[1];s.scrollLeft=t.scrolls[2];s.scrollTop=t.scrolls[3];};
+  try{
+   // Reemplazo síncrono de un root por otro; no hay temporizador de cierre.
+   t.old.replaceWith(next);swapped=true;
+   h.insertBefore(t.wrapper,n);t.label.textContent=t.target==='en'?'Project:':'Proyecto:';
+   if(d.getElementById('pmVirtualPanel')!==next||id()!==t.pid||index()!==t.idx||t.sel.value!==t.idx)throw Error('identidad tras montaje');
+   render();
+   if(d.getElementById('pmVirtualPanel')!==next||id()!==t.pid||index()!==t.idx||t.sel.value!==t.idx)throw Error('identidad tras render');
+   restore(h,s);t.done=true;
+  }catch(e){
+   if(swapped){next.replaceWith(t.old);t.header.insertBefore(t.wrapper,t.nav);t.label.textContent=t.from==='es'?'Proyecto:':'Project:';restore(t.header,t.scroll);}
+   throw e;
+  }
+ }
+ return Object.freeze({isPending,button,mount});
+})(window,document,abrirPanelCompleto);
+function abrirPanelCompleto(zackyIdiomaArg) {
+const zackyIdiomaTx=window.ZackyPMIdioma359K3B2B.isPending(zackyIdiomaArg)?zackyIdiomaArg:null;
         // ZACKY V2: el permiso se verifica tambien al abrir directamente el panel.
         if (window.ZackyLicenciasNavegacion?.estado?.()?.modo !== 'nuevo' || window.ZackyLicenciasNavegacion?.puede?.('pmVirtual') !== true) {
             const zackyPMMsgV2 = window.ZackyMensajeLicenciaV2?.('pmVirtual') || 'PM Virtual requiere Professional o superior.';
@@ -27119,23 +27167,8 @@ header.appendChild(tabsContainer);
 const buttonsContainer = document.createElement('div');
 buttonsContainer.style.cssText = 'display:flex; gap:10px;';
 
-// BOTÓN DE IDIOMA
-const langBtn = document.createElement('button');
-const currentModalLang = localStorage.getItem('modalLanguage') || 'es';
-langBtn.textContent = currentModalLang === 'es' ? '🌐 EN' : '🌐 ES';
-langBtn.style.cssText = 'background:linear-gradient(135deg,#3b82f6,#8b5cf6); border:none; color:white; padding:8px 20px; border-radius:8px; cursor:pointer; font-weight:bold; font-size:14px;';
-langBtn.onclick = () => {
-    const newLang = currentModalLang === 'es' ? 'en' : 'es';
-    localStorage.setItem('modalLanguage', newLang);
-    overlay.remove();
-    setTimeout(() => {
-        if (newLang === 'en' && typeof window.abrirPanelCompletoEN === 'function') {
-            window.abrirPanelCompletoEN();
-        } else {
-            window.abrirPanelCompleto();
-        }
-    }, 200);
-};
+// 359K3B2B1: transición segura desde Dashboard
+const langBtn=window.ZackyPMIdioma359K3B2B.button(overlay,()=>activeTab,'en');
 buttonsContainer.appendChild(langBtn);
 
 // BOTÓN CERRAR
@@ -27157,7 +27190,7 @@ zacky359k2Scroll.setAttribute('aria-label','PM Virtual');
 zacky359k2Scroll.appendChild(contentDiv);
 panel.appendChild(zacky359k2Scroll);
 overlay.appendChild(panel);
-document.body.appendChild(overlay);
+if(!zackyIdiomaTx)document.body.appendChild(overlay);
 function cargarContenido(tabId) {
 if (tabId === 'agents359a') window.renderZackyPMCommand359A(contentDiv);
 else if (tabId === 'dashboard') renderPmVirtualStats(contentDiv);
@@ -27259,7 +27292,7 @@ function renderDocumentos(container) {
         };
     });
 }
-cargarContenido(activeTab);}
+if(zackyIdiomaTx){const p359k=projects[currentProjectIndex];if(p359k?.id==null||String(p359k.id)!==zackyIdiomaTx.pid)throw Error('Proyecto ES no coincide');window.ZackyPMIdioma359K3B2B.mount(zackyIdiomaTx,overlay,()=>cargarContenido(activeTab));}else cargarContenido(activeTab);}
 
 // Exponer función principal globalmente
 window.abrirPanelCompleto = abrirPanelCompleto;
