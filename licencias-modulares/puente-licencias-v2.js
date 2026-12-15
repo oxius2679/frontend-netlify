@@ -29,9 +29,16 @@
     async function solicitar(tipo,input,token){
       if(modo!=='nuevo' || estado()?.isAdmin!==true || token!==obtenerSesion())throw new Error('Acceso denegado');
       if(!['listar','conceder','revocar'].includes(tipo))throw new Error('Operacion invalida');
-      if(!await refrescar() || estado()?.isAdmin!==true || token!==obtenerSesion())throw new Error('Acceso denegado');
+      // Verificacion administrativa aislada: no competir con el refresco global.
+      const panelActual=panel;
+      if(!panelActual || panelSesion!==token)throw new Error('Panel no vigente');
+      const verificado=await peticion('/api/licencias/estado','GET',token);
+      if(verificado?.modo!=='nuevo' || verificado.isAdmin!==true || verificado.plan!=='premium' ||
+        !Array.isArray(verificado.permissions) || !verificado.permissions.every(x=>typeof x==='string') ||
+        typeof verificado.trialActive!=='boolean' || cerrado || panel!==panelActual ||
+        panelSesion!==token || estado()?.isAdmin!==true || token!==obtenerSesion())throw new Error('Acceso denegado');
       const res=await peticion('/api/licencias/cortesias/'+tipo,tipo==='listar'?'GET':'POST',token,tipo==='listar'?undefined:input);
-      if(cerrado || token!==obtenerSesion())throw new Error('Sesion cambiada');
+      if(cerrado || panel!==panelActual || panelSesion!==token || token!==obtenerSesion())throw new Error('Sesion cambiada');
       return res;
     }
     function montarPanel(contenedor){
