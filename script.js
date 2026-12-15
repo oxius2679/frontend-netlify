@@ -27146,7 +27146,13 @@ header.appendChild(buttonsContainer);panel.appendChild(header);
 const contentDiv = document.createElement('div');
 contentDiv.id = 'pmContent';
 contentDiv.style.cssText = `flex:1; overflow-y:auto; padding:25px;`;
-panel.appendChild(contentDiv);
+const zacky359k2Scroll = document.createElement('div');
+zacky359k2Scroll.className = 'zacky359k2-scroll';
+zacky359k2Scroll.tabIndex = 0;
+zacky359k2Scroll.setAttribute('role','region');
+zacky359k2Scroll.setAttribute('aria-label','PM Virtual');
+zacky359k2Scroll.appendChild(contentDiv);
+panel.appendChild(zacky359k2Scroll);
 overlay.appendChild(panel);
 document.body.appendChild(overlay);
 function cargarContenido(tabId) {
