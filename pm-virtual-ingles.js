@@ -113,6 +113,7 @@ window.abrirPanelCompleto = function() {
 
     const tabs = [
         { id: 'dashboard', label: window.translations.tabDashboard },
+        { id: 'agents359a', label: window.ZackyPMCommandLabel359A?.() || 'Centro de agentes' },
         { id: 'documentos', label: window.translations.tabDocuments },
         { id: 'control', label: window.translations.tabControl },
         { id: 'reuniones', label: window.translations.tabMeetings },
@@ -178,7 +179,8 @@ window.abrirPanelCompleto = function() {
     document.body.appendChild(overlay);
 
     function cargarContenido(tabId) {
-        if (tabId === 'dashboard') window.renderPmVirtualStats(contentDiv);
+        if (tabId === 'agents359a') window.renderZackyPMCommand359A(contentDiv);
+else if (tabId === 'dashboard') window.renderPmVirtualStats(contentDiv);
         else if (tabId === 'documentos') window.renderDocumentos(contentDiv);
         else if (tabId === 'control') window.renderControl && window.renderControl(contentDiv);
         else if (tabId === 'reuniones') window.renderReuniones && window.renderReuniones(contentDiv);
@@ -2480,6 +2482,7 @@ window.abrirPanelCompleto = function() {
 
     const tabs = [
         { id: 'dashboard', label: window.I18N.tabDashboard },
+        { id: 'agents359a', label: window.ZackyPMCommandLabel359A?.() || 'Centro de agentes' },
         { id: 'documentos', label: window.I18N.tabDocuments },
         { id: 'control', label: window.I18N.tabControl },
         { id: 'reuniones', label: window.I18N.tabMeetings },
@@ -2545,7 +2548,8 @@ window.abrirPanelCompleto = function() {
     document.body.appendChild(overlay);
 
     function cargarContenido(tabId) {
-        if (tabId === 'dashboard') window.renderPmVirtualStats(contentDiv);
+        if (tabId === 'agents359a') window.renderZackyPMCommand359A(contentDiv);
+else if (tabId === 'dashboard') window.renderPmVirtualStats(contentDiv);
         else if (tabId === 'documentos') window.renderDocumentos(contentDiv);
         else if (tabId === 'control') window.renderControl && window.renderControl(contentDiv);
         else if (tabId === 'reuniones') window.renderReuniones && window.renderReuniones(contentDiv);

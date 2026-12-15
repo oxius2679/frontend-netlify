@@ -3544,6 +3544,7 @@ window.addEventListener('load', function () {
 
                 const TABS = {
                     '📊 Dashboard': 'renderPmVirtualStats', '📄 Documentos': 'renderDocumentos',
+                    'Centro de agentes': 'renderZackyPMCommand359A', 'Agent Command Center': 'renderZackyPMCommand359A',
                     '⚙️ Control': 'renderControl', '🗓️ Reuniones': 'renderReuniones',
                     '📅 Gantt': 'renderGantt', '👥 Recursos': 'renderAsignacionRecursos',
                     '💰 Costos': 'renderLineaBaseCostos', '🔄 Cambios': 'renderGestionCambios',
@@ -27048,6 +27049,7 @@ const panel = document.createElement('div');
 panel.style.cssText = `width:1300px; max-width:95vw; height:85vh; background:linear-gradient(135deg,#0f172a,#1e293b); border-radius:24px; border:1px solid #3b82f6; display:flex; flex-direction:column; overflow:hidden; color:white; font-family:system-ui;`;
 const tabs = [
 { id: 'dashboard', label: '📊 Dashboard' },
+{ id: 'agents359a', label: window.ZackyPMCommandLabel359A?.() || 'Centro de agentes' },
 { id: 'documentos', label: '📄 Documentos' },
 { id: 'control', label: '⚙️ Control' },
 { id: 'reuniones', label: '🗓️ Reuniones' },
@@ -27129,7 +27131,8 @@ panel.appendChild(contentDiv);
 overlay.appendChild(panel);
 document.body.appendChild(overlay);
 function cargarContenido(tabId) {
-if (tabId === 'dashboard') renderPmVirtualStats(contentDiv);
+if (tabId === 'agents359a') window.renderZackyPMCommand359A(contentDiv);
+else if (tabId === 'dashboard') renderPmVirtualStats(contentDiv);
 else if (tabId === 'documentos') renderDocumentos(contentDiv);
 else if (tabId === 'control') renderControl(contentDiv);
 else if (tabId === 'reuniones') renderReuniones(contentDiv);
