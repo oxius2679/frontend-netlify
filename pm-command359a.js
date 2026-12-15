@@ -18,7 +18,7 @@
   for(const [name,value] of rows){const row=add(c,'div',null,'display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px solid #334760;');add(row,'span',name,muted);add(row,'strong',value??t.notAvailable,'font-size:14px;');}
   add(c,'p',d.note,muted);
  }
- const lang=()=>{try{return (localStorage.getItem('modalLanguage')||localStorage.getItem('preferredLanguage')||'es')==='en'?'en':'es';}catch(_){return 'es';}};
+ const lang=()=>{try{const heading=document.querySelector('#pmVirtualPanel .zacky359k-family')?.textContent.trim();if(heading==='Direction')return 'en';if(heading==='Dirección')return 'es';return (localStorage.getItem('modalLanguage')||localStorage.getItem('preferredLanguage')||'es')==='en'?'en':'es';}catch(_){return 'es';}};
  const allowed=()=>{try{const g=root.ZackyLicenciasNavegacion;return g?.modo==='nuevo'&&g.puede('pmVirtual')===true&&g.puede('agentesEspecializados')===true;}catch(_){return false;}};
  const token=()=>{try{return localStorage.getItem('authToken');}catch(_){return null;}};
  const projectId=()=>{try{const p=root.obtenerProyectoActual?.();return p?.id!=null&&String(p.id).length>0&&String(p.id).length<=128?String(p.id):null;}catch(_){return null;}};

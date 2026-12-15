@@ -113,7 +113,7 @@ window.abrirPanelCompleto = function() {
 
     const tabs = [
         { id: 'dashboard', label: window.translations.tabDashboard },
-        { id: 'agents359a', label: window.ZackyPMCommandLabel359A?.() || 'Centro de agentes' },
+        { id: 'agents359a', label: 'Agent Command Center' },
         { id: 'documentos', label: window.translations.tabDocuments },
         { id: 'control', label: window.translations.tabControl },
         { id: 'reuniones', label: window.translations.tabMeetings },
@@ -2496,7 +2496,7 @@ window.abrirPanelCompleto = function() {
 
     const tabs = [
         { id: 'dashboard', label: window.I18N.tabDashboard },
-        { id: 'agents359a', label: window.ZackyPMCommandLabel359A?.() || 'Centro de agentes' },
+        { id: 'agents359a', label: 'Agent Command Center' },
         { id: 'documentos', label: window.I18N.tabDocuments },
         { id: 'control', label: window.I18N.tabControl },
         { id: 'reuniones', label: window.I18N.tabMeetings },

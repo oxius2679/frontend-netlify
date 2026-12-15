@@ -27063,7 +27063,7 @@ const panel = document.createElement('div');
 panel.style.cssText = `width:1300px; max-width:95vw; height:85vh; background:linear-gradient(135deg,#0f172a,#1e293b); border-radius:24px; border:1px solid #3b82f6; display:flex; flex-direction:column; overflow:hidden; color:white; font-family:system-ui;`;
 const tabs = [
 { id: 'dashboard', label: '📊 Dashboard' },
-{ id: 'agents359a', label: window.ZackyPMCommandLabel359A?.() || 'Centro de agentes' },
+{ id: 'agents359a', label: 'Centro de agentes' },
 { id: 'documentos', label: '📄 Documentos' },
 { id: 'control', label: '⚙️ Control' },
 { id: 'reuniones', label: '🗓️ Reuniones' },
