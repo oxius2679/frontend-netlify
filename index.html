@@ -1137,7 +1137,117 @@
       transition: opacity 0.2s;
     }
 
-     
+     <script>
+  // ================================================================
+  // 🎯 BOTÓN REPORTE EJECUTIVO - SOLUCIÓN DEFINITIVA
+  // ================================================================
+  
+  function activarBotonReporteEjecutivo() {
+    const boton = document.getElementById('reportButtonBoard');
+    
+    if (!boton) {
+      console.warn('⚠️ Botón reportButtonBoard no encontrado');
+      return false;
+    }
+
+    // Remover eventos previos clonando el nodo
+    const nuevoBoton = boton.cloneNode(true);
+    boton.parentNode.replaceChild(nuevoBoton, boton);
+
+    // Asignar el nuevo evento
+    nuevoBoton.addEventListener('click', function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      
+      console.log('📊 Clic en Reporte Ejecutivo');
+      
+      // Intentar ejecutar la función en orden de prioridad
+      if (typeof generarReporteEjecutivo === 'function') {
+        console.log('✅ Ejecutando generarReporteEjecutivo()');
+        generarReporteEjecutivo();
+        return true;
+      }
+      
+      if (typeof window.generarReporteEjecutivo === 'function') {
+        console.log('✅ Ejecutando window.generarReporteEjecutivo()');
+        window.generarReporteEjecutivo();
+        return true;
+      }
+      
+      if (typeof abrirReporteEjecutivo === 'function') {
+        console.log('✅ Ejecutando abrirReporteEjecutivo()');
+        abrirReporteEjecutivo();
+        return true;
+      }
+      
+      // Si no encuentra ninguna función
+      console.error('❌ No se encontró la función de reporte ejecutivo');
+      alert('⚠️ La función de Reporte Ejecutivo no está disponible.\n\nVerifica que el archivo "reportes-ejecutivos.js" esté cargado correctamente.');
+      return false;
+    });
+
+    // Agregar estilos visuales para confirmar que está activo
+    nuevoBoton.style.cursor = 'pointer';
+    nuevoBoton.style.transition = 'all 0.3s ease';
+    
+    nuevoBoton.addEventListener('mouseenter', function() {
+      this.style.transform = 'translateY(-2px)';
+      this.style.boxShadow = '0 4px 8px rgba(0,0,0,0.2)';
+    });
+    
+    nuevoBoton.addEventListener('mouseleave', function() {
+      this.style.transform = 'translateY(0)';
+      this.style.boxShadow = 'none';
+    });
+
+    console.log('✅ Botón de Reporte Ejecutivo activado correctamente');
+    return true;
+  }
+
+  // Ejecutar cuando el DOM esté listo
+  document.addEventListener('DOMContentLoaded', function() {
+    // Esperar un momento para asegurar que todos los scripts se carguen
+    setTimeout(activarBotonReporteEjecutivo, 100);
+    
+    // Reintentar después de 500ms por si acaso
+    setTimeout(activarBotonReporteEjecutivo, 500);
+    
+    // Reintentar después de 1 segundo
+    setTimeout(activarBotonReporteEjecutivo, 1000);
+  });
+
+  // También activar cuando cambie el idioma
+  document.addEventListener('languageChanged', function() {
+    setTimeout(activarBotonReporteEjecutivo, 100);
+  });
+
+  // Observar cambios en el DOM por si el botón se recrea dinámicamente
+  const observer = new MutationObserver(function(mutations) {
+    mutations.forEach(function(mutation) {
+      if (mutation.addedNodes.length > 0) {
+        mutation.addedNodes.forEach(function(node) {
+          if (node.nodeType === Node.ELEMENT_NODE) {
+            if (node.id === 'reportButtonBoard' || 
+                (node.querySelector && node.querySelector('#reportButtonBoard'))) {
+              setTimeout(activarBotonReporteEjecutivo, 50);
+            }
+          }
+        });
+      }
+    });
+  });
+
+  // Iniciar observador después de cargar el DOM
+  document.addEventListener('DOMContentLoaded', function() {
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true
+    });
+  });
+
+  // Hacer la función accesible globalmente
+  window.activarBotonReporteEjecutivo = activarBotonReporteEjecutivo;
+</script>
 
     /* ===== PROJECT INFO - BOTONES A LA DERECHA ===== */
     .project-info {
@@ -2224,16 +2334,16 @@
     <script src="slack-notifier.js"></script>
     <script src="evm-dashboard-fix.js"></script>
     <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
-  <script src="security-hardening.js?v=359H2R1"></script>
+  <script src="security-hardening.js?v=357A"></script>
     <script src="financial-sync.js"></script>
     <script src="licencias-modulares/checkout-v2.js"></script>
-    <script src="zacky-changes359h2.js?v=359H2R1"></script>
-    <script src="zacky-change-center359h2r.js?v=359H2R2"></script>
-    <script src="script.js?v=359H2R2"></script>
+    <script src="zacky-changes359h2.js?v=359H2R"></script>
+    <script src="zacky-change-center359h2r.js?v=359H2R"></script>
+    <script src="script.js?v=359H2R"></script>
    <script src="guardado-versionado.js"></script>
     <script src="colaboracion-tiempo-real.js?v=357C"></script>
     <script src="traducciones-completas.js"></script>
-    <script src="pm-command359a.js?v=359H2R2"></script>
+    <script src="pm-command359a.js?v=359H2R"></script>
     <script src="pm-virtual-ingles.js?v=359H2R"></script>
     <script src="s-curve.js" defer></script>
     <script src="help-system-advanced.js"></script>
@@ -2247,7 +2357,7 @@
 
 
     <!-- 328: evm.js contiene un documento HTML, no un modulo JS. Se conserva el archivo original. -->
-  <script src="automations.js?v=359H2R2" data-zacky-engine="inline"></script>
+  <script src="automations.js"></script>
     <script src="reportes-ejecutivos.js"></script>
   <script src="health-predictive.js"></script>
      
@@ -30833,18 +30943,21 @@ console.log('📌 MutationObserver como respaldo');
     const msgMap = ['regla_completada_mensaje', 'regla_ceo_mensaje', 'regla_alta_mensaje', 'regla_riesgo_mensaje'];
     const descMap = ['regla_completada_desc', 'regla_ceo_desc', 'regla_alta_desc', 'regla_riesgo_desc'];
 
-    const defaultTriggers359H2R2 = ['task_completed','critical_overdue','high_priority','risk'];
-    // Solo migra una regla predeterminada inequívoca; nunca sustituye un mensaje personalizado.
     automationRules = automationRules.map(rule => {
-        if (!rule || typeof rule !== 'object' || rule.nameKey || rule.messageKey) return rule;
-        let i = defaultNames.indexOf(rule.name);
-        if (i < 0) i = defaultNamesEn.indexOf(rule.name);
-        if (i < 0 || rule.id !== i + 1 || rule.trigger !== defaultTriggers359H2R2[i] || rule.action !== 'notification') return rule;
-        const missing = rule.message == null || (typeof rule.message === 'string' && !rule.message.trim());
-        const defaults = ['es','en'].map(lang => automationTranslations[lang][msgMap[i]]);
-        if (!missing && !defaults.includes(rule.message)) return rule;
-        migrated = true;
-        return { ...rule, nameKey:keyMap[i], messageKey:msgMap[i], descKey:rule.descKey || (typeof rule.description === 'string' && rule.description.trim() ? undefined : descMap[i]), name:undefined, message:undefined };
+        if (rule.nameKey && rule.messageKey) return rule;
+        
+        const nameIndex = defaultNames.indexOf(rule.name);
+        const nameIndexEn = defaultNamesEn.indexOf(rule.name);
+        
+        if (nameIndex !== -1) {
+            migrated = true;
+            return { ...rule, nameKey: keyMap[nameIndex], messageKey: msgMap[nameIndex], descKey: descMap[nameIndex], name: undefined, message: undefined };
+        }
+        if (nameIndexEn !== -1) {
+            migrated = true;
+            return { ...rule, nameKey: keyMap[nameIndexEn], messageKey: msgMap[nameIndexEn], descKey: descMap[nameIndexEn], name: undefined, message: undefined };
+        }
+        return rule;
     });
     if (migrated) localStorage.setItem('automationRules_premium', JSON.stringify(automationRules));
 
@@ -30863,24 +30976,7 @@ console.log('📌 MutationObserver como respaldo');
     }
 
     function getRuleMessage(rule) {
-        if (typeof rule?.message === 'string' && rule.message.trim()) return rule.message;
-        const i = defaultTriggers359H2R2.indexOf(rule?.trigger);
-        if (i < 0 || rule?.messageKey !== msgMap[i]) return '';
-        const lang = localStorage.getItem('preferredLanguage') === 'en' ? 'en' : 'es';
-        const value = automationTranslations[lang][msgMap[i]];
-        return typeof value === 'string' && value.trim() ? value : '';
-    }
-    const invalidRules359H2R2 = new WeakSet();
-    function validRuleMessage359H2R2(rule) {
-        const value = getRuleMessage(rule);
-        if (!value && !invalidRules359H2R2.has(rule)) {
-            invalidRules359H2R2.add(rule);
-            console.warn('[ZACKY AUTO] Regla activa sin mensaje valido; no se ejecuta. ID:', rule.id);
-        }
-        return value;
-    }
-    function invalidRuleLabel359H2R2(rule) {
-        return getRuleMessage(rule) ? '' : (localStorage.getItem('preferredLanguage') === 'en' ? ' — Invalid message; rule will not run.' : ' — Mensaje no válido; la regla no se ejecutará.');
+        return rule.messageKey ? automationT(rule.messageKey) : rule.message;
     }
 
     function getRuleDescription(rule) {
@@ -30985,10 +31081,8 @@ console.log('📌 MutationObserver como respaldo');
         }
         if (limpiadas > 0) { console.log(`🧹 Limpiadas ${limpiadas} tareas`); guardarEstadoPersistente(); }
 
-        const rule = automationRules.find(r => r && r.trigger === 'task_completed' && r.active);
+        const rule = automationRules.find(r => r.trigger === 'task_completed' && r.active);
         if (!rule) return;
-        const msgTemplate = validRuleMessage359H2R2(rule);
-        if (!msgTemplate) return;
 
         let notificadas = 0;
         tareas.forEach(tarea => {
@@ -31001,6 +31095,7 @@ console.log('📌 MutationObserver como respaldo');
             ejecuciones.completada++;
             guardarEstadoPersistente();
 
+            const msgTemplate = getRuleMessage(rule);
             const mensaje = msgTemplate.replace('{{task}}', titulo.substring(0, 40));
             mostrarNotificacion(getRuleName(rule), mensaje, rule.color, rule.icon);
             
@@ -31022,10 +31117,8 @@ console.log('📌 MutationObserver como respaldo');
         ultimaEjecucionAlta = ahora;
 
         const tareas = document.querySelectorAll('.task-card');
-        const rule = automationRules.find(r => r && r.trigger === 'high_priority' && r.active);
+        const rule = automationRules.find(r => r.trigger === 'high_priority' && r.active);
         if (!rule) return;
-        const msgTemplate = validRuleMessage359H2R2(rule);
-        if (!msgTemplate) return;
 
         tareas.forEach(tarea => {
             const taskId = tarea.getAttribute('data-task-id') || generarIdFallback(tarea);
@@ -31039,6 +31132,7 @@ console.log('📌 MutationObserver como respaldo');
                 ejecuciones.altaPrioridad++;
                 guardarEstadoPersistente();
 
+                const msgTemplate = getRuleMessage(rule);
                 const mensaje = msgTemplate.replace('{{task}}', titulo.substring(0, 40));
                 mostrarNotificacion(getRuleName(rule), mensaje, rule.color, rule.icon);
                 
@@ -31059,10 +31153,8 @@ console.log('📌 MutationObserver como respaldo');
         ultimaEjecucionCEO = ahora;
 
         const tareas = document.querySelectorAll('.task-card');
-        const rule = automationRules.find(r => r && r.trigger === 'critical_overdue' && r.active);
+        const rule = automationRules.find(r => r.trigger === 'critical_overdue' && r.active);
         if (!rule) return;
-        const msgTemplate = validRuleMessage359H2R2(rule);
-        if (!msgTemplate) return;
 
         const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
 
@@ -31086,6 +31178,7 @@ console.log('📌 MutationObserver como respaldo');
                 ejecuciones.ceo++;
                 guardarEstadoPersistente();
 
+                const msgTemplate = getRuleMessage(rule);
                 const mensaje = msgTemplate.replace('{{task}}', titulo.substring(0, 40));
                 mostrarNotificacion(getRuleName(rule), mensaje, rule.color, rule.icon);
                 
@@ -31106,10 +31199,8 @@ console.log('📌 MutationObserver como respaldo');
         ultimaEjecucionRiesgo = ahora;
 
         const tareas = document.querySelectorAll('.task-card');
-        const rule = automationRules.find(r => r && r.trigger === 'risk' && r.active);
+        const rule = automationRules.find(r => r.trigger === 'risk' && r.active);
         if (!rule) return;
-        const msgTemplate = validRuleMessage359H2R2(rule);
-        if (!msgTemplate) return;
 
         const palabrasRiesgo = ['riesgo', 'problema', 'retraso', 'peligro', 'alerta', 'dependencia', 'bloqueo', 'crítico', 'urgente'];
 
@@ -31125,6 +31216,7 @@ console.log('📌 MutationObserver como respaldo');
                 ejecuciones.riesgo++;
                 guardarEstadoPersistente();
 
+                const msgTemplate = getRuleMessage(rule);
                 const mensaje = msgTemplate.replace('{{description}}', titulo.substring(0, 40));
                 mostrarNotificacion(getRuleName(rule), mensaje, rule.color, rule.icon);
                 
@@ -31442,7 +31534,7 @@ console.log('📌 MutationObserver como respaldo');
                                         <span style="background:${r.color}20;color:${r.color};padding:2px 10px;border-radius:20px;font-size:11px;">${r.trigger}</span>
                                         <span style="background:#1e293b;color:#64748b;padding:2px 8px;border-radius:20px;font-size:10px;">${r.executions || 0} ${automationT('reglas_ejecuciones')}</span>
                                     </div>
-                                    <p style="color:#94a3b8;margin:8px 0 0;font-size:13px;">${getRuleDescription(r)}${invalidRuleLabel359H2R2(r)}</p>
+                                    <p style="color:#94a3b8;margin:8px 0 0;font-size:13px;">${getRuleDescription(r)}</p>
                                 </div>
                             </div>
                             <div style="display:flex;gap:12px;">
@@ -31463,7 +31555,7 @@ console.log('📌 MutationObserver como respaldo');
                                 <div style="font-size:36px;opacity:0.5;">${r.icon}</div>
                                 <div>
                                     <h4 style="color:#94a3b8;margin:0;">${getRuleName(r)}</h4>
-                                    <p style="color:#64748b;margin:8px 0 0;font-size:13px;">${getRuleDescription(r)}${invalidRuleLabel359H2R2(r)}</p>
+                                    <p style="color:#64748b;margin:8px 0 0;font-size:13px;">${getRuleDescription(r)}</p>
                                 </div>
                             </div>
                             <div style="display:flex;gap:12px;">

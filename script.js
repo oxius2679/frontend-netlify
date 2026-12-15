@@ -71550,27 +71550,43 @@ window.toggleActualizacionAutomatica = function(activar = true) {
  * AUTO-UPDATE DEFINITIVO DE FILTROS (ARQUITECTURA)
  *************************************************/
 (function enableUltimateFilterAutoUpdate() {
-  // 359H2R2: solo filtros conocidos, de la vista activa a la que pertenecen.
-  const groups = {
-    board: ['filterAssignee','filterPriority','filterStatus','filterStartDate','filterEndDate'],
-    list: ['filterAssigneeList','filterPriorityList','filterStatusList','filterStartDateList','filterEndDateList'],
-    calendar: ['filterAssigneeCalendar','filterPriorityCalendar','filterStatusCalendar'],
-    reports: ['filterAssigneeReports','filterPriorityReports','filterStatusReports'],
-    timeAllocation: ['filterTimeAllocationYear','filterTimeAllocationMonth','filterTimeAllocationProject','filterTimeAllocationAssignee']
-  };
-  const filterViews = new Map(Object.entries(groups).flatMap(([view,ids])=>ids.map(id=>[id,view])));
-  function isActiveFilter(el,view) {
-    const panel = document.getElementById(view+'View');
-    return !!(panel && panel.classList.contains('active') && panel.contains(el) && document.getElementById(el.id) === el);
-  }
+  console.log('🎛️ Auto-update DEFINITIVO de filtros activado');
+
   document.addEventListener('change', event => {
     const el = event.target;
-    if (!el || (el.tagName !== 'SELECT' && !(el.tagName === 'INPUT' && el.type !== 'checkbox'))) return;
-    const view = filterViews.get(el.id);
-    if (!view || !isActiveFilter(el,view)) return;
-    if (typeof showView !== 'function') { console.warn('⚠️ No se pudo refrescar el filtro de la vista:', view); return; }
+
+    // Solo reaccionar a filtros reales
+    if (
+      el.tagName !== 'SELECT' &&
+      !(el.tagName === 'INPUT' && el.type !== 'checkbox')
+    ) return;
+
+    // Detectar vista activa REAL (la que usa showView)
+    let activeView = null;
+
+    if (document.querySelector('#boardView')?.classList.contains('active')) {
+      activeView = 'board';
+    } else if (document.querySelector('#listView')?.classList.contains('active')) {
+      activeView = 'list';
+    } else if (document.querySelector('#calendarView')?.classList.contains('active')) {
+      activeView = 'calendar';
+    } else if (document.querySelector('#reportsView')?.classList.contains('active')) {
+      activeView = 'reports';
+    } else if (document.querySelector('#timeAllocationView')?.classList.contains('active')) {
+      activeView = 'timeAllocation';
+    }
+
+    console.log('🔄 Filtro cambiado:', el.id || el.name);
+    console.log('📍 Vista activa:', activeView);
+
+    if (!activeView || typeof showView !== 'function') {
+      console.warn('⚠️ No se pudo refrescar la vista');
+      return;
+    }
+
+    // 🔥 FORZAR RE-RENDER COMPLETO
     requestAnimationFrame(() => {
-      if (isActiveFilter(el,view)) showView(view);
+      showView(activeView);
     });
   });
 })();

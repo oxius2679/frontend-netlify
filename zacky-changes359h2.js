@@ -26,25 +26,6 @@
  async function verified(ctx){if(!ctx||!ctx.token||!same(ctx,current())||!entitled())return null;const res=await fetch(api+'?projectId='+encodeURIComponent(ctx.id),{method:'GET',headers:{Authorization:'Bearer '+ctx.token},cache:'no-store'});if(res.status===429)throw Error('RATE_LIMIT');const d=await res.json();if(!res.ok||d.success!==true||d.report?.readOnly!==true||d.report.projectId!==ctx.id||d.report.projectName!==ctx.name||!scopeValid(d.report.changeScope359H2)||!same(ctx,current())||!entitled())return null;return d.report.changeScope359H2;}
  async function autoLink(r,ctx){try{const scope=await verified(ctx);if(scope)register(scope,r,ctx.name);}catch(_){/* local association is optional; legacy save stays intact */}}
  async function manualLink(ctx,expectedScope,id,title){const scope=await verified(ctx);if(!scope||scope!==expectedScope)throw Error('SCOPE');const name=ctx.name;const r=records(name).filter(x=>recordKey(x)&&String(x.id%10000)===String(id).replace(/^#/,'').replace(/^0+(?=\d)/,'')&&x.titulo.trim()===title.trim());if(r.length!==1)throw Error('AMBIGUOUS');register(scope,r[0],name);return {view:tryView(ctx,scope)};}
- // 359H2R1: explicit local legacy selection; no inferred ownership or automatic import.
- function legacyList(ctx,scope){
-  if(!same(ctx,current())||!entitled()||!scopeValid(scope))fault('SCOPE');
-  const all=read('solicitudesCambio'),counts=new Map(),bound=new Set(links().filter(x=>x&&typeof x.record==='string').map(x=>x.record));
-  for(const r of all){const k=recordKey(r);if(k)counts.set(k,(counts.get(k)||0)+1);}
-  const eligible=all.filter(r=>{const k=recordKey(r);return r?.proyectoId===ctx.name&&k&&counts.get(k)===1&&!bound.has(k);}).sort((a,b)=>b.id-a.id);
-  return {total:eligible.length,items:eligible.slice(0,200).map(r=>({key:recordKey(r),id:r.id%10000,title:r.titulo,fecha:r.fecha,status:code(r.estado,'estado'),impact:code(r.impacto,'impacto')}))};
- }
- async function legacyCandidates(ctx,expected){const scope=await requireScope(ctx,expected);return legacyList(ctx,scope);}
- async function linkLegacyKey(ctx,expected,k){
-  const scope=await requireScope(ctx,expected);
-  return serialWrite(()=>{if(!same(ctx,current())||!entitled())fault('SCOPE');
-   // Recheck exact full key and all records, not the four-digit display ID.
-   const a=read('solicitudesCambio'),matches=a.filter(r=>recordKey(r)===k);
-   if(matches.length!==1||matches[0].proyectoId!==ctx.name)fault('AMBIGUOUS');
-   if(!unlinked(matches[0]))fault('ALREADY_LINKED');
-   register(scope,matches[0],ctx.name);return {view:tryView(ctx,scope)};
-  });
- }
  function snapshot(ctx,report){try{return entitled()&&same(ctx,current())&&ctx.id===report.projectId&&ctx.name===report.projectName&&scopeValid(report.changeScope359H2)?analysis(report.changeScope359H2,ctx.name):null;}catch(_){return null;}}
  function attachStyle(container){container.firstElementChild?.setAttribute('data-zacky-changes359h2','1');container.firstElementChild?.setAttribute('translate','no');const id='zacky-changes-style359h2';if(document.getElementById(id))return;const style=document.createElement('style');style.id=id;style.textContent='[data-zacky-changes359h2] [data-zacky-changes-card]{background:#18263b!important;color:#f1f5f9!important;border-color:#475569!important}[data-zacky-changes359h2] [data-zacky-changes-card]>div,[data-zacky-changes359h2] [data-zacky-changes-card]>div>div{color:#f1f5f9!important}[data-zacky-changes359h2] #tablaCambiosBody tr,[data-zacky-changes359h2] #tablaCambiosBody td{background:#18263b!important;color:#f1f5f9!important;opacity:1!important}[data-zacky-changes359h2] #tablaCambiosBody td span,[data-zacky-changes359h2] #tablaCambiosBody td strong{color:#e2e8f0!important;opacity:1!important}[data-zacky-changes359h2] #filtroEstado{background:#18263b!important;color:#f1f5f9!important}';document.head.appendChild(style);}
   // 359H2R: full local workflow. Authorization of the selected project is rechecked on every operation.
@@ -83,5 +64,5 @@
   }
   appendEvent(w,action,state,next,details,now);const index=all.indexOf(record);all[index]={...record,estado:next,[metaKey]:w};storeRequests(all);return {key,estado:next,view:tryView(ctx,scope)};});}
 
- root.ZackyChanges359H2=Object.freeze({code,label,pending,escape,current,autoLink,manualLink,legacyCandidates,linkLegacyKey,snapshot,attachStyle,lang,scopeValid,entitled,unlinked,recordKey,viewWorkflow,createWorkflow,updateWorkflow,actions,metaKey});
+ root.ZackyChanges359H2=Object.freeze({code,label,pending,escape,current,autoLink,manualLink,snapshot,attachStyle,lang,scopeValid,entitled,unlinked,recordKey,viewWorkflow,createWorkflow,updateWorkflow,actions,metaKey});
 })(window);

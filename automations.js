@@ -200,8 +200,6 @@
     }
 
     window.t = t;
-    // 359H2R2: index.html contiene el motor bilingue canonico. Conserva t para compatibilidad.
-    if (document.currentScript?.dataset.zackyEngine === 'inline') return;
 
     // ============================================================
     // 2. FUNCIÓN PARA OBTENER EL PROYECTO ACTUAL
