@@ -2358,7 +2358,33 @@
     <script src="colaboracion-tiempo-real.js?v=357C"></script>
     <script src="traducciones-completas.js"></script>
     <script src="pm-command359a.js?v=359J"></script>
-    <script src="pm-virtual-ingles.js?v=359K"></script>
+    <style id="zacky359k1-scrum-css">
+#pmVirtualPanel #pmContent #vpi-root { padding: 40px; background: #020617; max-width: 1500px; margin: 0 auto; }
+#pmVirtualPanel #pmContent #vpi-root .vpi-navbar { background: rgba(15, 23, 42, 0.95); border: 1px solid #1e293b; padding: 25px 40px; border-radius: 20px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 40px; position: sticky; top: 10px; z-index: 1000; backdrop-filter: blur(10px); }
+#pmVirtualPanel #pmContent #vpi-root .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; margin-bottom: 40px; }
+#pmVirtualPanel #pmContent #vpi-root .kpi-card { background: #0f172a; border: 1px solid #1e293b; padding: 30px; border-radius: 20px; text-align: center; }
+#pmVirtualPanel #pmContent #vpi-root .exec-section { background: #0f172a; border: 1px solid #1e293b; border-radius: 24px; padding: 40px; margin-bottom: 40px; }
+#pmVirtualPanel #pmContent #vpi-root .chart-layout { display: grid; grid-template-columns: 1.3fr 0.7fr; gap: 50px; align-items: center; }
+#pmVirtualPanel #pmContent #vpi-root .kanban-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; }
+#pmVirtualPanel #pmContent #vpi-root .kanban-col { background: #020617; border-radius: 12px; padding: 15px; border: 1px solid #1e293b; min-height: 350px; }
+#pmVirtualPanel #pmContent #vpi-root .story-card { background: #1e293b; padding: 15px; border-radius: 12px; margin-bottom: 12px; border-left: 5px solid #3b82f6; position: relative; }
+#pmVirtualPanel #pmContent #vpi-root .delete-btn { position: absolute; top: 8px; right: 8px; color: #ef4444; cursor: pointer; font-size: 14px; opacity: 0.5; }
+#pmVirtualPanel #pmContent #vpi-root .delete-btn:hover { opacity: 1; }
+#pmVirtualPanel #pmContent #vpi-root .vpi-table { width: 100%; border-collapse: collapse; }
+#pmVirtualPanel #pmContent #vpi-root .vpi-table th { background: #1e293b; padding: 18px; text-align: left; font-size: 11px; color: #64748b; text-transform: uppercase; }
+#pmVirtualPanel #pmContent #vpi-root .vpi-table td { padding: 18px; border-bottom: 1px solid #1e293b; color: #cbd5e1; font-size: 14px; }
+#pmVirtualPanel #pmContent #vpi-root .btn-vpi { background: #3b82f6; color: #fff; border: none; padding: 12px 24px; border-radius: 10px; font-weight: 800; cursor: pointer; }
+#pmVirtualPanel #pmContent #vpi-root{box-sizing:border-box;padding:clamp(12px,2vw,40px);width:100%;min-width:0;container-type:inline-size}
+#pmVirtualPanel #pmContent #vpi-root .vpi-navbar{flex-wrap:wrap;gap:12px;position:relative;top:auto}
+#pmVirtualPanel #pmContent #vpi-root .vpi-navbar > div{flex-wrap:wrap}
+#pmVirtualPanel #pmContent #vpi-root .kpi-row,#pmVirtualPanel #pmContent #vpi-root .kanban-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+#pmVirtualPanel #pmContent #vpi-root .kpi-card,#pmVirtualPanel #pmContent #vpi-root .kanban-col{min-width:0;overflow-wrap:anywhere;box-sizing:border-box}
+#pmVirtualPanel #pmContent #vpi-root .chart-layout{grid-template-columns:minmax(0,1.3fr) minmax(0,.7fr)}
+#pmVirtualPanel #pmContent #vpi-root .exec-section{min-width:0;overflow-x:auto;padding:clamp(12px,2vw,40px)}
+@container (max-width:900px){#pmVirtualPanel #pmContent #vpi-root .kpi-row,#pmVirtualPanel #pmContent #vpi-root .kanban-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#pmVirtualPanel #pmContent #vpi-root .chart-layout{grid-template-columns:minmax(0,1fr)}}
+@container (max-width:480px){#pmVirtualPanel #pmContent #vpi-root .kpi-row,#pmVirtualPanel #pmContent #vpi-root .kanban-grid{grid-template-columns:minmax(0,1fr)}}
+</style>
+<script src="pm-virtual-ingles.js?v=359K1"></script>
     <script src="s-curve.js" defer></script>
     <script src="help-system-advanced.js"></script>
     <script src="executive-views.js"></script>

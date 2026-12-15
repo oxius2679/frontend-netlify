@@ -11063,23 +11063,6 @@ console.log('✅ renderIndicadoresCalidad traducido al inglés. Abre el modal y 
       });
 
       var html = '';
-      html += '<style>';
-      html += '#vpi-root { padding: 40px; background: #020617; max-width: 1500px; margin: 0 auto; }';
-      html += '.vpi-navbar { background: rgba(15, 23, 42, 0.95); border: 1px solid #1e293b; padding: 25px 40px; border-radius: 20px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 40px; position: sticky; top: 10px; z-index: 1000; backdrop-filter: blur(10px); }';
-      html += '.kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; margin-bottom: 40px; }';
-      html += '.kpi-card { background: #0f172a; border: 1px solid #1e293b; padding: 30px; border-radius: 20px; text-align: center; }';
-      html += '.exec-section { background: #0f172a; border: 1px solid #1e293b; border-radius: 24px; padding: 40px; margin-bottom: 40px; }';
-      html += '.chart-layout { display: grid; grid-template-columns: 1.3fr 0.7fr; gap: 50px; align-items: center; }';
-      html += '.kanban-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; }';
-      html += '.kanban-col { background: #020617; border-radius: 12px; padding: 15px; border: 1px solid #1e293b; min-height: 350px; }';
-      html += '.story-card { background: #1e293b; padding: 15px; border-radius: 12px; margin-bottom: 12px; border-left: 5px solid #3b82f6; position: relative; }';
-      html += '.delete-btn { position: absolute; top: 8px; right: 8px; color: #ef4444; cursor: pointer; font-size: 14px; opacity: 0.5; }';
-      html += '.delete-btn:hover { opacity: 1; }';
-      html += '.vpi-table { width: 100%; border-collapse: collapse; }';
-      html += '.vpi-table th { background: #1e293b; padding: 18px; text-align: left; font-size: 11px; color: #64748b; text-transform: uppercase; }';
-      html += '.vpi-table td { padding: 18px; border-bottom: 1px solid #1e293b; color: #cbd5e1; font-size: 14px; }';
-      html += '.btn-vpi { background: #3b82f6; color: #fff; border: none; padding: 12px 24px; border-radius: 10px; font-weight: 800; cursor: pointer; }';
-      html += '</style>';
 
       html += '<div id="vpi-root">';
       html += '<div class="vpi-navbar">';
