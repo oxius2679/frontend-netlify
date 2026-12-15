@@ -2,31 +2,21 @@
 <html lang="es">
 <head>
 <script>
-(function(){
-  const OrigMO = window.MutationObserver;
-  const tracker = new WeakMap();
-  let blocked = 0;
-  window.MutationObserver = function(cb){
-    const wrapped = function(muts, obs){
-      const now = Date.now();
-      let rec = tracker.get(obs);
-      if(!rec || now-rec.win > 500) rec = {cnt:0, win:now};
-      rec.cnt++;
-      tracker.set(obs, rec);
-      if(rec.cnt > 20){
-        blocked++;
-        if(blocked % 100 === 0) console.warn('🧯 Throttle: '+blocked+' bloqueados');
-        return;
-      }
-      try { return cb.call(this, muts, obs); }
-      catch(e) { console.error('[MO]', e); }
+(function installObserverThrottle359H2R4(){
+  const OrigMO=window.MutationObserver,tracker=new WeakMap(),top=new Map();let blocked=0,serial=0;
+  window.MutationObserver=function(cb){
+    const id=++serial;
+    // Solo nombres de los dos archivos y numero de linea; nunca contenido DOM ni URL completa.
+    const stack=String(new Error().stack||'').split('\n').slice(2);
+    let source='observer';for(const line of stack){const m=line.match(/(?:\b(script\.js|index\.html)(?:\?[^\s:)]*)?|thejacksonssolutions\.netlify\.app\/):([0-9]+):[0-9]+/);if(m){source=(m[1]||'index.html')+':'+m[2];break;}}
+    const label='MO#'+id+' '+source;
+    const wrapped=function(muts,obs){const now=Date.now();let rec=tracker.get(obs);if(!rec||now-rec.win>500)rec={cnt:0,win:now};rec.cnt++;tracker.set(obs,rec);
+      if(rec.cnt>20){blocked++;const key=top.has(label)||top.size<32?label:'otros';top.set(key,(top.get(key)||0)+1);if(blocked%100===0){const diagnostic=[...top].sort((a,b)=>b[1]-a[1]).slice(0,5).map(([k,v])=>k+'='+v).join(', ');console.warn('🧯 Throttle: '+blocked+' bloqueados | '+diagnostic);}return;}
+      try{return cb.call(this,muts,obs);}catch(e){console.error('[MO]',e);}
     };
-    const o = new OrigMO(wrapped);
-    o.__orig = cb;
-    return o;
+    const o=new OrigMO(wrapped);o.__orig=cb;return o;
   };
-  Object.setPrototypeOf(window.MutationObserver, OrigMO);
-  window.MutationObserver.prototype = OrigMO.prototype;
+  Object.setPrototypeOf(window.MutationObserver,OrigMO);window.MutationObserver.prototype=OrigMO.prototype;
 })();
 </script>
 
@@ -1362,6 +1352,105 @@
         }
 
   </style>
+<style id="zacky-pm-shell-359h2r4">
+/* ZACKY 359H2R4 — PM Virtual: presentation only, scoped to the existing modal. */
+#pmVirtualPanel {
+  position: fixed !important; inset: 0 !important;
+  width: 100% !important; height: 100% !important; height: 100dvh !important;
+  margin: 0 !important; padding: 0 !important;
+  background: #0c1421 !important; backdrop-filter: none !important;
+}
+#pmVirtualPanel > div:has(> #pmContent) {
+  box-sizing: border-box !important; width: 100% !important; max-width: none !important;
+  height: 100% !important; max-height: none !important; min-height: 0 !important;
+  border: 0 !important; border-radius: 0 !important; margin: 0 !important;
+  background: #101b2c !important; box-shadow: none !important;
+  display: flex !important; flex-direction: column !important; overflow: hidden !important;
+}
+#pmVirtualPanel > div:has(> #pmContent) > div:has(> div > .pm-tab-btn) {
+  box-sizing: border-box !important; display: grid !important;
+  grid-template-columns: auto minmax(0,1fr) auto; align-items: center !important;
+  gap: 12px 20px !important; flex: 0 0 auto !important;
+  padding: 14px clamp(16px,2.4vw,36px) 12px !important;
+  background: #101b2b !important; border: 0 !important;
+  border-bottom: 1px solid #334760 !important; border-radius: 0 !important;
+}
+#pmVirtualPanel > div:has(> #pmContent) > div:has(> div > .pm-tab-btn)::before {
+  content: 'ZACKY  /  PM VIRTUAL'; grid-column: 1; grid-row: 1;
+  font: 800 17px/1.3 system-ui,sans-serif; letter-spacing: .06em; color: #b7d8ff;
+}
+#pmVirtualPanel > div:has(> #pmContent) > div:has(> div > .pm-tab-btn) > div:has(> #pmVirtualProjectSelector) {
+  grid-column: 2; grid-row: 1; justify-self: start; min-width: 0; max-width: 100%;
+  box-sizing: border-box !important; margin: 0 !important; padding: 5px 10px !important;
+  background: #18283e !important; border: 1px solid #38516f !important;
+  border-radius: 8px !important;
+}
+#pmVirtualPanel #pmVirtualProjectSelector {
+  min-width: 0 !important; max-width: 100% !important; width: clamp(120px,24vw,380px) !important;
+  background: #0f1929 !important; border: 1px solid #4d6583 !important;
+  color: #f1f5f9 !important; border-radius: 6px !important; padding: 7px 10px !important;
+}
+#pmVirtualPanel > div:has(> #pmContent) > div:has(> div > .pm-tab-btn) > div:has(> .pm-tab-btn) {
+  grid-column: 1 / -1; grid-row: 2; min-width: 0;
+  display: flex !important; flex-wrap: wrap !important; gap: 5px 6px !important;
+  align-items: center !important; padding: 0 !important;
+}
+#pmVirtualPanel > div:has(> #pmContent) > div:has(> div > .pm-tab-btn) .pm-tab-btn {
+  flex: 0 0 auto; white-space: nowrap; min-height: 34px; margin: 0 !important;
+  background: #17263b !important; border: 1px solid #30445e !important;
+  border-radius: 7px !important; padding: 7px 12px !important;
+  color: #d3deed !important; font: 600 13px/1.25 system-ui,sans-serif !important;
+  box-shadow: none !important; text-shadow: none !important;
+}
+/* The original inline color remains unchanged: the existing project selector reads it. */
+#pmVirtualPanel > div:has(> #pmContent) > div:has(> div > .pm-tab-btn) .pm-tab-btn:is([style*="rgb(59, 130, 246)"],[style*="color: #3b82f6"],[style*="color:#3b82f6"]) {
+  background: #244b7f !important; border-color: #82b8ff !important; color: #fff !important;
+  box-shadow: inset 0 -2px 0 #91c6ff !important;
+}
+#pmVirtualPanel > div:has(> #pmContent) > div:has(> div > .pm-tab-btn) .pm-tab-btn:hover {
+  border-color: #83b7f2 !important; color: #fff !important;
+}
+#pmVirtualPanel > div:has(> #pmContent) > div:has(> div > .pm-tab-btn) > div:has(> button):not(:has(> .pm-tab-btn)):not(:has(> #pmVirtualProjectSelector)),
+#pmVirtualPanel > div:has(> #pmContent) > div:has(> div > .pm-tab-btn) > button {
+  grid-column: 3; grid-row: 1; justify-self: end; align-self: center;
+}
+#pmVirtualPanel > div:has(> #pmContent) > div:has(> div > .pm-tab-btn) > div:has(> button):not(:has(> .pm-tab-btn)):not(:has(> #pmVirtualProjectSelector)) {
+  display: flex !important; flex-wrap: nowrap !important; gap: 8px !important;
+}
+#pmVirtualPanel > div:has(> #pmContent) > div:has(> div > .pm-tab-btn) > div:has(> button):not(:has(> .pm-tab-btn)):not(:has(> #pmVirtualProjectSelector)) > button,
+#pmVirtualPanel > div:has(> #pmContent) > div:has(> div > .pm-tab-btn) > button {
+  white-space: nowrap; margin: 0 !important; padding: 8px 13px !important;
+  min-height: 36px; border-radius: 7px !important; background: #20354e !important;
+  border: 1px solid #56718e !important; color: #f1f5f9 !important;
+  font: 600 13px/1.2 system-ui,sans-serif !important; box-shadow: none !important;
+}
+#pmVirtualPanel > div:has(> #pmContent) > div:has(> div > .pm-tab-btn) button:focus-visible,
+#pmVirtualPanel #pmVirtualProjectSelector:focus-visible {
+  outline: 2px solid #a6d0ff !important; outline-offset: 2px !important;
+}
+#pmVirtualPanel > div > #pmContent {
+  box-sizing: border-box !important; min-width: 0 !important; min-height: 0 !important;
+  flex: 1 1 0% !important; width: 100% !important;
+  overflow: auto !important; padding: clamp(14px,2.2vw,34px) !important;
+  background: #111d2e !important; scrollbar-width: thin; scrollbar-color: #6584aa #142237;
+}
+@media (max-width: 900px), (max-height: 600px) {
+  #pmVirtualPanel > div:has(> #pmContent) > div:has(> div > .pm-tab-btn) { gap: 8px !important; padding: 10px 12px !important; }
+  #pmVirtualPanel > div:has(> #pmContent) > div:has(> div > .pm-tab-btn) > div:has(> .pm-tab-btn) {
+    flex-wrap: nowrap !important; overflow-x: auto !important; overflow-y: hidden !important;
+    padding: 3px 2px 8px !important; scrollbar-width: thin; scrollbar-color: #6584aa #142237;
+  }
+}
+@media (max-width: 650px) {
+  #pmVirtualPanel > div:has(> #pmContent) > div:has(> div > .pm-tab-btn) { grid-template-columns: minmax(0,1fr) auto; }
+  #pmVirtualPanel > div:has(> #pmContent) > div:has(> div > .pm-tab-btn)::before { font-size: 13px; }
+  #pmVirtualPanel > div:has(> #pmContent) > div:has(> div > .pm-tab-btn) > div:has(> #pmVirtualProjectSelector) { grid-column: 1 / -1; grid-row: 2; width: 100%; }
+  #pmVirtualPanel #pmVirtualProjectSelector { flex: 1; width: auto !important; }
+  #pmVirtualPanel > div:has(> #pmContent) > div:has(> div > .pm-tab-btn) > div:has(> .pm-tab-btn) { grid-row: 3; }
+  #pmVirtualPanel > div:has(> #pmContent) > div:has(> div > .pm-tab-btn) > div:has(> button):not(:has(> .pm-tab-btn)):not(:has(> #pmVirtualProjectSelector)),
+  #pmVirtualPanel > div:has(> #pmContent) > div:has(> div > .pm-tab-btn) > button { grid-column: 2; }
+}
+</style>
 </head>
 
 <body>
@@ -2229,7 +2318,7 @@
     <script src="licencias-modulares/checkout-v2.js"></script>
     <script src="zacky-changes359h2.js?v=359H2R1"></script>
     <script src="zacky-change-center359h2r.js?v=359H2R2"></script>
-    <script src="script.js?v=359H2R2"></script>
+<script src="script.js?v=359H2R4"></script>
    <script src="guardado-versionado.js"></script>
     <script src="colaboracion-tiempo-real.js?v=357C"></script>
     <script src="traducciones-completas.js"></script>
@@ -3398,52 +3487,26 @@ window.setLanguage = function(lang) {
     function updateTranslations() {
       const elements = document.querySelectorAll('[data-i18n]');
       elements.forEach(el => {
-        const key = el.getAttribute('data-i18n');
-        let translation = t(key);
+        if (el.id === 'voiceAssistantButton' && el.getAttribute('aria-pressed') === 'true') return;
+        const translation = t(el.getAttribute('data-i18n'));
         if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') {
-          if (el.type === 'text' || el.type === 'number' || el.type === 'email' || el.type === 'password') {
-            el.placeholder = translation;
-          } else if (el.type === 'submit' || el.type === 'button') {
-            el.value = translation;
-          }
+          if (['text','number','email','password'].includes(el.type)) { if(el.placeholder !== translation) el.placeholder = translation; }
+          else if (['submit','button'].includes(el.type)) { if(el.value !== translation) el.value = translation; }
         } else if (el.tagName === 'SELECT') {
-          const options = el.querySelectorAll('option[data-i18n]');
-          options.forEach(opt => {
-            const optKey = opt.getAttribute('data-i18n');
-            opt.textContent = t(optKey);
-          });
+          el.querySelectorAll('option[data-i18n]').forEach(opt => {const value=t(opt.getAttribute('data-i18n'));if(opt.textContent!==value)opt.textContent=value;});
         } else {
-          const childNodes = el.childNodes;
-          let hasTextChild = false;
-          for (const node of childNodes) {
-            if (node.nodeType === Node.TEXT_NODE && node.textContent.trim()) {
-              node.textContent = translation;
-              hasTextChild = true;
-              break;
-            }
-          }
-          if (!hasTextChild) {
-            el.textContent = translation;
-
-
-          }
+          let hasTextChild=false;
+          for(const node of el.childNodes){if(node.nodeType===Node.TEXT_NODE&&node.textContent.trim()){if(node.textContent!==translation)node.textContent=translation;hasTextChild=true;break;}}
+          if(!hasTextChild&&el.textContent!==translation)el.textContent=translation;
         }
       });
 
-      document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
-        el.placeholder = t(el.getAttribute('data-i18n-placeholder'));
-      });
-
-      document.querySelectorAll('[data-i18n-title]').forEach(el => {
-        el.title = t(el.getAttribute('data-i18n-title'));
-      });
-
-      const langBtn = document.getElementById('langToggleBtn');
-      if (langBtn) {
-        langBtn.textContent = currentLang === 'es' ? '🌐 EN/ES' : '🌐 ES/EN';
-      }
-
-      localStorage.setItem('preferredLanguage', currentLang);
+      document.querySelectorAll('[data-i18n-placeholder]').forEach(el => { const value=t(el.getAttribute('data-i18n-placeholder'));if(el.placeholder!==value)el.placeholder=value; });
+      document.querySelectorAll('[data-i18n-title]').forEach(el => { const value=t(el.getAttribute('data-i18n-title'));if(el.title!==value)el.title=value; });
+      const langBtn=document.getElementById('langToggleBtn');
+      const languageLabel=currentLang==='es'?'🌐 EN/ES':'🌐 ES/EN';
+      if(langBtn&&langBtn.textContent!==languageLabel)langBtn.textContent=languageLabel;
+      if(localStorage.getItem('preferredLanguage')!==currentLang)localStorage.setItem('preferredLanguage',currentLang);
     }
 
     // ===== FUNCIÓN PARA REASIGNAR EL BOTÓN REPORTE EJECUTIVO =====
@@ -3490,85 +3553,23 @@ window.setLanguage = function(lang) {
         };
       }
 
-      function asegurarBotonReporteEjecutivo() {
-        const reportBtn = document.getElementById('reportButtonBoard');
-        if (!reportBtn) {
-          console.warn('⚠️ Botón reportButtonBoard no encontrado');
-          return;
-        }
-
-        reportBtn.onclick = function(e) {
-          e.preventDefault();
-          e.stopPropagation();
-          console.log('📊 Reporte Ejecutivo clickeado');
-
-          if (typeof window.generarReporteEjecutivo === 'function') {
-            return window.generarReporteEjecutivo();
-          }
-          if (typeof generarReporteEjecutivo === 'function') {
-            return generarReporteEjecutivo();
-          }
-          if (typeof window.abrirReporteEjecutivo === 'function') {
-            return window.abrirReporteEjecutivo();
-          }
-
-          alert('📊 Función de Reporte Ejecutivo no encontrada.\nVerifica que el archivo reportes-ejecutivos.js esté cargado.');
-          console.warn('⚠️ No se encontró la función generarReporteEjecutivo');
-          return false;
-        };
-
-        reportBtn.addEventListener('click', function(e) {
-          e.preventDefault();
-          e.stopPropagation();
-        }, true);
-
-        console.log('✅ Botón de Reporte Ejecutivo activado');
-      }
-
-      window.reasignarEventoReporte = asegurarBotonReporteEjecutivo;
-      setTimeout(function() {
-      asegurarBotonReporteEjecutivo();
-      }, 500);
-
-      const observer = new MutationObserver(function(mutations) {
-        let shouldUpdate = false;
-        mutations.forEach(mutation => {
-          if (mutation.addedNodes.length > 0) {
-            mutation.addedNodes.forEach(node => {
-              if (node.nodeType === Node.ELEMENT_NODE) {
-                if (node.querySelector && node.querySelector('[data-i18n]')) {
-                  shouldUpdate = true;
-                }
-                if (node.hasAttribute && node.hasAttribute('data-i18n')) {
-                  shouldUpdate = true;
-                }
-                if (node.id === 'reportButtonBoard' || (node.querySelector && node.querySelector('#reportButtonBoard'))) {
-                  shouldUpdate = true;
-                }
-              }
-            });
-          }
-        });
-        if (shouldUpdate) {
-          requestAnimationFrame(() => {
-            updateTranslations();
-            
-            asegurarBotonReporteEjecutivo();
-          });
-        }
+      // ZACKY 359H2R4: traducciones coalescidas; el reporte nuevo tiene su propio controlador.
+      let translationFramePending359H2R4=false;
+      const observer=new MutationObserver(mutations=>{
+        if(translationFramePending359H2R4)return;
+        const relevant=mutations.some(m=>Array.from(m.addedNodes).some(node=>node.nodeType===Node.ELEMENT_NODE&&(node.matches?.('[data-i18n]')||node.querySelector?.('[data-i18n]'))));
+        if(!relevant)return;
+        translationFramePending359H2R4=true;
+        requestAnimationFrame(()=>{translationFramePending359H2R4=false;updateTranslations();});
       });
-
-      observer.observe(document.body, {
-        childList: true,
-        subtree: true
-      });
+      observer.observe(document.body,{childList:true,subtree:true});
     });
 
     window.t = t;
     window.currentLang = () => currentLang;
     window.toggleLanguage = toggleLanguage;
     window.updateTranslations = updateTranslations;
-    // 328: el enlace se instala dentro del alcance de asegurarBotonReporteEjecutivo.
+    // 359H2R4: eliminado enlace obsoleto del reporte.
 
     window.setLanguage = function(lang) {
       if (lang === 'es' || lang === 'en') {
@@ -28810,101 +28811,7 @@ console.log('📌 MutationObserver como respaldo');
         return true;
     }
 
-    // ============================================================
-    // PARCHEAR minimalVoiceSystem (mensajes de voz)
-    // ============================================================
-    function patchMinimalVoiceSystem() {
-        if (!window.minimalVoiceSystem) return false;
-        const voice = window.minimalVoiceSystem;
-
-        const originalStart = voice.start;
-        voice.start = function() {
-            console.log('🎤 Iniciando reconocimiento de voz (minimal con traducciones)...');
-            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-            if (!SpeechRecognition) {
-                alert(translate('❌ Error de reconocimiento de voz'));
-                return;
-            }
-            const voiceBtn = document.getElementById('voiceAssistantButton');
-            this.recognition = new SpeechRecognition();
-            this.recognition.lang = 'es-ES';
-            this.recognition.interimResults = false;
-            this.recognition.continuous = false;
-
-            const self = this;
-
-            this.recognition.onstart = function() {
-                self.isListening = true;
-                if (voiceBtn) {
-                    voiceBtn.style.background = '#e74c3c';
-                    voiceBtn.innerHTML = '🎤 Escuchando...';
-                }
-                if (window.SystemAssistant) {
-                    const msg = translate('🎤 **Escuchando...** Habla ahora.');
-                    window.SystemAssistant.addMessage('assistant', msg);
-                }
-            };
-
-                        // OXI-10A: Envio unificado de mensajes de voz.
-            this.recognition.onresult = function(event) {
-                const transcript = event.results[0][0].transcript;
-                if (voiceBtn) {
-                    voiceBtn.style.background = '#9b59b6';
-                    voiceBtn.innerHTML = '🎤 Comando de Voz';
-                }
-                self.isListening = false;
-
-                // Enviar al SystemAssistant una sola vez.
-                if (window.SystemAssistant) {
-                    const input = document.getElementById('assistantInput');
-                    if (input) {
-                        input.value = transcript;
-
-                        if (typeof window.SystemAssistant.sendMessage === 'function') {
-                            window.SystemAssistant.sendMessage();
-                        }
-                    }
-                }
-            };
-
-            this.recognition.onerror = function(event) {
-                console.log('❌ Error de voz (minimal):', event.error);
-                self.isListening = false;
-                if (voiceBtn) {
-                    voiceBtn.style.background = '#9b59b6';
-                    voiceBtn.innerHTML = '🎤 Comando de Voz';
-                }
-                let errorMsg = translate('❌ Error de reconocimiento de voz');
-                if (event.error === 'not-allowed') {
-                    errorMsg = translate('❌ Micrófono no permitido. Por favor permite el acceso al micrófono.');
-                } else if (event.error === 'no-speech') {
-                    errorMsg = translate('❌ No detecté voz. Intenta de nuevo.');
-                }
-                if (window.SystemAssistant) {
-                    window.SystemAssistant.addMessage('assistant', errorMsg);
-                }
-            };
-
-            this.recognition.onend = function() {
-                console.log('🛑 Reconocimiento finalizado (minimal)');
-                self.isListening = false;
-                if (voiceBtn) {
-                    voiceBtn.style.background = '#9b59b6';
-                    voiceBtn.innerHTML = '🎤 Comando de Voz';
-                }
-            };
-
-            try {
-                this.recognition.start();
-            } catch (error) {
-                console.log('❌ Error al iniciar reconocimiento (minimal):', error);
-                alert(translate('Error al acceder al micrófono.'));
-            }
-        };
-
-        console.log('✅ minimalVoiceSystem parcheado con traducciones.');
-        return true;
-    }
+    // 359H2R4: el sistema de voz antiguo ya no se parchea.
 
     // ============================================================
     // SOBRESCRIBIR LA FUNCIÓN GLOBAL processAssistantCommand (si existe)
@@ -28997,7 +28904,7 @@ console.log('📌 MutationObserver como respaldo');
     function applyAll() {
         let allDone = true;
         if (!patchSystemAssistant()) allDone = false;
-        if (!patchMinimalVoiceSystem()) allDone = false;
+        // 359H2R4: voz independiente; no esperar un motor retirado.
         patchGlobalProcessCommand();
         return allDone;
     }
@@ -30596,8 +30503,11 @@ console.log('📌 MutationObserver como respaldo');
             subtitulo_centro: 'Gestiona reglas y monitorea ejecuciones',
             btn_sidebar: '⚙️ Automatización Premium',
             kpi_reglas_activas: 'Reglas Activas',
-            kpi_ejecuciones: 'Ejecuciones',
-            kpi_ahorro: 'Ahorro Estimado',
+            kpi_ejecuciones: 'Ejecuciones (reglas actuales)',
+            kpi_eventos_359h2r4: 'Eventos conservados (máx. 100)',
+            kpi_ahorro: 'Ahorro de tiempo',
+            kpi_no_medido_359h2r4: 'No medido',
+            kpi_nd_359h2r4: 'N/D',
             kpi_horas: 'h',
             cerrar: '✕',
             tab_reglas: '📋 Reglas',
@@ -30684,8 +30594,11 @@ console.log('📌 MutationObserver como respaldo');
             subtitulo_centro: 'Manage rules and monitor executions',
             btn_sidebar: '⚙️ Premium Automation',
             kpi_reglas_activas: 'Active Rules',
-            kpi_ejecuciones: 'Executions',
-            kpi_ahorro: 'Estimated Savings',
+            kpi_ejecuciones: 'Executions (current rules)',
+            kpi_eventos_359h2r4: 'Retained events (max. 100)',
+            kpi_ahorro: 'Time savings',
+            kpi_no_medido_359h2r4: 'Not measured',
+            kpi_nd_359h2r4: 'N/A',
             kpi_horas: 'h',
             cerrar: '✕',
             tab_reglas: '📋 Rules',
@@ -30895,10 +30808,17 @@ console.log('📌 MutationObserver como respaldo');
         guardarSet('autoNotificadasRiesgo', notificadasRiesgo);
     }
 
+    function currentRuleExecutions359H2R4(rules){let total=0;for(const rule of rules){const raw=rule?.executions??0;if((typeof raw!=='number'&&typeof raw!=='string')||String(raw).trim()==='')return null;const n=Number(raw);if(!Number.isSafeInteger(n)||n<0||!Number.isSafeInteger(total+n))return null;total+=n;}return total;}
+    function executionLabel359H2R4(){const sum=currentRuleExecutions359H2R4(automationRules);return sum===null?automationT('kpi_nd_359h2r4'):String(sum);}
+    function refreshAutomationKPIs359H2R4(){
+      const values={kpiActiveRules:String(automationRules.filter(r=>r.active).length),kpiTotalExecutions:executionLabel359H2R4(),kpiRetainedEvents359H2R4:String(executionHistory.length)};
+      for(const [id,value] of Object.entries(values)){const node=document.getElementById(id);if(node&&node.textContent!==value)node.textContent=value;}
+    }
     function guardarDatos() {
         localStorage.setItem('automationRules_premium', JSON.stringify(automationRules));
         localStorage.setItem('automationHistory_premium', JSON.stringify(executionHistory));
         guardarEstadoPersistente();
+        refreshAutomationKPIs359H2R4();
     }
 
     function mostrarNotificacion(titulo, mensaje, color = '#10b981', icono = '✅') {
@@ -31373,13 +31293,19 @@ console.log('📌 MutationObserver como respaldo');
                         <div style="background:rgba(16,185,129,0.1);border-radius:16px;padding:15px;margin-bottom:12px;">
                             <div style="display:flex;justify-content:space-between;">
                                 <span style="color:#94a3b8;font-size:12px;">${automationT('kpi_ejecuciones')}</span>
-                                <span id="kpiTotalExecutions" style="color:#f59e0b;font-size:28px;font-weight:700;">${executionHistory.length}</span>
+                                <span id="kpiTotalExecutions" style="color:#f59e0b;font-size:28px;font-weight:700;">${executionLabel359H2R4()}</span>
+                            </div>
+                        </div>
+                        <div style="background:rgba(59,130,246,0.1);border-radius:16px;padding:15px;margin-bottom:12px;">
+                            <div style="display:flex;justify-content:space-between;">
+                                <span style="color:#94a3b8;font-size:12px;">${automationT('kpi_eventos_359h2r4')}</span>
+                                <span id="kpiRetainedEvents359H2R4" style="color:#93c5fd;font-size:24px;font-weight:700;">${executionHistory.length}</span>
                             </div>
                         </div>
                         <div style="background:rgba(139,92,246,0.1);border-radius:16px;padding:15px;">
                             <div style="display:flex;justify-content:space-between;">
                                 <span style="color:#94a3b8;font-size:12px;">${automationT('kpi_ahorro')}</span>
-                                <span style="color:#10b981;font-size:28px;font-weight:700;">${executionHistory.length * 15}${automationT('kpi_horas')}</span>
+                                <span style="color:#94a3b8;font-size:16px;font-weight:600;">${automationT('kpi_no_medido_359h2r4')}</span>
                             </div>
                         </div>
                     </div>
@@ -31580,12 +31506,7 @@ console.log('📌 MutationObserver como respaldo');
             });
         }
 
-        function updateKPIs() {
-            const kpi = document.getElementById('kpiActiveRules');
-            const kpiEx = document.getElementById('kpiTotalExecutions');
-            if(kpi) kpi.textContent = automationRules.filter(r => r.active).length;
-            if(kpiEx) kpiEx.textContent = executionHistory.length;
-        }
+        function updateKPIs() {refreshAutomationKPIs359H2R4();}
 
         document.querySelectorAll('.premium-tab').forEach(tab => {
             tab.onclick = () => {
