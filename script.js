@@ -27103,6 +27103,14 @@ cargarContenido(tab.id);
 btn.classList.add('pm-tab-btn');
 tabsContainer.appendChild(btn);
 });
+(function arrange(panel,header,nav,tabs,groups,en){
+ const buttons=Array.from(nav.children);const ids=groups.flatMap(g=>g[2]);
+ if(buttons.length!==23||tabs.length!==23||new Set(ids).size!==23||new Set(tabs.map(t=>t.id)).size!==23||!tabs.every(t=>ids.includes(t.id))||!buttons.every(b=>b.classList.contains('pm-tab-btn')))return false;
+ const byId=new Map(tabs.map((t,i)=>[t.id,buttons[i]]));
+ panel.classList.add('zacky359k-shell');header.classList.add('zacky359k-header');nav.classList.add('zacky359k-nav');
+ for(const [es,eng,keys] of groups){const h=document.createElement('div');h.className='zacky359k-family';h.textContent=en?eng:es;nav.appendChild(h);for(const id of keys)nav.appendChild(byId.get(id));}
+ return true;
+})(panel,header,tabsContainer,tabs,[["Dirección","Direction",["dashboard","agents359a","control"]],["Planificación","Planning",["gantt","hitos","scrum"]],["Personas","People",["recursos","reuniones","habilidades","reconocimientos"]],["Finanzas y rendimiento","Finance & performance",["costos","desempeno","reportes"]],["Gobernanza y calidad","Governance & quality",["cambios","riesgosMatriz","acciones","calidad","checklist"]],["Documentación y colaboración","Documentation & collaboration",["documentos","encuestas","portal","archivo","transferencia"]]],false);
 header.appendChild(tabsContainer);
 // CONTENEDOR DE BOTONES
 const buttonsContainer = document.createElement('div');
