@@ -2921,7 +2921,7 @@ function renderBI(){
 /* ═══════════════════════════════════════════════════════════
    MÓDULO 5 · GRC
    ═══════════════════════════════════════════════════════════ */
-/* 359K3I: GRC evidence, read-only. No EVM calculations changed. */
+/* 359K3J: GRC evidence and executive aggregation, read-only. No EVM calculations changed. */
 const ZackyGrcEvidence359K3I = (() => {
   'use strict';
   const API='https://mi-sistema-proyectos-backend-4.onrender.com';
@@ -2931,7 +2931,7 @@ const ZackyGrcEvidence359K3I = (() => {
   const id=x=>typeof x==='string'||typeof x==='number'?String(x):'';
   const validId=x=>/^[A-Za-z0-9_-]{1,128}$/.test(id(x));
   const countPct=(n,d)=>d?Math.round(100*n/d):null;
-  const unassigned=t=>!str(t?.assignee)||/^(sin asignar|unassigned|no asignado|not assigned|—|-)$/i.test(str(t.assignee));
+  const unassigned=t=>!str(t?.assignee)||/^(sin asignar|unassigned|no asignado|not assigned|none|ninguno|—|-)$/i.test(str(t.assignee));
   const overdue=(t,now=new Date())=>{
     const status=str(t?.status).toLowerCase();
     if(['completed','completada','completado','done','cancelled','canceled','cancelada','cancelado'].includes(status)||Number(t?.progress)>=100)return false;
@@ -2950,6 +2950,37 @@ const ZackyGrcEvidence359K3I = (() => {
   const date=(v,en)=>{const d=new Date(v);return v&&Number.isFinite(+d)?d.toLocaleString(en?'en-GB':'es-ES'):'—';};
   const localized=(en,es,eng)=>en?eng:es;
   const asArray=(x)=>Array.isArray(x)?x:[];
+  const costRisk=m=>Number.isFinite(m?.AC)&&m.AC>0&&Number.isFinite(m.CPI)&&m.CPI<0.95;
+  const scheduleRisk=m=>Number.isFinite(m?.PV)&&m.PV>0&&Number.isFinite(m.SPI)&&m.SPI<0.9;
+  const hoursRisk=m=>Number.isFinite(m?.totalLogged)&&m.totalLogged>0&&Number.isFinite(m.CPIH)&&m.CPIH<0.95;
+  const costExposure=m=>m.CPI>0&&Number.isFinite(m.VAC)?Math.abs(m.VAC):null;
+  const hoursExposure=m=>m.CPIH>0&&Number.isFinite(m.EACH)&&Number.isFinite(m.totalEstimated)?Math.abs((m.EACH-m.totalEstimated)*50):null;
+  function groupAlerts(rows){
+    const groups=new Map();
+    for(const a of rows){
+      if(!validId(a?.proyectoId)||!str(a.clienteId)||!str(a.regla))continue;
+      const key=JSON.stringify([a.clienteId,id(a.proyectoId),str(a.regla)]);
+      const stamp=x=>Number.isFinite(Date.parse(x.creadaEn))?Date.parse(x.creadaEn):-Infinity;
+      const g=groups.get(key)||{latest:a,count:0,active:0,resolved:0,notified:0,other:0};
+      if(stamp(a)>stamp(g.latest))g.latest=a;
+      g.count++;if(a.estado==='activa')g.active++;else if(a.estado==='resuelta')g.resolved++;else g.other++;
+      if(a.notificadaEn&&Number.isFinite(Date.parse(a.notificadaEn)))g.notified++;
+      groups.set(key,g);
+    }
+    return Array.from(groups.values()).sort((a,b)=>b.active-a.active||(Date.parse(b.latest.creadaEn)||0)-(Date.parse(a.latest.creadaEn)||0));
+  }
+  function responsibilityRows(selected,audit,alerts){
+    const result=[];
+    for(const {raw:p} of selected){
+      const assigned=new Map();for(const t of tasks(p)){if(!unassigned(t)){const n=str(t.assignee);assigned.set(n,(assigned.get(n)||0)+1);}}
+      for(const [person,n] of assigned)result.push({person,project:p.name,source:'assignment',assigned:n,actions:null});
+      const actors=new Map();const add=x=>{const n=str(x);if(n)actors.set(n,(actors.get(n)||0)+1);};
+      for(const entry of audit)if(id(entry.p.id)===id(p.id)&&entry.p.clienteIdOrigen===p.clienteIdOrigen)for(const a of entry.rows)add(a.usuarioEmail);
+      for(const a of alerts)if(id(a.proyectoId)===id(p.id)&&a.clienteId===p.clienteIdOrigen&&a.estado==='resuelta')add(a.resueltaPor);
+      for(const [person,n] of actors)result.push({person,project:p.name,source:'actor',assigned:null,actions:n});
+    }
+    return result.sort((a,b)=>String(a.project).localeCompare(String(b.project))||a.person.localeCompare(b.person));
+  }
   function ownScope(data, visible){
     if(data?.success!==true||!Array.isArray(data.projects)||!Array.isArray(data.ownedProjects))throw Error('PROJECT_SCOPE');
     const selected=[];
@@ -2967,7 +2998,7 @@ const ZackyGrcEvidence359K3I = (() => {
     const numeric=x=>x!==null&&x!==''&&x!==undefined&&Number.isFinite(Number(x));
     const full=all.filter(t=>str(t.name||t.description)&&!unassigned(t)&&Number.isFinite(Date.parse(t.deadline))&&numeric(t.estimatedTime)&&Number(t.estimatedTime)>=0&&numeric(t.progress)&&Number(t.progress)>=0&&Number(t.progress)<=100).length;
     const docs=all.filter(t=>!!str(t.description)).length;
-    return {total:all.length,full,docs,overdue:all.filter(t=>overdue(t)).length,unassigned:all.filter(unassigned).length};
+    return {total:all.length,full,docs,projects:projects.length,projectDocs:projects.filter(p=>!!str(p.description)).length,overdue:all.filter(t=>overdue(t)).length,unassigned:all.filter(unassigned).length};
   }
   function localRecords(scope,name,storage){
     if(!/^[a-f0-9]{64}$/.test(scope))return null;
@@ -2979,7 +3010,7 @@ const ZackyGrcEvidence359K3I = (() => {
       const own=new Set(links.filter(x=>x?.scope===scope).map(x=>x.record)),other=new Set(links.filter(x=>x&&x.scope!==scope).map(x=>x.record));
       return all.filter(r=>{const k=key(r);return r?.proyectoId===name&&k&&counts.get(k)===1&&own.has(k)&&!other.has(k);}).flatMap(r=>{
         const w=r.zackyWorkflow359H2R;if(w?.version!==1||!Array.isArray(w.history))return [];
-        return w.history.filter(e=>e&&['approve','reject','returnEvaluation'].includes(e.action)&&e.source==='local'&&Number.isFinite(Date.parse(e.at))&&e.details?.decision?.outcome===e.action).map(e=>({at:e.at,title:r.titulo,action:e.action,reason:str(e.details.decision.reason),state:str(r.estado)}));
+        return w.history.filter(e=>e&&['approve','reject','returnEvaluation'].includes(e.action)&&e.source==='local'&&Number.isFinite(Date.parse(e.at))&&e.details?.decision?.outcome===e.action).map(e=>({at:e.at,title:r.titulo,action:e.action,reason:str(e.details.decision.reason),state:str(r.estado),documented:!!(str(w.closure?.evidence)||str(w.tracking?.evidence))}));
       });
     }catch(_){return null;}
   }
@@ -3038,7 +3069,7 @@ const ZackyGrcEvidence359K3I = (() => {
     function table(n,rows,empty){const b=q('[data-grc-table="'+n+'"]');if(!b)return;b.replaceChildren();if(!rows.length){const r=document.createElement('tr'),d=document.createElement('td');d.colSpan=[7,4,4][n];d.textContent=empty;d.style.cssText='color:#94a3b8;padding:18px';r.append(d);b.append(r);return;}for(const row of rows.slice(0,50)){const r=document.createElement('tr');for(const cell of row){const d=document.createElement('td');d.textContent=String(cell??'—');d.style.overflowWrap='anywhere';r.append(d);}b.append(r);}}
     function log(rows,empty){const box=q('[data-grc-audit]');if(!box)return;box.replaceChildren();if(!rows.length){const p=document.createElement('p');p.textContent=empty;p.style.cssText='color:#94a3b8;padding:12px';box.append(p);return;}for(const a of rows.slice(0,15)){const line=document.createElement('div');line.style.cssText='display:flex;flex-direction:column;gap:4px;padding:10px 0;border-bottom:1px solid #334155';const title=document.createElement('strong');title.textContent=a[0];title.style.color='#c4b5fd';const desc=document.createElement('span');desc.textContent=a[1];const stamp=document.createElement('small');stamp.textContent=a[2];stamp.style.color='#94a3b8';line.append(title,desc,stamp);box.append(line);}}
     const unknown=tr('Sin evidencia disponible','No evidence available');
-    const displayQuality=a=>{const p=countPct(a.full,a.total),d=countPct(a.docs,a.total);metric(1,p==null?'—':p+'%',a.full+'/'+a.total+' '+tr('tareas con campos básicos','tasks with basic fields'),p);metric(4,d==null?'—':d+'%',a.docs+'/'+a.total+' '+tr('tareas con descripción (no auditoría documental)','tasks with a description (not document audit)'),d);set('[data-grc-task-count="0"]',a.overdue);set('[data-grc-task-count="1"]',a.unassigned);};
+    const displayQuality=(a,changes=[])=>{const p=countPct(a.full,a.total),d=countPct(a.docs,a.total);metric(1,p==null?'—':p+'%',a.full+'/'+a.total+' '+tr('tareas con campos básicos','tasks with basic fields'),p);const evidenceProjects=changes.filter(x=>x.rows.some(r=>r.documented)).length;metric(4,d==null?'—':d+'%',a.docs+'/'+a.total+' '+tr('tareas descritas','tasks described')+' · '+a.projectDocs+'/'+a.projects+' '+tr('proyectos descritos','projects described')+' · '+evidenceProjects+' '+tr('proyectos con evidencia de Changes vinculada','projects with linked Changes evidence')+'. '+tr('No certifica documentación.','Not a documentation certification.'),d);set('[data-grc-task-count="0"]',a.overdue);set('[data-grc-task-count="1"]',a.unassigned);};
     const financial=()=>{const m=window.TOTALS?.evm;if(!m)return;for(const [i,key,den] of [[2,'CPI','AC'],[3,'SPI','PV']]){const n=m[key];const ok=Number.isFinite(n)&&m[den]>0;metric(i,ok?n.toFixed(2):'—',ok?key+' · '+tr('índice EVM, objetivo 1,00','EVM index, target 1.00'):tr('Sin base de cálculo','No calculation base'),ok?Math.round(n*100):null);}};
     financial();
     if(window.ZackyExecutiveSession?.mode==='demo'&&!window.ZepIntegratedView){
@@ -3046,7 +3077,7 @@ const ZackyGrcEvidence359K3I = (() => {
       displayQuality(quality(visible));metric(0,'100%',tr('Ejemplo simulado','Simulated example'),100);
       set('[data-grc-coverage]','DEMO');set('[data-grc-controls]','5/8 · DEMO');
       table(0,[['—',tr('Ejemplo: aprobar plan de recuperación','Example: approve recovery plan'),'PMO','—',tr('Desviación simulada','Simulated variance'),'—',tr('Simulado','Simulated')]],unknown);
-      table(1,[['—',tr('Ejemplo: alerta de cronograma','Example: schedule alert'),'COO',tr('Simulado','Simulated')]],unknown);
+      table(1,[['—',tr('Ejemplo: alerta de cronograma','Example: schedule alert'),'1',tr('Simulado','Simulated')]],unknown);
       table(2,[['PMO',tr('Ejemplo de autoridad','Authority example'),'—','—']],unknown);
       ['Audit log','Snapshots','RBAC','HTTPS','Backups'].forEach((_,i)=>control(i,tr('DEMO','DEMO'),tr('Ejemplo simulado','Simulated example')));
       log([[tr('Usuario demo','Demo user'),tr('Ejemplo: actualización de tarea','Example: task update'),'—']],unknown);return;
@@ -3063,9 +3094,10 @@ const ZackyGrcEvidence359K3I = (() => {
       const auditRows=o.audit.flatMap(x=>x.rows.map(a=>({...a,project:x.p.name}))).sort((a,b)=>Date.parse(b.timestamp)-Date.parse(a.timestamp));
       const snapshots=o.snapshots.flatMap(x=>x.rows);
       const traces=o.audit.filter(x=>x.rows.length>0).length;
-      const coverage=countPct(traces,o.audit.length);metric(0,coverage==null?'—':coverage+'%',tr('Proyectos con eventos registrados: ','Projects with recorded events: ')+traces+'/'+o.audit.length+' · '+tr('muestra','sample'),coverage);
-      displayQuality(o.quality);
-      set('[data-grc-coverage]',o.audit.length+'/'+n);set('[data-grc-controls]',tr('Evidencia parcial','Partial evidence'));
+      const traced=new Set();for(const entry of [...o.audit,...o.snapshots,...o.changes])if(entry.rows.length)traced.add(JSON.stringify([entry.p.clienteIdOrigen,id(entry.p.id)]));
+      const coverage=countPct(traced.size,n);metric(0,coverage==null?'—':coverage+'%',tr('Proyectos con alguna evidencia histórica: ','Projects with some historical evidence: ')+traced.size+'/'+n+' · '+tr('Auditoría de tareas: ','Task audit: ')+traces+'/'+o.audit.length+' · '+tr('No equivale a trazabilidad completa.','Not complete traceability.'),coverage);
+      displayQuality(o.quality,o.changes);
+      set('[data-grc-coverage]',o.audit.length+'/'+n);set('[data-grc-controls]',(2+(auditRows.length?1:0)+(snapshots.length?1:0))+'/8 '+tr('con evidencia parcial','with partial evidence'));
       status(tr('Datos reales · '+n+' proyectos visibles; auditoría '+o.audit.length+'/'+n+', históricos '+o.snapshots.length+'/'+n+'. Máx. '+MAX+' proyectos propios, '+LIMIT+' eventos por proyecto, históricos 30 días. No certifica cumplimiento.','Live data · '+n+' visible projects; audit '+o.audit.length+'/'+n+', history '+o.snapshots.length+'/'+n+'. Max '+MAX+' owned projects, '+LIMIT+' events per project, 30-day history. Not a compliance certification.'));
       control(0,o.audit.length?(auditRows.length?tr('CON REGISTROS','RECORDS FOUND'):tr('SIN EVENTOS EN MUESTRA','NO EVENTS IN SAMPLE')):tr('NO DISPONIBLE','UNAVAILABLE'),auditRows.length+' '+tr('eventos consultados; cobertura ','events retrieved; coverage ')+o.audit.length+'/'+n);
       control(1,o.snapshots.length?(snapshots.length?tr('CON HISTÓRICOS','HISTORY FOUND'):tr('SIN HISTÓRICOS EN 30 DÍAS','NO HISTORY IN 30 DAYS')):tr('NO DISPONIBLE','UNAVAILABLE'),snapshots.length+' '+tr('registros de KPIs; cobertura ','KPI records; coverage ')+o.snapshots.length+'/'+n);
@@ -3076,14 +3108,15 @@ const ZackyGrcEvidence359K3I = (() => {
       const act={approve:tr('Aprobación','Approval'),reject:tr('Rechazo','Rejection'),returnEvaluation:tr('Devolver a evaluación','Return for evaluation')};
       const alerts=o.alerts?.rows||[];
       table(0,changes.map(c=>[date(c.at,en),act[c.action]+' · '+c.title+' · '+c.project,tr('Autor no registrado','Actor not recorded'),'—',c.reason||'—','—',tr('Registro local vinculado · ','Linked local record · ')+c.state]),tr('Sin decisiones locales vinculadas disponibles en '+o.changes.length+'/'+n+' proyectos consultados. No se atribuyen decisiones por nombre.','No linked local decisions available in '+o.changes.length+'/'+n+' queried projects. Decisions are not attributed by name.'));
-      table(1,alerts.map(a=>[date(a.resueltaEn||a.notificadaEn||a.creadaEn,en),str(a.regla)+' · '+str(a.proyectoNombre),tr('Destinatario no registrado','Recipient not recorded'),a.estado==='resuelta'?tr('Resuelta','Resolved')+(str(a.resueltaPor)?' · '+str(a.resueltaPor):''):a.estado==='activa'?(a.notificadaEn?tr('Notificada, aún activa; no prueba de alerta ignorada','Notified, still active; not proof of being ignored'):tr('Activa; notificación no registrada','Active; notification not recorded')):str(a.estado)||'—']),o.alerts?tr('No hay alertas registradas en la muestra consultada. No existe registro de alertas ignoradas.','No alerts recorded in the queried sample. No ignored-alert log exists.'):tr('Fuente de alertas no disponible.','Alert source unavailable.'));
-      if(o.alerts?.partial){const b=q('[data-grc-alert-note]');if(b)b.textContent=tr('Muestra parcial: últimas 200 alertas de la cuenta.','Partial sample: latest 200 account alerts.');}
-      const actors=new Map();for(const a of auditRows){const user=str(a.usuarioEmail);if(user)actors.set(user,(actors.get(user)||0)+1);}for(const a of alerts){const user=str(a.resueltaPor);if(user&&a.estado==='resuelta')actors.set(user,(actors.get(user)||0)+1);}
-      table(2,Array.from(actors,([user,num])=>[user,tr('Autoridad formal no verificada','Formal authority not verified'),'—',num]).sort((a,b)=>b[3]-a[3]),tr('Sin actores registrados en las fuentes consultadas.','No recorded actors in queried sources.'));
+      const grouped=groupAlerts(alerts);
+      table(1,grouped.map(g=>{const a=g.latest;const p=o.owners.find(x=>id(x.raw.id)===id(a.proyectoId)&&x.raw.clienteIdOrigen===a.clienteId);return [date(a.creadaEn,en),str(a.regla)+' · '+(p?.raw.name||str(a.proyectoNombre)),g.count,g.active+' '+tr('activas','active')+' / '+g.resolved+' '+tr('resueltas','resolved')+(g.other?' / '+g.other+' '+tr('otras','other'):'')+' · '+g.notified+' '+tr('con marca de notificación','with notification mark')];}),o.alerts?tr('No hay alertas registradas en la muestra consultada.','No alerts recorded in the queried sample.'):tr('Fuente de alertas no disponible.','Alert source unavailable.'));
+      if(o.alerts){const b=q('[data-grc-alert-note]');if(b)b.textContent=tr('Grupos: ','Groups: ')+grouped.length+' · '+tr('Registros en proyectos visibles: ','Records in visible projects: ')+alerts.length+' · '+(o.alerts.partial?tr('Muestra parcial: últimas 200 alertas de la cuenta. ','Partial sample: latest 200 account alerts. '):'')+tr('Una resolución automática no demuestra intervención humana. No consta quién recibió o ignoró cada alerta.','Automatic resolution does not demonstrate human action. Recipients and ignored alerts are not recorded.');}
+      const responsibilities=responsibilityRows(o.selected,o.audit,alerts);
+      table(2,responsibilities.map(r=>[r.person+' · '+r.project,r.source==='assignment'?tr('Responsable de tarea; autoridad formal no verificada','Task assignee; formal authority not verified'):tr('Actor registrado; autoridad formal no verificada','Recorded actor; formal authority not verified'),r.assigned??'—',r.actions??'—']),tr('No hay responsables ni actores registrados en las fuentes consultadas.','No assignees or actors in queried sources.'));
       log(auditRows.map(a=>[str(a.usuarioEmail)||'—',[a.project,str(a.accion),str(a.taskName),str(a.campo)].filter(Boolean).join(' · '),date(a.timestamp,en)]),tr('Sin eventos de auditoría en las consultas disponibles.','No audit events in available queries.'));
     }).catch(()=>{if(alive())status(tr('No se pudo confirmar la evidencia real. No se mostrarán registros de demostración.','Live evidence could not be confirmed. Demo records will not be displayed.'));});
   }
-  return Object.freeze({render,overdue,unassigned,quality,ownScope,localRecords,load});
+  return Object.freeze({render,overdue,unassigned,quality,ownScope,localRecords,load,groupAlerts,responsibilityRows,costRisk,scheduleRisk,hoursRisk,costExposure,hoursExposure});
 })();
 
 function renderGRC(){
@@ -3096,16 +3129,18 @@ var isEn = window.currentDashboardLang === 'en';
 var totalRiesgosCriticos = 0;
 var totalRiesgosMedios = 0;
 var totalExposicion = 0;
+var noEstimable = 0;
 var totalControlesActivos = 0;
 var totalControles = 8;
 
 PROJECTS.forEach(function(p){
   var m = evmFor(p);
-  if(m.CPI < 0.95){
+  if(ZackyGrcEvidence359K3I.costRisk(m)){
     totalRiesgosCriticos++;
-    totalExposicion += Math.abs(m.VAC);
+    var exposure=ZackyGrcEvidence359K3I.costExposure(m);
+    if(exposure===null)noEstimable++;else totalExposicion+=exposure;
   }
-  if(m.SPI < 0.9){
+  if(ZackyGrcEvidence359K3I.scheduleRisk(m)){
     totalRiesgosMedios++;
     totalExposicion += p.budget * (1 - m.SPI);
   }
@@ -3116,20 +3151,20 @@ var unknown = isEn?'NOT VERIFIED':'NO VERIFICADO';
 var cumplimientoPromedio = unknown;
 totalControlesActivos = unknown;
 function escGrc(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-html+='<div class="hero" style="background:linear-gradient(135deg,rgba(139,92,246,0.1),rgba(6,182,212,0.05));border:1px solid rgba(139,92,246,0.25);"><div class="hero-grid"><div><h2>'+(isEn?'Governance & Compliance · ISO 31000':'Governance & Compliance · ISO 31000')+'</h2><p>'+(isEn?'Compliance not verified; risk estimates from displayed project data.':'Cumplimiento no verificado; estimaciones de riesgo según los datos de proyectos mostrados.')+'</p></div><div class="hero-stats" style="grid-template-columns:1fr 1fr;gap:10px;">'+
+html+='<div class="hero" style="background:linear-gradient(135deg,rgba(139,92,246,0.1),rgba(6,182,212,0.05));border:1px solid rgba(139,92,246,0.25);"><div class="hero-grid"><div><h2>'+(isEn?'Governance & Compliance · ISO 31000':'Governance & Compliance · ISO 31000')+'</h2><p>'+(isEn?'Operational evidence and risk estimates. Cost/schedule subtotal excludes unquantifiable items and hour estimates. No base means not assessable.':'Evidencia operativa y riesgos estimados. El subtotal coste/plazo excluye importes no estimables y estimaciones de horas. Sin base de cálculo no se clasifica el riesgo.')+'</p></div><div class="hero-stats" style="grid-template-columns:1fr 1fr;gap:10px;">'+
 statCard('<span data-grc-coverage>—</span>',(isEn?'AUDIT QUERY COVERAGE':'COBERTURA CONSULTA AUDITORÍA'), 'y')+
-statCard(String(totalRiesgosCriticos),(isEn?'CRITICAL ESTIMATES':'ESTIMACIONES CRÍTICAS'), 'r')+
+statCard(String(totalRiesgosCriticos),(isEn?'CRITICAL COST ESTIMATES':'ESTIMACIONES CRÍTICAS DE COSTE'), 'r')+
 statCard('<span data-grc-controls>'+unknown+'</span>',(isEn?'CONTROL EVIDENCE':'EVIDENCIA DE CONTROLES'), 'y')+
-statCard(fEur(totalExposicion),(isEn?'EXPOSURE':'EXPOSICIÓN'), totalExposicion>10000?'r':'g')+
+statCard(fEur(totalExposicion)+(noEstimable?' + —':''),(isEn?'ESTIMATED COST/SCHEDULE SUBTOTAL':'SUBTOTAL ESTIMADO COSTE/PLAZO'), totalExposicion>10000?'r':'g')+
 '</div></div></div>';
 html+='<div class="box" style="padding:12px 16px;color:#cbd5e1" role="status" data-grc-source>'+ (isEn?'Preparing evidence…':'Preparando evidencia…') +'</div>';
 // 2. CUMPLIMIENTO
 html+='<div class="box"><div class="box-t">💧 '+(isEn?'OPERATIONAL EVIDENCE · NO CERTIFICATION':'EVIDENCIA OPERATIVA · NO CERTIFICACIÓN')+'</div><div class="kpi-5" style="display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:0;">';
 var cumples = [
-{name:isEn?'Traceability':'Trazabilidad'}, {name:isEn?'Complete Data':'Datos Completos'},
+{name:isEn?'Historical evidence':'Evidencia histórica'}, {name:isEn?'Complete Data':'Datos Completos'},
 {name:isEn?'Financial Control':'Control Financiero',sub:Number.isFinite(TOTALS.evm.CPI)?'CPI '+TOTALS.evm.CPI.toFixed(2):'—'},
 {name:isEn?'Schedule':'Cronograma',sub:Number.isFinite(TOTALS.evm.SPI)?'SPI '+TOTALS.evm.SPI.toFixed(2):'—'},
-{name:isEn?'Documentation':'Documentación'}
+{name:isEn?'Document coverage':'Cobertura documental'}
 ].map(c=>({...c,icon:'—',val:'—',sub:(c.sub?c.sub+' · ':'')+unknown,color:'#94a3b8',pct:0}));
 cumples.forEach(function(c){
 html+='<div data-grc-metric style="background:rgba(255,255,255,0.03);border:1px solid '+c.color+'44;border-radius:12px;padding:14px;position:relative;overflow:hidden;">';
@@ -3154,15 +3189,15 @@ var riesgosPosicionados = [];
 PROJECTS.forEach(function(p){
   try {
     var m = evmFor(p);
-    if(m.CPI < 0.95){
-      riesgosPosicionados.push({nombre: (isEn?'Costs (€) - ':'Costos (€) - ')+p.name, score: 16, impacto: 4, probabilidad: 4, mit: (isEn?'Cost structure review':'Revisión de estructura de costos'), resp: 'CFO / PMO', exp: fEur(Math.abs(m.VAC)), sev: (isEn?'CRITICAL':'CRÍTICO'), sevColor: '#ef4444', plazo: (isEn?'Suggested: 48h':'Sugerido: 48h'), estado: (isEn?'NOT VERIFIED':'NO VERIFICADO')});
+    if(ZackyGrcEvidence359K3I.costRisk(m)){
+      riesgosPosicionados.push({nombre: (isEn?'Costs (€) - ':'Costos (€) - ')+p.name, score: 16, impacto: 4, probabilidad: 4, mit: (isEn?'Cost structure review':'Revisión de estructura de costos'), resp: 'CFO / PMO', exp: (ZackyGrcEvidence359K3I.costExposure(m)===null?(isEn?'Not estimable':'No estimable'):fEur(ZackyGrcEvidence359K3I.costExposure(m))), sev: (isEn?'CRITICAL':'CRÍTICO'), sevColor: '#ef4444', plazo: (isEn?'Suggested: 48h':'Sugerido: 48h'), estado: (isEn?'NOT VERIFIED':'NO VERIFICADO')});
     }
     var eh = null;
     try { eh = evmHoursFor(p); } catch(e) { eh = null; }
-    if(eh && eh.CPIH < 0.95){
-      riesgosPosicionados.push({nombre: (isEn?'Hours (h) - ':'Horas (h) - ')+p.name, score: 12, impacto: 3, probabilidad: 4, mit: (isEn?'Hours audit vs. progress':'Auditoría de horas registradas vs. avance'), resp: 'COO / PMO', exp: fEur(Math.abs((eh.EACH - eh.totalEstimated) * 50)), sev: (isEn?'MEDIUM':'MEDIO'), sevColor: '#fbbf24', plazo: (isEn?'Suggested: 72h':'Sugerido: 72h'), estado: (isEn?'NOT VERIFIED':'NO VERIFICADO')});
+    if(ZackyGrcEvidence359K3I.hoursRisk(eh)){
+      riesgosPosicionados.push({nombre: (isEn?'Hours (h) - ':'Horas (h) - ')+p.name, score: 12, impacto: 3, probabilidad: 4, mit: (isEn?'Hours audit vs. progress':'Auditoría de horas registradas vs. avance'), resp: 'COO / PMO', exp: (ZackyGrcEvidence359K3I.hoursExposure(eh)===null?(isEn?'Not estimable':'No estimable'):fEur(ZackyGrcEvidence359K3I.hoursExposure(eh))), sev: (isEn?'MEDIUM':'MEDIO'), sevColor: '#fbbf24', plazo: (isEn?'Suggested: 72h':'Sugerido: 72h'), estado: (isEn?'NOT VERIFIED':'NO VERIFICADO')});
     }
-    if(m.SPI < 0.9){
+    if(ZackyGrcEvidence359K3I.scheduleRisk(m)){
       riesgosPosicionados.push({nombre: (isEn?'Schedule (SPI) - ':'Cronograma (SPI) - ')+p.name, score: 12, impacto: 3, probabilidad: 4, mit: (isEn?'Phase acceleration (fast-tracking)':'Aceleración de fases (fast-tracking)'), resp: 'COO / PMs', exp: fEur(p.budget * (1 - m.SPI)), sev: (isEn?'MEDIUM':'MEDIO'), sevColor: '#fbbf24', plazo: (isEn?'Suggested: 7d':'Sugerido: 7d'), estado: (isEn?'NOT VERIFIED':'NO VERIFICADO')});
     }
   } catch(e) { console.warn('Error en proyecto:', p.name); }
@@ -3234,15 +3269,15 @@ var riesgos = [];
 PROJECTS.forEach(function(p){
   try {
     var m = evmFor(p);
-    if(m.CPI < 0.95){
-      riesgos.push({name:(isEn?'Cost overrun (€) - ':'Desviación de costos (€) - ')+p.name, score:'16', sev:(isEn?'CRITICAL':'CRÍTICO'), sevColor:'#ef4444', exp:fEur(Math.abs(m.VAC)), mit:(isEn?'Cost structure review & renegotiation':'Revisión de estructura de costos y renegociación'), resp:'CFO / PMO', plazo:(isEn?'Suggested: 48h':'Sugerido: 48h'), plazoColor:'#ef4444', estado:(isEn?'NOT VERIFIED':'NO VERIFICADO'), estadoColor:'#ef4444'});
+    if(ZackyGrcEvidence359K3I.costRisk(m)){
+      riesgos.push({name:(isEn?'Cost overrun (€) - ':'Desviación de costos (€) - ')+p.name, score:'16', sev:(isEn?'CRITICAL':'CRÍTICO'), sevColor:'#ef4444', exp:(ZackyGrcEvidence359K3I.costExposure(m)===null?(isEn?'Not estimable':'No estimable'):fEur(ZackyGrcEvidence359K3I.costExposure(m))), mit:(isEn?'Cost structure review & renegotiation':'Revisión de estructura de costos y renegociación'), resp:'CFO / PMO', plazo:(isEn?'Suggested: 48h':'Sugerido: 48h'), plazoColor:'#ef4444', estado:(isEn?'NOT VERIFIED':'NO VERIFICADO'), estadoColor:'#ef4444'});
     }
     var eh = null;
     try { eh = evmHoursFor(p); } catch(e) { eh = null; }
-    if(eh && eh.CPIH < 0.95){
-      riesgos.push({name:(isEn?'Hours overrun (h) - ':'Desviación de horas (h) - ')+p.name, score:'12', sev:(isEn?'MEDIUM':'MEDIO'), sevColor:'#fbbf24', exp:fEur(Math.abs((eh.EACH - eh.totalEstimated) * 50)), mit:(isEn?'Audit of logged hours vs. progress':'Auditoría de horas registradas vs. avance'), resp:'COO / PMO', plazo:(isEn?'Suggested: 72h':'Sugerido: 72h'), plazoColor:'#fbbf24', estado:(isEn?'NOT VERIFIED':'NO VERIFICADO'), estadoColor:'#fbbf24'});
+    if(ZackyGrcEvidence359K3I.hoursRisk(eh)){
+      riesgos.push({name:(isEn?'Hours overrun (h) - ':'Desviación de horas (h) - ')+p.name, score:'12', sev:(isEn?'MEDIUM':'MEDIO'), sevColor:'#fbbf24', exp:(ZackyGrcEvidence359K3I.hoursExposure(eh)===null?(isEn?'Not estimable':'No estimable'):fEur(ZackyGrcEvidence359K3I.hoursExposure(eh))), mit:(isEn?'Audit of logged hours vs. progress':'Auditoría de horas registradas vs. avance'), resp:'COO / PMO', plazo:(isEn?'Suggested: 72h':'Sugerido: 72h'), plazoColor:'#fbbf24', estado:(isEn?'NOT VERIFIED':'NO VERIFICADO'), estadoColor:'#fbbf24'});
     }
-    if(m.SPI < 0.9){
+    if(ZackyGrcEvidence359K3I.scheduleRisk(m)){
       riesgos.push({name:(isEn?'Schedule delay (SPI) - ':'Retraso en cronograma (SPI) - ')+p.name, score:'12', sev:(isEn?'MEDIUM':'MEDIO'), sevColor:'#fbbf24', exp:fEur(p.budget * (1 - m.SPI)), mit:(isEn?'Phase acceleration (fast-tracking)':'Aceleración de fases (fast-tracking)'), resp:'COO / PMs', plazo:(isEn?'Suggested: 7d':'Sugerido: 7d'), plazoColor:'#fbbf24', estado:(isEn?'NOT VERIFIED':'NO VERIFICADO'), estadoColor:'#fbbf24'});
     }
   } catch(e) { console.warn('Error riesgo:', p.name); }
@@ -3276,9 +3311,9 @@ function unknownHistory(title,headers){
   return '<div class="box" style="margin-bottom:18px"><div class="box-t">'+title+'</div><div style="overflow-x:auto"><table class="tbl"><thead><tr>'+headers.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody data-grc-table="'+tableIndex+'"><tr><td colspan="'+headers.length+'" style="color:#94a3b8;padding:18px;">'+(isEn?'No verified records available.':'No hay registros verificados disponibles.')+'</td></tr></tbody></table></div></div>';
 }
 html+=unknownHistory(isEn?'Decision Record':'Registro de Decisiones',isEn?['Date','Decision','Responsible','CPI','Reason / Blocker','Previous Alert','Executed']:['Fecha','Decisión','Responsable','CPI','Motivo / Bloqueo','Alerta previa','Ejecutada']);
-html+=unknownHistory(isEn?'Alert follow-up · ignored not verified':'Seguimiento de alertas · ignoradas no verificadas',isEn?['Date','Alert','Recipients','Result']:['Fecha','Alerta','Destinatarios','Resultado']);
+html+=unknownHistory(isEn?'Alert follow-up · ignored not verified':'Seguimiento de alertas · ignoradas no verificadas',isEn?['Latest record','Alert / Project','Records','Sample status']:['Último registro','Alerta / Proyecto','Registros','Estado de la muestra']);
 html+='<p data-grc-alert-note style="color:#94a3b8;margin:0 0 16px;font-size:12px">'+(isEn?'An active notification is not proof of being ignored.':'Una notificación activa no demuestra que haya sido ignorada.')+'</p>';
-html+=unknownHistory(isEn?'Authority vs. Action Map':'Mapa de Autoridad vs. Acción',isEn?['Person / Role','Formal Authority','Alerts Received','Recorded Actions (sample)']:['Persona / Rol','Autoridad Formal','Alertas Recibidas','Acciones registradas (muestra)']);
+html+=unknownHistory(isEn?'Authority vs. Action Map':'Mapa de Autoridad vs. Acción',isEn?['Person / Project','Recorded responsibility','Assigned tasks','Recorded actions (sample)']:['Persona / Proyecto','Responsabilidad registrada','Tareas asignadas','Acciones registradas (muestra)']);
 
 // 7. SECCIONES TÉCNICAS (AL FINAL)
 html+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px;">';
