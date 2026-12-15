@@ -3500,6 +3500,9 @@ window.addEventListener('load', function () {
         const wrapper = document.createElement('div');
         wrapper.style.cssText = 'display:flex;align-items:center;gap:8px;background:rgba(59,130,246,0.15);border:1px solid rgba(59,130,246,0.4);border-radius:10px;padding:4px 12px;margin-right:15px;';
         wrapper.innerHTML = '<span style="font-size:16px;">📁</span><span style="color:#94a3b8;font-size:12px;font-weight:500;">Proyecto:</span>';
+        // 359K3B1: label follows actual rendered navigation, not stored preference.
+        const heading359K3B1 = header.querySelector('.zacky359k-family');
+        if (heading359K3B1 && heading359K3B1.textContent.trim() === 'Direction') wrapper.lastElementChild.textContent = 'Project:';
 
         const sel = document.createElement('select');
         sel.id = 'pmVirtualProjectSelector';
