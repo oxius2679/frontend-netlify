@@ -2921,6 +2921,171 @@ function renderBI(){
 /* ═══════════════════════════════════════════════════════════
    MÓDULO 5 · GRC
    ═══════════════════════════════════════════════════════════ */
+/* 359K3I: GRC evidence, read-only. No EVM calculations changed. */
+const ZackyGrcEvidence359K3I = (() => {
+  'use strict';
+  const API='https://mi-sistema-proyectos-backend-4.onrender.com';
+  let pending=null;
+  const MAX=12, LIMIT=25;
+  const str=x=>typeof x==='string'?x.trim():'';
+  const id=x=>typeof x==='string'||typeof x==='number'?String(x):'';
+  const validId=x=>/^[A-Za-z0-9_-]{1,128}$/.test(id(x));
+  const countPct=(n,d)=>d?Math.round(100*n/d):null;
+  const unassigned=t=>!str(t?.assignee)||/^(sin asignar|unassigned|no asignado|not assigned|—|-)$/i.test(str(t.assignee));
+  const overdue=(t,now=new Date())=>{
+    const status=str(t?.status).toLowerCase();
+    if(['completed','completada','completado','done','cancelled','canceled','cancelada','cancelado'].includes(status)||Number(t?.progress)>=100)return false;
+    if(['overdue','rezagado','retrasado','vencido','vencida'].includes(status))return true;
+    const d=str(t?.deadline); if(!d)return false;
+    if(/^\d{4}-\d{2}-\d{2}$/.test(d)){
+      const today=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
+      return Number.isFinite(Date.parse(d))&&d<today;
+    }
+    return Number.isFinite(Date.parse(d))&&Date.parse(d)<+now;
+  };
+  const tasks=p=>Array.isArray(p?.tasks)?p.tasks:[];
+  const token=()=>{try{return window.ZepIntegratedView?window.ZepIntegratedView.token():(localStorage.getItem('authToken')||localStorage.getItem('token')||localStorage.getItem('jwtToken')||sessionStorage.getItem('authToken')||sessionStorage.getItem('token')||'');}catch(_){return '';}};
+  const current=(t)=>!!t&&token()===t&&window.ZackyExecutiveSession?.authenticated===true&&window.ZackyExecutiveSession.token===t&&(!window.ZepIntegratedView||window.ZepIntegratedView.valid());
+  const signature=ps=>JSON.stringify(ps.map(p=>[id(p.id),str(p.name)]));
+  const date=(v,en)=>{const d=new Date(v);return v&&Number.isFinite(+d)?d.toLocaleString(en?'en-GB':'es-ES'):'—';};
+  const localized=(en,es,eng)=>en?eng:es;
+  const asArray=(x)=>Array.isArray(x)?x:[];
+  function ownScope(data, visible){
+    if(data?.success!==true||!Array.isArray(data.projects)||!Array.isArray(data.ownedProjects))throw Error('PROJECT_SCOPE');
+    const selected=[];
+    for(const p of visible){
+      if(!validId(p.id)||visible.filter(x=>id(x.id)===id(p.id)).length!==1)continue;
+      const matches=data.projects.filter(x=>id(x.id)===id(p.id));
+      if(matches.length!==1||str(matches[0].name)!==str(p.name))continue;
+      const raw=matches[0]; const own=data.ownedProjects.filter(x=>id(x.id)===id(p.id)&&x.clienteIdOrigen===raw.clienteIdOrigen&&str(x.name)===str(raw.name));
+      selected.push({raw,own:own.length===1&&typeof raw.clienteIdOrigen==='string'&&!!raw.clienteIdOrigen&&raw.esColaborativo!==true});
+    }
+    return selected;
+  }
+  function quality(projects){
+    const all=projects.flatMap(tasks);
+    const numeric=x=>x!==null&&x!==''&&x!==undefined&&Number.isFinite(Number(x));
+    const full=all.filter(t=>str(t.name||t.description)&&!unassigned(t)&&Number.isFinite(Date.parse(t.deadline))&&numeric(t.estimatedTime)&&Number(t.estimatedTime)>=0&&numeric(t.progress)&&Number(t.progress)>=0&&Number(t.progress)<=100).length;
+    const docs=all.filter(t=>!!str(t.description)).length;
+    return {total:all.length,full,docs,overdue:all.filter(t=>overdue(t)).length,unassigned:all.filter(unassigned).length};
+  }
+  function localRecords(scope,name,storage){
+    if(!/^[a-f0-9]{64}$/.test(scope))return null;
+    const read=k=>{const s=storage.getItem(k);if(!s)return [];if(s.length>4000000)throw Error('LIMIT');const a=JSON.parse(s);if(!Array.isArray(a)||a.length>10000)throw Error('FORMAT');return a;};
+    try{
+      const all=read('solicitudesCambio'), links=read('zackyChangesLinks359H2');
+      const key=r=>r&&Number.isSafeInteger(r.id)&&r.id>0&&typeof r.proyectoId==='string'&&typeof r.titulo==='string'&&r.titulo.trim()&&typeof r.fecha==='string'&&r.fecha.length<=100&&r.titulo.length<=1000&&r.proyectoId.length<=500?JSON.stringify([r.id,r.proyectoId,r.titulo,r.fecha]):null;
+      const counts=new Map();for(const r of all){const k=key(r);if(k)counts.set(k,(counts.get(k)||0)+1);}
+      const own=new Set(links.filter(x=>x?.scope===scope).map(x=>x.record)),other=new Set(links.filter(x=>x&&x.scope!==scope).map(x=>x.record));
+      return all.filter(r=>{const k=key(r);return r?.proyectoId===name&&k&&counts.get(k)===1&&own.has(k)&&!other.has(k);}).flatMap(r=>{
+        const w=r.zackyWorkflow359H2R;if(w?.version!==1||!Array.isArray(w.history))return [];
+        return w.history.filter(e=>e&&['approve','reject','returnEvaluation'].includes(e.action)&&e.source==='local'&&Number.isFinite(Date.parse(e.at))&&e.details?.decision?.outcome===e.action).map(e=>({at:e.at,title:r.titulo,action:e.action,reason:str(e.details.decision.reason),state:str(r.estado)}));
+      });
+    }catch(_){return null;}
+  }
+  async function get(path,t,signal){
+    if(!current(t)||signal.aborted)throw Error('SESSION');
+    const timeout=new AbortController();const stop=()=>timeout.abort();signal.addEventListener('abort',stop,{once:true});const timer=setTimeout(stop,18000);
+    try{
+      const r=await fetch(API+path,{method:'GET',headers:{Authorization:'Bearer '+t,Accept:'application/json'},cache:'no-store',redirect:'error',signal:timeout.signal});
+      if(!r.ok||!current(t)||signal.aborted)throw Error('HTTP');
+      const d=await r.json();if(!current(t)||signal.aborted)throw Error('SESSION');return d;
+    }finally{clearTimeout(timer);signal.removeEventListener('abort',stop);}
+  }
+  async function load(t,visible,signal){
+    const license=await get('/api/licencias/estado',t,signal);
+    if(license?.modo!=='nuevo'||!Array.isArray(license.permissions)||!license.permissions.includes('executiveSuite'))throw Error('LICENSE');
+    const data=await get('/api/user/projects',t,signal), selected=ownScope(data,visible);
+    if(!selected.length||selected.length!==visible.length)throw Error('PROJECT_SCOPE');
+    const owners=selected.filter(x=>x.own).slice(0,MAX), out={selected,owners,quality:quality(selected.map(x=>x.raw)),audit:[],snapshots:[],changes:[],alerts:null,health:null};
+    const maybe=async(p)=>{try{return await get(p,t,signal);}catch(_){return null;}};
+    const [health,alerts]=await Promise.all([maybe('/api/system/health'),license.permissions.includes('agentesProactivos')&&owners.length?maybe('/api/agent/alerts?limit=200'):null]);
+    out.health=health;
+    if(alerts?.success===true&&Array.isArray(alerts.alertas)&&Number.isSafeInteger(alerts.total)){
+      out.alerts={partial:alerts.total>alerts.alertas.length,rows:alerts.alertas.filter(a=>owners.some(x=>id(a.proyectoId)===id(x.raw.id)&&a.clienteId===x.raw.clienteIdOrigen))};
+    }
+    // Bounded sequential project batches: at most 12 projects, 25 audit records each, 30 days of snapshots.
+    for(let i=0;i<owners.length;i+=3){
+      if(!current(t)||signal.aborted)throw Error('SESSION');
+      await Promise.all(owners.slice(i,i+3).map(async({raw:p})=>{
+        const pid=encodeURIComponent(id(p.id)),q='?clienteId='+encodeURIComponent(p.clienteIdOrigen);
+        const [audit,snap,report]=await Promise.all([
+          license.permissions.includes('evolucionKPIs')?maybe('/api/audit/task-history/'+pid+q+'&limit='+LIMIT):null,
+          license.permissions.includes('evolucionKPIs')?maybe('/api/history/kpis/'+pid+q+'&days=30'):null,
+          license.permissions.includes('agentesEspecializados')?maybe('/api/agent/pm-command?projectId='+pid):null
+        ]);
+        if(audit?.success===true&&Array.isArray(audit.history)&&audit.history.every(a=>id(a.projectId)===id(p.id)&&a.clienteId===p.clienteIdOrigen))out.audit.push({p,rows:audit.history.slice(0,LIMIT)});
+        if(snap?.success===true&&id(snap.projectId)===id(p.id)&&Array.isArray(snap.series))out.snapshots.push({p,rows:snap.series});
+        const rr=report?.report;
+        if(report?.success===true&&rr?.readOnly===true&&id(rr.projectId)===id(p.id)&&rr.projectName===p.name&&current(t)&&!signal.aborted){
+          const rows=localRecords(rr.changeScope359H2,p.name,localStorage);if(rows!==null)out.changes.push({p,rows});
+        }
+      }));
+    }
+    if(!current(t)||signal.aborted)throw Error('SESSION');return out;
+  }
+  function render(v,visible,en){
+    if(pending){pending.abort();pending=null;}
+    const ctl=new AbortController();pending=ctl;const sig=signature(visible),t=token();
+    const tr=(es,eng)=>localized(en,es,eng);
+    const q=s=>v.querySelector(s);
+    const set=(s,x)=>{const el=q(s);if(el)el.textContent=String(x);};
+    const status=(s)=>set('[data-grc-source]',s);
+    const cards=Array.from(v.querySelectorAll('[data-grc-metric]'));
+    const controls=Array.from(v.querySelectorAll('[data-grc-control]'));
+    function metric(i,value,sub,pct=null){const c=cards[i];if(!c)return;c.querySelector('[data-grc-value]').textContent=value;c.querySelector('[data-grc-sub]').textContent=sub;const bar=c.querySelector('[data-grc-bar]');bar.style.width=(pct==null?0:Math.min(100,Math.max(0,pct)))+'%';bar.style.background=pct==null?'#94a3b8':pct>=90?'#34d399':pct>=60?'#fbbf24':'#ef4444';}
+    function control(i,value,sub){const c=controls[i];if(!c)return;c.querySelector('[data-grc-control-value]').textContent=value;c.querySelector('[data-grc-control-desc]').textContent=sub;}
+    function table(n,rows,empty){const b=q('[data-grc-table="'+n+'"]');if(!b)return;b.replaceChildren();if(!rows.length){const r=document.createElement('tr'),d=document.createElement('td');d.colSpan=[7,4,4][n];d.textContent=empty;d.style.cssText='color:#94a3b8;padding:18px';r.append(d);b.append(r);return;}for(const row of rows.slice(0,50)){const r=document.createElement('tr');for(const cell of row){const d=document.createElement('td');d.textContent=String(cell??'—');d.style.overflowWrap='anywhere';r.append(d);}b.append(r);}}
+    function log(rows,empty){const box=q('[data-grc-audit]');if(!box)return;box.replaceChildren();if(!rows.length){const p=document.createElement('p');p.textContent=empty;p.style.cssText='color:#94a3b8;padding:12px';box.append(p);return;}for(const a of rows.slice(0,15)){const line=document.createElement('div');line.style.cssText='display:flex;flex-direction:column;gap:4px;padding:10px 0;border-bottom:1px solid #334155';const title=document.createElement('strong');title.textContent=a[0];title.style.color='#c4b5fd';const desc=document.createElement('span');desc.textContent=a[1];const stamp=document.createElement('small');stamp.textContent=a[2];stamp.style.color='#94a3b8';line.append(title,desc,stamp);box.append(line);}}
+    const unknown=tr('Sin evidencia disponible','No evidence available');
+    const displayQuality=a=>{const p=countPct(a.full,a.total),d=countPct(a.docs,a.total);metric(1,p==null?'—':p+'%',a.full+'/'+a.total+' '+tr('tareas con campos básicos','tasks with basic fields'),p);metric(4,d==null?'—':d+'%',a.docs+'/'+a.total+' '+tr('tareas con descripción (no auditoría documental)','tasks with a description (not document audit)'),d);set('[data-grc-task-count="0"]',a.overdue);set('[data-grc-task-count="1"]',a.unassigned);};
+    const financial=()=>{const m=window.TOTALS?.evm;if(!m)return;for(const [i,key,den] of [[2,'CPI','AC'],[3,'SPI','PV']]){const n=m[key];const ok=Number.isFinite(n)&&m[den]>0;metric(i,ok?n.toFixed(2):'—',ok?key+' · '+tr('índice EVM, objetivo 1,00','EVM index, target 1.00'):tr('Sin base de cálculo','No calculation base'),ok?Math.round(n*100):null);}};
+    financial();
+    if(window.ZackyExecutiveSession?.mode==='demo'&&!window.ZepIntegratedView){
+      status(tr('MODO DEMO · Ejemplos ilustrativos, no son registros de Zacky.','DEMO MODE · Illustrative examples, not Zacky records.'));
+      displayQuality(quality(visible));metric(0,'100%',tr('Ejemplo simulado','Simulated example'),100);
+      set('[data-grc-coverage]','DEMO');set('[data-grc-controls]','5/8 · DEMO');
+      table(0,[['—',tr('Ejemplo: aprobar plan de recuperación','Example: approve recovery plan'),'PMO','—',tr('Desviación simulada','Simulated variance'),'—',tr('Simulado','Simulated')]],unknown);
+      table(1,[['—',tr('Ejemplo: alerta de cronograma','Example: schedule alert'),'COO',tr('Simulado','Simulated')]],unknown);
+      table(2,[['PMO',tr('Ejemplo de autoridad','Authority example'),'—','—']],unknown);
+      ['Audit log','Snapshots','RBAC','HTTPS','Backups'].forEach((_,i)=>control(i,tr('DEMO','DEMO'),tr('Ejemplo simulado','Simulated example')));
+      log([[tr('Usuario demo','Demo user'),tr('Ejemplo: actualización de tarea','Example: task update'),'—']],unknown);return;
+    }
+    if(!current(t)){status(tr('Sesión no validada: no se consultan registros reales.','Session not validated: live records are not queried.'));return;}
+    status(tr('Consultando fuentes autorizadas de Gobernanza…','Loading authorized governance sources…'));
+    const alive=()=>!ctl.signal.aborted&&pending===ctl&&current(t)&&v.isConnected&&signature(window.PROJECTS||[])===sig&&document.querySelector('.tab.on')?.dataset.tab==='grc'&&document.getElementById('modal')?.classList.contains('on')&&(window.currentDashboardLang==='en')===en;
+    // Hide stale evidence on exit, project switch, logout or licence loss. The interval ends on exit.
+    const watch=setInterval(()=>{if(!alive()){ctl.abort();clearInterval(watch);if(pending===ctl){pending=null;v.replaceChildren();}}},500);
+    ctl.signal.addEventListener('abort',()=>clearInterval(watch),{once:true});
+    load(t,visible,ctl.signal).then(o=>{
+      if(!alive())return;
+      const n=o.selected.length,own=o.owners.length;
+      const auditRows=o.audit.flatMap(x=>x.rows.map(a=>({...a,project:x.p.name}))).sort((a,b)=>Date.parse(b.timestamp)-Date.parse(a.timestamp));
+      const snapshots=o.snapshots.flatMap(x=>x.rows);
+      const traces=o.audit.filter(x=>x.rows.length>0).length;
+      const coverage=countPct(traces,o.audit.length);metric(0,coverage==null?'—':coverage+'%',tr('Proyectos con eventos registrados: ','Projects with recorded events: ')+traces+'/'+o.audit.length+' · '+tr('muestra','sample'),coverage);
+      displayQuality(o.quality);
+      set('[data-grc-coverage]',o.audit.length+'/'+n);set('[data-grc-controls]',tr('Evidencia parcial','Partial evidence'));
+      status(tr('Datos reales · '+n+' proyectos visibles; auditoría '+o.audit.length+'/'+n+', históricos '+o.snapshots.length+'/'+n+'. Máx. '+MAX+' proyectos propios, '+LIMIT+' eventos por proyecto, históricos 30 días. No certifica cumplimiento.','Live data · '+n+' visible projects; audit '+o.audit.length+'/'+n+', history '+o.snapshots.length+'/'+n+'. Max '+MAX+' owned projects, '+LIMIT+' events per project, 30-day history. Not a compliance certification.'));
+      control(0,o.audit.length?(auditRows.length?tr('CON REGISTROS','RECORDS FOUND'):tr('SIN EVENTOS EN MUESTRA','NO EVENTS IN SAMPLE')):tr('NO DISPONIBLE','UNAVAILABLE'),auditRows.length+' '+tr('eventos consultados; cobertura ','events retrieved; coverage ')+o.audit.length+'/'+n);
+      control(1,o.snapshots.length?(snapshots.length?tr('CON HISTÓRICOS','HISTORY FOUND'):tr('SIN HISTÓRICOS EN 30 DÍAS','NO HISTORY IN 30 DAYS')):tr('NO DISPONIBLE','UNAVAILABLE'),snapshots.length+' '+tr('registros de KPIs; cobertura ','KPI records; coverage ')+o.snapshots.length+'/'+n);
+      control(2,tr('ACCESO VALIDADO','ACCESS VALIDATED'),tr('Permiso Executive Suite y lectura autorizada; no auditoría RBAC global','Executive Suite permission and authorized read; not a global RBAC audit'));
+      control(3,tr('HTTPS OBSERVADO','HTTPS OBSERVED'),tr('Consulta API por HTTPS; no auditoría TLS','API read over HTTPS; not a TLS audit'));
+      for(let i=4;i<8;i++)control(i,tr('NO VERIFICADO','NOT VERIFIED'),o.health?.verificado===false?tr('Backend sin evidencia operativa para este control','Backend has no operational evidence for this control'):unknown);
+      const changes=o.changes.flatMap(x=>x.rows.map(r=>({...r,project:x.p.name}))).sort((a,b)=>Date.parse(b.at)-Date.parse(a.at));
+      const act={approve:tr('Aprobación','Approval'),reject:tr('Rechazo','Rejection'),returnEvaluation:tr('Devolver a evaluación','Return for evaluation')};
+      const alerts=o.alerts?.rows||[];
+      table(0,changes.map(c=>[date(c.at,en),act[c.action]+' · '+c.title+' · '+c.project,tr('Autor no registrado','Actor not recorded'),'—',c.reason||'—','—',tr('Registro local vinculado · ','Linked local record · ')+c.state]),tr('Sin decisiones locales vinculadas disponibles en '+o.changes.length+'/'+n+' proyectos consultados. No se atribuyen decisiones por nombre.','No linked local decisions available in '+o.changes.length+'/'+n+' queried projects. Decisions are not attributed by name.'));
+      table(1,alerts.map(a=>[date(a.resueltaEn||a.notificadaEn||a.creadaEn,en),str(a.regla)+' · '+str(a.proyectoNombre),tr('Destinatario no registrado','Recipient not recorded'),a.estado==='resuelta'?tr('Resuelta','Resolved')+(str(a.resueltaPor)?' · '+str(a.resueltaPor):''):a.estado==='activa'?(a.notificadaEn?tr('Notificada, aún activa; no prueba de alerta ignorada','Notified, still active; not proof of being ignored'):tr('Activa; notificación no registrada','Active; notification not recorded')):str(a.estado)||'—']),o.alerts?tr('No hay alertas registradas en la muestra consultada. No existe registro de alertas ignoradas.','No alerts recorded in the queried sample. No ignored-alert log exists.'):tr('Fuente de alertas no disponible.','Alert source unavailable.'));
+      if(o.alerts?.partial){const b=q('[data-grc-alert-note]');if(b)b.textContent=tr('Muestra parcial: últimas 200 alertas de la cuenta.','Partial sample: latest 200 account alerts.');}
+      const actors=new Map();for(const a of auditRows){const user=str(a.usuarioEmail);if(user)actors.set(user,(actors.get(user)||0)+1);}for(const a of alerts){const user=str(a.resueltaPor);if(user&&a.estado==='resuelta')actors.set(user,(actors.get(user)||0)+1);}
+      table(2,Array.from(actors,([user,num])=>[user,tr('Autoridad formal no verificada','Formal authority not verified'),'—',num]).sort((a,b)=>b[3]-a[3]),tr('Sin actores registrados en las fuentes consultadas.','No recorded actors in queried sources.'));
+      log(auditRows.map(a=>[str(a.usuarioEmail)||'—',[a.project,str(a.accion),str(a.taskName),str(a.campo)].filter(Boolean).join(' · '),date(a.timestamp,en)]),tr('Sin eventos de auditoría en las consultas disponibles.','No audit events in available queries.'));
+    }).catch(()=>{if(alive())status(tr('No se pudo confirmar la evidencia real. No se mostrarán registros de demostración.','Live evidence could not be confirmed. Demo records will not be displayed.'));});
+  }
+  return Object.freeze({render,overdue,unassigned,quality,ownScope,localRecords,load});
+})();
+
 function renderGRC(){
 var v=document.getElementById('v-grc');
 if(!v)return;
@@ -2952,13 +3117,14 @@ var cumplimientoPromedio = unknown;
 totalControlesActivos = unknown;
 function escGrc(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 html+='<div class="hero" style="background:linear-gradient(135deg,rgba(139,92,246,0.1),rgba(6,182,212,0.05));border:1px solid rgba(139,92,246,0.25);"><div class="hero-grid"><div><h2>'+(isEn?'Governance & Compliance · ISO 31000':'Governance & Compliance · ISO 31000')+'</h2><p>'+(isEn?'Compliance not verified; risk estimates from displayed project data.':'Cumplimiento no verificado; estimaciones de riesgo según los datos de proyectos mostrados.')+'</p></div><div class="hero-stats" style="grid-template-columns:1fr 1fr;gap:10px;">'+
-statCard(cumplimientoPromedio,(isEn?'COMPLIANCE':'CUMPLIMIENTO'), 'y')+
+statCard('<span data-grc-coverage>—</span>',(isEn?'AUDIT QUERY COVERAGE':'COBERTURA CONSULTA AUDITORÍA'), 'y')+
 statCard(String(totalRiesgosCriticos),(isEn?'CRITICAL ESTIMATES':'ESTIMACIONES CRÍTICAS'), 'r')+
-statCard(totalControlesActivos,(isEn?'CONTROLS':'CONTROLES'), 'y')+
+statCard('<span data-grc-controls>'+unknown+'</span>',(isEn?'CONTROL EVIDENCE':'EVIDENCIA DE CONTROLES'), 'y')+
 statCard(fEur(totalExposicion),(isEn?'EXPOSURE':'EXPOSICIÓN'), totalExposicion>10000?'r':'g')+
 '</div></div></div>';
+html+='<div class="box" style="padding:12px 16px;color:#cbd5e1" role="status" data-grc-source>'+ (isEn?'Preparing evidence…':'Preparando evidencia…') +'</div>';
 // 2. CUMPLIMIENTO
-html+='<div class="box"><div class="box-t">💧 '+(isEn?'COMPLIANCE':'CUMPLIMIENTO')+'</div><div class="kpi-5" style="display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:0;">';
+html+='<div class="box"><div class="box-t">💧 '+(isEn?'OPERATIONAL EVIDENCE · NO CERTIFICATION':'EVIDENCIA OPERATIVA · NO CERTIFICACIÓN')+'</div><div class="kpi-5" style="display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:0;">';
 var cumples = [
 {name:isEn?'Traceability':'Trazabilidad'}, {name:isEn?'Complete Data':'Datos Completos'},
 {name:isEn?'Financial Control':'Control Financiero',sub:Number.isFinite(TOTALS.evm.CPI)?'CPI '+TOTALS.evm.CPI.toFixed(2):'—'},
@@ -2966,11 +3132,11 @@ var cumples = [
 {name:isEn?'Documentation':'Documentación'}
 ].map(c=>({...c,icon:'—',val:'—',sub:(c.sub?c.sub+' · ':'')+unknown,color:'#94a3b8',pct:0}));
 cumples.forEach(function(c){
-html+='<div style="background:rgba(255,255,255,0.03);border:1px solid '+c.color+'44;border-radius:12px;padding:14px;position:relative;overflow:hidden;">';
-html+='<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;"><span style="font-size:16px;">'+c.icon+'</span><span style="font-size:18px;font-weight:900;color:'+c.color+'">'+c.val+'</span></div>';
+html+='<div data-grc-metric style="background:rgba(255,255,255,0.03);border:1px solid '+c.color+'44;border-radius:12px;padding:14px;position:relative;overflow:hidden;">';
+html+='<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;"><span style="font-size:16px;">'+c.icon+'</span><span data-grc-value style="font-size:18px;font-weight:900;color:'+c.color+'">'+c.val+'</span></div>';
 html+='<div style="font-size:11px;font-weight:800;color:#fff;margin-bottom:2px;">'+c.name+'</div>';
-html+='<div style="font-size:10px;color:#94a3b8;margin-bottom:8px;">'+c.sub+'</div>';
-html+='<div style="height:4px;background:rgba(255,255,255,0.1);border-radius:2px;overflow:hidden;"><div style="height:100%;width:'+c.pct+'%;background:'+c.color+';"></div></div>';
+html+='<div data-grc-sub style="font-size:10px;color:#94a3b8;margin-bottom:8px;">'+c.sub+'</div>';
+html+='<div style="height:4px;background:rgba(255,255,255,0.1);border-radius:2px;overflow:hidden;"><div data-grc-bar style="height:100%;width:'+c.pct+'%;background:'+c.color+';"></div></div>';
 html+='</div>';
 });
 html+='</div></div>';
@@ -3083,7 +3249,7 @@ PROJECTS.forEach(function(p){
 });
 
 if(riesgos.length === 0){
-  html+='<tr><td colspan="8" style="text-align:center;color:#34d399;padding:20px;">'+(isEn?'✅ No critical risks detected':'✅ No se detectaron riesgos críticos')+'</td></tr>';
+  html+='<tr><td colspan="8" style="text-align:center;color:#34d399;padding:20px;">'+(isEn?'No estimated risks at configured thresholds':'No se detectaron riesgos estimados en los umbrales configurados')+'</td></tr>';
 } else {
   riesgos.forEach(function(r){
     html+='<tr>';
@@ -3104,12 +3270,15 @@ html+='</div>'; // CIERRE de las 2 columnas
 // ============================================================
 // 4. REGISTRO DE DECISIONES (CORREGIDO - CPIs REALISTAS)
 // ============================================================
+var grcTableIndex=0;
 function unknownHistory(title,headers){
-  return '<div class="box" style="margin-bottom:18px"><div class="box-t">'+title+'</div><div style="overflow-x:auto"><table class="tbl"><thead><tr>'+headers.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody><tr><td colspan="'+headers.length+'" style="color:#94a3b8;padding:18px;">'+(isEn?'No verified records available.':'No hay registros verificados disponibles.')+'</td></tr></tbody></table></div></div>';
+  var tableIndex=grcTableIndex++;
+  return '<div class="box" style="margin-bottom:18px"><div class="box-t">'+title+'</div><div style="overflow-x:auto"><table class="tbl"><thead><tr>'+headers.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody data-grc-table="'+tableIndex+'"><tr><td colspan="'+headers.length+'" style="color:#94a3b8;padding:18px;">'+(isEn?'No verified records available.':'No hay registros verificados disponibles.')+'</td></tr></tbody></table></div></div>';
 }
 html+=unknownHistory(isEn?'Decision Record':'Registro de Decisiones',isEn?['Date','Decision','Responsible','CPI','Reason / Blocker','Previous Alert','Executed']:['Fecha','Decisión','Responsable','CPI','Motivo / Bloqueo','Alerta previa','Ejecutada']);
-html+=unknownHistory(isEn?'Ignored Alerts Log':'Log de Alertas Ignoradas',isEn?['Date','Alert','Recipients','Result']:['Fecha','Alerta','Destinatarios','Resultado']);
-html+=unknownHistory(isEn?'Authority vs. Action Map':'Mapa de Autoridad vs. Acción',isEn?['Person / Role','Formal Authority','Alerts Received','Times Exercised']:['Persona / Rol','Autoridad Formal','Alertas Recibidas','Veces que Ejerció']);
+html+=unknownHistory(isEn?'Alert follow-up · ignored not verified':'Seguimiento de alertas · ignoradas no verificadas',isEn?['Date','Alert','Recipients','Result']:['Fecha','Alerta','Destinatarios','Resultado']);
+html+='<p data-grc-alert-note style="color:#94a3b8;margin:0 0 16px;font-size:12px">'+(isEn?'An active notification is not proof of being ignored.':'Una notificación activa no demuestra que haya sido ignorada.')+'</p>';
+html+=unknownHistory(isEn?'Authority vs. Action Map':'Mapa de Autoridad vs. Acción',isEn?['Person / Role','Formal Authority','Alerts Received','Recorded Actions (sample)']:['Persona / Rol','Autoridad Formal','Alertas Recibidas','Acciones registradas (muestra)']);
 
 // 7. SECCIONES TÉCNICAS (AL FINAL)
 html+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px;">';
@@ -3125,24 +3294,26 @@ var controles = [
 {name:'GDPR',desc:isEn?'Consent':'Consentimiento'}
 ].map(c=>({...c,status:unknown,color:'#94a3b8'}));
 controles.forEach(function(c){
-html+='<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-bottom:1px solid rgba(255,255,255,0.05);"><div style="display:flex;align-items:center;gap:10px;"><span style="color:'+c.color+';font-size:12px;">'+(c.status===(isEn?'ACTIVE':'ACTIVO')?'✅':'⚠️')+'</span><div><div style="font-size:12px;font-weight:800;color:#fff;">'+c.name+'</div><div style="font-size:10px;color:#94a3b8;">'+c.desc+'</div></div></div><span style="background:'+c.color+'15;color:'+c.color+';border:1px solid '+c.color+'33;border-radius:10px;padding:3px 8px;font-size:9px;font-weight:900;">'+c.status+'</span></div>';
+html+='<div data-grc-control style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-bottom:1px solid rgba(255,255,255,0.05);"><div style="display:flex;align-items:center;gap:10px;"><span style="color:'+c.color+';font-size:12px;">'+(c.status===(isEn?'ACTIVE':'ACTIVO')?'✅':'⚠️')+'</span><div><div style="font-size:12px;font-weight:800;color:#fff;">'+c.name+'</div><div data-grc-control-desc style="font-size:10px;color:#94a3b8;">'+c.desc+'</div></div></div><span data-grc-control-value style="background:'+c.color+'15;color:'+c.color+';border:1px solid '+c.color+'33;border-radius:10px;padding:3px 8px;font-size:9px;font-weight:900;">'+c.status+'</span></div>';
 });
 html+='</div>';
 html+='<div style="display:flex;flex-direction:column;gap:18px;">';
 html+='<div class="box" style="margin-bottom:0;"><div class="box-t">🔔 '+(isEn?'INDICATORS FROM DISPLAYED DATA':'INDICADORES DE DATOS MOSTRADOS')+'</div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;">';
-var overdueTasks = PROJECTS.reduce(function(s,p){return s+(p.tasks||[]).filter(function(tk){return tk.status==='overdue';}).length;},0);
-var unassignedTasks = PROJECTS.reduce(function(s,p){return s+(p.tasks||[]).filter(function(tk){return !tk.assignee || tk.assignee.trim()==='';}).length;},0);
+var overdueTasks = PROJECTS.reduce(function(s,p){return s+(p.tasks||[]).filter(tk=>ZackyGrcEvidence359K3I.overdue(tk)).length;},0);
+var unassignedTasks = PROJECTS.reduce(function(s,p){return s+(p.tasks||[]).filter(ZackyGrcEvidence359K3I.unassigned).length;},0);
 var criticalProjects = PROJECTS.filter(function(p){return p.health==='critico';}).length;
 var alertas = [{val:String(overdueTasks), label:(isEn?'OVERDUE TASKS':'TAREAS VENCIDAS'), color:'#ef4444'},{val:String(unassignedTasks), label:(isEn?'UNASSIGNED':'SIN ASIGNAR'), color:'#fbbf24'},{val:String(criticalProjects), label:(isEn?'CRITICAL PROJECTS':'PROYECTOS CRÍTICOS'), color:'#34d399'}];
-alertas.forEach(function(a){
-html+='<div style="background:rgba(255,255,255,0.03);border:1px solid '+a.color+'33;border-radius:10px;padding:14px;text-align:center;"><div style="font-size:24px;font-weight:900;color:'+a.color+';">'+a.val+'</div><div style="font-size:9px;font-weight:800;color:#94a3b8;margin-top:4px;">'+a.label+'</div></div>';
+alertas.forEach(function(a,i){
+html+='<div style="background:rgba(255,255,255,0.03);border:1px solid '+a.color+'33;border-radius:10px;padding:14px;text-align:center;"><div data-grc-task-count="'+i+'" style="font-size:24px;font-weight:900;color:'+a.color+';">'+a.val+'</div><div style="font-size:9px;font-weight:800;color:#94a3b8;margin-top:4px;">'+a.label+'</div></div>';
 });
 html+='</div></div>';
 html+='<div class="box" style="margin-bottom:0;"><div class="box-t">📋 '+(isEn?'LAST AUDIT EVENTS':'ÚLTIMOS EVENTOS DE AUDITORÍA')+'</div>';
+html+='<div data-grc-audit>';
 var auditoria = [{user:'—',action:isEn?'No verified audit records available.':'No hay registros de auditoría verificados disponibles.',date:'—',color:'#94a3b8'}];
 auditoria.forEach(function(a){
 html+='<div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,0.05);"><div style="width:4px;height:30px;background:'+a.color+';border-radius:2px;"></div><div style="flex:1;"><div style="font-size:11px;font-weight:800;color:'+a.color+';">'+a.user+'</div><div style="font-size:11px;color:#cbd5e1;">'+a.action+'</div></div><div style="font-size:9px;color:#94a3b8;">'+a.date+'</div></div>';
 });
+html+='</div>'; // data-grc-audit
 html+='</div>';
 html+='</div>';
 html+='</div>';
@@ -3193,6 +3364,7 @@ setTimeout(function(){
 }, 200);
 
 v.innerHTML=html;
+ZackyGrcEvidence359K3I.render(v,PROJECTS,isEn);
 }
 
 /* ═══════════════════════════════════════════════════════════
