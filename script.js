@@ -3385,6 +3385,17 @@ window.addEventListener('load', function () {
     function panelAbierto() {
         return !!document.getElementById('pmVirtualPanel');
     }
+    // 359K3D: al abrir, usar la selección general existente, nunca cambiarla.
+    window.ZackyPMPreparar359K3D = function() {
+        if (panelAbierto()) return false;
+        const idx=currentProjectIndex, p=projects[idx], q=window.obtenerProyectoActual?.();
+        const pid=zackyIdProyecto300(projects,idx);
+        if(pid===null||p!==q||projects.filter(x=>x?.id!=null&&String(x.id)===pid).length!==1)return false;
+        // Refresh the PM alias from the authoritative lexical list only on normal open.
+        _projectsValue=projects;_realIndex=idx;_pmIdxFijo=idx;
+        return true;
+    };
+
 
     // ==========================================================
     // 🔑 BLOQUEAR window.currentProjectIndex
@@ -23963,7 +23974,7 @@ function renderReconocimientos(container) {
   container.innerHTML = html;
 
   // Si se acaba de alcanzar un reconocimiento, podemos mostrar una notificación elegante (opcional)
-  if (tieneReconocimiento || (hitosCompletados > 0 && hitosCompletados === totalHitos)) {
+  if (!window.ZackyPMIdioma359K3B2B?.isSwitching?.() && (tieneReconocimiento || (hitosCompletados > 0 && hitosCompletados === totalHitos))) {
     mostrarNotificacionEjecutiva(mensajePrincipal, color.accent);
   }
 
@@ -27039,32 +27050,58 @@ function renderPmVirtualStats(container) {
 // ========== PANEL PRINCIPAL ==========
 window.ZackyPMIdioma359K3B2B=(function makeSwitch(w,d,openES){
  let pending=null;
+ const supported=new Set(['dashboard','documentos','portal','reconocimientos']);
+ const boundProjects=new WeakMap();
+ const bind=(root,p)=>{if(root&&p?.id!=null)boundProjects.set(root,String(p.id));};
+ const docKeys='kickoff charter stakeholders plan wbs raci risks quality communications lessons closure final businesscase statusreport issuelog decisionlog resourceplan procurement changemgmt benefits'.split(' ').sort().join('|');
+ function canonical(pid,idx){
+  if(!/^(0|[1-9]\d*)$/.test(idx))return false;
+  const i=Number(idx);
+  if(!Number.isSafeInteger(i)||currentProjectIndex!==i||w.currentProjectIndex!==i)return false;
+  const p=projects[i],q=w.projects?.[i];
+  return !!p&&p===q&&p===w.obtenerProyectoActual?.()&&zackyIdProyecto300(projects,i)===pid&&projects.filter(x=>x?.id!=null&&String(x.id)===pid).length===1;
+ }
+ function viewOK(root,tab){
+  const c=root.querySelector('#pmContent');if(!c||!c.childElementCount)return false;
+  if(tab==='dashboard')return true;
+  if(c.querySelector('input,textarea,select,form,dialog,[contenteditable]:not([contenteditable="false"]),[role="dialog"],iframe,canvas'))return false;
+  if(tab==='documentos'){
+   const b=Array.from(c.querySelectorAll('.doc-btn'));
+   return b.length===20&&b.map(x=>x.dataset.doc).sort().join('|')===docKeys&&b.every(x=>typeof x.onclick==='function');
+  }
+  if(tab==='portal'){const b=Array.from(c.querySelectorAll('.portal-action'));return b.length===4&&b.map(x=>x.dataset.action).sort().join('|')==='dashboard|export|notify|schedule'&&b.every(x=>typeof x.onclick==='function');}
+  return tab==='reconocimientos'&&!!c.querySelector('h2')&&!!c.querySelector('h3')&&!!c.querySelector('h4');
+ }
+ const noMatch=target=>w.alert?.(target==='en'?'La identidad del proyecto no coincide. Conserva tu trabajo. Selecciona el proyecto desde el selector general antes de abrir PM Virtual.':'Project identity does not match. Preserve your work. Select the project from the main selector before opening PM Virtual.');
+
  const id=()=>{const p=w.obtenerProyectoActual?.();return p?.id!=null&&String(p.id).length?String(p.id):null;};
  const index=()=>String(w.currentProjectIndex);
  const lang=el=>{const s=el?.querySelector('.zacky359k-family')?.textContent.trim();return s==='Dirección'?'es':s==='Direction'?'en':null;};
  const isPending=t=>!!t&&t===pending;
  const notify=(target)=>w.alert?.(target==='en'?'No se pudo cambiar el idioma de forma segura. Se conserva la vista actual.':'Could not switch language safely. The current view is preserved.');
  function button(old,active,target){
-  const b=d.createElement('button');b.type='button';b.textContent=target==='en'?'🌐 EN':'🌐 ES';b.title=target==='en'?'Cambiar a inglés desde Dashboard':'Switch to Spanish from Dashboard';
+  const b=d.createElement('button');b.type='button';b.textContent=target==='en'?'🌐 EN':'🌐 ES';b.title=target==='en'?'Cambiar a inglés':'Switch to Spanish';
   b.style.cssText='background:linear-gradient(135deg,#3b82f6,#8b5cf6);border:none;color:white;padding:8px 20px;border-radius:8px;cursor:pointer;font-weight:bold;font-size:14px;';
   b.onclick=()=>change(old,active(),target);return b;
  }
  function change(old,active,target){
   if(pending)return false;
-  if(active!=='dashboard'){w.alert?.(target==='en'?'Para cambiar el idioma de forma segura, abre Dashboard. Conserva antes cualquier trabajo sin guardar.':'To switch language safely, open Dashboard. Preserve any unsaved work first.');return false;}
+  if(!supported.has(active)){w.alert?.(target==='en'?'El cambio directo de idioma aún no está habilitado en este módulo. Se conserva tu trabajo.':'Direct language switching is not yet enabled in this module. Your work is preserved.');return false;}
   try{
    const sel=old.querySelector('#pmVirtualProjectSelector'),header=old.querySelector('.zacky359k-header'),scroll=old.querySelector('.zacky359k2-scroll');
    const wrapper=sel?.parentElement,nav=header?.querySelector('.zacky359k-nav'),label=wrapper?.children[1];
    const pid=id(),idx=index(),from=lang(old);
    if(d.getElementById('pmVirtualPanel')!==old||!pid||!sel||!header||!scroll||!nav||!label||wrapper.parentElement!==header||!/^\d+$/.test(idx)||sel.value!==idx||!from||target!==(from==='es'?'en':'es')||label.textContent!==(from==='es'?'Proyecto:':'Project:'))throw Error('identidad o estructura');
+   if(!canonical(pid,idx)||boundProjects.get(old)!==pid){noMatch(target);return false;}
+   if(!viewOK(old,active))throw Error('vista no verificable');
    const route=target==='es'?openES:w.ZackyAbrirPMEN359K3B2B;
    if(typeof route!=='function')throw Error('ruta no disponible');
-   const t={old,header,scroll,wrapper,nav,label,pid,idx,from,target,sel,scrolls:[header.scrollLeft,header.scrollTop,scroll.scrollLeft,scroll.scrollTop,nav.scrollLeft,nav.scrollTop],done:false};
+   const t={old,header,scroll,wrapper,nav,label,pid,idx,from,target,sel,active,scrolls:[header.scrollLeft,header.scrollTop,scroll.scrollLeft,scroll.scrollTop,nav.scrollLeft,nav.scrollTop],done:false};
    pending=t;route(t);if(!t.done)throw Error('apertura no completada');return true;
   }catch(e){w.console?.warn?.('359K3B2B:',e.message);notify(target);return false;}finally{pending=null;}
  }
  function mount(t,next,render){
-  if(!isPending(t)||d.getElementById('pmVirtualPanel')!==t.old||id()!==t.pid||index()!==t.idx||lang(next)!==t.target||next.isConnected)throw Error('transición no válida');
+  if(!isPending(t)||d.getElementById('pmVirtualPanel')!==t.old||id()!==t.pid||index()!==t.idx||lang(next)!==t.target||next.isConnected||!canonical(t.pid,t.idx)||boundProjects.get(next)!==t.pid)throw Error('transición no válida');
   const h=next.querySelector('.zacky359k-header'),n=h?.querySelector('.zacky359k-nav'),s=next.querySelector('.zacky359k2-scroll');
   if(!h||!n||!s||next.querySelector('#pmVirtualProjectSelector'))throw Error('destino no válido');
   let swapped=false;
@@ -27074,15 +27111,16 @@ window.ZackyPMIdioma359K3B2B=(function makeSwitch(w,d,openES){
    t.old.replaceWith(next);swapped=true;
    h.insertBefore(t.wrapper,n);t.label.textContent=t.target==='en'?'Project:':'Proyecto:';
    if(d.getElementById('pmVirtualPanel')!==next||id()!==t.pid||index()!==t.idx||t.sel.value!==t.idx)throw Error('identidad tras montaje');
+   if(!canonical(t.pid,t.idx))throw Error('identidad antes de render');
    render();
-   if(d.getElementById('pmVirtualPanel')!==next||id()!==t.pid||index()!==t.idx||t.sel.value!==t.idx)throw Error('identidad tras render');
+   if(d.getElementById('pmVirtualPanel')!==next||id()!==t.pid||index()!==t.idx||t.sel.value!==t.idx||!canonical(t.pid,t.idx)||!viewOK(next,t.active))throw Error('identidad o vista tras render');
    restore(h,s);t.done=true;
   }catch(e){
    if(swapped){next.replaceWith(t.old);t.header.insertBefore(t.wrapper,t.nav);t.label.textContent=t.from==='es'?'Proyecto:':'Project:';restore(t.header,t.scroll);}
    throw e;
   }
  }
- return Object.freeze({isPending,button,mount});
+ return Object.freeze({isPending,button,mount,isSwitching:()=>pending!==null,bind});
 })(window,document,abrirPanelCompleto);
 function abrirPanelCompleto(zackyIdiomaArg) {
 const zackyIdiomaTx=window.ZackyPMIdioma359K3B2B.isPending(zackyIdiomaArg)?zackyIdiomaArg:null;
@@ -27102,6 +27140,7 @@ const zackyIdiomaTx=window.ZackyPMIdioma359K3B2B.isPending(zackyIdiomaArg)?zacky
         showNotification(msg, 'error');
         return;
     }
+if(!zackyIdiomaTx&&!window.ZackyPMPreparar359K3D()){alert('No se pudo verificar el proyecto seleccionado.');return;}
 const proyecto = obtenerProyectoActual();
 if (!proyecto) { alert('No hay proyecto seleccionado'); return; }
 const overlay = document.createElement('div');
@@ -27134,7 +27173,8 @@ const tabs = [
 { id: 'transferencia', label: '🔄 Transferencia' },
 { id: 'scrum', label: '📊 Scrum' }
 ];
-let activeTab = 'dashboard';
+let activeTab = zackyIdiomaTx ? zackyIdiomaTx.active : 'dashboard';
+window.ZackyPMIdioma359K3B2B.bind(overlay,proyecto);
 const header = document.createElement('div');
 header.style.cssText = `display:flex; justify-content:space-between; align-items:center; padding:15px 25px; background:rgba(0,0,0,0.3); border-bottom:1px solid #3b82f6; flex-wrap:wrap; gap:10px;`;
 const tabsContainer = document.createElement('div');
@@ -27249,7 +27289,7 @@ function renderDocumentos(container) {
     style.textContent = `.doc-btn{ background:linear-gradient(135deg,#3b82f6,#1e40af); border:none; padding:12px; border-radius:40px; color:white; cursor:pointer; font-weight:bold; transition:0.2s; } .doc-btn:hover{ transform:translateY(-2px); }`;
     container.appendChild(style);
 
-    document.querySelectorAll('.doc-btn').forEach(btn => {
+    container.querySelectorAll('.doc-btn').forEach(btn => {
         const doc = btn.dataset.doc;
         btn.onclick = () => {
             try {

@@ -99,6 +99,7 @@ window.abrirPanelCompleto = function(zackyIdiomaArg) {
             return;
         }
     }
+    if(!zackyIdiomaTx&&!window.ZackyPMPreparar359K3D?.()){alert('Could not verify the selected project.');return;}
     const proyecto = window.obtenerProyectoActual ? window.obtenerProyectoActual() : null;
     if (!proyecto) {
         alert(window.translations.noProject);
@@ -138,7 +139,8 @@ window.abrirPanelCompleto = function(zackyIdiomaArg) {
         { id: 'scrum', label: window.translations.tabScrum }
     ];
 
-    let activeTab = 'dashboard';
+    let activeTab = zackyIdiomaTx ? zackyIdiomaTx.active : 'dashboard';
+    window.ZackyPMIdioma359K3B2B.bind(overlay,proyecto);
 
     const header = document.createElement('div');
     header.style.cssText = 'display:flex; justify-content:space-between; align-items:center; padding:15px 25px; background:rgba(0,0,0,0.3); border-bottom:1px solid #3b82f6; flex-wrap:wrap; gap:10px;';
@@ -2488,6 +2490,7 @@ window.abrirPanelCompleto = function(zackyIdiomaArg) {
             return;
         }
     }
+    if(!zackyIdiomaTx&&!window.ZackyPMPreparar359K3D?.()){alert('Could not verify the selected project.');return;}
     const proyecto = window.obtenerProyectoActual ? window.obtenerProyectoActual() : null;
     if (!proyecto) {
         alert(window.I18N.noProject);
@@ -2527,7 +2530,8 @@ window.abrirPanelCompleto = function(zackyIdiomaArg) {
         { id: 'scrum', label: window.I18N.tabScrum }
     ];
 
-    let activeTab = 'dashboard';
+    let activeTab = zackyIdiomaTx ? zackyIdiomaTx.active : 'dashboard';
+    window.ZackyPMIdioma359K3B2B.bind(overlay,proyecto);
 
     const header = document.createElement('div');
     header.style.cssText = 'display:flex; justify-content:space-between; align-items:center; padding:15px 25px; background:rgba(0,0,0,0.3); border-bottom:1px solid #3b82f6; flex-wrap:wrap; gap:10px;';
@@ -8728,7 +8732,7 @@ window.renderReconocimientos = function(container) {
   container.innerHTML = html;
 
   // Si se acaba de alcanzar un reconocimiento, mostrar notificación elegante (opcional)
-  if (tieneReconocimiento || (hitosCompletados > 0 && hitosCompletados === totalHitos)) {
+  if (!window.ZackyPMIdioma359K3B2B?.isSwitching?.() && (tieneReconocimiento || (hitosCompletados > 0 && hitosCompletados === totalHitos))) {
     mostrarNotificacionEjecutiva(mensajePrincipal, color.accent);
   }
 
