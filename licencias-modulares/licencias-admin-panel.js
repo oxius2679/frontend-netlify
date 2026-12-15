@@ -26,40 +26,42 @@
     for (const b of [grant,revoke,list]) b.type = 'button';
     const message = add('span',''); message.setAttribute('role','status'); message.setAttribute('aria-live','polite');
     message.style.cssText='display:inline-block;margin:4px 8px;color:inherit;max-width:100%;';
-    const dialog = add('dialog',''); dialog.setAttribute('aria-label','Licencias de cortesía vigentes');
-    dialog.style.cssText='max-width:min(90vw,720px);max-height:70vh;overflow:auto;background:#17172c;color:white;padding:20px;border:1px solid #8b5cf6;border-radius:12px;';
-    add('h2','Cortesías vigentes',dialog);
-    const records = add('ul','',dialog);
-    const close = add('button','Cerrar',dialog); close.type='button';
-    close.addEventListener('click',()=>dialog.close());
+    const win = doc.defaultView;
+    if (!win || typeof win.alert !== 'function' || typeof win.confirm !== 'function') throw new Error('Ventanas nativas no disponibles');
+    function informar(texto) { message.textContent = texto; win.alert(texto); }
     let busy = false, disposed = false;
     function valido() { const s = licencias.estado(); return !disposed && obtenerSesion() === sesion && s?.isAdmin === true && s.modo === 'nuevo'; }
     async function accion(tipo) {
-      if (busy || !valido()) { message.textContent = 'Verifica de nuevo la sesión administrativa.'; return; }
-      if (tipo !== 'listar' && !email.checkValidity()) { message.textContent = 'Introduce un correo válido.'; return; }
-      busy = true; message.textContent = 'Procesando solicitud…'; for (const b of [grant,revoke,list]) b.disabled = true;
+      if (busy) return;
+      if (!valido()) { informar('Verifica de nuevo la sesión administrativa.'); return; }
+      if (tipo !== 'listar' && !email.checkValidity()) { informar('Introduce un correo válido.'); return; }
+      busy = true; for (const b of [grant,revoke,list]) b.disabled = true;
       try {
         const input = { email: email.value.trim(), plan: plan.value, duration: duration.value === 'permanente' ? 'permanente' : Number(duration.value), reason: reason.value };
-        // El adaptador solo enviará la petición a la API de ensayo, que vuelve a autorizar al actor.
+        if (tipo !== 'listar') {
+          const detalle = tipo === 'conceder' ? 'Conceder cortesía a '+input.email+'\nPlan: '+input.plan+'\nDuración: '+input.duration+'\nMotivo: '+input.reason : 'Revocar la cortesía de '+input.email;
+          if (!win.confirm(detalle+'\n\n¿Confirmar operación?')) { message.textContent='Operación cancelada.'; return; }
+          if (!valido()) { informar('La sesión ha cambiado. No se envió la operación.'); return; }
+        }
+        message.textContent = 'Procesando solicitud…';
         const res = await solicitar(tipo, tipo === 'listar' ? {} : tipo === 'revocar' ? {email:input.email} : input, sesion);
-        if (!valido()) return;
+        if (!valido()) { win.alert('La sesión o el panel han cambiado. Consulta antes de repetir.'); return; }
         if (res?.success !== true) throw new Error('Operación no confirmada por el servidor.');
         if (tipo === 'listar') {
-          records.replaceChildren();
           if (!res.usuarios || typeof res.usuarios !== 'object' || Array.isArray(res.usuarios)) throw new Error('Respuesta inválida');
-          for (const [mail, item] of Object.entries(res.usuarios)) add('li', `${mail} — ${item.plan} — ${item.expiresAt || 'Permanente'}`, records);
-          if (!records.childElementCount) add('li','No hay cortesías vigentes.',records);
-          if (!dialog.open) dialog.showModal();
-        } else records.replaceChildren();
-        message.textContent = tipo === 'listar' ? 'Cortesías consultadas.' : 'Operación confirmada por el servidor.';
-      } catch (_) { if (valido()) message.textContent = 'No se pudo confirmar la operación. Consulta antes de repetir.'; }
-      finally { busy = false; if (valido()) for (const b of [grant,revoke,list]) b.disabled = false; }
+          const filas = Object.entries(res.usuarios).map(([mail,item])=>mail+' — '+item.plan+' — '+(item.expiresAt || 'Permanente'));
+          message.textContent='Cortesías consultadas: '+filas.length;
+          win.alert('CORTESÍAS VIGENTES ('+filas.length+')\n\n'+(filas.join('\n') || 'No hay cortesías vigentes.'));
+        } else informar('Operación confirmada por el servidor: '+input.email);
+      } catch (_) {
+        informar('No se pudo confirmar la operación. Consulta antes de repetir.');
+      } finally { busy = false; if (valido()) for (const b of [grant,revoke,list]) b.disabled = false; }
     }
     grant.addEventListener('click', () => accion('conceder'));
     revoke.addEventListener('click', () => accion('revocar'));
     list.addEventListener('click', () => accion('listar'));
     contenedor.appendChild(panel);
-    return Object.freeze({ desmontar() { disposed = true; if(dialog.open)dialog.close(); panel.remove(); } });
+    return Object.freeze({ desmontar() { disposed = true; panel.remove(); } });
   }
   return Object.freeze({ montar });
 });
