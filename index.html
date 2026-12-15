@@ -2363,8 +2363,22 @@
 #pmVirtualPanel .zacky359k-header #pmVirtualProjectSelector{box-sizing:border-box!important;flex:1 1 100%!important;max-width:100%!important}
 #pmVirtualPanel .zacky359k-nav > .pm-tab-btn{box-sizing:border-box!important;min-width:0!important;max-width:100%!important;line-height:1.35}
 #pmVirtualPanel .zacky359k-nav > .pm-tab-btn:focus-visible{outline-offset:-3px!important}
+/* 359K3C: fixed controls, independently scrollable menu; keep original DOM. */
+@media (min-height:361px){
+ #pmVirtualPanel .zacky359k-header{overflow:hidden;scrollbar-gutter:auto}
+ #pmVirtualPanel .zacky359k-nav{flex:1 1 0;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;align-content:start;padding:0 3px 4px;box-sizing:border-box}
+ #pmVirtualPanel .zacky359k-nav > *{flex-shrink:0}
+ #pmVirtualPanel .zacky359k-header > :not(.zacky359k-nav){flex-shrink:0}
+ #pmVirtualPanel .zacky359k-header > :not(.zacky359k-nav):not(:has(> #pmVirtualProjectSelector)){flex-wrap:wrap}
+}
+@media (max-width:720px) and (min-height:361px){
+ #pmVirtualPanel > .zacky359k-shell{grid-template-rows:minmax(0,clamp(210px,42%,60%)) minmax(0,1fr)}
+ #pmVirtualPanel .zacky359k-header{gap:8px!important}
+ #pmVirtualPanel .zacky359k-nav{grid-auto-rows:max-content}
+}
+/* Short viewports retain the existing scrollable header as an accessibility fallback. */
 </style>
-<script src="script.js?v=359K3B2B1"></script>
+<script src="script.js?v=359K3C"></script>
    <script src="guardado-versionado.js"></script>
     <script src="colaboracion-tiempo-real.js?v=357C"></script>
     <script src="traducciones-completas.js"></script>

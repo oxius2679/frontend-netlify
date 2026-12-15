@@ -27059,7 +27059,7 @@ window.ZackyPMIdioma359K3B2B=(function makeSwitch(w,d,openES){
    if(d.getElementById('pmVirtualPanel')!==old||!pid||!sel||!header||!scroll||!nav||!label||wrapper.parentElement!==header||!/^\d+$/.test(idx)||sel.value!==idx||!from||target!==(from==='es'?'en':'es')||label.textContent!==(from==='es'?'Proyecto:':'Project:'))throw Error('identidad o estructura');
    const route=target==='es'?openES:w.ZackyAbrirPMEN359K3B2B;
    if(typeof route!=='function')throw Error('ruta no disponible');
-   const t={old,header,scroll,wrapper,nav,label,pid,idx,from,target,sel,scrolls:[header.scrollLeft,header.scrollTop,scroll.scrollLeft,scroll.scrollTop],done:false};
+   const t={old,header,scroll,wrapper,nav,label,pid,idx,from,target,sel,scrolls:[header.scrollLeft,header.scrollTop,scroll.scrollLeft,scroll.scrollTop,nav.scrollLeft,nav.scrollTop],done:false};
    pending=t;route(t);if(!t.done)throw Error('apertura no completada');return true;
   }catch(e){w.console?.warn?.('359K3B2B:',e.message);notify(target);return false;}finally{pending=null;}
  }
@@ -27068,7 +27068,7 @@ window.ZackyPMIdioma359K3B2B=(function makeSwitch(w,d,openES){
   const h=next.querySelector('.zacky359k-header'),n=h?.querySelector('.zacky359k-nav'),s=next.querySelector('.zacky359k2-scroll');
   if(!h||!n||!s||next.querySelector('#pmVirtualProjectSelector'))throw Error('destino no válido');
   let swapped=false;
-  const restore=(h,s)=>{h.scrollLeft=t.scrolls[0];h.scrollTop=t.scrolls[1];s.scrollLeft=t.scrolls[2];s.scrollTop=t.scrolls[3];};
+  const restore=(h,s)=>{h.scrollLeft=t.scrolls[0];h.scrollTop=t.scrolls[1];s.scrollLeft=t.scrolls[2];s.scrollTop=t.scrolls[3];const nav=h.querySelector('.zacky359k-nav');if(nav){nav.scrollLeft=t.scrolls[4];nav.scrollTop=t.scrolls[5];}};
   try{
    // Reemplazo síncrono de un root por otro; no hay temporizador de cierre.
    t.old.replaceWith(next);swapped=true;
