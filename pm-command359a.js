@@ -59,9 +59,7 @@
   if(v.pending)add(c,'p',d.review,'color:#fcd34d;font-size:13px;');
   if(v.unknown)add(c,'p',d.unknown,'color:#fcd34d;font-size:13px;');
   if(v.items.length){const det=add(c,'details',null,'font-size:12px;');add(det,'summary',d.items,'cursor:pointer;color:#93c5fd;');for(const x of v.items){const item=add(det,'div',null,'padding:8px 0;border-top:1px solid #334760;overflow-wrap:anywhere;');add(item,'strong','#'+x.id+' · '+x.title);add(item,'div',C.label(x.status,'estado')+' · '+C.label(x.impact,'impacto'),muted);}}
-  add(c,'p',d.note,muted);const btn=add(c,'button',d.link,'padding:8px 12px;border:1px solid #475569;border-radius:8px;background:#1e293b;color:#e2e8f0;cursor:pointer;');btn.type='button';
-  const status=add(c,'p','',muted);
-  btn.onclick=async()=>{if(!c.isConnected||!C.snapshot(ctx,r))return;const id=root.prompt(d.id);if(id===null)return;const title=root.prompt(d.title);if(title===null||!id.trim()||!title.trim()||!root.confirm(d.confirm))return;btn.disabled=true;status.textContent=d.working;try{await C.manualLink(ctx,r.changeScope359H2,id.trim(),title.trim());if(c.isConnected&&C.snapshot(ctx,r))rerender();}catch(_){if(c.isConnected)status.textContent=d.failed;}finally{btn.disabled=false;}};
+  add(c,'p',d.note,muted);add(c,'p',lang()==='en'?'To link a legacy request, open Changes and use Link existing request. Then analyze again.':'Para vincular una solicitud histórica, abre Cambios y usa Vincular solicitud existente. Después, vuelve a analizar.',muted);
  }
  function renderReport(host,r,t,ctx){
   const C=root.ZackyChanges359H2,localChanges=C?.snapshot(ctx,r)||null,changeText=changesText[lang()];
@@ -75,7 +73,7 @@
   for(const f of r.findings.slice(0,3)){const d=t.findings[f.code];if(d)add(chief,'p',`${t.priority[f.priority]} · ${d[0]} (${f.count}) — ${d[1]}`,'font-size:14px;line-height:1.6;');}
   const m=r.metrics;add(chief,'p',`${t.coverage}: ${m.effortCovered}/${m.total} · ${t.hours}: ${m.estimatedHours??t.notAvailable} / ${m.actualHours??t.notAvailable}`,muted);
   add(chief,'p',advancedStrings[lang()].summary+': '+['high','medium','info'].map(k=>r.findings.filter(x=>x.priority===k).length).join(' / '),muted);
-  if(scopeAvailable(r)){add(chief,'p',localChanges?changeText.chief+': '+localChanges.total+' · '+localChanges.pending+' '+changeText.pending+(localChanges.pending?' — '+changeText.review:'')+(localChanges.unknown?' — '+changeText.unknown:'')+' · '+localChanges.implementing+' '+(lang()==='en'?'implementing':'en implementación')+' · '+localChanges.verification+' '+(lang()==='en'?'in verification':'en verificación'):changeText.unavailable,muted);add(chief,'p',changeText.other,muted);}
+  if(scopeAvailable(r)){add(chief,'p',localChanges?changeText.chief+': '+localChanges.total+' · '+localChanges.pending+' '+changeText.pending+(localChanges.pending?' — '+changeText.review:'')+(localChanges.unknown?' — '+changeText.unknown:'')+' · '+localChanges.implementing+' '+(lang()==='en'?'implementing':'en implementación')+' · '+localChanges.verification+' '+(lang()==='en'?'in verification':'en verificación')+' · '+localChanges.closed+' '+(lang()==='en'?'closed':'cerradas'):changeText.unavailable,muted);add(chief,'p',changeText.other,muted);}
   add(host,'h3',d2.active,'margin:18px 0 10px;font-size:17px;');
   const compact=lang()==='en'?{expand:'Expand all',collapse:'Collapse all',alerts:'Alerts',none:'No alerts under available rules',details:'Details'}:{expand:'Expandir todos',collapse:'Contraer todos',alerts:'Alertas',none:'Sin alertas según las reglas disponibles',details:'Detalles'};
   const controls=add(host,'div',null,'display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;');

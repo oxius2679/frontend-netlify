@@ -600,7 +600,7 @@
             targetUrl.hostname
           );
 
-        if (!isAllowedDomain &&
+        if (!isTrustedBackend && !isAllowedDomain &&
             targetUrl.origin !== location.origin) {
           warn(`Fetch a dominio no permitido: ${targetUrl.hostname}`);
         }
