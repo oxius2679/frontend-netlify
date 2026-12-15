@@ -138,7 +138,7 @@ window.abrirPanelCompleto = function(zackyIdiomaArg) {
         { id: 'scrum', label: window.translations.tabScrum }
     ];
 
-    let activeTab = 'dashboard';
+    let activeTab = zackyIdiomaTx ? zackyIdiomaTx.active : 'dashboard';
 
     const header = document.createElement('div');
     header.style.cssText = 'display:flex; justify-content:space-between; align-items:center; padding:15px 25px; background:rgba(0,0,0,0.3); border-bottom:1px solid #3b82f6; flex-wrap:wrap; gap:10px;';
@@ -2527,7 +2527,7 @@ window.abrirPanelCompleto = function(zackyIdiomaArg) {
         { id: 'scrum', label: window.I18N.tabScrum }
     ];
 
-    let activeTab = 'dashboard';
+    let activeTab = zackyIdiomaTx ? zackyIdiomaTx.active : 'dashboard';
 
     const header = document.createElement('div');
     header.style.cssText = 'display:flex; justify-content:space-between; align-items:center; padding:15px 25px; background:rgba(0,0,0,0.3); border-bottom:1px solid #3b82f6; flex-wrap:wrap; gap:10px;';
