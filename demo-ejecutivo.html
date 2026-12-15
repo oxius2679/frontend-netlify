@@ -7,6 +7,39 @@
 (function () {
   'use strict';
 
+(function(){
+  'use strict';
+  if(new URLSearchParams(location.search).get('zacky-integrado')!=='1'||window.parent===window)return;
+  const origin='https://thejacksonssolutions.netlify.app';
+  try{if(location.origin!==origin||parent.location.origin!==origin)return;}catch(_){return;}
+  document.documentElement.classList.add('zep-integrated');
+  const token=()=>{try{return parent.localStorage.getItem('authToken');}catch(_){return null;}};
+  const allowed=()=>{try{return parent.ZackyLicenciasNavegacion?.modo==='nuevo'&&parent.ZackyLicenciasNavegacion?.puede?.('executiveSuite')===true;}catch(_){return false;}};
+  const labels={cfo:['Finanzas y EVM','Finance & EVM'],ceo:['Estrategia y dirección','Strategy & leadership'],coo:['Operaciones y capacidad','Operations & capacity'],bi:['Inteligencia de negocio','Business intelligence'],grc:['Gobierno y riesgos','Governance & risk'],api:['Integraciones','Integrations'],fin:['Análisis financiero','Financial analysis'],vip:['Vista ejecutiva','Executive insight'],alerts:['Alertas y seguimiento','Alerts & monitoring']};
+  const en=()=>window.currentDashboardLang==='en';
+  const activeToken=token();
+  const valid=()=>!!activeToken&&token()===activeToken&&allowed();
+  function notice(es,eng){
+    let el=document.getElementById('zepIntegratedNotice');
+    if(!el){el=document.createElement('div');el.id='zepIntegratedNotice';el.setAttribute('role','status');document.body.appendChild(el);}
+    el.hidden=false;el.textContent=en()?eng:es;
+  }
+  function captions(){document.querySelectorAll('#tabs > .tab').forEach(b=>{const pair=labels[b.dataset.tab];if(pair)b.dataset.zepCaption=pair[en()?1:0];});}
+  function present(){
+    if(!valid())throw Error('Sesión ejecutiva no vigente');
+    captions();window.openModal();
+    const el=document.getElementById('zepIntegratedNotice');if(el)el.hidden=true;
+  }
+  function close(){parent.postMessage({type:'zacky-sala-close'},origin);}
+  window.ZepIntegratedView=Object.freeze({valid,token:()=>valid()?activeToken:null,notice,present});
+  document.addEventListener('DOMContentLoaded',()=>{
+    captions();
+    const toggle=window.toggleDashboardLang;
+    if(typeof toggle==='function')window.toggleDashboardLang=function(){const r=toggle.apply(this,arguments);captions();return r;};
+    window.closeModal=close;
+  });
+})();
+
   if (window.__ZACKY_EXECUTIVE_BOOT_V1__) return;
   window.__ZACKY_EXECUTIVE_BOOT_V1__ = true;
 
@@ -143,6 +176,7 @@
   }
 
   function getStoredToken() {
+    if (window.ZepIntegratedView) return window.ZepIntegratedView.token() || '';
     return (
       localStorage.getItem('authToken') ||
       localStorage.getItem('token') ||
@@ -988,6 +1022,7 @@
       retry: true
     }, options || {});
 
+    if (window.ZepIntegratedView) { cfg.login=false; cfg.demo=false; }
     if (loginBtn) loginBtn.style.display = cfg.login ? 'inline-flex' : 'none';
     if (demoBtn) demoBtn.style.display = cfg.demo ? 'inline-flex' : 'none';
     if (retryBtn) retryBtn.style.display = cfg.retry ? 'inline-flex' : 'none';
@@ -1066,6 +1101,7 @@
   }
 
   function enterDemoMode() {
+    if (window.ZepIntegratedView) { showAccessGate('noToken'); return; }
     const stored = getUserFromStorage();
 
     window.ZackyExecutiveSession = {
@@ -1228,7 +1264,7 @@
       };
 
       console.log(t('tokenValidConsole'), user.email || '(email no disponible)');
-      console.log(t('readyConsole'), window.ZackyExecutiveSession);
+      if (!window.ZepIntegratedView) console.log(t('readyConsole'), window.ZackyExecutiveSession);
 
       await wait(950);
       unlockExecutiveRoom('authenticated');
@@ -1398,10 +1434,18 @@ function calculateEVMCosts(tasks, costConfig) {
     };
 }
   // 4. FUNCIÓN PRINCIPAL: Cargar y reemplazar datos
+  let integratedLoading = false;
   async function loadAndInjectData() {
+    const integrated = window.ZepIntegratedView;
+    if (integrated) {
+      if (integratedLoading || !integrated.valid() || window.ZackyExecutiveSession?.authenticated !== true || window.ZackyExecutiveSession.token !== integrated.token()) return;
+      integratedLoading = true;
+      window.PROJECTS = []; window._ORIGINAL_PROJECTS = [];
+      integrated.notice('Cargando proyectos reales autorizados…','Loading authorized live projects…');
+    }
     console.log('🚀 Iniciando carga de proyectos reales...');
     
-    const token = localStorage.getItem('authToken') || localStorage.getItem('token');
+    const token = window.ZepIntegratedView ? window.ZepIntegratedView.token() : (localStorage.getItem('authToken') || localStorage.getItem('token'));
     if (!token) {
       console.warn('⚠️ Modo demo: no hay token, se mantienen los datos hardcodeados.');
       return;
@@ -1422,11 +1466,13 @@ function calculateEVMCosts(tasks, costConfig) {
       }
       
       const data = await res.json();
-      console.log('📦 Datos recibidos del backend:', data);
+      if (!integrated) console.log('📦 Datos recibidos del backend:', data);
       
+      if (integrated && (!integrated.valid() || integrated.token() !== token || data.success !== true || !Array.isArray(data.projects))) throw Error('Respuesta o sesión inválida');
       const backendProjects = data.projects || [];
       
       if (backendProjects.length === 0) {
+        if (integrated) integrated.notice('No hay proyectos autorizados. Vuelve a Zacky para crear o seleccionar tus proyectos.','No authorized projects. Return to Zacky to create or select your projects.');
         console.warn('⚠️ No hay proyectos en el backend.');
         return;
       }
@@ -1539,6 +1585,12 @@ health: (function(){
         window.PROJECTS = realProjects;
       }
       
+      if (integrated) {
+        if (!integrated.valid() || integrated.token() !== token) throw Error('Sesión cambiada');
+        window._ORIGINAL_PROJECTS = JSON.parse(JSON.stringify(realProjects));
+        integrated.present();
+        return;
+      }
       // Recalcular TOTALS
 if (typeof window.calcTotals === 'function') {
     window.calcTotals();
@@ -1555,7 +1607,12 @@ if (typeof window.calcTotals === 'function') {
 
     } catch (error) {
       console.error('❌ Error inyectando datos reales:', error);
-    }
+      if (integrated) {
+        window.PROJECTS = []; window._ORIGINAL_PROJECTS = [];
+        document.getElementById('modal')?.classList.remove('on');
+        integrated.notice('No se pudo cargar el portafolio real. Vuelve a Zacky y abre la Sala de nuevo.','Unable to load the live portfolio. Return to Zacky and reopen the room.');
+      }
+    } finally { integratedLoading = false; }
   }
 
   
@@ -1571,10 +1628,12 @@ if (typeof window.calcTotals === 'function') {
   // 7. Ejecutar cuando el demo esté listo
   window.addEventListener('zackyExecutiveReady', loadAndInjectData);
   
-  if (document.readyState === 'complete') {
-    setTimeout(loadAndInjectData, 1000);
-  } else {
-    window.addEventListener('load', () => setTimeout(loadAndInjectData, 1000));
+  if (!window.ZepIntegratedView) {
+    if (document.readyState === 'complete') {
+      setTimeout(loadAndInjectData, 1000);
+    } else {
+      window.addEventListener('load', () => setTimeout(loadAndInjectData, 1000));
+    }
   }
 
 })();
@@ -2065,6 +2124,34 @@ body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--t
   padding-top: 6px;
   border-top: 1px solid rgba(255,255,255,0.08);
 }
+
+</style>
+<style id="zepIntegratedStyle">
+html.zep-integrated,html.zep-integrated body{margin:0!important;width:100%;height:100%;overflow:hidden!important;background:#080e1b!important}
+html.zep-integrated .preview,html.zep-integrated .fab,html.zep-integrated #zepSessionBadge{display:none!important}
+html.zep-integrated #modal{padding:0!important;background:#080e1b!important;backdrop-filter:none!important;}
+html.zep-integrated #modal .modal-box{box-sizing:border-box;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;border:0!important;border-radius:0!important;display:grid!important;grid-template-columns:clamp(205px,19vw,275px) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:'nav chips' 'nav body';overflow:hidden;box-shadow:none!important;}
+html.zep-integrated #modal .modal-h{grid-area:nav;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;flex-wrap:nowrap;min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain;padding:20px 14px!important;gap:15px;border-right:1px solid #675236;border-bottom:0;background:linear-gradient(170deg,#142238,#0b1424);scrollbar-width:thin;}
+html.zep-integrated #modal .modal-h::before{content:'C-SUITE / COMMAND CENTER';font:800 10px/1.4 system-ui;letter-spacing:.16em;color:#e8c77d;padding-bottom:12px;border-bottom:1px solid #6d5739;}
+html.zep-integrated #modal .modal-h .t{font-size:17px;line-height:1.35;color:#f7dfaa;-webkit-text-fill-color:#f7dfaa;background:none;overflow-wrap:anywhere}
+html.zep-integrated #modal .modal-h .s{font-size:11px;line-height:1.45;overflow-wrap:anywhere;}
+html.zep-integrated #modal .modal-h .r{display:flex;flex-direction:column;align-items:stretch;gap:9px;min-width:0;width:100%;}
+html.zep-integrated #modal #tabs{display:flex;flex-direction:column;align-items:stretch;gap:5px;border:0;background:transparent;padding:0;border-radius:0;min-width:0;width:100%;}
+html.zep-integrated #modal #tabs>.tab{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;text-align:left;gap:3px;white-space:normal;overflow-wrap:anywhere;min-height:45px;padding:9px 11px;font-size:13px;font-weight:750;border:1px solid #26354e;border-radius:9px;background:#172439;color:#e2e8f0;box-shadow:none;}
+html.zep-integrated #modal #tabs>.tab::after{content:attr(data-zep-caption);font-size:10px;line-height:1.3;font-weight:500;color:#aab8cd;}
+html.zep-integrated #modal #tabs>.tab.on{background:linear-gradient(125deg,#4c3b25,#25324a);border-color:#d4ad61;color:#ffe1a0;box-shadow:inset 3px 0 #e7c173;}
+html.zep-integrated #modal #tabs>.tab:focus-visible,html.zep-integrated #modal button:focus-visible,html.zep-integrated #zepProjectSelector:focus-visible{outline:2px solid #f3d48f;outline-offset:-2px;}
+html.zep-integrated #modal #tabs>div:has(#zepProjectSelector){display:flex!important;flex-direction:column;align-items:stretch!important;gap:7px;box-sizing:border-box;width:100%;min-width:0;margin:0 0 7px!important;padding:10px!important;border-radius:9px!important;}
+html.zep-integrated #zepProjectSelector{min-width:0;max-width:100%;width:100%;font-size:12px!important;}
+html.zep-integrated #modal .modal-h .btn-pdf,html.zep-integrated #modal .modal-h .btn-pptx,html.zep-integrated #modal .modal-h .lang-toggle-btn{width:100%;box-sizing:border-box;justify-content:center;border-radius:8px!important;margin:0!important;min-height:34px;}
+html.zep-integrated #modal .modal-h .btn-x{display:none!important;}
+html.zep-integrated #modal .chips-bar{grid-area:chips;min-width:0;align-content:center;padding:12px 18px;background:#101b2d;}
+html.zep-integrated #modal .modal-body{grid-area:body;min-width:0;min-height:0;max-width:100%;overflow:auto;overscroll-behavior:contain;padding:clamp(12px,1.8vw,26px);}
+html.zep-integrated #zepIntegratedNotice{position:fixed;inset:0;display:grid;place-items:center;z-index:9000;color:#e7edf8;background:#080e1b;text-align:center;padding:24px;font:650 16px/1.6 system-ui;white-space:pre-line;}
+html.zep-integrated #zepIntegratedNotice[hidden]{display:none!important}
+@media(max-width:1250px){html.zep-integrated #modal .kpi-6{grid-template-columns:repeat(3,minmax(0,1fr))}html.zep-integrated #modal .kpi-4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:780px){html.zep-integrated #modal .modal-box{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,38%) auto minmax(0,1fr);grid-template-areas:'nav' 'chips' 'body'}html.zep-integrated #modal .modal-h{padding:12px!important;border-right:0;border-bottom:1px solid #675236;gap:8px}html.zep-integrated #modal #tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}html.zep-integrated #modal #tabs>div:has(#zepProjectSelector){grid-column:1/-1}html.zep-integrated #modal .kpi-6{grid-template-columns:repeat(2,minmax(0,1fr))}html.zep-integrated #modal .hero-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:420px){html.zep-integrated #modal .kpi-6,html.zep-integrated #modal .kpi-4{grid-template-columns:minmax(0,1fr)}}
 
 </style>
 </head>
@@ -3510,7 +3597,7 @@ async function renderAlerts(){
   var langBtn = document.querySelector('.lang-toggle-btn');
   var isEn = langBtn ? langBtn.textContent.includes('ES') : false;
   el.innerHTML = '<div style="text-align:center;padding:40px;color:#a78bfa;font-weight:800;">⏳ '+(isEn?'Loading alerts...':'Cargando alertas del agente...')+'</div>';
-  const token = localStorage.getItem('authToken') || localStorage.getItem('token');
+  const token = window.ZepIntegratedView ? window.ZepIntegratedView.token() : (localStorage.getItem('authToken') || localStorage.getItem('token'));
   if (!token) {
     el.innerHTML = '<div style="text-align:center;padding:40px;color:#ef4444;">❌ '+(isEn?'Log in required.':'Debes iniciar sesión.')+'</div>';
     return;
@@ -3629,7 +3716,7 @@ window.resolverAlerta = async function(id, btn) {
   btn.innerHTML = '⏳';
   btn.disabled = true;
   try {
-    const token = localStorage.getItem('authToken') || localStorage.getItem('token');
+    const token = window.ZepIntegratedView ? window.ZepIntegratedView.token() : (localStorage.getItem('authToken') || localStorage.getItem('token'));
     const res = await fetch('https://mi-sistema-proyectos-backend-4.onrender.com/api/agent/alerts/' + id + '/resolve', {
       method: 'POST',
       headers: { 'Authorization': 'Bearer ' + token }
@@ -3718,7 +3805,7 @@ async function sendChat(){
   }
 
   try {
-    const token = localStorage.getItem('authToken') || localStorage.getItem('token');
+    const token = window.ZepIntegratedView ? window.ZepIntegratedView.token() : (localStorage.getItem('authToken') || localStorage.getItem('token'));
     const response = await fetch('https://mi-sistema-proyectos-backend-4.onrender.com/api/ai/chat', {
       method: 'POST',
       headers: { 
@@ -3780,7 +3867,7 @@ async function sendChat(){
   }
 
   try {
-    const token = localStorage.getItem('authToken') || localStorage.getItem('token');
+    const token = window.ZepIntegratedView ? window.ZepIntegratedView.token() : (localStorage.getItem('authToken') || localStorage.getItem('token'));
     const response = await fetch('https://mi-sistema-proyectos-backend-4.onrender.com/api/ai/chat', {
       method: 'POST',
       headers: { 
