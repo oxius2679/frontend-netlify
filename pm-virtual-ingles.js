@@ -5583,6 +5583,7 @@ window.translations = Object.assign(window.translations || {}, {
 window.solicitudesCambioMaster = window.solicitudesCambioMaster || JSON.parse(localStorage.getItem('solicitudesCambio') || '[]');
 window.auditoriaCambiosMaster = window.auditoriaCambiosMaster || JSON.parse(localStorage.getItem('auditoriaCambios') || '[]');
 window.renderGestionCambios = function(container) {
+  if(window.ZackyChanges359H2?.entitled())return window.ZackyChangeCenter359H2R.render(container);
   // Función para escapar HTML
   function escapeHtml(str) {
     if (!str) return '';
@@ -5604,12 +5605,16 @@ window.renderGestionCambios = function(container) {
   let solicitudesGlobal = JSON.parse(localStorage.getItem('solicitudesCambio') || '[]');
   let auditoriaGlobal = JSON.parse(localStorage.getItem('auditoriaCambios') || '[]');
 
-  let cambiosProyecto = solicitudesGlobal.filter(function(s) { return s.proyectoId === proyecto.name; });
-  let auditoriaProyecto = auditoriaGlobal.filter(function(a) { return a.proyectoId === proyecto.name; });
+  let cambiosProyecto = solicitudesGlobal.filter(function(s) { return s.proyectoId === proyecto.name && window.ZackyChanges359H2.unlinked(s); });
+    const C=window.ZackyChanges359H2, changeContext=C.current();
+  let auditoriaProyecto = auditoriaGlobal.filter(function(a) { return a.proyectoId === proyecto.name && cambiosProyecto.some(c=>c.id===a.cambioId); });
 
-  function guardarTodo() {
+  let legacyRequestsRaw=localStorage.getItem('solicitudesCambio'),legacyAuditRaw=localStorage.getItem('auditoriaCambios'),legacyLinksRaw=localStorage.getItem('zackyChangesLinks359H2');
+    function guardarTodo() {
+      if(localStorage.getItem('solicitudesCambio')!==legacyRequestsRaw||localStorage.getItem('auditoriaCambios')!==legacyAuditRaw||localStorage.getItem('zackyChangesLinks359H2')!==legacyLinksRaw){alert(C.lang()==='en'?'The local register changed. Reopen Changes before saving.':'El registro local cambió. Vuelve a abrir Cambios antes de guardar.');throw Error('CHANGE_REGISTER_STALE');}
     localStorage.setItem('solicitudesCambio', JSON.stringify(solicitudesGlobal));
     localStorage.setItem('auditoriaCambios', JSON.stringify(auditoriaGlobal));
+      legacyRequestsRaw=localStorage.getItem('solicitudesCambio');legacyAuditRaw=localStorage.getItem('auditoriaCambios');
   }
 
   function agregarAuditoria(cambioId, accion, detalles) {
@@ -5626,25 +5631,25 @@ window.renderGestionCambios = function(container) {
   }
 
   function getColorImpacto(impacto) {
-    if (impacto === window.translations.changesCritical) return '#dc2626';
-    if (impacto === window.translations.changesHigh) return '#f97316';
-    if (impacto === window.translations.changesMedium) return '#f59e0b';
+    if (C.code(impacto,'impacto') === 'critical') return '#dc2626';
+    if (C.code(impacto,'impacto') === 'high') return '#f97316';
+    if (C.code(impacto,'impacto') === 'medium') return '#f59e0b';
     return '#10b981';
   }
 
   function getColorEstado(estado) {
-    if (estado === window.translations.changesApprovedStatus) return '#10b981';
-    if (estado === window.translations.changesRejectedStatus) return '#ef4444';
-    if (estado === window.translations.changesImplementedStatus) return '#8b5cf6';
-    if (estado === window.translations.changesUnderEvaluation) return '#3b82f6';
-    if (estado === window.translations.changesRegistered) return '#f59e0b';
+    if (C.code(estado,'estado') === 'approved') return '#10b981';
+    if (C.code(estado,'estado') === 'rejected') return '#ef4444';
+    if (C.code(estado,'estado') === 'implemented') return '#8b5cf6';
+    if (C.code(estado,'estado') === 'under_evaluation') return '#3b82f6';
+    if (C.code(estado,'estado') === 'registered') return '#f59e0b';
     return '#f59e0b';
   }
 
   function getIconoTipo(tipo) {
-    if (tipo === window.translations.changesEmergency) return '🚨';
-    if (tipo === window.translations.changesMajor) return '⚠️';
-    if (tipo === window.translations.changesNormal) return '📋';
+    if (C.code(tipo,'tipo') === 'emergency') return '🚨';
+    if (C.code(tipo,'tipo') === 'major') return '⚠️';
+    if (C.code(tipo,'tipo') === 'normal') return '📋';
     return '✅';
   }
 
@@ -5659,8 +5664,8 @@ window.renderGestionCambios = function(container) {
         <div style="margin-bottom:15px;"><label style="color:#94a3b8; font-size:12px; display:block; margin-bottom:5px;">${window.translations.changesTitleLabel}</label><input type="text" id="modalTitulo" style="width:100%; padding:12px; border-radius:8px; border:1px solid #ea580c; background:#0f172a; color:white;"></div>
         <div style="margin-bottom:15px;"><label style="color:#94a3b8; font-size:12px; display:block; margin-bottom:5px;">${window.translations.changesDescription}</label><textarea id="modalDescripcion" rows="3" style="width:100%; padding:12px; border-radius:8px; border:1px solid #ea580c; background:#0f172a; color:white;"></textarea></div>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:15px; margin-bottom:15px;">
-          <div><label style="color:#94a3b8; font-size:12px; display:block; margin-bottom:5px;">${window.translations.changesTypeLabel}</label><select id="modalTipo" style="width:100%; padding:10px; border-radius:8px; background:#0f172a; color:white; border:1px solid #ea580c;"><option>${window.translations.changesStandard}</option><option>${window.translations.changesNormal}</option><option>${window.translations.changesMajor}</option><option>${window.translations.changesEmergency}</option></select></div>
-          <div><label style="color:#94a3b8; font-size:12px; display:block; margin-bottom:5px;">${window.translations.changesImpactLabel}</label><select id="modalImpacto" style="width:100%; padding:10px; border-radius:8px; background:#0f172a; color:white; border:1px solid #ea580c;"><option>${window.translations.changesLow}</option><option>${window.translations.changesMedium}</option><option>${window.translations.changesHigh}</option><option>${window.translations.changesCritical}</option></select></div>
+          <div><label style="color:#94a3b8; font-size:12px; display:block; margin-bottom:5px;">${window.translations.changesTypeLabel}</label><select id="modalTipo" style="width:100%; padding:10px; border-radius:8px; background:#0f172a; color:white; border:1px solid #ea580c;"><option>${C.label('standard','tipo')}</option><option>${C.label('normal','tipo')}</option><option>${C.label('major','tipo')}</option><option>${C.label('emergency','tipo')}</option></select></div>
+          <div><label style="color:#94a3b8; font-size:12px; display:block; margin-bottom:5px;">${window.translations.changesImpactLabel}</label><select id="modalImpacto" style="width:100%; padding:10px; border-radius:8px; background:#0f172a; color:white; border:1px solid #ea580c;"><option>${C.label('low','impacto')}</option><option>${C.label('medium','impacto')}</option><option>${C.label('high','impacto')}</option><option>${C.label('critical','impacto')}</option></select></div>
         </div>
         <div style="margin-bottom:20px;"><label style="color:#94a3b8; font-size:12px; display:block; margin-bottom:5px;">${window.translations.changesRequester}</label><input type="text" id="modalSolicitante" style="width:100%; padding:12px; border-radius:8px; border:1px solid #ea580c; background:#0f172a; color:white;"></div>
         <div style="display:flex; gap:15px; justify-content:center;"><button id="modalGuardar" style="background:#10b981; border:none; padding:10px 25px; border-radius:40px; color:white; cursor:pointer;">${window.translations.changesSave}</button><button id="modalCancelar" style="background:#ef4444; border:none; padding:10px 25px; border-radius:40px; color:white; cursor:pointer;">${window.translations.changesCancel}</button></div>
@@ -5682,16 +5687,17 @@ window.renderGestionCambios = function(container) {
         proyectoId: proyecto.name,
         titulo: titulo,
         descripcion: descripcion,
-        tipo: document.getElementById('modalTipo').value,
-        impacto: document.getElementById('modalImpacto').value,
+        tipo: C.code(document.getElementById('modalTipo').value,'tipo'),
+        impacto: C.code(document.getElementById('modalImpacto').value,'impacto'),
         solicitante: document.getElementById('modalSolicitante').value.trim() || 'Anonymous',
-        estado: window.translations.changesRegistered,
+        estado: 'registered',
         fecha: new Date().toISOString()
       };
 
       solicitudesGlobal.push(nuevoCambio);
       guardarTodo();
       agregarAuditoria(nuevoCambio.id, 'CREATION', 'Request created: ' + titulo);
+        void C.autoLink(nuevoCambio,changeContext);
       modalDiv.remove();
       window.renderGestionCambios(container);
     };
@@ -5706,9 +5712,9 @@ window.renderGestionCambios = function(container) {
       window.translations.changesDetailsTitle + '\n\n' +
       window.translations.changesTitleLabel + ': ' + c.titulo + '\n' +
       window.translations.changesDescription + ': ' + (c.descripcion || 'N/A') + '\n' +
-      window.translations.changesTypeLabel + ': ' + c.tipo + '\n' +
-      window.translations.changesImpactLabel + ': ' + c.impacto + '\n' +
-      window.translations.changesStatus + ': ' + c.estado + '\n' +
+      window.translations.changesTypeLabel + ': ' + C.label(c.tipo,'tipo') + '\n' +
+      window.translations.changesImpactLabel + ': ' + C.label(c.impacto,'impacto') + '\n' +
+      window.translations.changesStatus + ': ' + C.label(c.estado,'estado') + '\n' +
       window.translations.changesRequester + ': ' + (c.solicitante || 'N/A') + '\n' +
       window.translations.changesDate + ': ' + new Date(c.fecha).toLocaleString()
     );
@@ -5716,8 +5722,9 @@ window.renderGestionCambios = function(container) {
 
   function iniciarEvaluacion(idx) {
     if (confirm(window.translations.changesConfirmStartEvaluation)) {
-      let globalIdx = solicitudesGlobal.findIndex(function(s) { return s.id === cambiosProyecto[idx].id; });
-      solicitudesGlobal[globalIdx].estado = window.translations.changesUnderEvaluation;
+      let globalIdx = solicitudesGlobal.indexOf(cambiosProyecto[idx]);
+      if(globalIdx<0)return;
+      solicitudesGlobal[globalIdx].estado = 'under_evaluation';
       guardarTodo();
       agregarAuditoria(cambiosProyecto[idx].id, 'EVALUATION', 'Evaluation started');
       window.renderGestionCambios(container);
@@ -5726,8 +5733,9 @@ window.renderGestionCambios = function(container) {
 
   function aprobarCambio(idx) {
     if (confirm(window.translations.changesConfirmApprove)) {
-      let globalIdx = solicitudesGlobal.findIndex(function(s) { return s.id === cambiosProyecto[idx].id; });
-      solicitudesGlobal[globalIdx].estado = window.translations.changesApprovedStatus;
+      let globalIdx = solicitudesGlobal.indexOf(cambiosProyecto[idx]);
+      if(globalIdx<0)return;
+      solicitudesGlobal[globalIdx].estado = 'approved';
       guardarTodo();
       agregarAuditoria(cambiosProyecto[idx].id, 'APPROVAL', 'Request approved');
       window.renderGestionCambios(container);
@@ -5737,8 +5745,9 @@ window.renderGestionCambios = function(container) {
   function rechazarCambio(idx) {
     let motivo = prompt(window.translations.changesRejectReason);
     if (motivo !== null) {
-      let globalIdx = solicitudesGlobal.findIndex(function(s) { return s.id === cambiosProyecto[idx].id; });
-      solicitudesGlobal[globalIdx].estado = window.translations.changesRejectedStatus;
+      let globalIdx = solicitudesGlobal.indexOf(cambiosProyecto[idx]);
+      if(globalIdx<0)return;
+      solicitudesGlobal[globalIdx].estado = 'rejected';
       guardarTodo();
       agregarAuditoria(cambiosProyecto[idx].id, 'REJECTION', 'Reason: ' + motivo);
       window.renderGestionCambios(container);
@@ -5747,8 +5756,9 @@ window.renderGestionCambios = function(container) {
 
   function marcarImplementada(idx) {
     if (confirm(window.translations.changesConfirmImplement)) {
-      let globalIdx = solicitudesGlobal.findIndex(function(s) { return s.id === cambiosProyecto[idx].id; });
-      solicitudesGlobal[globalIdx].estado = window.translations.changesImplementedStatus;
+      let globalIdx = solicitudesGlobal.indexOf(cambiosProyecto[idx]);
+      if(globalIdx<0)return;
+      solicitudesGlobal[globalIdx].estado = 'implemented';
       guardarTodo();
       agregarAuditoria(cambiosProyecto[idx].id, 'IMPLEMENTATION', 'Change implemented');
       window.renderGestionCambios(container);
@@ -5759,10 +5769,10 @@ window.renderGestionCambios = function(container) {
     let texto = 'CHANGE REPORT - ' + proyecto.name + '\n';
     texto += 'Date: ' + new Date().toLocaleString() + '\n';
     texto += 'Total: ' + cambiosProyecto.length + '\n';
-    texto += window.translations.changesApproved + ': ' + cambiosProyecto.filter(function(c) { return c.estado === window.translations.changesApprovedStatus; }).length + '\n';
-    texto += window.translations.changesPending + ': ' + cambiosProyecto.filter(function(c) { return c.estado === window.translations.changesRegistered || c.estado === window.translations.changesUnderEvaluation; }).length + '\n\n';
+    texto += window.translations.changesApproved + ': ' + cambiosProyecto.filter(function(c) { return C.code(c.estado,'estado') === 'approved'; }).length + '\n';
+    texto += window.translations.changesPending + ': ' + cambiosProyecto.filter(function(c) { return C.pending(c.estado); }).length + '\n\n';
     for (var i = 0; i < cambiosProyecto.length; i++) {
-      texto += (i+1) + '. ' + cambiosProyecto[i].titulo + ' | ' + cambiosProyecto[i].estado + ' | ' + cambiosProyecto[i].impacto + '\n';
+      texto += (i+1) + '. ' + cambiosProyecto[i].titulo + ' | ' + C.label(cambiosProyecto[i].estado,'estado') + ' | ' + C.label(cambiosProyecto[i].impacto,'impacto') + '\n';
     }
     navigator.clipboard.writeText(texto).then(function() { alert('✅ Report copied to clipboard'); });
   }
@@ -5779,7 +5789,7 @@ window.renderGestionCambios = function(container) {
   function construirTabla() {
     let filtro = document.getElementById('filtroEstado') ? document.getElementById('filtroEstado').value : 'all';
     let filtered = cambiosProyecto.filter(function(c) {
-      return filtro === 'all' || c.estado === filtro;
+      return filtro === 'all' || C.code(c.estado,'estado') === C.code(filtro,'estado');
     });
 
     if (filtered.length === 0) {
@@ -5795,21 +5805,21 @@ window.renderGestionCambios = function(container) {
 
       filas += '<tr style="border-bottom:1px solid #e2e8f0;">';
       filas += '<td style="padding:12px;">#' + (c.id % 10000) + '</td>';
-      filas += '<td style="padding:12px;"><strong>' + escapeHtml(c.titulo) + '</strong><br><span style="font-size:11px; color:#64748b;">' + (c.descripcion ? c.descripcion.substring(0,50) : '') + '</span></td>';
-      filas += '<td style="padding:12px;"><span style="background:#3b82f620; padding:4px 10px; border-radius:20px; font-size:11px;">' + getIconoTipo(c.tipo) + ' ' + c.tipo + '</span></td>';
-      filas += '<td style="padding:12px;"><span style="background:' + colorImpacto + '20; color:' + colorImpacto + '; padding:4px 10px; border-radius:20px; font-size:11px;">' + c.impacto + '</span></td>';
-      filas += '<td style="padding:12px;"><span style="background:' + colorEstado + '20; color:' + colorEstado + '; padding:4px 10px; border-radius:20px; font-size:11px;">' + c.estado + '</span></td>';
+      filas += '<td style="padding:12px;"><strong>' + escapeHtml(c.titulo) + '</strong><br><span style="font-size:11px; color:#64748b;">' + C.escape(typeof c.descripcion==='string'?c.descripcion.substring(0,50):'') + '</span></td>';
+      filas += '<td style="padding:12px;"><span style="background:#3b82f620; padding:4px 10px; border-radius:20px; font-size:11px;">' + getIconoTipo(c.tipo) + ' ' + C.label(c.tipo,'tipo') + '</span></td>';
+      filas += '<td style="padding:12px;"><span style="background:' + colorImpacto + '20; color:' + colorImpacto + '; padding:4px 10px; border-radius:20px; font-size:11px;">' + C.label(c.impacto,'impacto') + '</span></td>';
+      filas += '<td style="padding:12px;"><span style="background:' + colorEstado + '20; color:' + colorEstado + '; padding:4px 10px; border-radius:20px; font-size:11px;">' + C.label(c.estado,'estado') + '</span></td>';
       filas += '<td style="padding:12px;">' + new Date(c.fecha).toLocaleDateString() + '</td>';
       filas += '<td style="padding:12px; white-space:nowrap;">';
       filas += '<button onclick="window.verDetalleTemp(' + idxOriginal + ')" style="background:none; border:none; cursor:pointer; font-size:16px;" title="' + window.translations.changesView + '">👁️</button>';
-      if (c.estado === window.translations.changesRegistered) {
+      if (C.code(c.estado,'estado') === 'registered') {
         filas += '<button onclick="window.iniciarEvalTemp(' + idxOriginal + ')" style="background:#3b82f6; border:none; padding:4px 8px; border-radius:8px; color:white; cursor:pointer; margin-left:5px; font-size:11px;">' + window.translations.changesEvaluate + '</button>';
       }
-      if (c.estado === window.translations.changesUnderEvaluation) {
+      if (C.code(c.estado,'estado') === 'under_evaluation') {
         filas += '<button onclick="window.aprobarTemp(' + idxOriginal + ')" style="background:#10b981; border:none; padding:4px 8px; border-radius:8px; color:white; cursor:pointer; margin-left:5px; font-size:11px;">' + window.translations.changesApprove + '</button>';
         filas += '<button onclick="window.rechazarTemp(' + idxOriginal + ')" style="background:#ef4444; border:none; padding:4px 8px; border-radius:8px; color:white; cursor:pointer; margin-left:5px; font-size:11px;">' + window.translations.changesRejectAction + '</button>';
       }
-      if (c.estado === window.translations.changesApprovedStatus) {
+      if (C.code(c.estado,'estado') === 'approved') {
         filas += '<button onclick="window.implementarTemp(' + idxOriginal + ')" style="background:#8b5cf6; border:none; padding:4px 8px; border-radius:8px; color:white; cursor:pointer; font-size:11px;">' + window.translations.changesImplement + '</button>';
       }
       filas += '</td></tr>';
@@ -5845,18 +5855,18 @@ window.renderGestionCambios = function(container) {
         </div>
         <div style="background:rgba(255,255,255,0.1); padding:10px 20px; border-radius:40px; text-align:center;">
           <div style="font-size:11px;">${window.translations.changesSuccessRate}</div>
-          <div style="font-size:28px; font-weight:800;">${cambiosProyecto.length > 0 ? ((cambiosProyecto.filter(c => c.estado === window.translations.changesImplementedStatus || c.estado === window.translations.changesApprovedStatus).length / cambiosProyecto.length)*100).toFixed(0) : 0}%</div>
+          <div style="font-size:28px; font-weight:800;">${cambiosProyecto.length > 0 ? ((cambiosProyecto.filter(c => C.code(c.estado,'estado') === 'implemented' || C.code(c.estado,'estado') === 'approved').length / cambiosProyecto.length)*100).toFixed(0) : 0}%</div>
         </div>
       </div>
     </div>
 
     <!-- KPIs -->
     <div style="display:grid; grid-template-columns:repeat(5,1fr); gap:15px; margin-bottom:24px;">
-      <div style="background:white; border-radius:16px; padding:15px; text-align:center; border:1px solid #e2e8f0;"><div style="font-size:28px; font-weight:800; color:#3b82f6;">${cambiosProyecto.length}</div><div style="color:#64748b;">${window.translations.changesTotal}</div></div>
-      <div style="background:white; border-radius:16px; padding:15px; text-align:center; border:1px solid #e2e8f0;"><div style="font-size:28px; font-weight:800; color:#10b981;">${cambiosProyecto.filter(c => c.estado === window.translations.changesApprovedStatus).length}</div><div style="color:#64748b;">${window.translations.changesApproved}</div></div>
-      <div style="background:white; border-radius:16px; padding:15px; text-align:center; border:1px solid #e2e8f0;"><div style="font-size:28px; font-weight:800; color:#f59e0b;">${cambiosProyecto.filter(c => c.estado === window.translations.changesUnderEvaluation || c.estado === window.translations.changesRegistered).length}</div><div style="color:#64748b;">${window.translations.changesPending}</div></div>
-      <div style="background:white; border-radius:16px; padding:15px; text-align:center; border:1px solid #e2e8f0;"><div style="font-size:28px; font-weight:800; color:#ef4444;">${cambiosProyecto.filter(c => c.estado === window.translations.changesRejectedStatus).length}</div><div style="color:#64748b;">${window.translations.changesRejected}</div></div>
-      <div style="background:white; border-radius:16px; padding:15px; text-align:center; border:1px solid #e2e8f0;"><div style="font-size:28px; font-weight:800; color:#8b5cf6;">${cambiosProyecto.filter(c => c.estado === window.translations.changesImplementedStatus).length}</div><div style="color:#64748b;">${window.translations.changesImplemented}</div></div>
+      <div data-zacky-changes-card="1" style="background:white; border-radius:16px; padding:15px; text-align:center; border:1px solid #e2e8f0;"><div style="font-size:28px; font-weight:800; color:#3b82f6;">${cambiosProyecto.length}</div><div style="color:#64748b;">${window.translations.changesTotal}</div></div>
+      <div data-zacky-changes-card="1" style="background:white; border-radius:16px; padding:15px; text-align:center; border:1px solid #e2e8f0;"><div style="font-size:28px; font-weight:800; color:#10b981;">${cambiosProyecto.filter(c => C.code(c.estado,'estado') === 'approved').length}</div><div style="color:#64748b;">${window.translations.changesApproved}</div></div>
+      <div data-zacky-changes-card="1" style="background:white; border-radius:16px; padding:15px; text-align:center; border:1px solid #e2e8f0;"><div style="font-size:28px; font-weight:800; color:#f59e0b;">${cambiosProyecto.filter(c => C.pending(c.estado)).length}</div><div style="color:#64748b;">${window.translations.changesPending}</div></div>
+      <div data-zacky-changes-card="1" style="background:white; border-radius:16px; padding:15px; text-align:center; border:1px solid #e2e8f0;"><div style="font-size:28px; font-weight:800; color:#ef4444;">${cambiosProyecto.filter(c => C.code(c.estado,'estado') === 'rejected').length}</div><div style="color:#64748b;">${window.translations.changesRejected}</div></div>
+      <div data-zacky-changes-card="1" style="background:white; border-radius:16px; padding:15px; text-align:center; border:1px solid #e2e8f0;"><div style="font-size:28px; font-weight:800; color:#8b5cf6;">${cambiosProyecto.filter(c => C.code(c.estado,'estado') === 'implemented').length}</div><div style="color:#64748b;">${window.translations.changesImplemented}</div></div>
     </div>
 
     <!-- Botones y filtros -->
@@ -5869,17 +5879,17 @@ window.renderGestionCambios = function(container) {
       <div>
         <select id="filtroEstado" style="background:white; border:1px solid #e2e8f0; padding:8px 16px; border-radius:40px;">
           <option value="all">${window.translations.changesAllStatuses}</option>
-          <option value="${window.translations.changesRegistered}">${window.translations.changesRegistered}</option>
-          <option value="${window.translations.changesUnderEvaluation}">${window.translations.changesUnderEvaluation}</option>
-          <option value="${window.translations.changesApprovedStatus}">${window.translations.changesApprovedStatus}</option>
-          <option value="${window.translations.changesRejectedStatus}">${window.translations.changesRejectedStatus}</option>
-          <option value="${window.translations.changesImplementedStatus}">${window.translations.changesImplementedStatus}</option>
+          <option value="${C.label('registered','estado')}">${C.label('registered','estado')}</option>
+          <option value="${C.label('under_evaluation','estado')}">${C.label('under_evaluation','estado')}</option>
+          <option value="${C.label('approved','estado')}">${C.label('approved','estado')}</option>
+          <option value="${C.label('rejected','estado')}">${C.label('rejected','estado')}</option>
+          <option value="${C.label('implemented','estado')}">${C.label('implemented','estado')}</option>
         </select>
       </div>
     </div>
 
     <!-- Tabla -->
-    <div style="background:white; border-radius:20px; padding:20px; border:1px solid #e2e8f0; overflow-x:auto;">
+    <div data-zacky-changes-card="1" style="background:white; border-radius:20px; padding:20px; border:1px solid #e2e8f0; overflow-x:auto;">
       <table style="width:100%; border-collapse:collapse;">
         <thead>
           <tr style="border-bottom:2px solid #e2e8f0;">
@@ -5906,6 +5916,7 @@ window.renderGestionCambios = function(container) {
   `;
 
   container.innerHTML = htmlCompleto;
+    C.attachStyle(container);
 
   // Conectar eventos
   document.getElementById('btnNuevo').onclick = function() { abrirModalNuevo(); };
