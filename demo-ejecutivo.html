@@ -2461,160 +2461,93 @@ function renderCFO(){
    MÓDULO 2 · CEO
    ═══════════════════════════════════════════════════════════ */
 function renderCEO(){
-  var t=TOTALS,e=t.evm;
-  var el=document.getElementById('v-ceo');
-  var isEn = window.currentDashboardLang === 'en';
-  
-  var transClient = function(c) { return (isEn && c === 'Cliente') ? 'Client' : c; };
-  
-  // Cálculos
-  var scoreFin=Math.round(Math.min(100,(e.CPI*40)+(t.marginAvg>0?30:10)+(e.VAC>=0?30:5)));
-  var scoreCli=Math.round((e.EV/e.BAC)*100);
-  var scoreProc=Math.round(e.SPI*100);
-  var totalEstTasks = 0; var totalLogTasks = 0;
-  PROJECTS.forEach(function(p){(p.tasks||[]).forEach(function(tk){totalEstTasks += (tk.estimatedTime || 0); totalLogTasks += (tk.timeLogged || 0);});});
-  var scoreApr = totalEstTasks > 0 ? Math.min(100, Math.round((totalLogTasks / totalEstTasks) * 100)) : 0;
-  var totalScore=Math.round((scoreFin+scoreCli+scoreProc+scoreApr)/4);
-
-  // Rezagos
-  var overdueCount = PROJECTS.reduce(function(s,p){return s+(p.tasks||[]).filter(function(tk){return tk.status==='overdue';}).length;},0);
-  var overdueScore = overdueCount === 0 ? 100 : Math.max(10, 100 - (overdueCount * 15));
-  var overdueStatus = overdueCount === 0 ? (isEn?'Achieved':'Logrado') : overdueCount <= 2 ? (isEn?'In progress':'En curso') : (isEn?'At risk':'En riesgo');
-  var overdueColor = overdueCount === 0 ? '#34d399' : overdueCount <= 2 ? '#fbbf24' : '#ef4444';
-
-  // Decisiones
-  var bloqueados = PROJECTS.filter(function(p){return p.opStatus==='bloqueado';});
-  var decisions = [];
-  if(e.CPI < 0.95) { decisions.push({t:(isEn?'Restructure costs':'Reestructurar costes'), d:(isEn?'CPI ':'CPI ')+e.CPI.toFixed(2)+(isEn?'. Hours audit and renegotiation.':'. Auditoría de horas y renegociación.'), c:'#ef4444'}); }
-  else { decisions.push({t:(isEn?'Accelerate growth':'Acelerar crecimiento'), d:(isEn?'Approve expansion with new projects.':'Aprobar expansión con nuevos proyectos.'), c:'#34d399'}); }
-  if(bloqueados.length > 0) { decisions.push({t:(isEn?'Unblock projects':'Desbloquear proyectos'), d:bloqueados.length+(isEn?' project(s) require urgent intervention.':' proyecto(s) requieren intervención urgente.'), c:'#f97316'}); }
-  else if(e.SPI < 0.95) { decisions.push({t:(isEn?'Recover schedule':'Recuperar cronograma'), d:'SPI '+e.SPI.toFixed(2)+(isEn?'. Apply Fast-tracking.':'. Aplicar Fast-tracking.'), c:'#f97316'}); }
-  else { decisions.push({t:(isEn?'Consolidate contracts':'Consolidar contratos'), d:(isEn?'Renegotiate with key clients.':'Renegociar con clientes clave.'), c:'#34d399'}); }
-  decisions.push({t:(isEn?'Invest in team':'Invertir en equipo'), d:(isEn?'EVM/PMI training for PMs.':'Capacitación EVM/PMI para PMs.'), c:'#a78bfa'});
-
-  el.innerHTML=
-    '<div class="hero"><div class="hero-grid"><div><h2>'+(isEn ? "OKRs & Strategy · CEO" : "OKRs & Estrategia · CEO")+'</h2><p>'+(isEn ? "Balanced Scorecard with 4 perspectives derived from real data. Strategic objectives, project alignment and 12-month forecast." : "Cuadro de Mando Integral con 4 perspectivas derivado de datos reales. Objetivos estratégicos, alineación por proyecto y forecast a 12 meses.")+'</p></div><div class="hero-stats">'+statCard(totalScore,(isEn?'Strategic Score':'Score Estratégico'),'g')+statCard(5,(isEn?'Objectives':'Objetivos'))+statCard(4,(isEn?'Perspectives':'Perspectivas'),'gr')+statCard(3,(isEn?'Decisions':'Decisiones'),'r')+'</div></div></div>'+
-    
-    // 🔥 GRID SIMÉTRICO AL 50% PARA QUE EL RADAR TENGA UN CUADRADO PERFECTO
-    '<div style="display:grid; grid-template-columns: 1fr 1fr; gap:20px; margin-bottom:20px;">'+
-      
-      // 🔥 CONTENEDOR DEL RADAR CON ALTURA FIJA ABSOLUTA (SIN FLEXBOX)
-      '<div style="background:linear-gradient(160deg,rgba(45,25,90,0.5),rgba(10,5,25,0.95)); border-radius:18px; padding:15px; border:1px solid rgba(6,182,212,0.2); display:flex; flex-direction:column;">'+
-        '<div style="font-size:12.5px; font-weight:700; color:#c4b5fd; margin-bottom:10px; display:flex; align-items:center; gap:8px;"><span>🕸️</span> '+(isEn?'Balanced Scorecard Radar':'Radar del Cuadro de Mando')+'</div>'+
-        '<div style="position:relative; width:100%; height:420px;">'+
-            '<canvas id="cRadar"></canvas>'+
-        '</div>'+
-      '</div>'+
-      
-      // COLUMNA DERECHA: SCORE ESTRATÉGICO
-      '<div class="box" style="margin-bottom:0; display:flex; flex-direction:column; justify-content:space-between;">'+
-        '<div class="box-t"><span>🎯</span> '+(isEn?'Strategic Score':'Score Estratégico')+'</div>'+
-        
-        '<div style="display:flex; align-items:center; gap:20px; padding:10px 0;">'+
-          '<div style="font-size:86px; font-weight:900; color:'+(totalScore>=75?'#34d399':totalScore>=50?'#fbbf24':'#ef4444')+'; line-height:1;">'+totalScore+'</div>'+
-          '<div>'+
-            '<div style="font-size:24px; font-weight:900; color:#fff; margin-bottom:5px;">'+(totalScore>=75?(isEn?'Excellent':'Excelente'):totalScore>=50?(isEn?'Stable':'Estable'):(isEn?'Requires Action':'Requiere Acción'))+'</div>'+
-            '<div style="font-size:13px; color:#94a3b8;">'+(isEn?'Average of 4 perspectives':'Promedio de 4 perspectivas')+'</div>'+
-          '</div>'+
-        '</div>'+
-        
-        '<div style="display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:15px;">'+
-          [{icon:'💰',l:(isEn?'Financial':'Financiera'),v:scoreFin,c:'#34d399',d:(isEn?'CPI + Margin + VAC':'CPI + Margen + VAC')},
-           {icon:'🎯',l:(isEn?'Client':'Cliente'),v:scoreCli,c:'#a78bfa',d:(isEn?'Value delivered':'Valor entregado')},
-           {icon:'⚙️',l:(isEn?'Processes':'Procesos'),v:scoreProc,c:'#fbbf24',d:(isEn?'Schedule compliance':'Cumplimiento cronograma')},
-           {icon:'📊',l:(isEn?'Data Maturity':'Madurez de Datos'),v:scoreApr,c:'#67e8f9',d:(isEn?'Hours logged vs estimated':'Horas reg. vs estimadas')}
-          ].map(function(p){return '<div style="padding:14px; border-radius:10px; background:rgba(0,0,0,0.4); border-left:3px solid '+p.c+';"><div style="display:flex; justify-content:space-between; align-items:center;"><div style="font-size:11px; color:#94a3b8; text-transform:uppercase; font-weight:800;">'+p.l+'</div><span style="font-size:24px; font-weight:900; color:'+p.c+';">'+p.v+'</span></div><div style="font-size:10px; color:#64748b; margin-top:6px;">'+p.d+'</div></div>';}).join('')+
-        '</div>'+
-      '</div>'+
-    '</div>'+
-    
-    '<div class="box"><div class="box-t"><span>🎯</span> '+(isEn?'Strategic Objectives':'Objetivos Estratégicos')+'</div><div style="display:flex;flex-direction:column;gap:12px;">'+
-      [
-        {t:(isEn?'Optimize cost efficiency (CPI ≥ 1.00)':'Optimizar eficiencia de costos (CPI ≥ 1.00)'),d:(isEn?'Current CPI: ':'CPI actual: ')+e.CPI.toFixed(2)+' (Target: 1.00)',p:Math.min(100,Math.round(e.CPI*100)),c:e.CPI>=1?'#34d399':e.CPI>=0.9?'#fbbf24':'#ef4444',est:e.CPI>=1?(isEn?'Achieved':'Logrado'):e.CPI>=0.9?(isEn?'In progress':'En curso'):(isEn?'Risk':'Riesgo')},
-        {t:(isEn?'Align schedule (SPI ≥ 1.00)':'Alinear cronograma (SPI ≥ 1.00)'),d:(isEn?'Current SPI: ':'SPI actual: ')+e.SPI.toFixed(2)+' (Target: 1.00)',p:Math.min(100,Math.round(e.SPI*100)),c:e.SPI>=1?'#34d399':e.SPI>=0.9?'#fbbf24':'#ef4444',est:e.SPI>=1?(isEn?'Achieved':'Logrado'):e.SPI>=0.9?(isEn?'In progress':'En curso'):(isEn?'Risk':'Riesgo')},
-        {t:(isEn?'Achieve positive margin (≥ 25%)':'Alcanzar margen positivo (≥ 25%)'),d:(isEn?'Average margin: ':'Margen promedio: ')+fPct(t.marginAvg),p:Math.min(100,Math.round(t.marginAvg*3)),c:t.marginAvg>=25?'#34d399':'#fbbf24',est:t.marginAvg>=25?(isEn?'Achieved':'Logrado'):(isEn?'In progress':'En curso')},
-        {t:(isEn?'Reduce overdue tasks':'Reducir tareas rezagadas'),d:(isEn?'Overdue tasks: ':'Tareas rezagadas: ')+overdueCount,p:overdueScore,c:overdueColor,est:overdueStatus},
-        {t:(isEn?'Scale portfolio (Target: 8)':'Escalar portafolio (Meta: 8)'),d:(isEn?'Active projects: ':'Proyectos activos: ')+PROJECTS.length,p:Math.round((PROJECTS.length/8)*100),c:'#a78bfa',est:(isEn?'In progress':'En curso')}
-      ].map(function(o){return '<div style="padding:16px 20px;border-radius:12px;background:rgba(0,0,0,0.3);border-left:4px solid '+o.c+';"><div style="display:flex;justify-content:space-between;margin-bottom:8px;"><div><div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;"><span style="font-size:14px;font-weight:900;color:#fff;">'+o.t+'</span><span class="badge" style="background:'+o.c+'22;color:'+o.c+';">'+o.est+'</span></div><div style="font-size:12px;color:#94a3b8;">'+o.d+'</div></div><div style="font-size:22px;font-weight:900;color:'+o.c+';text-align:right;">'+o.p+'%</div></div><div class="bar"><div class="bar-f" style="width:'+o.p+'%;background:'+o.c+';"></div></div></div>';}).join('')+
-    '</div></div>'+
-    
-    '<div class="box"><div class="box-t"><span>⚡</span> '+(isEn?'Executive Decisions Today':'Decisiones Ejecutivas de Hoy')+'</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;">'+decisions.map(function(d,i){return '<div style="padding:18px;border-radius:14px;background:rgba(0,0,0,0.3);border:1px solid '+d.c+'55;"><div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;"><span style="width:32px;height:32px;border-radius:10px;background:'+d.c+';color:#0b0e17;font-weight:900;font-size:16px;display:flex;align-items:center;justify-content:center;">'+(i+1)+'</span><span style="font-size:13px;font-weight:900;color:#fff;">'+d.t+'</span></div><div style="font-size:11.5px;color:#cbd5e1;line-height:1.6;">'+d.d+'</div></div>';}).join('')+'</div></div>'+
-    
-    '<div class="chart-2"><div class="chart-card"><div class="t"><span>📊</span> '+(isEn?'Alignment by Project':'Alineación por Proyecto')+'</div><canvas id="cAlign"></canvas></div><div class="chart-card"><div class="t"><span>📈</span> '+(isEn?'4-Quarter Forecast':'Forecast 4 Trimestres')+'</div><canvas id="cFc"></canvas></div></div>';
-
-  setTimeout(function(){
-    // 🔥 RENDERIZAR EL RADAR Y FORZAR EL RESIZE
-    if(charts.radar)charts.radar.destroy();
-    var cRadar = document.getElementById('cRadar');
-    if(cRadar) {
-      charts.radar = new Chart(cRadar.getContext('2d'), {
-        type: 'radar',
-        data: {
-          labels: [
-            (isEn?'Financial':'Financiera'), 
-            (isEn?'Client':'Cliente'), 
-            (isEn?'Processes':'Procesos'), 
-            (isEn?'Data Maturity':'Madurez Datos')
-          ],
-          datasets: [
-            {
-              label: (isEn?'Actual':'Actual'),
-              data: [scoreFin, scoreCli, scoreProc, scoreApr],
-              backgroundColor: 'rgba(212,175,55,0.25)',
-              borderColor: '#D4AF37',
-              borderWidth: 4,
-              pointBackgroundColor: '#D4AF37',
-              pointBorderColor: '#fff',
-              pointBorderWidth: 2,
-              pointRadius: 6
-            },
-            {
-              label: (isEn?'Benchmark (75%)':'Benchmark (75%)'),
-              data: [75, 75, 75, 75],
-              backgroundColor: 'transparent',
-              borderColor: 'rgba(52,211,153,0.7)',
-              borderWidth: 2,
-              borderDash: [6, 6],
-              pointRadius: 0
-            }
-          ]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          resizeDelay: 0, // 🔥 Fuerza a redimensionar inmediatamente
-          plugins: { 
-            legend: { display: true, position: 'bottom', labels: { color: '#94a3b8', font: { size: 12, weight: 'bold' }, usePointStyle: true, padding: 15 } } 
-          },
-          scales: {
-            r: {
-              beginAtZero: true,
-              max: 100,
-              ticks: { display: false, stepSize: 20 },
-              grid: { color: 'rgba(255,255,255,0.12)' },
-              angleLines: { color: 'rgba(255,255,255,0.12)' },
-              pointLabels: { 
-                color: '#F8FAFC', 
-                font: { size: 14, weight: '900' }, // Letras grandes
-                padding: 10
-              }
-            }
-          }
-        }
-      });
-
-      // 🔥 ESTA ES LA MAGIA: Forzamos al gráfico a recalcular su tamaño después de 100ms
-      setTimeout(function() { if (charts.radar) charts.radar.resize(); }, 100);
-    }
-
-    if(charts.align)charts.align.destroy();
-    var c1=document.getElementById('cAlign');
-    if(c1){charts.align=new Chart(c1.getContext('2d'),{type:'bar',data:{labels:PROJECTS.map(function(p){return p.name ? p.name.substring(0,15) : transClient(p.client);}),datasets:[{label:(isEn?'Alignment (%)':'Alineación (%)'),data:PROJECTS.map(function(p){var m=evmFor(p);return Math.round(((m.CPI+m.SPI)/2)*100);}),backgroundColor:PROJECTS.map(function(p){var m=evmFor(p);return (m.CPI+m.SPI)/2>=0.95?'rgba(52,211,153,0.8)':'rgba(251,191,36,0.8)';}),borderRadius:6,barPercentage:0.6}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,max:100,grid:{color:'rgba(255,255,255,0.08)'},ticks:{color:'#94a3b8',callback:function(v){return v+'%';}}},x:{grid:{display:false},ticks:{color:'#94a3b8',font:{size:10,weight:'700'}}}}}});}
-    
-    if(charts.fc)charts.fc.destroy();
-    var c2=document.getElementById('cFc');
-    if(c2){charts.fc=new Chart(c2.getContext('2d'),{type:'line',data:{labels:['Q1','Q2','Q3','Q4'],datasets:[{label:(isEn?'Revenue':'Ingresos'),data:[t.budget*1.15,t.budget*1.35,t.budget*1.60,t.budget*1.90],borderColor:'#a78bfa',backgroundColor:'rgba(139,92,246,0.15)',borderWidth:3,fill:true,tension:0.4,pointRadius:5,pointBackgroundColor:'#a78bfa'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,grid:{color:'rgba(255,255,255,0.08)'},ticks:{color:'#94a3b8',callback:function(v){return fEur(v);}}},x:{grid:{display:false},ticks:{color:'#94a3b8',font:{size:11,weight:'700'}}}}}});}
-  },100);
+  // ZACKY 359K5R — CEO Strategic Intelligence, read-only, scoped to this view.
+  const host=document.getElementById('v-ceo');if(!host)return;
+  host.replaceChildren();if(window.ZepIntegratedView&&!window.ZepIntegratedView.valid())return;
+  const en=window.currentDashboardLang==='en',L=(es,eng)=>en?eng:es,na=L('No evaluable','Not assessable');
+  const valid=v=>typeof v==='number'&&Number.isFinite(v)&&v>=0, ratio=(a,b)=>valid(a)&&valid(b)&&b>0&&Number.isFinite(a/b)?a/b:null;
+  const nf=new Intl.NumberFormat(en?'en-GB':'es-ES',{maximumFractionDigits:2}), money=new Intl.NumberFormat(en?'en-GB':'es-ES',{style:'currency',currency:'EUR',maximumFractionDigits:0});
+  const num=v=>Number.isFinite(v)?nf.format(v):na, eur=v=>Number.isFinite(v)?money.format(v):na, pct=v=>Number.isFinite(v)?num(v)+' %':na, idx=v=>Number.isFinite(v)?new Intl.NumberFormat(en?'en-GB':'es-ES',{minimumFractionDigits:2,maximumFractionDigits:2}).format(v):na;
+  const C={gold:'#e5c477',blue:'#93c5fd',cyan:'#67e8f9',green:'#34d399',amber:'#fbbf24',red:'#f87171',muted:'#a7b9d5'};
+  const el=(tag,cls,txt,parent)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(txt!==null&&txt!==undefined)x.textContent=String(txt);if(parent)parent.append(x);return x;};
+  const svgEl=(tag,attrs,parent,txt)=>{const x=document.createElementNS('http://www.w3.org/2000/svg',tag);Object.entries(attrs).forEach(([k,v])=>x.setAttribute(k,String(v)));if(txt!==undefined)x.textContent=String(txt);if(parent)parent.append(x);return x;};
+  const projects=(Array.isArray(PROJECTS)?PROJECTS:[]).filter(p=>p&&typeof p==='object');
+  const keys=['budget','actualCost','earnedValue','plannedValue'];
+  const sum=k=>projects.length&&projects.every(p=>valid(p[k]))?projects.reduce((s,p)=>s+p[k],0):null;
+  function model(p){const [b,a,e,v]=keys.map(k=>valid(p[k])?p[k]:null);const cpi=ratio(e,a),spi=ratio(e,v),progress=ratio(e,b);const eac=b!==null&&cpi>0&&Number.isFinite(b/cpi)?b/cpi:null;const vac=eac!==null?b-eac:null;return {b,a,e,v,cpi,spi,progress,eac,vac,sv:e!==null&&v!==null?e-v:null};}
+  const m=model(Object.fromEntries(keys.map(k=>[k,sum(k)])));
+  const models=projects.map(p=>({p,...model(p)}));
+  const assess=x=>x.cpi===null||x.spi===null?'unknown':x.cpi<1&&x.spi<1?'both':x.cpi<1?'cost':x.spi<1?'plan':'good';
+  const stateText=k=>({unknown:L('Datos insuficientes','Insufficient data'),both:L('Intervención prioritaria','Priority intervention'),cost:L('Presión de costes','Cost pressure'),plan:L('Recuperar plan','Recover plan'),good:L('En control','Under control')})[k];
+  const stateColor=k=>k==='both'?C.red:k==='good'?C.green:k==='unknown'?C.muted:C.amber;
+  const scope=projects.length===1?String(projects[0].name||L('Proyecto','Project')):projects.length+' '+L('proyectos en la selección','projects in selection');
+  const date=v=>{if(typeof v!=='string')return null;const t=/^(\d{4})-(\d{2})-(\d{2})(?:$|T)/.exec(v);if(!t)return null;const n=Date.UTC(+t[1],+t[2]-1,+t[3]),d=new Date(n);return d.getUTCFullYear()===+t[1]&&d.getUTCMonth()===+t[2]-1&&d.getUTCDate()===+t[3]?n:null;};
+  const now=new Date(),today=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());
+  const tasks=projects.flatMap(p=>(Array.isArray(p.tasks)?p.tasks:[]).filter(t=>t&&typeof t==='object').map(t=>({p,t,d:date(t.deadline)})));
+  const pending=tasks.filter(({t})=>!['completed','done','complete','finalizado','cerrado'].includes(String(t.status||'').toLowerCase()));
+  const overdue=pending.filter(x=>x.d!==null&&x.d<today), missingDates=pending.filter(x=>x.d===null).length;
+  const recordedBlocks=projects.filter(p=>{const s=p.ganttSource359K5L;return !!s&&['bloqueado','blocked'].includes(String(s.operationalStatus359K5N||'').trim().toLowerCase());});
+  const risk=models.filter(x=>(x.cpi!==null&&x.cpi<1)||(x.spi!==null&&x.spi<1));
+  const exposure=m.vac!==null?Math.max(0,-m.vac):null;
+  const recovery=m.b!==null&&m.a!==null&&m.e!==null&&m.b>=m.e?m.a+(m.b-m.e):null;
+  const combined=recovery!==null&&m.cpi>0&&m.spi>0?m.a+(m.b-m.e)/(m.cpi*m.spi):null;
+  const opportunity=m.eac!==null&&recovery!==null?Math.max(0,m.eac-recovery):null;
+  const style=el('style','',null,host);style.textContent=`
+#v-ceo .zr{--gold:#e5c477;--muted:#a7b9d5;--border:#30405b;color:#eef3ff;background:radial-gradient(ellipse at 92% 0%,#26304a 0%,transparent 34%),#0a1324;padding:clamp(12px,1.8vw,26px);border:1px solid #36445d;border-radius:20px;font:14px/1.5 system-ui,sans-serif;min-width:0}
+#v-ceo .zr *{box-sizing:border-box;min-width:0}#v-ceo .zr h2,#v-ceo .zr h3,#v-ceo .zr p{margin:0}#v-ceo .zr h2{font-size:clamp(23px,2.1vw,36px);line-height:1.15;letter-spacing:-.7px}#v-ceo .zr h3{font-size:18px;line-height:1.3}#v-ceo .zr .kicker{color:var(--gold);font-size:11px;font-weight:800;letter-spacing:1.6px;text-transform:uppercase}#v-ceo .zr .muted{color:var(--muted);font-size:12px;line-height:1.5}#v-ceo .zr .header{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:18px}#v-ceo .zr .header h2{margin:7px 0}#v-ceo .zr .scope{border:1px solid #75633c;border-radius:12px;padding:10px 14px;background:#282719;max-width:100%;overflow-wrap:anywhere}#v-ceo .zr .nav{display:flex;gap:7px;flex-wrap:wrap;padding:9px 0 17px;border-bottom:1px solid #3c465b;margin-bottom:17px}#v-ceo .zr button{font:inherit;cursor:pointer;color:#e5edf9;border:1px solid #405470;border-radius:8px;background:#17263d;padding:8px 13px;font-weight:700;line-height:1.3}#v-ceo .zr button:hover{border-color:var(--gold);color:var(--gold)}#v-ceo .zr button[aria-pressed=true]{color:#ffe8b4;background:#3a3122;border-color:#b99b55}#v-ceo .zr button:focus-visible,#v-ceo .zr summary:focus-visible{outline:2px solid #93c5fd;outline-offset:3px}#v-ceo .zr .panel{background:linear-gradient(145deg,#17263b,#101b2e);border:1px solid var(--border);border-radius:14px;padding:clamp(12px,1.3vw,20px);overflow-wrap:anywhere}#v-ceo .zr .hero-ceo{border-color:#77633d;background:linear-gradient(110deg,#20283b,#19263c 60%,#29271f)}#v-ceo .zr .hero-ceo h3{font-size:clamp(20px,1.8vw,28px);margin:7px 0 9px}#v-ceo .zr .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px}#v-ceo .zr .six{grid-template-columns:repeat(3,minmax(0,1fr))}#v-ceo .zr .two{grid-template-columns:repeat(2,minmax(0,1fr))}#v-ceo .zr .stack{display:grid;gap:14px}#v-ceo .zr .metric strong{display:block;font-size:clamp(22px,2vw,32px);line-height:1.15;margin:7px 0;font-variant-numeric:tabular-nums}#v-ceo .zr .metric .label{font-size:10px;font-weight:800;letter-spacing:.7px;color:var(--muted);text-transform:uppercase}#v-ceo .zr .row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}#v-ceo .zr .rule{height:1px;background:#30415b;margin:12px 0}#v-ceo .zr .bar{height:8px;border-radius:9px;background:#30415b;overflow:hidden;margin:12px 0}#v-ceo .zr .bar>i{display:block;height:100%;border-radius:9px}#v-ceo .zr .decision{border-left:4px solid var(--accent);display:grid;gap:9px}#v-ceo .zr .decision .priority{font-size:11px;font-weight:900;letter-spacing:1px;color:var(--accent)}#v-ceo .zr .decision .action{color:#dbe5f5}#v-ceo .zr .table-wrap{overflow-x:auto}#v-ceo .zr table{width:100%;border-collapse:collapse;font-size:13px;min-width:650px}#v-ceo .zr th,#v-ceo .zr td{padding:10px;border-bottom:1px solid #30415b;text-align:left;vertical-align:middle}#v-ceo .zr th{font-size:10px;text-transform:uppercase;color:#b1c2dc}#v-ceo .zr .chart{display:block;width:100%;height:auto;max-height:350px}#v-ceo .zr .foot{font-size:11px;color:#a7b9d5;border-top:1px solid #30415b;padding-top:12px;margin-top:16px}#v-ceo .zr details summary{cursor:pointer;color:#e5c477;font-weight:700}#v-ceo .zr .chip{display:inline-block;border:1px solid #425675;border-radius:20px;padding:4px 9px;font-size:11px;font-weight:700}#v-ceo .zr .matrix-list{max-height:320px;overflow:auto}#v-ceo .zr .chart text{font-family:system-ui,sans-serif}#v-ceo .zr .focus-point:focus{outline:none;stroke:#fff;stroke-width:3}#v-ceo .zr .smallcaps{font-size:11px;font-weight:800;letter-spacing:.8px;color:var(--muted)}
+@media(max-width:1000px){#v-ceo .zr .six{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:650px){#v-ceo .zr .six,#v-ceo .zr .two{grid-template-columns:1fr}#v-ceo .zr .nav button{flex:1 1 43%}#v-ceo .zr .scope{width:100%}}@media(prefers-reduced-motion:no-preference){#v-ceo .zr button{transition:background .15s,border-color .15s}}
+`;
+  const root=el('section','zr',null,host),header=el('div','header',null,root),title=el('div','',null,header);
+  el('div','kicker','ZACKY  /  EXECUTIVE LEADERSHIP',title);el('h2','', 'CEO Strategic Command Center',title);el('p','muted',L('Estrategia · Rendimiento · Decisiones · Creación de valor','Strategy · Performance · Decisions · Value creation'),title);
+  const scopeBox=el('div','scope',null,header);el('div','smallcaps',L('ALCANCE DEL ANÁLISIS','ANALYSIS SCOPE'),scopeBox);el('strong','',scope,scopeBox);el('div','muted',new Intl.DateTimeFormat(en?'en-GB':'es-ES',{dateStyle:'medium'}).format(now),scopeBox);el('div','muted',projects.some(p=>!p.ganttSource359K5L)?L('Incluye datos de ejemplo o sin origen confirmado','Includes example or unconfirmed-source data'):L('Selección actual · solo lectura','Current selection · read-only'),scopeBox);
+  if(!projects.length){el('p','panel',L('No hay proyectos en la selección.','No projects in the selection.'),root);return;}
+  const nav=el('nav','nav',null,root);nav.setAttribute('aria-label',L('Áreas CEO','CEO areas'));const content=el('div','stack',null,root);
+  const panel=(parent,k,t)=>{const a=el('section','panel',null,parent);if(k)el('div','kicker',k,a);if(t){const h=el('h3','',t,a);h.style.margin='5px 0 12px';}return a;};
+  const grid=(parent,cls='')=>el('div','grid '+cls,null,parent);
+  const metric=(parent,label,value,sub,color=C.blue)=>{const a=el('div','panel metric',null,parent);el('div','label',label,a);el('strong','',value,a).style.color=color;el('p','muted',sub,a);return a;};
+  const btn=(parent,label,fn)=>{const b=el('button','',label,parent);b.type='button';b.addEventListener('click',fn);return b;};
+  const jump=id=>{const b=document.querySelector('#tabs .tab[data-tab="'+id+'"]');if(b&&!b.disabled)b.click();};
+  const bar=(parent,v,color)=>{if(!Number.isFinite(v))return;const b=el('div','bar',null,parent);const i=el('i','',null,b);i.style.width=Math.max(0,Math.min(100,v))+'%';i.style.background=color;};
+  const state=assess(m), stateCol=stateColor(state);
+  const decisions=[];
+  function decision(priority,color,title,evidence,action,owner,tab){decisions.push({priority,color,title,evidence,action,owner,tab});}
+  if(m.cpi!==null&&m.cpi<1||exposure>0)decision((m.cpi!==null&&m.cpi<0.9||m.b>0&&exposure/m.b>=.1)?L('PRIORIDAD CRÍTICA','CRITICAL PRIORITY'):L('PRIORIDAD ALTA','HIGH PRIORITY'),C.red,L('Controlar la exposición financiera','Control financial exposure'),L('CPI: ','CPI: ')+idx(m.cpi)+' · '+L('Sobrecoste proyectado: ','Projected overrun: ')+eur(exposure),L('Solicitar al CFO revisión de costes, causas de desviación y alternativas antes de autorizar compromisos adicionales.','Ask the CFO to review costs, variance causes and alternatives before approving further commitments.'),'CFO','cfo');
+  if(m.spi!==null&&m.spi<1)decision(L('PRIORIDAD ALTA','HIGH PRIORITY'),C.amber,L('Recuperar el rendimiento de entrega','Recover delivery performance'),'SPI: '+idx(m.spi)+' · SV: '+eur(m.sv),L('Revisar con COO dependencias, capacidad y secuencia de entregas. Evaluar alternativas sin comprometer calidad.','Review dependencies, capacity and delivery sequence with COO. Assess alternatives without compromising quality.'),'COO','coo');
+  if(overdue.length||recordedBlocks.length)decision(L('ATENCIÓN OPERATIVA','OPERATIONAL ATTENTION'),C.amber,L('Revisar compromisos en riesgo','Review at-risk commitments'),overdue.length+' '+L('tareas pendientes vencidas','overdue pending tasks')+' · '+recordedBlocks.length+' '+L('proyectos con bloqueo registrado','projects with recorded blocked status'),L('Confirmar responsables y fechas de recuperación para los compromisos afectados.','Confirm owners and recovery dates for affected commitments.'),'COO','coo');
+  // Commercial data are not supplied by the existing CEO mapping; this is a validation request, not an automatic expansion recommendation.
+  decision(L('VALIDACIÓN ESTRATÉGICA','STRATEGIC VALIDATION'),C.blue,L('Validar capacidad de crecimiento','Validate growth capacity'),L('No hay aquí ingresos comerciales ni demanda futura verificable.','No verifiable commercial revenue or future demand is available here.'),L('Contrastar rentabilidad real, capacidad y cartera comercial antes de aprobar expansión.','Verify actual profitability, capacity and commercial pipeline before approving expansion.'),'CEO · CFO · COO','');
+  if(risk.length&&state==='good')decision(L('ATENCIÓN SELECTIVA','TARGETED ATTENTION'),C.amber,L('Revisar proyectos con desviaciones','Review projects with variances'),risk.length+' '+L('proyectos con CPI o SPI inferior a 1','projects with CPI or SPI below 1'),L('Priorizar las desviaciones individuales que el agregado puede ocultar.','Prioritize individual variances that the aggregate can hide.'),'CEO · COO','coo');
+  function decisionCard(parent,d,i){const a=el('article','panel decision',null,parent);a.style.setProperty('--accent',d.color);el('div','priority',String(i+1).padStart(2,'0')+'  /  '+d.priority,a);el('h3','',d.title,a);el('strong','',d.evidence,a).style.color=d.color;el('p','action',d.action,a);const r=el('div','row',null,a);el('span','muted',L('Responsable sugerido: ','Suggested owner: ')+d.owner,r);if(d.tab&&document.querySelector('#tabs .tab[data-tab="'+d.tab+'"]'))btn(r,L('Ver evidencia ','View evidence ')+d.owner+' →',()=>jump(d.tab));}
+  const sourceNote=L('Fuente: EVM en euros de los proyectos seleccionados, coherente con CFO. Son valores calculados con la configuración de costes de ZACKY, no estados contables ni ingresos. Las sugerencias no ejecutan acciones.','Source: financial EVM of selected projects, consistent with CFO. Values are calculated from ZACKY cost configuration, not accounting statements or revenue. Suggestions do not execute actions.');
+  function overview(){const hero=panel(content,L('CEO BRIEFING · RESUMEN EJECUTIVO','CEO BRIEFING · EXECUTIVE SUMMARY'),state==='both'?L('Proteger el presupuesto y recuperar el plan','Protect the budget and recover the plan'):state==='cost'?L('Priorizar la recuperación de costes','Prioritize cost recovery'):state==='plan'?L('Recuperar el rendimiento de entrega','Recover delivery performance'):state==='good'?L('Rendimiento agregado en control','Aggregate performance under control'):L('Validar información antes de decidir','Validate information before deciding'));hero.classList.add('hero-ceo');el('p','',state==='unknown'?L('Faltan denominadores válidos para evaluar costes o plan. No se asigna un score ficticio.','Valid denominators are missing for cost or plan assessment. No fabricated score is assigned.'):L('Evaluación del rendimiento EVM de la selección, no de la salud comercial de toda la empresa.','EVM performance assessment of the selection, not the commercial health of the whole company.'),hero);const line=el('div','row',null,hero);line.style.marginTop='12px';el('strong','',stateText(state),line).style.color=stateCol;btn(line,L('Abrir agenda de decisiones','Open decision agenda')+' →',()=>show('decisions'));
+    const g=grid(content,'six');metric(g,L('Presupuesto · BAC','Budget · BAC'),eur(m.b),L('Presupuesto calculado','Calculated budget'));metric(g,L('Coste estimado · EAC','Estimated cost · EAC'),eur(m.eac),L('Si continúa la eficiencia de costes','If cost efficiency continues'),C.amber);metric(g,L('Exposición presupuestaria','Budget exposure'),eur(exposure),m.b>0&&exposure!==null?pct(exposure/m.b*100)+' · '+L('Sobrecoste proyectado','Projected overrun'):L('Escenario condicionado','Conditional scenario'),exposure>0?C.red:C.muted);metric(g,L('Entrega de valor · EV/BAC','Value delivery · EV/BAC'),pct(m.progress===null?null:m.progress*100),L('No es satisfacción del cliente','Not customer satisfaction'),C.cyan);metric(g,L('Eficiencia de costes · CPI','Cost efficiency · CPI'),idx(m.cpi),L('Referencia ≥ 1,00','Reference ≥ 1.00'),m.cpi===null?C.muted:m.cpi<1?C.red:C.green);metric(g,L('Rendimiento del plan · SPI','Plan performance · SPI'),idx(m.spi),L('Referencia ≥ 1,00 · no días de retraso','Reference ≥ 1.00 · not days late'),m.spi===null?C.muted:m.spi<1?C.amber:C.green);
+    const agenda=panel(content,L('DECISION INTELLIGENCE','DECISION INTELLIGENCE'),L('Decisiones que merecen atención','Decisions requiring attention'));const d=grid(agenda);decisions.forEach((v,i)=>decisionCard(d,v,i));
+    const a=grid(content,'two');const pf=panel(a,L('PORTFOLIO','PORTFOLIO'),L('Priorizar proyectos','Prioritize projects'));el('p','',risk.length+' / '+models.length+' '+L('proyectos con alguna desviación evaluable','projects with an assessable variance'),pf);el('p','muted',models.filter(x=>assess(x)==='unknown').length+' '+L('sin evaluación completa','without full assessment'),pf);bar(pf,100*risk.length/models.length,C.amber);btn(pf,L('Abrir mapa del portafolio','Open portfolio map'),()=>show('portfolio'));const sc=panel(a,L('SCENARIOS','SCENARIOS'),L('Oportunidad de recuperación','Recovery opportunity'));el('h3','',eur(opportunity),sc).style.color=C.green;el('p','muted',L('Diferencia entre EAC de continuidad y recuperación. No es ahorro garantizado.','Difference between continuation and recovery EAC. Not guaranteed savings.'),sc);btn(sc,L('Comparar escenarios','Compare scenarios'),()=>show('scenarios'));}
+  function strategy(){const a=grid(content,'two'),rad=panel(a,'STRATEGIC PERFORMANCE',L('Radar de indicadores disponibles','Available metrics radar'));
+    const vals=[m.cpi===null?null:m.cpi*100,m.spi===null?null:m.spi*100,m.progress===null?null:m.progress*100],labels=['CPI','SPI','EV / BAC'];const svg=svgEl('svg',{viewBox:'0 0 360 295',class:'chart',role:'img','aria-label':L('Radar de tres indicadores EVM; datos ausentes no se imputan','Radar of three EVM metrics; missing values are not imputed')},rad);
+    const cx=180,cy=143,R=94,pt=(i,v)=>[cx+Math.sin(i*2*Math.PI/3)*R*v/100,cy-Math.cos(i*2*Math.PI/3)*R*v/100];
+    [25,50,75,100].forEach(v=>svgEl('polygon',{points:labels.map((_,i)=>pt(i,v).join(',')).join(' '),fill:'none',stroke:'#40516c','stroke-dasharray':v===100?'5 4':'none'},svg));labels.forEach((l,i)=>{const q=pt(i,100),z=pt(i,139);svgEl('line',{x1:cx,y1:cy,x2:q[0],y2:q[1],stroke:'#40516c'},svg);svgEl('text',{x:z[0],y:z[1]+4,'text-anchor':'middle',fill:'#e5edf9','font-size':12,'font-weight':700},svg,l);svgEl('text',{x:z[0],y:z[1]+20,'text-anchor':'middle',fill:vals[i]===null?C.muted:C.gold,'font-size':13},svg,pct(vals[i]));});
+    if(vals.every(Number.isFinite))svgEl('polygon',{points:vals.map((v,i)=>pt(i,Math.min(100,v)).join(',')).join(' '),fill:'#d4af372b',stroke:C.gold,'stroke-width':2},svg);vals.forEach((v,i)=>{if(v===null)return;const q=pt(i,Math.min(100,v));svgEl('circle',{cx:q[0],cy:q[1],r:5,fill:C.gold,stroke:'#fff'},svg);});
+    el('p','muted',L('Escala visual limitada a 100; valores reales en etiquetas. EV/BAC mide avance presupuestario, no una meta exigible hoy. Sin score corporativo agregado.','Visual scale capped at 100; actual values in labels. EV/BAC measures budgeted progress, not a target due today. No aggregate corporate score.'),rad);
+    const obj=panel(a,'KEY RESULTS',L('Indicadores frente a objetivos','Metrics against targets'));
+    [[L('Eficiencia financiera','Financial efficiency'),m.cpi],[L('Rendimiento del plan','Plan performance'),m.spi]].forEach(([t,v])=>{const r=el('div','row',null,obj);el('strong','',t,r);el('strong','',idx(v)+' / '+idx(1),r).style.color=v===null?C.muted:v<1?C.red:C.green;bar(obj,v===null?null:v*100,v>=1?C.green:C.red);el('p','muted',v===null?na:L('Brecha frente a 1: ','Gap to 1: ')+idx(v-1),obj);el('div','rule',null,obj);});el('p','',L('Tareas pendientes vencidas: ','Overdue pending tasks: ')+overdue.length,obj);el('p','muted',L('Pendientes sin fecha verificable: ','Pending without verifiable dates: ')+missingDates,obj);el('div','rule',null,obj);el('p','',L('Portafolio seleccionado: ','Selected portfolio: ')+projects.length,obj);el('p','muted',L('Sin meta corporativa aprobada disponible; no se presupone una meta de 8 proyectos.','No approved corporate target available; an eight-project target is not assumed.'),obj);
+    const b=panel(content,'MEASUREMENT COVERAGE',L('Mediciones estratégicas pendientes','Strategic measurement gaps'));el('p','',L('Margen comercial real · Satisfacción del cliente · Ingresos · Crecimiento · Innovación','Actual commercial margin · Customer satisfaction · Revenue · Growth · Innovation'),b);el('p','muted',L('Requieren fuentes verificables y metas aprobadas. No se imputan ceros ni valores ficticios.','Require verifiable sources and approved goals. No zero or fabricated values are imputed.'),b);}
+  function portfolio(){const a=grid(content,'two'),p=panel(a,'PORTFOLIO MATRIX',L('Mapa de rendimiento por proyecto','Project performance map')),detail=panel(a,'PROJECT INTELLIGENCE',L('Evidencia del proyecto','Project evidence'));const evaluated=models.filter(x=>x.cpi!==null&&x.spi!==null),max=Math.max(2,Math.ceil(evaluated.reduce((n,x)=>Math.max(n,x.cpi,x.spi),0)));
+    const svg=svgEl('svg',{viewBox:'0 0 420 340',class:'chart',role:'group','aria-label':L('Matriz CPI y SPI; puntos seleccionables','CPI and SPI matrix; selectable points')},p);const left=47,right=400,top=22,bottom=292,X=v=>left+(right-left)*v/max,Y=v=>bottom-(bottom-top)*v/max;const oneX=X(1),oneY=Y(1);
+    [[left,top,oneX-left,oneY-top,'#5b431e'],[oneX,top,right-oneX,oneY-top,'#164e40'],[left,oneY,oneX-left,bottom-oneY,'#6a303e'],[oneX,oneY,right-oneX,bottom-oneY,'#5b431e']].forEach(([x,y,w,h,f])=>svgEl('rect',{x,y,width:w,height:h,fill:f,opacity:.6},svg));
+    for(let i=0;i<=4;i++){const v=max*i/4;svgEl('line',{x1:X(v),y1:top,x2:X(v),y2:bottom,stroke:'#5b6b8238'},svg);svgEl('line',{x1:left,y1:Y(v),x2:right,y2:Y(v),stroke:'#5b6b8238'},svg);svgEl('text',{x:X(v),y:310,'text-anchor':'middle',fill:C.muted,'font-size':10},svg,num(v));svgEl('text',{x:left-7,y:Y(v)+3,'text-anchor':'end',fill:C.muted,'font-size':10},svg,num(v));}svgEl('line',{x1:oneX,y1:top,x2:oneX,y2:bottom,stroke:'#dbeafe','stroke-dasharray':'4 4'},svg);svgEl('line',{x1:left,y1:oneY,x2:right,y2:oneY,stroke:'#dbeafe','stroke-dasharray':'4 4'},svg);svgEl('text',{x:223,y:333,'text-anchor':'middle',fill:C.muted,'font-size':12},svg,'CPI');svgEl('text',{x:12,y:157,transform:'rotate(-90 12 157)','text-anchor':'middle',fill:C.muted,'font-size':12},svg,'SPI');
+    const selected=el('div','stack',null,detail);function inspect(x){selected.replaceChildren();el('h3','',String(x.p.name||L('Proyecto','Project')),selected);el('strong','',stateText(assess(x)),selected).style.color=stateColor(assess(x));const q=grid(selected,'two');metric(q,'CPI',idx(x.cpi),'EV / AC',C.cyan);metric(q,'SPI',idx(x.spi),'EV / PV',C.blue);metric(q,'BAC',eur(x.b),L('Presupuesto','Budget'));metric(q,'VAC',eur(x.vac),L('Variación proyectada','Projected variance'),x.vac<0?C.red:C.green);el('p','muted',L('Rendimiento EVM, no alineación con objetivos comerciales.','EVM performance, not alignment with commercial objectives.'),selected);}
+    evaluated.forEach(x=>{const c=svgEl('circle',{cx:X(x.cpi),cy:Y(x.spi),r:7,fill:stateColor(assess(x)),stroke:'#fff','stroke-width':1.4,tabindex:0,role:'button',class:'focus-point','aria-label':String(x.p.name)+' · CPI '+idx(x.cpi)+' · SPI '+idx(x.spi)},svg);svgEl('title',{},c,String(x.p.name)+' · CPI '+idx(x.cpi)+' · SPI '+idx(x.spi));c.addEventListener('pointerenter',()=>inspect(x));c.addEventListener('focus',()=>inspect(x));c.addEventListener('click',()=>inspect(x));c.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();inspect(x);}});});
+    const lg=el('div','row',null,p);[[L('En control','Under control'),C.green],[L('Desviación de un índice','One index below target'),C.amber],[L('Intervención prioritaria','Priority intervention'),C.red]].forEach(([t,c])=>{const x=el('span','chip',t,lg);x.style.color=c;});el('p','muted',L('Umbrales CPI/SPI = 1. Escala adaptada a los datos. Los proyectos sin ambos índices se conservan en la tabla.','CPI/SPI thresholds = 1. Scale adapts to data. Projects missing either index remain in the table.'),p);inspect(models[0]);
+    const tablePanel=panel(content,'PORTFOLIO REVIEW',L('Proyectos y exposición','Projects and exposure')),tw=el('div','table-wrap',null,tablePanel),table=el('table','',null,tw),head=el('thead','',null,table),hr=el('tr','',null,head);[L('Proyecto','Project'),'CPI','SPI','BAC','VAC',L('Evaluación','Assessment')].forEach(t=>el('th','',t,hr));const body=el('tbody','',null,table);models.slice().sort((x,y)=>(x.vac??Infinity)-(y.vac??Infinity)).forEach(x=>{const row=el('tr','',null,body);const c=el('td','',null,row);btn(c,String(x.p.name||L('Proyecto','Project')),()=>inspect(x));[idx(x.cpi),idx(x.spi),eur(x.b),eur(x.vac),stateText(assess(x))].forEach((v,i)=>{const cell=el('td','',v,row);if(i===4)cell.style.color=stateColor(assess(x));});});}
+  function scenarios(){const p=panel(content,'STRATEGIC SCENARIO INTELLIGENCE',L('Escenarios de coste al cierre','Cost-at-completion scenarios'));el('p','muted',L('Mismos métodos EAC de CFO, solo cuando existen denominadores válidos. No son probabilidades ni previsiones de ingresos.','Same CFO EAC methods, only with valid denominators. Not probabilities or revenue forecasts.'),p);
+    const cases=[{t:L('Recuperación','Recovery'),d:L('AC + (BAC − EV). El trabajo restante se realiza según presupuesto.','AC + (BAC − EV). Remaining work follows budget.'),v:recovery,c:C.green},{t:L('Continuidad','Continuation'),d:L('BAC / CPI. Se mantiene la eficiencia de costes.','BAC / CPI. Cost efficiency continues.'),v:m.eac,c:C.amber},{t:L('Presión combinada','Combined pressure'),d:L('AC + (BAC − EV)/(CPI × SPI). Ambos índices condicionan el trabajo restante.','AC + (BAC − EV)/(CPI × SPI). Both indices affect remaining work.'),v:combined,c:C.red}];
+    const tabs=el('div','nav',null,p),detail=el('div','stack',null,p),buttons=[];function pick(i){buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));detail.replaceChildren();const x=cases[i];el('h3','',x.t,detail).style.color=x.c;el('p','muted',x.d,detail);const g=grid(detail,'two');metric(g,'EAC',eur(x.v),L('Coste estimado final','Estimated final cost'),x.c);metric(g,'VAC',eur(x.v!==null&&m.b!==null?m.b-x.v:null),L('Presupuesto menos coste estimado','Budget less estimated cost'),x.v!==null&&m.b!==null&&x.v>m.b?C.red:C.green);const max=Math.max(1,m.b||0,...cases.map(x=>x.v||0));[[L('Presupuesto','Budget'),m.b,C.blue],...cases.map(x=>[x.t,x.v,x.c])].forEach(([t,v,c])=>{const r=el('div','row',null,detail);el('span','',t,r);el('strong','',eur(v),r).style.color=c;bar(detail,v===null?null:100*v/max,c);});}
+    cases.forEach((x,i)=>buttons.push(btn(tabs,x.t,()=>pick(i))));pick(1);const o=panel(content,'VALUE CREATION',L('Potencial de recuperación','Recovery potential'));el('h3','',eur(opportunity),o).style.color=C.green;el('p','muted',L('Diferencia positiva entre continuidad y recuperación. Depende de lograr la eficiencia presupuestada; no es ahorro garantizado.','Positive difference between continuation and recovery. Depends on achieving budgeted efficiency; not guaranteed savings.'),o);}
+  function risks(){const g=grid(content,'two'),r=panel(g,'RISK INTELLIGENCE',L('Riesgos observables','Observable risks')),o=panel(g,'OPPORTUNITY INTELLIGENCE',L('Oportunidades condicionadas','Conditional opportunities'));const items=[];if(exposure>0)items.push([L('Sobrecoste proyectado','Projected overrun'),eur(exposure)]);if(m.sv<0)items.push([L('Desviación del valor planificado','Planned value variance'),eur(m.sv)]);if(overdue.length)items.push([L('Pendientes vencidos','Overdue pending'),String(overdue.length)]);if(recordedBlocks.length)items.push([L('Proyectos con bloqueo registrado','Projects with recorded blocked status'),String(recordedBlocks.length)]);if(risk.length)items.push([L('Proyectos con desviaciones','Projects with variances'),String(risk.length)]);if(!items.length)el('p','muted',L('No se detectan estos riesgos en los datos evaluables; no equivale a ausencia de riesgos.','These risks are not detected in assessable data; this does not establish absence of risk.'),r);items.forEach(([a,b])=>{const x=el('div','row',null,r);el('span','',a,x);el('strong','',b,x).style.color=C.red;el('div','rule',null,r);});el('p','muted',L('Pendientes sin fecha: ','Pending without date: ')+missingDates+' · '+L('Proyectos sin evaluación completa: ','Projects without full assessment: ')+models.filter(x=>assess(x)==='unknown').length,r);el('h3','',eur(opportunity),o).style.color=C.green;el('p','',L('Potencial de reducción del coste estimado si se recupera eficiencia.','Potential reduction in estimated cost if efficiency is restored.'),o);el('p','muted',L('No es ahorro garantizado ni una previsión de ingresos.','Not guaranteed savings or a revenue forecast.'),o);btn(o,L('Analizar escenarios','Analyze scenarios'),()=>show('scenarios'));}
+  const sections=[['overview',L('Resumen ejecutivo','Executive overview'),overview],['strategy',L('Estrategia y objetivos','Strategy & objectives'),strategy],['decisions',L('Decisiones','Decisions'),()=>{const p=panel(content,'DECISION INTELLIGENCE',L('Agenda de decisiones sugeridas','Suggested decision agenda'));const g=grid(p,'two');decisions.forEach((d,i)=>decisionCard(g,d,i));}],['portfolio',L('Portafolio','Portfolio'),portfolio],['scenarios',L('Escenarios','Scenarios'),scenarios],['risks',L('Riesgos y oportunidades','Risk & opportunity'),risks]];
+  const buttons=new Map();function show(key){const s=sections.find(x=>x[0]===key)||sections[0];buttons.forEach((b,k)=>b.setAttribute('aria-pressed',String(k===s[0])));content.replaceChildren();s[2]();}sections.forEach(([key,label])=>buttons.set(key,btn(nav,label,()=>show(key))));show('overview');
+  const foot=el('details','foot',null,root);el('summary','',L('Fuentes, método y límites de interpretación','Sources, method and interpretation limits'),foot);el('p','',sourceNote,foot);el('p','',L('PV se obtiene de las horas estimadas y coste/hora en la carga actual; SPI no demuestra retraso por calendario. Las fechas vencidas se cuentan solo si la tarea sigue pendiente y tiene una fecha válida. No se usa el margen artificial ni el forecast de ingresos anterior. Prioridad financiera crítica propuesta: CPI < 0,90 o sobrecoste estimado ≥ 10% del BAC; no es una política corporativa aprobada.','PV comes from estimated hours and hourly cost in current mapping; SPI does not establish calendar delay. Overdue dates are counted only for pending tasks with valid dates. Artificial margin and previous revenue forecast are not used. Proposed critical financial priority: CPI < 0.90 or estimated overrun ≥ 10% of BAC; not an approved corporate policy.'),foot);
 }
 /* ═══════════════════════════════════════════════════════════
    MÓDULO 3 · COO con GANTT
