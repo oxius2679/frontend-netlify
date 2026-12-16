@@ -2921,7 +2921,7 @@ function renderBI(){
 /* ═══════════════════════════════════════════════════════════
    MÓDULO 5 · GRC
    ═══════════════════════════════════════════════════════════ */
-/* 359K4B: original GRC executive presentation with real scoped evidence. Read-only. */
+/* 359K4C: recover recorded local workflow evidence and alert context; original GRC layout; read-only. */
 const ZackyGrcEvidence359K3I = (() => {
   'use strict';
   const API='https://mi-sistema-proyectos-backend-4.onrender.com';
@@ -2958,13 +2958,38 @@ const ZackyGrcEvidence359K3I = (() => {
 function badge(text,tone='neutral',detail=''){return {text,tone,detail};}
 function alertResult(g,en){
   const tr=(es,eng)=>en?eng:es;
-  const detail=g.count+' '+tr('registros','records')+' · '+g.active+' '+tr('activas','active')+' / '+g.resolved+' '+tr('resueltas','resolved')+(g.other?' / '+g.other+' '+tr('otras','other'):'')+' · '+g.notified+' '+tr('con marca de notificación','with notification mark');
+  const detail=g.count+' '+tr('registros','records')+' · '+g.active+' '+tr('activas','active')+' / '+g.resolved+' '+tr('resueltas','resolved')+(g.other?' / '+g.other+' '+tr('otras','other'):'')+' · '+g.notified+' '+tr('con marca de notificación','with notification mark')+'\n'+tr('Primera creación: ','First creation: ')+date(g.first,en)+' · '+tr('Última evaluación: ','Last evaluation: ')+date(g.lastEvaluation,en)+' · '+tr('Última resolución: ','Last resolution: ')+date(g.lastResolution,en)+(g.resolvers?.size?'\n'+tr('Resolución por usuario registrado: ','Resolution by recorded user: ')+Array.from(g.resolvers).join(', '):'')+'\n'+tr('Sin actor de resolución: ','No resolution actor: ')+(g.noResolver||0);
   if(g.active&&g.resolved)return badge(tr('ESTADO MIXTO','MIXED STATUS'),'amber',detail);
   if(g.active)return badge(tr('ACTIVA','ACTIVE'),'amber',detail);
   if(g.resolved===g.count&&g.count>0)return badge(tr('RESUELTA','RESOLVED'),'green',detail);
   return badge(tr('ESTADO NO VERIFICADO','UNVERIFIED STATUS'),'neutral',detail);
 }
-function decisionResult(c,en){return badge(en?'NOT VERIFIED':'NO VERIFICADA','neutral',(en?'Local state: ':'Estado local: ')+(c.state||'—')+(c.documented?(en?' · local text evidence':' · evidencia textual local'):''));}
+function decisionResult(c,en){
+  const tr=(es,eng)=>localized(en,es,eng);
+  const detail=[tr('Estado local: ','Local state: ')+(c.state||'—')];
+  if(c.plan?.owner)detail.push(tr('Responsable de implementación declarado: ','Declared implementation owner: ')+c.plan.owner);
+  if(c.plan?.target)detail.push(tr('Fecha objetivo: ','Target date: ')+c.plan.target);
+  if(c.tracking){if(Number.isFinite(c.tracking.progress))detail.push(tr('Avance registrado: ','Recorded progress: ')+c.tracking.progress+'%');if(c.tracking.note)detail.push(tr('Seguimiento: ','Tracking: ')+c.tracking.note);if(c.tracking.incidents)detail.push(tr('Incidencias: ','Incidents: ')+c.tracking.incidents);if(c.tracking.evidence)detail.push(tr('Evidencia de implementación: ','Implementation evidence: ')+c.tracking.evidence);}
+  if(c.closure){detail.push(tr('Verificador declarado: ','Declared verifier: ')+c.closure.verifier,tr('Fecha de cierre: ','Closure date: ')+date(c.closure.at,en),tr('Resultado: ','Result: ')+c.closure.result,tr('Evidencia de cierre: ','Closure evidence: ')+c.closure.evidence);}
+  if(c.localVerified)return badge(tr('VERIFICADA LOCALMENTE','LOCALLY VERIFIED'),'green',[...detail,tr('Sin auditoría independiente ni firma digital.','No independent audit or digital signature.')].join('\n'));
+  if(c.closure)return badge(tr('CIERRE LOCAL DOCUMENTADO','DOCUMENTED LOCAL CLOSURE'),'amber',detail.join('\n'));
+  return badge(tr('NO VERIFICADA','NOT VERIFIED'),'neutral',detail.join('\n'));
+}
+function decisionPerson(c,en){const tr=(es,eng)=>localized(en,es,eng);return badge(tr('Autor no registrado','Actor not recorded'),'neutral',c.requester?tr('Solicitante declarado: ','Declared requester: ')+c.requester:tr('Solicitante no registrado','Requester not recorded'));}
+function priorCpi(c,snapshots,en){
+  const tr=(es,eng)=>localized(en,es,eng), day=String(c.at).slice(0,10);
+  const rows=snapshots.filter(x=>id(x.p.id)===id(c.projectId)&&x.p.clienteIdOrigen===c.account).flatMap(x=>x.rows).filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x?.fecha)&&x.fecha<day&&Number.isFinite(x.CPI)&&Number.isFinite(x.AC)&&x.AC>0).sort((a,b)=>b.fecha.localeCompare(a.fecha));
+  if(!rows.length||rows.filter(x=>x.fecha===rows[0].fecha).length!==1)return badge('—','neutral',tr('Sin snapshot anterior válido','No valid prior snapshot'));
+  const x=rows[0];return badge(x.CPI.toFixed(2),x.CPI<0.95?'amber':'neutral',tr('Snapshot previo: ','Prior snapshot: ')+x.fecha+' · '+tr('No es CPI exacto de la decisión','Not the exact decision CPI'));
+}
+function priorAlert(c,alerts,en){
+  const tr=(es,eng)=>localized(en,es,eng);
+  const rows=alerts.filter(a=>id(a.proyectoId)===id(c.projectId)&&a.clienteId===c.account&&Number.isFinite(Date.parse(a.creadaEn))&&Date.parse(a.creadaEn)<Date.parse(c.at)).sort((a,b)=>Date.parse(b.creadaEn)-Date.parse(a.creadaEn));
+  if(!rows.length)return badge(tr('NO VINCULADA','NOT LINKED'),'neutral',tr('Sin alerta anterior en la muestra','No prior alert in sample'));
+  const a=rows[0];return badge(tr('NO VINCULADA','NOT LINKED'),'amber',tr('Contexto previo del proyecto (no causal): ','Prior project context (not causal): ')+rows.length+' · '+str(a.regla)+' · '+date(a.creadaEn,en)+' · '+str(a.mensaje));
+}
+function alertRecipients(g,en){const tr=(es,eng)=>localized(en,es,eng);return badge(tr('No consta','Not recorded'),'neutral',g.notified?tr('Marca de notificación en ','Notification mark on ')+g.notified+'/'+g.count+' · '+tr('Última: ','Latest: ')+date(g.lastNotification,en)+'. '+tr('No acredita destinatarios ni recepción.','Does not prove recipients or receipt.'):tr('Sin marca de notificación en la muestra','No notification mark in sample'));}
+function recordedAction(r,en){const tr=(es,eng)=>localized(en,es,eng);return r.actions==null?'—':badge(String(r.actions),'neutral',r.details.map(x=>tr(x.es,x.en)).join('\n'));}
 function appendCell(d,cell){
   d.style.overflowWrap='anywhere';
   if(!cell||typeof cell!=='object'||typeof cell.text!=='string'){d.textContent=String(cell??'—');return;}
@@ -2973,7 +2998,7 @@ function appendCell(d,cell){
   const tag=document.createElement('span');tag.textContent=cell.text;
   tag.style.cssText='display:inline-block;border:1px solid '+color+'55;border-radius:20px;padding:3px 10px;font-size:10px;font-weight:900;letter-spacing:.3px;color:'+color+';background:'+color+'18;max-width:100%;';
   d.append(tag);
-  if(cell.detail){const note=document.createElement('div');note.textContent=cell.detail;note.style.cssText='font-size:10px;color:#94a3b8;margin-top:5px;line-height:1.45';d.append(note);}
+  if(cell.detail){const note=document.createElement('div');note.textContent=cell.detail;note.style.cssText='font-size:10px;color:#94a3b8;margin-top:5px;line-height:1.45;white-space:pre-line';d.append(note);}
 }
   function groupAlerts(rows){
     const groups=new Map();
@@ -2981,23 +3006,29 @@ function appendCell(d,cell){
       if(!validId(a?.proyectoId)||!str(a.clienteId)||!str(a.regla))continue;
       const key=JSON.stringify([a.clienteId,id(a.proyectoId),str(a.regla)]);
       const stamp=x=>Number.isFinite(Date.parse(x.creadaEn))?Date.parse(x.creadaEn):-Infinity;
-      const g=groups.get(key)||{latest:a,count:0,active:0,resolved:0,notified:0,other:0};
+      const g=groups.get(key)||{latest:a,count:0,active:0,resolved:0,notified:0,other:0,first:null,lastEvaluation:null,lastResolution:null,lastNotification:null,resolvers:new Set(),noResolver:0};
       if(stamp(a)>stamp(g.latest))g.latest=a;
       g.count++;if(a.estado==='activa')g.active++;else if(a.estado==='resuelta')g.resolved++;else g.other++;
       if(a.notificadaEn&&Number.isFinite(Date.parse(a.notificadaEn)))g.notified++;
+      const earliest=(v,x)=>Number.isFinite(Date.parse(x))&&(!v||Date.parse(x)<Date.parse(v))?x:v;
+      const latest=(v,x)=>Number.isFinite(Date.parse(x))&&(!v||Date.parse(x)>Date.parse(v))?x:v;
+      g.first=earliest(g.first,a.creadaEn);g.lastEvaluation=latest(g.lastEvaluation,a.ultimaEvaluacion);g.lastNotification=latest(g.lastNotification,a.notificadaEn);
+      if(a.estado==='resuelta'){g.lastResolution=latest(g.lastResolution,a.resueltaEn);if(str(a.resueltaPor))g.resolvers.add(str(a.resueltaPor));else g.noResolver++;}
       groups.set(key,g);
     }
     return Array.from(groups.values()).sort((a,b)=>b.active-a.active||(Date.parse(b.latest.creadaEn)||0)-(Date.parse(a.latest.creadaEn)||0));
   }
-  function responsibilityRows(selected,audit,alerts){
+  function responsibilityRows(selected,audit,alerts,changes=[]){
     const result=[];
     for(const {raw:p} of selected){
+      const same=q=>id(q.id)===id(p.id)&&q.clienteIdOrigen===p.clienteIdOrigen;
       const assigned=new Map();for(const t of tasks(p)){if(!unassigned(t)){const n=str(t.assignee);assigned.set(n,(assigned.get(n)||0)+1);}}
       for(const [person,n] of assigned)result.push({person,project:p.name,source:'assignment',assigned:n,actions:null});
-      const actors=new Map();const add=x=>{const n=str(x);if(n)actors.set(n,(actors.get(n)||0)+1);};
-      for(const entry of audit)if(id(entry.p.id)===id(p.id)&&entry.p.clienteIdOrigen===p.clienteIdOrigen)for(const a of entry.rows)add(a.usuarioEmail);
-      for(const a of alerts)if(id(a.proyectoId)===id(p.id)&&a.clienteId===p.clienteIdOrigen&&a.estado==='resuelta')add(a.resueltaPor);
-      for(const [person,n] of actors)result.push({person,project:p.name,source:'actor',assigned:null,actions:n});
+      const actors=new Map();const add=(x,es,en)=>{const n=str(x);if(n){const rows=actors.get(n)||[];rows.push({es,en});actors.set(n,rows);}};
+      for(const entry of audit)if(same(entry.p))for(const a of entry.rows)add(a.usuarioEmail,'Auditoría de tareas: '+[str(a.accion),str(a.taskName),str(a.campo)].filter(Boolean).join(' · '),'Task audit: '+[str(a.accion),str(a.taskName),str(a.campo)].filter(Boolean).join(' · '));
+      for(const a of alerts)if(id(a.proyectoId)===id(p.id)&&a.clienteId===p.clienteIdOrigen&&a.estado==='resuelta')add(a.resueltaPor,'Resolución de alerta: '+str(a.regla),'Alert resolution: '+str(a.regla));
+      for(const [person,details] of actors)result.push({person,project:p.name,source:'actor',assigned:null,actions:details.length,details});
+      for(const entry of changes)if(same(entry.p))for(const event of entry.activities||[])result.push({person:event.person,project:p.name,source:event.role,assigned:null,actions:event.action?1:null,details:event.action?[{es:event.es,en:event.en}]:[]});
     }
     return result.sort((a,b)=>String(a.project).localeCompare(String(b.project))||a.person.localeCompare(b.person));
   }
@@ -3020,7 +3051,7 @@ function appendCell(d,cell){
     const docs=all.filter(t=>!!str(t.description)).length;
     return {total:all.length,full,docs,projects:projects.length,projectDocs:projects.filter(p=>!!str(p.description)).length,overdue:all.filter(t=>overdue(t)).length,unassigned:all.filter(unassigned).length};
   }
-  function localRecords(scope,name,storage){
+  function localWorkflow(scope,name,storage){
     if(!/^[a-f0-9]{64}$/.test(scope))return null;
     const read=k=>{const s=storage.getItem(k);if(!s)return [];if(s.length>4000000)throw Error('LIMIT');const a=JSON.parse(s);if(!Array.isArray(a)||a.length>10000)throw Error('FORMAT');return a;};
     try{
@@ -3028,12 +3059,41 @@ function appendCell(d,cell){
       const key=r=>r&&Number.isSafeInteger(r.id)&&r.id>0&&typeof r.proyectoId==='string'&&typeof r.titulo==='string'&&r.titulo.trim()&&typeof r.fecha==='string'&&r.fecha.length<=100&&r.titulo.length<=1000&&r.proyectoId.length<=500?JSON.stringify([r.id,r.proyectoId,r.titulo,r.fecha]):null;
       const counts=new Map();for(const r of all){const k=key(r);if(k)counts.set(k,(counts.get(k)||0)+1);}
       const own=new Set(links.filter(x=>x?.scope===scope).map(x=>x.record)),other=new Set(links.filter(x=>x&&x.scope!==scope).map(x=>x.record));
-      return all.filter(r=>{const k=key(r);return r?.proyectoId===name&&k&&counts.get(k)===1&&own.has(k)&&!other.has(k);}).flatMap(r=>{
-        const w=r.zackyWorkflow359H2R;if(w?.version!==1||!Array.isArray(w.history))return [];
-        return w.history.filter(e=>e&&['approve','reject','returnEvaluation'].includes(e.action)&&e.source==='local'&&Number.isFinite(Date.parse(e.at))&&e.details?.decision?.outcome===e.action).map(e=>({at:e.at,title:r.titulo,action:e.action,reason:str(e.details.decision.reason),state:str(r.estado),documented:!!(str(w.closure?.evidence)||str(w.tracking?.evidence))}));
-      });
+      const decisions=[],activities=[];
+      for(const r of all.filter(r=>{const k=key(r);return r?.proyectoId===name&&k&&counts.get(k)===1&&own.has(k)&&!other.has(k);})){
+        const w=r.zackyWorkflow359H2R;if(w?.version!==1||!Array.isArray(w.history)||w.history.length>1000)continue;
+        const history=w.history;
+        if(!history.every((e,i)=>e&&e.source==='local'&&e.sequence===i+1&&Number.isFinite(Date.parse(e.at))&&(i===0||Date.parse(e.at)>=Date.parse(history[i-1].at))))continue;
+        const cleanPlan=x=>x&&str(x.owner)?{owner:str(x.owner),target:str(x.target)}:null;
+        const cleanTracking=x=>x&&Number.isFinite(x.progress)&&x.progress>=0&&x.progress<=100?{progress:x.progress,note:str(x.note),incidents:str(x.incidents),evidence:str(x.evidence)}:null;
+        const cleanClosure=(x,e)=>x&&str(x.verifier)&&str(x.evidence)&&str(x.result)&&x.at===e.at?{verifier:str(x.verifier),evidence:str(x.evidence),result:str(x.result),at:e.at}:null;
+        const title=r.titulo;
+        for(const e of history){
+          if(e.action==='create'&&e.to==='registered'&&str(e.details?.requester))activities.push({person:str(e.details.requester),role:'requester',action:true,es:'Solicitud registrada (solicitante declarado): '+title,en:'Request registered (declared requester): '+title});
+          if((e.action==='close'||e.action==='closeLegacy')&&e.to==='closed'){
+            const cl=cleanClosure(e.details?.closure,e);if(cl)activities.push({person:cl.verifier,role:'verifier',action:true,es:'Verificación/cierre declarado localmente: '+title+' · '+cl.result,en:'Locally declared verification/closure: '+title+' · '+cl.result});
+          }
+        }
+        const plan=cleanPlan(w.plan);if(plan)activities.push({person:plan.owner,role:'implementation',action:false});
+        const isDecision=e=>['approve','reject','returnEvaluation'].includes(e.action)&&e.details?.decision?.outcome===e.action;
+        for(let i=0;i<history.length;i++){
+          const e=history[i];if(!isDecision(e))continue;
+          const next=history.findIndex((x,j)=>j>i&&isDecision(x));
+          const episode=history.slice(i+1,next<0?history.length:next);
+          const last=arr=>arr[arr.length-1];
+          const epPlan=last(episode.filter(x=>['savePlan','startImplementation'].includes(x.action)));
+          const epTracking=last(episode.filter(x=>['saveProgress','submitVerification'].includes(x.action)));
+          const epClose=last(episode.filter(x=>['close','closeLegacy'].includes(x.action)&&x.to==='closed'));
+          const tracking=cleanTracking(epTracking?.details?.tracking),closure=epClose?cleanClosure(epClose.details?.closure,epClose):null;
+          const closeIndex=episode.indexOf(epClose),prev=episode[closeIndex-1];
+          const localVerified=e.action==='approve'&&next<0&&r.estado==='closed'&&epClose?.action==='close'&&epClose.from==='verification'&&prev?.action==='submitVerification'&&prev.to==='verification'&&tracking?.progress===100&&!!tracking.evidence&&!!closure&&closeIndex===episode.length-1;
+          decisions.push({at:e.at,title,action:e.action,reason:str(e.details.decision.reason),state:next<0?str(r.estado):e.to,requester:str(r.solicitante),plan:cleanPlan(epPlan?.details?.plan),tracking,closure,localVerified,documented:!!(closure?.evidence||tracking?.evidence)});
+        }
+      }
+      return {decisions,activities};
     }catch(_){return null;}
   }
+  function localRecords(scope,name,storage){return localWorkflow(scope,name,storage)?.decisions??null;}
   async function get(path,t,signal){
     if(!current(t)||signal.aborted)throw Error('SESSION');
     const timeout=new AbortController();const stop=()=>timeout.abort();signal.addEventListener('abort',stop,{once:true});const timer=setTimeout(stop,18000);
@@ -3069,7 +3129,7 @@ function appendCell(d,cell){
         if(snap?.success===true&&id(snap.projectId)===id(p.id)&&Array.isArray(snap.series))out.snapshots.push({p,rows:snap.series});
         const rr=report?.report;
         if(report?.success===true&&rr?.readOnly===true&&id(rr.projectId)===id(p.id)&&rr.projectName===p.name&&current(t)&&!signal.aborted){
-          const rows=localRecords(rr.changeScope359H2,p.name,localStorage);if(rows!==null)out.changes.push({p,rows});
+          const evidence=localWorkflow(rr.changeScope359H2,p.name,localStorage);if(evidence!==null)out.changes.push({p,rows:evidence.decisions,activities:evidence.activities});
         }
       }));
     }
@@ -3124,19 +3184,19 @@ function appendCell(d,cell){
       control(2,tr('ACCESO VALIDADO','ACCESS VALIDATED'),tr('Permiso Executive Suite y lectura autorizada; no auditoría RBAC global','Executive Suite permission and authorized read; not a global RBAC audit'));
       control(3,tr('HTTPS OBSERVADO','HTTPS OBSERVED'),tr('Consulta API por HTTPS; no auditoría TLS','API read over HTTPS; not a TLS audit'));
       for(let i=4;i<8;i++)control(i,tr('NO VERIFICADO','NOT VERIFIED'),o.health?.verificado===false?tr('Backend sin evidencia operativa para este control','Backend has no operational evidence for this control'):unknown);
-      const changes=o.changes.flatMap(x=>x.rows.map(r=>({...r,project:x.p.name}))).sort((a,b)=>Date.parse(b.at)-Date.parse(a.at));
+      const changes=o.changes.flatMap(x=>x.rows.map(r=>({...r,project:x.p.name,projectId:x.p.id,account:x.p.clienteIdOrigen}))).sort((a,b)=>Date.parse(b.at)-Date.parse(a.at));
       const act={approve:tr('Aprobación','Approval'),reject:tr('Rechazo','Rejection'),returnEvaluation:tr('Devolver a evaluación','Return for evaluation')};
       const alerts=o.alerts?.rows||[];
-      table(0,changes.map(c=>[date(c.at,en),act[c.action]+' · '+c.title+' · '+c.project,tr('Autor no registrado','Actor not recorded'),'—',c.reason||'—',badge(tr('NO VINCULADA','NOT LINKED')),decisionResult(c,en)]),tr('Sin decisiones locales vinculadas disponibles en '+o.changes.length+'/'+n+' proyectos consultados. No se atribuyen decisiones por nombre.','No linked local decisions available in '+o.changes.length+'/'+n+' queried projects. Decisions are not attributed by name.'));
+      table(0,changes.map(c=>[date(c.at,en),act[c.action]+' · '+c.title+' · '+c.project,decisionPerson(c,en),priorCpi(c,o.snapshots,en),c.reason||'—',priorAlert(c,alerts,en),decisionResult(c,en)]),tr('Sin decisiones locales vinculadas disponibles en '+o.changes.length+'/'+n+' proyectos consultados. No se atribuyen decisiones por nombre.','No linked local decisions available in '+o.changes.length+'/'+n+' queried projects. Decisions are not attributed by name.'));
       const grouped=groupAlerts(alerts);
-      table(1,grouped.map(g=>{const a=g.latest;const p=o.owners.find(x=>id(x.raw.id)===id(a.proyectoId)&&x.raw.clienteIdOrigen===a.clienteId);return [date(a.creadaEn,en),[str(a.regla)+' · '+(p?.raw.name||str(a.proyectoNombre)),str(a.mensaje)].filter(Boolean).join(' — '),tr('No consta','Not recorded'),alertResult(g,en)];}),o.alerts?tr('No hay alertas registradas en la muestra consultada.','No alerts recorded in the queried sample.'):tr('Fuente de alertas no disponible.','Alert source unavailable.'));
+      table(1,grouped.map(g=>{const a=g.latest;const p=o.owners.find(x=>id(x.raw.id)===id(a.proyectoId)&&x.raw.clienteIdOrigen===a.clienteId);return [date(a.creadaEn,en),[str(a.regla)+' · '+(p?.raw.name||str(a.proyectoNombre)),str(a.mensaje)].filter(Boolean).join(' — '),alertRecipients(g,en),alertResult(g,en)];}),o.alerts?tr('No hay alertas registradas en la muestra consultada.','No alerts recorded in the queried sample.'):tr('Fuente de alertas no disponible.','Alert source unavailable.'));
       if(o.alerts){const b=q('[data-grc-alert-note]');if(b)b.textContent=tr('Grupos: ','Groups: ')+grouped.length+' · '+tr('Registros en proyectos visibles: ','Records in visible projects: ')+alerts.length+' · '+(o.alerts.partial?tr('Muestra parcial: últimas 200 alertas de la cuenta. ','Partial sample: latest 200 account alerts. '):'')+tr('Una resolución automática no demuestra intervención humana. No consta quién recibió o ignoró cada alerta.','Automatic resolution does not demonstrate human action. Recipients and ignored alerts are not recorded.');}
-      const responsibilities=responsibilityRows(o.selected,o.audit,alerts);
-      table(2,responsibilities.map(r=>[r.person+' · '+r.project,r.source==='assignment'?tr('Responsable de tarea; autoridad formal no verificada','Task assignee; formal authority not verified'):tr('Actor registrado; autoridad formal no verificada','Recorded actor; formal authority not verified'),r.assigned??'—',r.actions??'—']),tr('No hay responsables ni actores registrados en las fuentes consultadas.','No assignees or actors in queried sources.'));
+      const responsibilities=responsibilityRows(o.selected,o.audit,alerts,o.changes);
+      table(2,responsibilities.map(r=>[r.person+' · '+r.project,({assignment:tr('Responsable de tarea; autoridad formal no verificada','Task assignee; formal authority not verified'),actor:tr('Actor registrado; autoridad formal no verificada','Recorded actor; formal authority not verified'),requester:tr('Solicitante declarado · registro local','Declared requester · local record'),verifier:tr('Verificador declarado · registro local','Declared verifier · local record'),implementation:tr('Responsable de implementación declarado · registro local','Declared implementation owner · local record')})[r.source],r.assigned??'—',recordedAction(r,en)]),tr('No hay responsables ni actores registrados en las fuentes consultadas.','No assignees or actors in queried sources.'));
       log(auditRows.map(a=>[str(a.usuarioEmail)||'—',[a.project,str(a.accion),str(a.taskName),str(a.campo)].filter(Boolean).join(' · '),date(a.timestamp,en)]),tr('Sin eventos de auditoría en las consultas disponibles.','No audit events in available queries.'));
     }).catch(()=>{if(alive())status(tr('No se pudo confirmar la evidencia real. No se mostrarán registros de demostración.','Live evidence could not be confirmed. Demo records will not be displayed.'));});
   }
-  return Object.freeze({render,overdue,unassigned,quality,ownScope,localRecords,load,groupAlerts,responsibilityRows,costRisk,scheduleRisk,hoursRisk,costExposure,hoursExposure});
+  return Object.freeze({render,overdue,unassigned,quality,ownScope,localRecords,localWorkflow,load,groupAlerts,responsibilityRows,costRisk,scheduleRisk,hoursRisk,costExposure,hoursExposure,decisionResult,decisionPerson,priorCpi,priorAlert,alertRecipients,alertResult,recordedAction});
 })();
 
 function renderGRC(){
@@ -3331,7 +3391,7 @@ function unknownHistory(title,headers){
   return '<div class="box" style="margin-bottom:18px"><div class="box-t">'+title+'</div><div style="overflow-x:auto"><table class="tbl"><thead><tr>'+headers.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody data-grc-table="'+tableIndex+'"><tr><td colspan="'+headers.length+'" style="color:#94a3b8;padding:18px;">'+(isEn?'No verified records available.':'No hay registros verificados disponibles.')+'</td></tr></tbody></table></div></div>';
 }
 html+=unknownHistory(isEn?'Decision Record — Who decides, with what data and when':'Registro de decisiones — Quién decide, con qué dato delante y cuándo',isEn?['Date','Decision','Responsible','CPI','Reason / Blocker','Previous Alert','Executed']:['Fecha','Decisión','Responsable','CPI','Motivo / Bloqueo','Alerta previa','Ejecutada']);
-html+='<p style="color:#94a3b8;margin:0 0 16px;font-size:12px">'+(isEn?'Local decisions: execution, author and linked alerts require independent evidence.':'Decisiones locales: autor, alerta previa y ejecución requieren evidencia independiente.')+'</p>';
+html+='<p style="color:#94a3b8;margin:0 0 16px;font-size:12px">'+(isEn?'Local decisions: declared requester, owners and closure are not the approval actor or central audit. Prior CPI and contextual alerts do not prove causation.':'Decisiones locales: solicitante, responsables y cierre declarados no equivalen a autor de aprobación ni auditoría central. CPI previo y alertas de contexto no prueban causalidad.')+'</p>';
 html+=unknownHistory(isEn?'Alert log — response and follow-up':'Log de alertas — respuesta y seguimiento',isEn?['Date','Alert','Recipients','Result']:['Fecha','Alerta','Destinatarios','Resultado']);
 html+='<p data-grc-alert-note style="color:#94a3b8;margin:0 0 16px;font-size:12px">'+(isEn?'An active notification is not proof of being ignored.':'Una notificación activa no demuestra que haya sido ignorada.')+'</p>';
 html+=unknownHistory(isEn?'Authority vs. Action Map':'Mapa de Autoridad vs. Acción',isEn?['Person / Project','Recorded responsibility','Assigned tasks','Recorded actions (sample)']:['Persona / Proyecto','Responsabilidad registrada','Tareas asignadas','Acciones registradas (muestra)']);
