@@ -31700,15 +31700,39 @@ window.usarPlantilla = function(nombre) {
     }
     
     const tareasReales = generarTareasReales(nombre, datos.tareas);
-    
+    // 359K5D: los IDs numericos de tareas deben ser enteros positivos seguros.
+    // Solo se asignan IDs a objetos nuevos; nunca se modifica un proyecto existente.
+    let proyectosGuardados = JSON.parse(localStorage.getItem('projects') || '[]');
+    const usados359K5D = new Set();
+    const listas359K5D = [proyectosGuardados, window.projects, window.originalProjects,
+        typeof projects !== 'undefined' ? projects : null];
+    for (const lista of listas359K5D) {
+        if (!Array.isArray(lista)) continue;
+        for (const p of lista) {
+            if (!p || typeof p !== 'object') continue;
+            if (p.id != null) usados359K5D.add(String(p.id));
+            for (const t of Array.isArray(p.tasks) ? p.tasks : []) {
+                if (t && t.id != null) usados359K5D.add(String(t.id));
+            }
+            for (const id of Array.isArray(p.deletedTaskIds) ? p.deletedTaskIds : []) usados359K5D.add(String(id));
+        }
+    }
+    let siguiente359K5D = Date.now();
+    function idNuevo359K5D() {
+        while (usados359K5D.has(String(siguiente359K5D))) siguiente359K5D++;
+        if (!Number.isSafeInteger(siguiente359K5D) || siguiente359K5D <= 0) throw Error('ID_NUEVO_NO_VALIDO');
+        const id = siguiente359K5D++;
+        usados359K5D.add(String(id));
+        return id;
+    }
     const nuevoProyecto = {
-        id: Date.now(),
+        id: idNuevo359K5D(),
         name: nombre,
         totalProjectTime: datos.horas,
         clienteId: localStorage.getItem('clienteId') || 'sin_cliente',
         createdAt: new Date().toISOString(),
         tasks: tareasReales.map((tarea, i) => ({
-            id: Date.now() + i + Math.random(),
+            id: idNuevo359K5D(),
             name: tarea,
             status: 'pending',
             priority: datos.prioridad,
@@ -31725,7 +31749,6 @@ window.usarPlantilla = function(nombre) {
         }))
     };
     
-    let proyectosGuardados = JSON.parse(localStorage.getItem('projects') || '[]');
     proyectosGuardados.push(nuevoProyecto);
     localStorage.setItem('projects', JSON.stringify(proyectosGuardados));
     
