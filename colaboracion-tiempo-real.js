@@ -970,6 +970,49 @@
   },true);
   window.addEventListener('dragend',()=>{if(arrastre342)limpiarArrastre342();},true);
 
+  // 359K5E: Slack es un efecto secundario independiente, solo tras ACK real.
+  // No leer ni enviar URLs de webhook, ni usar el destino global de agentes.
+  function slackConfirmado359K5E(ctx,id,token,version,evento) {
+    try {
+      const sesion=identidadActual();
+      if(!vigente(ctx)||!sesion||sesion.token!==token||!evento||
+         window.ZackyLicenciasNavegacion?.puede?.('integraciones')!==true)return;
+      const p=buscar(id);
+      if(!p||!esMio(p)||isDeleted(p)||!version342(version,ctx,id)||
+         String(version.clienteIdOrigen)!==ctx.cliente||String(version.base?.id)!==id)return;
+      const coincidencias=version.base.tasks.filter(t=>t&&String(t.id)===evento.taskId);
+      if(coincidencias.length!==1)return;
+      const t=coincidencias[0];
+      const seguro=v=>String(v??'').slice(0,200).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/[\r\n\t]/g,' ');
+      const en=localStorage.getItem('preferredLanguage')==='en';
+      const estados=en?{pending:'Pending',inProgress:'In progress',completed:'Completed',overdue:'Overdue'}:{pending:'Pendiente',inProgress:'En progreso',completed:'Completada',overdue:'Vencida'};
+      let mensaje,color;
+      if(evento.tipo==='movimiento'){
+        if(evento.anterior===evento.destino||t.status!==evento.destino||!Object.hasOwn(estados,evento.destino))return;
+        mensaje=(en?'Task moved':'Tarea movida')+'\n'+seguro(t.name)+'\n'+(en?'Project: ':'Proyecto: ')+seguro(p.name)+'\n'+(estados[evento.anterior]||seguro(evento.anterior))+' → '+estados[evento.destino];
+        color='#f39c12';
+      } else if(evento.tipo==='edicion'){
+        const campos=evento.campos;
+        if(!Array.isArray(campos)||!campos.length||!evento.esperada||!campos.every(k=>Object.hasOwn(evento.esperada,k)&&iguales(t[k],evento.esperada[k])))return;
+        mensaje=(en?'Task updated':'Tarea actualizada')+'\n'+seguro(t.name)+'\n'+(en?'Project: ':'Proyecto: ')+seguro(p.name)+'\n'+(en?'Fields: ':'Campos: ')+campos.map(seguro).join(', ').slice(0,500);
+        color='#3498db';
+      } else return;
+      // Una peticion por confirmacion observada, sin reintentos ni bloqueo de la cola.
+      void (async()=>{
+        try {
+          const respuesta=await fetch(new URL('/api/slack-notify-user',endpoint).href,{
+            method:'POST',cache:'no-store',signal:AbortSignal.timeout(15000),
+            headers:{'Authorization':'Bearer '+token,'Content-Type':'application/json'},
+            body:JSON.stringify({mensaje,color})
+          });
+          const data=await respuesta.json();
+          if(respuesta.ok&&data?.success===true)console.info('ZACKY 359K5E | SLACK CONFIRMADO | '+evento.tipo);
+          else console.warn('ZACKY 359K5E | SLACK NO CONFIRMADO | HTTP '+respuesta.status);
+        } catch (_) { console.warn('ZACKY 359K5E | SLACK NO CONFIRMADO | RED'); }
+      })();
+    } catch (_) { /* Slack nunca modifica el resultado del guardado. */ }
+  }
+
   async function guardarMovimiento342(m, inicioCola357C=performance.now()) {
     const inicioEmisor357C=performance.now();
     const {ctx,id,taskId,destino,base}=m;
@@ -1007,6 +1050,7 @@
     const confirmada=confirmadas.filter(t=>String(t.id)===taskId);
     if(confirmada.length!==1||confirmada[0].status!==destino)throw Error('MOVIMIENTO_NO_CONFIRMADO');
     if(!vigente(ctx)||vistasMovimientosZacky.get(m.clave)!==m)return;
+    try { slackConfirmado359K5E(ctx,id,sesion.token,data.version,{tipo:'movimiento',taskId,anterior:base.find(t=>t&&String(t.id)===taskId)?.status,destino}); } catch (_) {}
     p=buscar(id);
     if(!p||ctx.modulo.tienePendientes(id)) {
       terminarMovimientoZacky(m);solicitarRefresco();return;
@@ -1101,7 +1145,7 @@ window.addEventListener(
     }
   }
 
-  async function guardarSoloTareasZacky(ctx, id, tareas, vista) {
+  async function guardarSoloTareasZacky(ctx, id, tareas, vista, eventoSlack359K5E) {
     const modulo = ctx.modulo;
     saving++; saveEpoch++;
     try {
@@ -1128,6 +1172,7 @@ window.addEventListener(
       const lista = syncArrays(unifyProjects());
       if (getCanonicalProjectId() === id) repaint(lista, getProject(), false);
       if (!r.success) advertir('Edicion pendiente: ' + id, r.code || r.error);
+      if(r.success&&!pendiente&&eventoSlack359K5E) slackConfirmado359K5E(ctx,id,eventoSlack359K5E.token,r.version,eventoSlack359K5E);
       return r.success;
     } catch (error) {
       advertir('Edicion no confirmada; cambios locales conservados', error.message);
@@ -1256,7 +1301,9 @@ window.addEventListener(
     const tareas = cloneDeep(proyecto.tasks);
     window.currentTaskDetailsTask = edited;
     syncArrays(unifyProjects());
-    const guardado = guardarSoloTareasZacky(ctx,id,tareas,vista);
+    let eventoSlack359K5E;
+    try { eventoSlack359K5E={tipo:'edicion',taskId:String(edited.id),token:identidadActual()?.token,campos:Object.keys(cambios),esperada:cloneDeep(edited)}; } catch (_) {}
+    const guardado = guardarSoloTareasZacky(ctx,id,tareas,vista,eventoSlack359K5E);
     modal.style.display = 'none';
     try { repaint(unifyProjects(),getProject(),false); } catch {}
     console.log('[Zacky] Edicion local aplicada:', id, String(edited.id), Object.keys(cambios));
