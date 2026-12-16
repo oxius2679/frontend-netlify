@@ -3283,7 +3283,7 @@ function appendCell(d,cell){
     }
     if(!current(t)||signal.aborted)throw Error('SESSION');return out;
   }
-  function render(v,visible,en){
+  function render(v,visible,en,onEvidence){
     if(pending){pending.abort();pending=null;}
     const ctl=new AbortController();pending=ctl;const sig=signature(visible),t=token();
     const tr=(es,eng)=>localized(en,es,eng);
@@ -3310,7 +3310,7 @@ function appendCell(d,cell){
       ['Audit log','Snapshots','RBAC','HTTPS','Backups'].forEach((_,i)=>control(i,tr('DEMO','DEMO'),tr('Ejemplo simulado','Simulated example')));
       log([[tr('Usuario demo','Demo user'),tr('Ejemplo: actualización de tarea','Example: task update'),'—']],unknown);return;
     }
-    if(!current(t)){status(tr('Sesión no validada: no se consultan registros reales.','Session not validated: live records are not queried.'));return;}
+    if(!current(t)){status(tr('Sesión no validada: no se consultan registros reales.','Session not validated: live records are not queried.'));if(typeof onEvidence==='function')onEvidence(null);return;}
     status(tr('Consultando fuentes autorizadas de Gobernanza…','Loading authorized governance sources…'));
     const alive=()=>!ctl.signal.aborted&&pending===ctl&&current(t)&&v.isConnected&&signature(window.PROJECTS||[])===sig&&document.querySelector('.tab.on')?.dataset.tab==='grc'&&document.getElementById('modal')?.classList.contains('on')&&(window.currentDashboardLang==='en')===en;
     // Hide stale evidence on exit, project switch, logout or licence loss. The interval ends on exit.
@@ -3342,293 +3342,132 @@ function appendCell(d,cell){
       const responsibilities=responsibilityRows(o.selected,o.audit,alerts,o.changes);
       table(2,responsibilities.map(r=>[r.person+' · '+r.project,responsibilityLabel(r,en),r.assigned??'—',recordedAction(r,en)]),tr('No hay responsables ni actores registrados en las fuentes consultadas.','No assignees or actors in queried sources.'));
       log(auditRows.map(a=>[str(a.usuarioEmail)||'—',[a.project,str(a.accion),str(a.taskName),str(a.campo)].filter(Boolean).join(' · '),date(a.timestamp,en)]),tr('Sin eventos de auditoría en las consultas disponibles.','No audit events in available queries.'));
-    }).catch(()=>{if(alive())status(tr('No se pudo confirmar la evidencia real. No se mostrarán registros de demostración.','Live evidence could not be confirmed. Demo records will not be displayed.'));});
+      if(typeof onEvidence==='function')onEvidence(o);
+    }).catch(()=>{if(alive()){status(tr('No se pudo confirmar la evidencia real. No se mostrarán registros de demostración.','Live evidence could not be confirmed. Demo records will not be displayed.'));if(typeof onEvidence==='function')onEvidence(null);}});
   }
   return Object.freeze({render,overdue,unassigned,quality,ownScope,localRecords,localWorkflow,load,groupAlerts,responsibilityRows,costRisk,scheduleRisk,hoursRisk,costExposure,hoursExposure,decisionResult,decisionPerson,priorCpi,priorAlert,alertRecipients,alertResult,recordedAction});
 })();
 
 function renderGRC(){
-var v=document.getElementById('v-grc');
-if(!v)return;
-var html='';
-var isEn = window.currentDashboardLang === 'en';
-
-// 1. HERO SUPERIOR (CON KPIs DINÁMICOS)
-var totalRiesgosCriticos = 0;
-var totalRiesgosMedios = 0;
-var totalExposicion = 0;
-var noEstimable = 0;
-var totalControlesActivos = 0;
-var totalControles = 8;
-
-PROJECTS.forEach(function(p){
-  var m = evmFor(p);
-  if(ZackyGrcEvidence359K3I.costRisk(m)){
-    totalRiesgosCriticos++;
-    var exposure=ZackyGrcEvidence359K3I.costExposure(m);
-    if(exposure===null)noEstimable++;else totalExposicion+=exposure;
+  // ZACKY 359K5S · GRC Executive Intelligence. Read-only; existing evidence engine retained.
+  const host=document.getElementById('v-grc');if(!host)return;host.replaceChildren();
+  if(window.ZepIntegratedView&&!window.ZepIntegratedView.valid())return;
+  const en=window.currentDashboardLang==='en',L=(es,eng)=>en?eng:es,na=L('Sin evidencia','No evidence');
+  const E=ZackyGrcEvidence359K3I,projects=(Array.isArray(PROJECTS)?PROJECTS:[]).filter(p=>p&&typeof p==='object');
+  const C={gold:'#e5c477',purple:'#b9a2ff',blue:'#93c5fd',cyan:'#67e8f9',green:'#34d399',amber:'#fbbf24',red:'#f87171',muted:'#a7b9d5'};
+  const valid=n=>typeof n==='number'&&Number.isFinite(n),nf=new Intl.NumberFormat(en?'en-GB':'es-ES',{maximumFractionDigits:2}),money=new Intl.NumberFormat(en?'en-GB':'es-ES',{style:'currency',currency:'EUR',maximumFractionDigits:0});
+  const num=n=>valid(n)?nf.format(n):'—',eur=n=>valid(n)?money.format(n):L('No estimable','Not estimable'),idx=n=>valid(n)?n.toFixed(2).replace('.',en?'.':','):'—';
+  const el=(tag,cls,txt,parent)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(txt!==null&&txt!==undefined)x.textContent=String(txt);if(parent)parent.append(x);return x;};
+  const mark=(x,k,v='')=>{x.setAttribute('data-grc-'+k,String(v));return x;};
+  const btn=(p,label,fn)=>{const b=el('button','zs-btn',label,p);b.type='button';b.addEventListener('click',fn);return b;};
+  const panel=(p,k,t)=>{const x=el('section','zs-panel',null,p);if(k)el('div','zs-kicker',k,x);if(t)el('h3','',t,x);return x;};
+  const grid=(p,c='')=>el('div','zs-grid '+c,null,p);
+  const note=(p,t)=>el('p','zs-muted',t,p);
+  const sv=(tag,attrs,p,txt)=>{const x=document.createElementNS('http://www.w3.org/2000/svg',tag);Object.entries(attrs).forEach(([k,v])=>x.setAttribute(k,String(v)));if(txt!==undefined)x.textContent=String(txt);p.append(x);return x;};
+  const style=el('style','',null,host);style.textContent=`
+#v-grc .zs{--line:#35445d;--muted:#a7b9d5;--gold:#e5c477;background:radial-gradient(ellipse at 100% 0%,#30264b 0,transparent 36%),#0a1324;color:#edf3ff;border:1px solid #3b4361;border-radius:20px;padding:clamp(12px,1.8vw,26px);font:13px/1.5 system-ui,sans-serif;min-width:0}
+#v-grc .zs *{box-sizing:border-box;min-width:0}#v-grc .zs [hidden]{display:none!important}#v-grc .zs h2,#v-grc .zs h3,#v-grc .zs p{margin:0;overflow-wrap:anywhere}#v-grc .zs h2{font-size:clamp(23px,2.4vw,36px);line-height:1.13;letter-spacing:-.7px}#v-grc .zs h3{font-size:18px;line-height:1.3;margin:4px 0 12px}#v-grc .zs .zs-kicker{color:#c4b5fd;font-size:10px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase}#v-grc .zs .zs-muted{color:var(--muted);font-size:12px}#v-grc .zs .zs-header{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap;margin-bottom:15px}#v-grc .zs .zs-scope{border:1px solid #554b70;border-radius:12px;padding:10px 14px;max-width:100%;background:#151e33}#v-grc .zs .zs-source{padding:10px 13px;background:#172439;border:1px solid var(--line);border-radius:10px;color:#cbd5e1;font-size:12px;margin:12px 0;overflow-wrap:anywhere}#v-grc .zs .zs-nav{display:flex;gap:7px;flex-wrap:wrap;margin:15px 0}#v-grc .zs .zs-btn{font:inherit;font-weight:700;color:#dce7fa;background:#17253b;border:1px solid #405470;border-radius:9px;padding:9px 13px;cursor:pointer;text-align:left;overflow-wrap:anywhere}#v-grc .zs .zs-btn:hover{border-color:#b9a2ff;background:#263451}#v-grc .zs .zs-btn[aria-pressed=true]{color:#fff;background:#352b57;border-color:#a78bfa;box-shadow:inset 0 -2px #c4b5fd}#v-grc .zs .zs-btn:focus-visible,#v-grc .zs summary:focus-visible{outline:2px solid #67e8f9;outline-offset:3px}#v-grc .zs .zs-stack{display:grid;gap:14px}#v-grc .zs .zs-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:12px}#v-grc .zs .zs-two{grid-template-columns:repeat(2,minmax(0,1fr))}#v-grc .zs .zs-four{grid-template-columns:repeat(4,minmax(0,1fr))}#v-grc .zs .zs-panel{background:linear-gradient(145deg,#17263c,#111b2e);border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0;overflow-wrap:anywhere}#v-grc .zs .zs-hero{background:linear-gradient(120deg,#26324c,#171c31);border-color:#6e5d8a}#v-grc .zs .zs-label{font-size:10px;letter-spacing:.5px;color:#b1c2db;text-transform:uppercase;font-weight:700}#v-grc .zs .zs-value{font-size:clamp(19px,2vw,30px);line-height:1.2;font-weight:850;display:block;margin:7px 0;overflow-wrap:anywhere}#v-grc .zs .zs-bar{height:7px;background:#2c3b54;border-radius:10px;overflow:hidden;margin-top:10px}#v-grc .zs .zs-bar i{display:block;height:100%;width:0;background:#94a3b8}#v-grc .zs .zs-row{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap}#v-grc .zs .zs-chip{display:inline-block;background:#22324a;border:1px solid #455b79;border-radius:20px;padding:4px 9px;font-size:11px;font-weight:750;color:#cbd5e1}#v-grc .zs .zs-dna{display:flex;gap:6px;flex-wrap:wrap;margin:9px 0}#v-grc .zs .zs-decision{border-left:4px solid var(--accent,#93c5fd)}#v-grc .zs .zs-decision p{margin:6px 0}#v-grc .zs .zs-tablewrap{overflow-x:auto;max-width:100%}#v-grc .zs table{width:100%;border-collapse:collapse;font-size:12px;min-width:580px}#v-grc .zs th{text-align:left;color:#b9c9e2;font-size:10px;text-transform:uppercase;letter-spacing:.4px;background:#1a293f;padding:12px 10px;white-space:normal}#v-grc .zs td{padding:12px 10px;border-bottom:1px solid #33425a;vertical-align:top}#v-grc .zs .zs-heat{display:grid;grid-template-columns:28px repeat(5,minmax(0,1fr));gap:5px;margin:14px 0 7px;align-items:stretch}#v-grc .zs .zs-cell{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:8px;font-size:12px;border:1px solid #4b5563;font-weight:750;color:#b8c5d9;position:relative}#v-grc .zs button.zs-cell{cursor:pointer;padding:2px;font:inherit;font-weight:850}#v-grc .zs button.zs-cell[aria-pressed=true]{outline:2px solid #fff;outline-offset:1px}#v-grc .zs .zs-cell small{position:absolute;top:3px;left:4px;font-size:9px;color:#b6c1d3}#v-grc .zs .zs-bubble{border:1px solid currentColor;border-radius:999px;background:#0e1728;padding:5px 9px;font-size:15px}#v-grc .zs .zs-axis{display:grid;place-items:center;color:#a7b9d5;font-size:10px}#v-grc .zs .zs-control{display:flex;flex-direction:column;gap:5px;padding:12px;border:1px solid #3b4b64;border-radius:10px;background:#142238}#v-grc .zs .zs-control strong{font-size:13px;color:#e3eafe}#v-grc .zs .zs-control [data-grc-control-value]{font-size:11px;font-weight:800;color:#c4b5fd}#v-grc .zs .zs-chart{width:100%;max-width:650px;display:block;margin:5px auto}#v-grc .zs .zs-line{padding:10px 0;border-bottom:1px solid #35445c}#v-grc .zs .zs-line:last-child{border:0}#v-grc .zs details.zs-method{margin-top:14px;padding:12px;border:1px solid #35445d;border-radius:10px;color:#b8c6dc}#v-grc .zs summary{cursor:pointer;font-weight:750}#v-grc .zs .zs-risk-list{max-height:430px;overflow:auto;display:grid;gap:7px;padding:3px}#v-grc .zs .zs-risk-list button{display:block;width:100%}#v-grc .zs .zs-tip{border:1px solid #6b7293;background:#1c2943;border-radius:10px;padding:12px;margin-top:12px}#v-grc .zs .zs-empty{color:#a7b9d5;padding:12px;border:1px dashed #46566e;border-radius:10px}
+@media(max-width:1050px){#v-grc .zs .zs-four{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:720px){#v-grc .zs .zs-two,#v-grc .zs .zs-four{grid-template-columns:1fr}#v-grc .zs .zs-nav .zs-btn{flex:1 1 43%}#v-grc .zs .zs-panel{padding:12px}#v-grc .zs .zs-cell{min-height:39px}}
+`;
+  const root=el('section','zs',null,host),header=el('header','zs-header',null,root),title=el('div','',null,header);
+  el('div','zs-kicker','ZACKY / GOVERNANCE · RISK · COMPLIANCE',title);el('h2','', 'GRC Executive Intelligence Command Center',title);note(title,L('Protección corporativa · Evidencias · Gobierno · Decisiones','Corporate protection · Evidence · Governance · Decisions'));
+  const scope=el('div','zs-scope',null,header);el('div','zs-label',L('Alcance de consulta','Query scope'),scope);el('strong','',projects.length+' '+L('proyectos seleccionados','selected projects'),scope);note(scope,new Intl.DateTimeFormat(en?'en-GB':'es-ES',{dateStyle:'medium'}).format(new Date()));
+  const source=mark(el('div','zs-source',L('Preparando fuentes autorizadas…','Preparing authorized sources…'),root),'source');source.setAttribute('role','status');
+  const nav=el('nav','zs-nav',null,root);nav.setAttribute('aria-label',L('Áreas GRC','GRC areas'));const content=el('div','zs-stack',null,root);
+  const areas=[['overview',L('Resumen ejecutivo','Executive overview')],['risk',L('Mapa de riesgos','Risk map')],['decisions',L('Decision DNA','Decision DNA')],['controls',L('Controles','Control assurance')],['compliance',L('Cumplimiento','Compliance')],['governance',L('Gobierno y evidencias','Governance & evidence')],['trend',L('Vigilancia temprana','Early warning')]];
+  const panes=new Map(),buttons=new Map();function show(key){panes.forEach((v,k)=>v.hidden=k!==key);buttons.forEach((b,k)=>b.setAttribute('aria-pressed',String(k===key)));}
+  for(const [k,l] of areas){const b=btn(nav,l,()=>show(k));buttons.set(k,b);const p=el('div','zs-stack',null,content);panes.set(k,p);}show('overview');
+  const overview=panes.get('overview'),riskPane=panes.get('risk'),decisionPane=panes.get('decisions'),controlPane=panes.get('controls'),compPane=panes.get('compliance'),govPane=panes.get('governance'),trendPane=panes.get('trend');
+  const brief=panel(overview,'GRC BRIEFING',null);brief.classList.add('zs-hero');const headline=el('h3','',L('Validando evidencia del portafolio','Validating portfolio evidence'),brief),briefText=note(brief,L('Las cifras se mostrarán al confirmar las fuentes.','Figures appear after sources are confirmed.'));
+  const tiles=grid(overview,'zs-four');function kpi(p,label,color){const a=el('div','zs-panel',null,p);el('div','zs-label',label,a);const val=el('strong','zs-value','—',a);val.style.color=color;const sub=note(a,L('Pendiente de consulta','Awaiting query'));return (v,s)=>{val.textContent=String(v);sub.textContent=String(s);};}
+  const setCritical=kpi(tiles,L('Señales críticas de coste','Critical cost signals'),C.red),setExposure=kpi(tiles,L('Sobrecoste proyectado','Projected cost overrun'),C.amber),setOverdue=kpi(tiles,L('Tareas vencidas','Overdue tasks'),C.amber),setCoverage=kpi(tiles,L('Cobertura de auditoría','Audit query coverage'),C.cyan);
+  // Exact hooks expected by the existing evidence renderer (5 metrics, 8 controls, 3 tables).
+  const evidencePanel=panel(compPane,'COMPLIANCE COMMAND DECK',L('Cobertura operativa y documental','Operational and documentary coverage'));
+  note(evidencePanel,L('Estos indicadores describen datos y consultas; no certifican cumplimiento normativo.','These metrics describe data and queries; they do not certify regulatory compliance.'));
+  const eg=grid(evidencePanel);const metricNames=[L('Evidencia histórica','Historical evidence'),L('Campos básicos de tareas','Basic task fields'),L('Eficiencia de costes · CPI','Cost efficiency · CPI'),L('Rendimiento del plan · SPI','Plan performance · SPI'),L('Cobertura documental','Documentation coverage')];
+  metricNames.forEach(l=>{const a=mark(el('div','zs-panel',null,eg),'metric');el('div','zs-label',l,a);mark(el('strong','zs-value','—',a),'value');mark(note(a,na),'sub');mark(el('i','',null,el('div','zs-bar',null,a)),'bar');});
+  const covLine=el('div','zs-row',null,evidencePanel);el('span','zs-muted',L('Proyectos consultados en auditoría','Projects queried for audit'),covLine);mark(el('strong','','—',covLine),'coverage');
+  const cpanel=panel(controlPane,'CONTROL ASSURANCE',L('Cobertura de evidencia, no eficacia certificada','Evidence coverage, not certified effectiveness'));
+  const ctrlSummary=mark(el('strong','zs-value','—',cpanel),'controls');note(cpanel,L('Los ocho ámbitos existentes se conservan. Una consulta disponible no prueba que el control sea eficaz.','The eight existing areas are retained. An available query does not prove a control is effective.'));
+  const ctrlGraphic=el('div','zs-row',null,cpanel),ctrlGrid=grid(cpanel,'zs-four');
+  const ctrlNames=['Audit log','Snapshots','RBAC','HTTPS','Backups','DR','SOC 2','GDPR'];
+  ctrlNames.forEach(name=>{const a=mark(el('article','zs-control',null,ctrlGrid),'control');el('strong','',name,a);mark(el('span','',L('NO VERIFICADO','NOT VERIFIED'),a),'control-value');mark(note(a,na),'control-desc');});
+  const controlActions=panel(controlPane,'ASSURANCE AGENDA',L('Prioridades de verificación','Verification priorities'));const controlsDetail=el('div','zs-stack',null,controlActions);
+  const domainPanel=panel(compPane,'COMPLIANCE EVIDENCE MAP',L('Dominios y próxima verificación','Domains and next verification'));const domainsBody=el('div','zs-stack',null,domainPanel);note(domainsBody,na);
+  const obligations=panel(compPane,'REGULATORY & POLICY SCOPE',L('Obligaciones y excepciones','Obligations and exceptions'));note(obligations,L('No existe en esta fuente un registro de obligaciones legales, vencimientos regulatorios o excepciones aprobadas. Solicitar a GRC el inventario aplicable antes de declarar cumplimiento o incumplimiento.','This source has no register of legal obligations, regulatory deadlines or approved exceptions. Request the applicable inventory from GRC before declaring compliance or noncompliance.'));
+  const governanceSummary=panel(govPane,'GOVERNANCE & ACCOUNTABILITY',L('Autoridad, seguimiento y trazabilidad','Authority, follow-up and traceability'));
+  note(governanceSummary,L('Las decisiones documentadas se mantienen separadas de las sugerencias del Decision DNA. Solicitante no equivale a aprobador; verificación local no equivale a auditoría independiente.','Documented decisions are separate from Decision DNA suggestions. Requester is not approver; local verification is not independent audit.'));
+  function evidenceTable(p,n,title,headers){const a=panel(p,'EVIDENCE REGISTER',title),w=el('div','zs-tablewrap',null,a),t=el('table','tbl',null,w),r=el('tr','',null,el('thead','',null,t));headers.forEach(h=>el('th','',h,r));const body=mark(el('tbody','',null,t),'table',n),d=el('td','',na,el('tr','',null,body));d.colSpan=headers.length;return a;}
+  const dtable=evidenceTable(govPane,0,L('Registro de decisiones','Decision record'),en?['Date','Decision','Responsible','CPI','Reason / Blocker','Previous alert','Executed']:['Fecha','Decisión','Responsable','CPI','Motivo / bloqueo','Alerta previa','Ejecutada']);note(dtable,L('CPI histórico previo; alerta contextual, no causal.','Prior historical CPI; contextual alert, not causal.'));
+  const atable=evidenceTable(govPane,1,L('Alertas de agentes y seguimiento','Agent alerts and follow-up'),en?['Date','Alert','Recipients','Result']:['Fecha','Alerta','Destinatarios','Resultado']);mark(note(atable,L('Una notificación activa no prueba que haya sido ignorada.','An active notification does not prove it was ignored.')),'alert-note');
+  evidenceTable(govPane,2,L('Mapa de autoridad y acción','Authority and action map'),en?['Person / project','Recorded responsibility','Assigned tasks','Actions and tracking']:['Persona / proyecto','Responsabilidad registrada','Tareas asignadas','Acciones y seguimiento']);
+  const audit=panel(govPane,'AUDIT TRAIL',L('Últimos eventos de auditoría','Latest audit events'));mark(el('div','',na,audit),'audit');
+  const overviewBody=el('div','zs-stack',null,overview),riskBody=el('div','zs-stack',null,riskPane),decisionBody=el('div','zs-stack',null,decisionPane),trendBody=el('div','zs-stack',null,trendPane);
+  [overviewBody,riskBody,decisionBody,trendBody].forEach(x=>note(x,L('Esperando fuentes autorizadas.','Waiting for authorized sources.')));
+  const taskRow=grid(governanceSummary,'zs-four');[L('Tareas vencidas','Overdue tasks'),L('Tareas sin asignar','Unassigned tasks'),L('Señales críticas de coste (proyectos)','Critical cost signals (projects)')].forEach((l,i)=>{const a=el('div','zs-panel',null,taskRow);el('div','zs-label',l,a);mark(el('strong','zs-value','—',a),'task-count',i);});
+  const method=el('details','zs-method',null,root);el('summary','',L('Metodología, alcance y límites','Method, scope and limits'),method);note(method,L('Coste CPI < 0,95; plan SPI < 0,90; horas CPIH < 0,95: umbrales existentes. Las posiciones 4×4 y 3×4 son reglas orientativas heredadas, no probabilidades medidas. El sobrecoste usa solo max(0, EAC − BAC) por proyecto evaluable, sin sumar desviaciones de calendario ni horas. Las acciones y plazos son sugerencias, no aprobaciones. No se crean datos ni se solicitan consultas nuevas.','Cost CPI < 0.95; plan SPI < 0.90; hours CPIH < 0.95: existing thresholds. 4×4 and 3×4 positions are inherited indicative rules, not measured probabilities. Overrun uses only max(0, EAC − BAC) per assessable project, excluding schedule and hours to avoid double counting. Actions and deadlines are suggestions, not approvals. No new records or queries are created.'));
+  function fill(o,demo=false){
+    if(!root.isConnected)return;
+    // o is provided only by the existing engine after authorization and scope validation.
+    const raw=demo?projects:o.selected.map(x=>x.raw),q=demo?E.quality(raw):o.quality;
+    const risks=[],byCost=[],unknownCost=[],names=new Map(raw.map(p=>[String(p.id),p]));
+    const add=(p,kind,label,priority,score,impact,prob,evidence,exposure,action,owner,when,amount=null)=>risks.push({name:String(p.name||L('Proyecto','Project')),id:String(p.id),kind,label,priority,score,impact,prob,evidence,exposure,action,owner,when,amount});
+    for(const p of projects){
+      const rp=names.get(String(p.id));if(!rp)continue;
+      const m=evmFor(p),h=evmHoursFor(p),t=Array.isArray(rp.tasks)?rp.tasks.filter(x=>x&&typeof x==='object'):[];
+      const costOK=[m.BAC,m.AC,m.EV,m.CPI,m.VAC,m.EAC].every(valid)&&m.BAC>0&&m.AC>0&&m.CPI>0&&m.EV>=0;
+      if(costOK)byCost.push(Math.max(0,-m.VAC));else unknownCost.push(p);
+      if(E.costRisk(m))add(p,'cost',L('Desviación de costes','Cost variance'),1,16,4,4,'CPI '+idx(m.CPI)+' · BAC '+eur(m.BAC)+' · EAC '+(costOK?eur(m.EAC):L('No estimable','Not estimable')),costOK?eur(Math.max(0,-m.VAC)):L('No estimable','Not estimable'),L('Revisar el coste al cierre, validar partidas y solicitar un plan de recuperación.','Review cost at completion, validate cost items and request a recovery plan.'),'CFO / PMO',L('48 h sugeridas','48 h suggested'),costOK?Math.max(0,-m.VAC):null);
+      if(E.scheduleRisk(m))add(p,'plan',L('Desviación de valor frente al plan','Value variance against plan'),2,12,3,4,'SPI '+idx(m.SPI)+' · SV '+eur(m.SV),L('No se suma al sobrecoste','Not added to cost overrun'),L('Contrastar compromisos, dependencias y capacidad antes de decidir una recuperación.','Review commitments, dependencies and capacity before deciding recovery.'),'COO / PMO',L('7 días sugeridos','7 days suggested'));
+      if(E.hoursRisk(h))add(p,'hours',L('Desviación de esfuerzo','Effort variance'),2,12,3,4,'CPIH '+idx(h.CPIH)+' · '+num(h.earnedHours)+' / '+num(h.totalLogged)+' h',valid(h.EACH)&&valid(h.totalEstimated)&&h.CPIH>0?num(Math.max(0,h.EACH-h.totalEstimated))+' h '+L('proyectadas','projected'):L('No estimable','Not estimable'),L('Auditar horas registradas y avance ganado; confirmar esfuerzo pendiente.','Audit logged and earned hours; confirm remaining effort.'),'COO / PMO',L('72 h sugeridas','72 h suggested'));
+      const due=t.filter(x=>E.overdue(x)),unassigned=t.filter(x=>E.unassigned(x)&&!['completed','completada','completado','done','cancelled','canceled','cancelada','cancelado'].includes(String(x.status||'').toLowerCase())&&!(Number(x.progress)>=100));
+      const taskNames=xs=>xs.slice(0,3).map(x=>String(x.name||x.description||L('Tarea sin nombre','Unnamed task')).slice(0,100)).join(' · ')+(xs.length>3?' · +'+(xs.length-3):'');
+      if(due.length)add(p,'due',L('Compromisos vencidos','Overdue commitments'),2,null,null,null,due.length+' '+L('tareas vencidas en los datos consultados','overdue tasks in queried data')+' · '+taskNames(due),L('Impacto económico no cuantificado','Financial impact not quantified'),L('Validar fechas, responsables y plan de recuperación de las tareas vencidas.','Validate dates, owners and recovery plan for overdue tasks.'),'COO / PMO',L('24 h sugeridas','24 h suggested'));
+      if(unassigned.length)add(p,'owner',L('Brecha de asignación','Assignment gap'),3,null,null,null,unassigned.length+' '+L('tareas pendientes sin responsable informado','pending tasks without reported assignee')+' · '+taskNames(unassigned),L('Impacto no cuantificado','Impact not quantified'),L('Revisar la asignación y confirmar responsables; no implica ausencia de gobierno.','Review assignments and confirm owners; does not establish a governance failure.'),'PMO',L('72 h sugeridas','72 h suggested'));
+      if(['bloqueado','blocked'].includes(String(rp.status||'').trim().toLowerCase()))add(p,'blocked',L('Bloqueo operativo registrado','Recorded operational block'),2,null,null,null,L('Estado del proyecto: bloqueado (registrado)','Project status: blocked (recorded)'),L('Impacto no cuantificado','Impact not quantified'),L('Identificar impedimento, dueño y condición para desbloquear; confirmar con el responsable.','Identify blocker, owner and release condition; confirm with the owner.'),'COO / PMO',L('24 h sugeridas','24 h suggested'));
+    }
+    risks.sort((a,b)=>a.priority-b.priority||(b.amount??-1)-(a.amount??-1)||a.name.localeCompare(b.name));const critical=risks.filter(r=>r.kind==='cost').length,exposure=byCost.reduce((s,n)=>s+n,0),coverage=demo?null:o.audit.length;
+    headline.textContent=!raw.length?L('Sin proyectos en esta selección','No projects in this selection'):critical?L('Priorizar la exposición financiera','Prioritize financial exposure'):risks.length?L('Atender señales operativas y de gobierno','Address operational and governance signals'):L('Sin señales en los umbrales evaluados','No signals at assessed thresholds');
+    headline.style.color=critical?C.red:risks.length?C.amber:C.blue;
+    briefText.textContent=risks.length+' '+L('señales observables en ','observable signals in ')+raw.length+' '+L('proyectos. La evidencia de controles sigue siendo parcial; no es una certificación.','projects. Control evidence remains partial; this is not a certification.')+(demo?' · DEMO':'');
+    setCritical(critical,L('Regla CPI < 0,95; no riesgo formal registrado','CPI < 0.95 rule; not a formal registered risk'));
+    setExposure(byCost.length?eur(exposure):L('No estimable','Not estimable'),byCost.length+'/'+raw.length+' '+L('proyectos evaluables · sin sumar plazo u horas','assessable projects · schedule and hours excluded')+(unknownCost.length?' · '+unknownCost.length+' '+L('sin cálculo','without estimate'):''));
+    setOverdue(q.overdue,L('Según estado y vencimiento de tareas','Based on task status and due date'));
+    setCoverage(coverage===null?'DEMO':coverage+'/'+raw.length,L('Consultas disponibles, no auditoría completa','Available queries, not a complete audit'));
+    const ct=host.querySelector('[data-grc-task-count="2"]');if(ct)ct.textContent=String(critical);
+    function priority(r){return r.priority===1?[L('CRÍTICA','CRITICAL'),C.red]:r.priority===2?[L('ALTA','HIGH'),C.amber]:[L('ATENCIÓN','ATTENTION'),C.blue];}
+    function dna(p,r){const [label,color]=priority(r),box=el('div','zs-dna',null,p);for(const [t,c] of [[label,color],[r.when,C.amber],[r.score===null?L('Evidencia: tareas consultadas','Evidence: queried tasks'):L('Evidencia: indicador calculado','Evidence: calculated metric'),C.cyan],[L('Responsable sugerido','Suggested owner')+': '+r.owner,C.purple]]){const x=el('span','zs-chip',t,box);x.style.color=c;} }
+    function decisionCard(p,r){const x=el('article','zs-panel zs-decision',null,p);x.style.setProperty('--accent',priority(r)[1]);el('div','zs-kicker',r.name,x);el('h3','',r.label,x);dna(x,r);el('strong','',r.evidence,x);el('p','zs-muted',r.exposure,x);el('p','',r.action,x);note(x,r.priority===1?L('Escalado a dirección sugerido si no se valida la recuperación; ninguna aprobación ejecutada.','Escalation to leadership suggested if recovery is not validated; no approval executed.'):L('No hay aprobación ni escalado ejecutado.','No approval or escalation has been executed.'));const b=btn(x,r.kind==='cost'?L('Ver CFO','View CFO'):L('Ver COO','View COO'),()=>{const t=document.querySelector('#tabs .tab[data-tab="'+(r.kind==='cost'?'cfo':'coo')+'"]');if(t&&!t.disabled)t.click();});return x;}
+    const empty=(p,t)=>el('p','zs-empty',t,p);
+    function matrix(p,list){
+      const a=panel(p,'RISK HEAT INTELLIGENCE',L('Matriz 5×5 · clasificación orientativa','5×5 matrix · indicative classification'));note(a,L('Impacto y probabilidad son categorías de reglas heredadas; no son mediciones. Celdas con número = señales agrupadas.','Impact and probability are inherited rule categories, not measurements. Numbered cells contain grouped signals.'));
+      const g=el('div','zs-heat',null,a),cellButtons=[],selected=el('div','zs-tip',L('Selecciona una celda con señales.','Select a cell with signals.'),a);
+      function inspect(arr){selected.replaceChildren();if(!arr.length){note(selected,L('No hay señales en esta celda.','No signals in this cell.'));return;}for(const r of arr){const v=el('div','zs-line',null,selected);el('strong','',r.name+' · '+r.label,v).style.color=priority(r)[1];note(v,r.evidence+' · '+r.exposure);note(v,r.owner+' · '+r.when);}}
+      for(let impact=5;impact>=1;impact--){el('span','zs-axis',String(impact),g);for(let prob=1;prob<=5;prob++){const score=impact*prob,arr=list.filter(r=>r.impact===impact&&r.prob===prob),b=el(arr.length?'button':'div','zs-cell',null,g);const color=score>=15?C.red:score>=8?C.amber:C.green;b.style.background=color+'20';b.style.borderColor=color+'66';el('small','',score,b);if(arr.length){b.type='button';b.setAttribute('aria-pressed','false');b.setAttribute('aria-label',L('Impacto ','Impact ')+impact+L(', probabilidad orientativa ',', indicative probability ')+prob+' · '+arr.length+' '+L('señales','signals'));el('span','zs-bubble',arr.length,b).style.color=color;cellButtons.push(b);const activate=()=>{cellButtons.forEach(x=>x.setAttribute('aria-pressed',String(x===b)));inspect(arr);};b.addEventListener('click',activate);b.addEventListener('focus',activate);b.addEventListener('pointerenter',activate);}}}
+      el('span','zs-axis','',g);for(let i=1;i<=5;i++)el('span','zs-axis',String(i),g);note(a,L('Vertical: impacto · Horizontal: probabilidad orientativa','Vertical: impact · Horizontal: indicative probability'));const first=list.find(r=>r.score!==null);if(first)inspect(list.filter(r=>r.score===first.score));else note(a,L('No hay señales EVM clasificables en la matriz.','No EVM signals to classify in the matrix.'));
+      return a;
+    }
+    overviewBody.replaceChildren();const ov=grid(overviewBody,'zs-two');ov.style.alignItems='start';matrix(ov,risks);const dp=panel(ov,'DECISION DNA',L('Agenda prioritaria','Priority agenda'));if(risks.length){const previews=el('div','zs-stack',null,dp);risks.slice(0,2).forEach(r=>decisionCard(previews,r));}else empty(dp,L('Sin recomendaciones por desviaciones en los umbrales evaluados. Revisar cobertura de evidencia antes de concluir que no hay riesgo.','No variance recommendations at assessed thresholds. Review evidence coverage before concluding there is no risk.'));btn(dp,L('Abrir todas las decisiones','Open all decisions'),()=>show('decisions'));
+    const quick=panel(overviewBody,'ASSURANCE & GOVERNANCE',L('Qué falta verificar','What remains to verify'));const quickGrid=grid(quick);const a=el('div','zs-panel',null,quickGrid);el('div','zs-label',L('Evidencias históricas','Historical evidence'),a);el('strong','zs-value',demo?'DEMO':o.snapshots.length+'/'+raw.length,a);note(a,L('Consultas históricas disponibles (30 días)','Available historical queries (30 days)'));btn(a,L('Ver vigilancia','View monitoring'),()=>show('trend'));const b=el('div','zs-panel',null,quickGrid);el('div','zs-label',L('Tareas sin asignar','Unassigned tasks'),b);el('strong','zs-value',q.unassigned,b).style.color=C.amber;note(b,L('Revisar asignación de responsabilidades','Review assignment of responsibilities'));btn(b,L('Ver gobierno','View governance'),()=>show('governance'));const c=el('div','zs-panel',null,quickGrid);el('div','zs-label',L('Alertas de agentes','Agent alerts'),c);const groups=demo?null:o.alerts?E.groupAlerts(o.alerts.rows):null;el('strong','zs-value',groups===null?'—':groups.filter(g=>g.active>0).length,c);note(c,L('Grupos con registros activos en la muestra; no implica alertas ignoradas','Groups with active records in sample; not proof of ignored alerts'));btn(c,L('Ver evidencias','View evidence'),()=>show('governance'));
+    riskBody.replaceChildren();const rg=grid(riskBody,'zs-two');rg.style.alignItems='start';matrix(rg,risks);const detail=panel(rg,'RISK INTELLIGENCE',L('Explorar señales','Explore signals')),filters=el('div','zs-nav',null,detail),list=el('div','zs-risk-list',null,detail),riskDetail=el('div','zs-tip',null,detail);function choose(r){riskDetail.replaceChildren();el('strong','',r.name+' · '+r.label,riskDetail).style.color=priority(r)[1];dna(riskDetail,r);note(riskDetail,r.evidence);note(riskDetail,r.exposure);el('p','',r.action,riskDetail);note(riskDetail,r.score===null?L('Hallazgo operativo sin probabilidad o impacto formal asignados.','Operational finding without formal probability or impact assigned.'):L('Puntuación orientativa: ','Indicative score: ')+r.score+'/25');}
+    const fbs=[];function filter(k){list.replaceChildren();riskDetail.replaceChildren();const items=risks.filter(r=>k==='all'||r.kind===k);fbs.forEach(([b,v])=>b.setAttribute('aria-pressed',String(v===k)));if(!items.length){empty(list,L('Sin señales en este filtro.','No signals in this filter.'));return;}items.forEach(r=>{const x=btn(list,r.name+' · '+r.label,()=>choose(r));x.style.borderLeft='4px solid '+priority(r)[1];x.addEventListener('focus',()=>choose(r));x.addEventListener('pointerenter',()=>choose(r));});choose(items[0]);}
+    for(const [k,l] of [['all',L('Todas','All')],['cost',L('Costes','Costs')],['plan',L('Plan','Plan')],['hours',L('Esfuerzo','Effort')],['due',L('Vencimientos','Due dates')],['owner',L('Asignación','Assignment')],['blocked',L('Bloqueos','Blocks')]])fbs.push([btn(filters,l,()=>filter(k)),k]);filter('all');
+    decisionBody.replaceChildren();const de=panel(decisionBody,'GRC DECISION DNA',L('Decisiones sugeridas, con evidencia y prioridad','Suggested decisions, evidence and priority'));note(de,L('Los plazos y responsables son recomendaciones, no obligaciones ni asignaciones registradas.','Deadlines and owners are recommendations, not recorded obligations or assignments.'));const dg=grid(de);risks.forEach(r=>decisionCard(dg,r));if(!risks.length)empty(dg,L('Sin señales que activen las reglas de intervención.','No signals triggering intervention rules.'));
+    const alertAgenda=panel(decisionBody,'AGENT EVIDENCE',L('Alertas registradas que requieren revisión','Recorded alerts requiring review'));const active=groups===null?null:groups.filter(g=>g.active>0);if(active===null)note(alertAgenda,L('Fuente de alertas no disponible. No se presume ausencia de alertas.','Alert source unavailable. Absence of alerts is not assumed.'));else if(!active.length)note(alertAgenda,L('No hay grupos con registros activos en la muestra consultada.','No groups with active records in the queried sample.'));else{for(const g of active.slice(0,10)){const x=el('div','zs-line',null,alertAgenda),a=g.latest||{};el('strong','',String(a.regla||L('Alerta','Alert'))+' · '+String(a.proyectoNombre||L('Proyecto de la muestra','Project in sample')),x);note(x,g.active+' '+L('registros activos; verificar respuesta. No prueba que hayan sido ignorados.','active records; verify response. Not proof of being ignored.'));if(a.mensaje)note(x,String(a.mensaje).slice(0,250));}if(active.length>10)note(alertAgenda,L('Mostrando 10 grupos; consultar el registro para ampliar.','Showing 10 groups; consult the register for more.'));}btn(alertAgenda,L('Ver registro de alertas','View alert register'),()=>show('governance'));
+    const verify=panel(decisionBody,'ASSURANCE DECISION',L('Confirmar protección y cumplimiento','Confirm protection and compliance'));note(verify,L('Solicitar evidencia de respaldos, recuperación ante desastres, auditorías externas y privacidad; validar el inventario de obligaciones. Los estados no verificados no constituyen incumplimientos confirmados.','Request evidence for backups, disaster recovery, external audits and privacy; validate the obligations register. Unverified states are not confirmed violations.'));btn(verify,L('Ver controles y evidencia','View controls and evidence'),()=>show('controls'));
+    ctrlGraphic.replaceChildren();const chartBox=el('div','',null,ctrlGraphic);chartBox.style.flex='0 1 180px';const observed=demo?null:2+(o.audit.some(x=>x.rows.length)?1:0)+(o.snapshots.some(x=>x.rows.length)?1:0);const svg=sv('svg',{viewBox:'0 0 170 150',class:'zs-chart',role:'img','aria-label':L('Ámbitos con alguna evidencia parcial','Areas with some partial evidence')},chartBox);sv('circle',{cx:85,cy:72,r:52,fill:'none',stroke:'#33435d','stroke-width':12},svg);if(observed!==null)sv('circle',{cx:85,cy:72,r:52,fill:'none',stroke:C.cyan,'stroke-width':12,'stroke-dasharray':(2*Math.PI*52*observed/8)+' '+(2*Math.PI*52),'stroke-linecap':'round',transform:'rotate(-90 85 72)'},svg);sv('text',{x:85,y:78,'text-anchor':'middle',fill:'#eef3ff','font-size':26,'font-weight':800},svg,observed===null?'DEMO':observed+'/8');sv('text',{x:85,y:98,'text-anchor':'middle',fill:C.muted,'font-size':10},svg,L('Evidencia parcial','Partial evidence'));const explanation=el('div','',null,ctrlGraphic);explanation.style.flex='1 1 240px';el('h3','',L('Confianza basada en evidencia, no en apariencia','Confidence based on evidence, not appearance'),explanation);note(explanation,L('El gráfico cuenta ámbitos con alguna evidencia: acceso autorizado, HTTPS observado y, si existen registros, auditoría e históricos. No mide eficacia ni certificación.','The chart counts areas with some evidence: authorized access, observed HTTPS and, where records exist, audit and history. It measures neither effectiveness nor certification.'));
+    domainsBody.replaceChildren();const domainGrid=grid(domainsBody,'zs-two');for(const [title,ids,action] of [[L('Trazabilidad','Traceability'),[0,1],L('Validar cobertura y continuidad de auditoría e históricos.','Validate audit and history coverage and continuity.')],[L('Acceso y comunicación','Access and communication'),[2,3],L('Verificar roles y configuración de seguridad; consulta autorizada no es auditoría.','Verify roles and security configuration; authorized read is not an audit.')],[L('Continuidad','Continuity'),[4,5],L('Solicitar prueba de respaldo y recuperación.','Request backup and recovery evidence.')],[L('Aseguramiento y privacidad','Assurance and privacy'),[6,7],L('Confirmar alcance normativo, evidencia y revisión responsable.','Confirm regulatory scope, evidence and accountable review.')]]){const x=el('div','zs-panel',null,domainGrid);el('h3','',title,x);for(const i of ids){const n=ctrlGrid.children[i].querySelector('[data-grc-control-value]');note(x,ctrlNames[i]+' · '+(n?n.textContent:na));}note(x,action);}note(domainsBody,L('No se asigna un porcentaje de cumplimiento por dominio sin inventario y evidencia de obligaciones.','No domain compliance percentage is assigned without an obligations inventory and evidence.'));
+    controlsDetail.replaceChildren();for(const [t,s] of [[L('Respaldos y recuperación','Backups and recovery'),L('Confirmar ejecución, retención y prueba de restauración.','Confirm execution, retention and restore test.')],[L('Auditoría y privacidad','Audit and privacy'),L('Solicitar evidencia aplicable, alcance y responsable; no afirmar SOC 2 ni GDPR sin revisión.','Request applicable evidence, scope and owner; do not assert SOC 2 or GDPR without review.')]]){const x=el('div','zs-line',null,controlsDetail);el('strong','',t,x);note(x,s);}
+    trendBody.replaceChildren();const hist=panel(trendBody,'EARLY WARNING · 30 DAYS',L('Evolución observada de CPI','Observed CPI evolution'));note(hist,L('Solo snapshots existentes, con fecha única y AC positivo. Se muestran observaciones por proyecto, no una proyección ni un histórico de riesgos. No hay datos de 60/90 días en la consulta actual.','Only existing snapshots with a unique date and positive AC. Observations per project, not a forecast or risk history. The current query has no 60/90-day data.'));
+    const series=demo?[]:o.snapshots.map(x=>{const seen=new Map();for(const s of x.rows){if(!s||typeof s.fecha!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(s.fecha)||!valid(s.CPI)||s.CPI<0||!valid(s.AC)||s.AC<=0)continue;const ms=Date.parse(s.fecha+'T00:00:00Z');if(!valid(ms)||new Date(ms).toISOString().slice(0,10)!==s.fecha)continue;const arr=seen.get(s.fecha)||[];arr.push({date:s.fecha,ms,cpi:s.CPI});seen.set(s.fecha,arr);}return {name:x.p.name,rows:Array.from(seen.values()).filter(a=>a.length===1).map(a=>a[0]).sort((a,b)=>a.ms-b.ms)};}).filter(x=>x.rows.length);
+    if(!series.length)empty(hist,L('No hay observaciones históricas válidas disponibles en la muestra. No se dibuja una tendencia ficticia.','No valid historical observations in the sample. No artificial trend is drawn.'));
+    else{const select=el('select','zs-btn',null,hist);select.setAttribute('aria-label',L('Proyecto para histórico','Project for history'));series.forEach((s,i)=>{const x=el('option','',s.name,select);x.value=String(i);});const output=el('div','',null,hist);function drawHistory(){output.replaceChildren();const a=series[Number(select.value)]||series[0],rs=a.rows,first=rs[0],last=rs[rs.length-1];el('h3','',a.name,output);note(output,rs.length+' '+L('observaciones válidas','valid observations')+' · '+first.date+' → '+last.date);const plot=sv('svg',{viewBox:'0 0 480 205',class:'zs-chart',role:'img','aria-label':L('Observaciones históricas de CPI','Historical CPI observations')},output);const max=Math.max(1.2,...rs.map(x=>x.cpi))*1.12,x=v=>rs.length===1?252:44+(v-first.ms)/Math.max(1,last.ms-first.ms)*410,y=v=>164-140*v/max;for(let i=0;i<5;i++){const v=max*i/4;sv('line',{x1:44,x2:454,y1:y(v),y2:y(v),stroke:'#35465e'},plot);sv('text',{x:38,y:y(v)+4,'text-anchor':'end',fill:C.muted,'font-size':10},plot,num(v));}sv('line',{x1:44,x2:454,y1:y(1),y2:y(1),stroke:C.amber,'stroke-dasharray':'5 5'},plot);if(rs.length>1)sv('polyline',{points:rs.map(v=>x(v.ms)+','+y(v.cpi)).join(' '),fill:'none',stroke:C.cyan,'stroke-width':2.5},plot);for(const v of rs){const point=sv('circle',{cx:x(v.ms),cy:y(v.cpi),r:4.5,fill:C.cyan,stroke:'#fff',tabindex:0},plot);sv('title',{},point,v.date+' · CPI '+idx(v.cpi));}sv('text',{x:44,y:187,fill:C.muted,'font-size':10},plot,first.date);sv('text',{x:454,y:187,'text-anchor':'end',fill:C.muted,'font-size':10},plot,last.date);note(output,rs.length>1?L('Variación entre primera y última observación: ','Change between first and last observation: ')+num(last.cpi-first.cpi):L('Una observación: no permite determinar tendencia.','One observation: trend cannot be determined.'));}select.addEventListener('change',drawHistory);drawHistory();}
+    const early=panel(trendBody,'EARLY WARNING ACTIONS',L('Señales para seguimiento','Signals to monitor'));for(const r of risks.filter(r=>['due','plan','cost','blocked'].includes(r.kind))){const x=el('div','zs-line',null,early);el('strong','',r.name+' · '+r.label,x);note(x,r.evidence+' · '+r.when);}if(!risks.some(r=>['due','plan','cost','blocked'].includes(r.kind)))note(early,L('Sin señales de estos tipos en los umbrales evaluados.','No signals of these types at assessed thresholds.'));
   }
-  if(ZackyGrcEvidence359K3I.scheduleRisk(m)){
-    totalRiesgosMedios++;
-    totalExposicion += p.budget * (1 - m.SPI);
-  }
-});
-
-// Sin evidencia de auditoría, no certificar cumplimiento.
-var unknown = isEn?'NOT VERIFIED':'NO VERIFICADO';
-var cumplimientoPromedio = unknown;
-totalControlesActivos = unknown;
-function escGrc(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-html+='<div class="hero" style="background:linear-gradient(135deg,rgba(139,92,246,0.1),rgba(6,182,212,0.05));border:1px solid rgba(139,92,246,0.25);"><div class="hero-grid"><div><h2>'+(isEn?'Governance & Compliance · ISO 31000':'Governance & Compliance · ISO 31000')+'</h2><p>'+(isEn?'Operational evidence and risk estimates. Cost/schedule subtotal excludes unquantifiable items and hour estimates. No base means not assessable.':'Evidencia operativa y riesgos estimados. El subtotal coste/plazo excluye importes no estimables y estimaciones de horas. Sin base de cálculo no se clasifica el riesgo.')+'</p></div><div class="hero-stats" style="grid-template-columns:1fr 1fr;gap:10px;">'+
-statCard('<span data-grc-coverage>—</span>',(isEn?'AUDIT QUERY COVERAGE':'COBERTURA CONSULTA AUDITORÍA'), 'y')+
-statCard(String(totalRiesgosCriticos),(isEn?'CRITICAL COST ESTIMATES':'ESTIMACIONES CRÍTICAS DE COSTE'), 'r')+
-statCard('<span data-grc-controls>'+unknown+'</span>',(isEn?'CONTROL EVIDENCE':'EVIDENCIA DE CONTROLES'), 'y')+
-statCard(fEur(totalExposicion)+(noEstimable?' + —':''),(isEn?'ESTIMATED COST/SCHEDULE SUBTOTAL':'SUBTOTAL ESTIMADO COSTE/PLAZO'), totalExposicion>10000?'r':'g')+
-'</div></div></div>';
-html+='<div class="box" style="padding:12px 16px;color:#cbd5e1" role="status" data-grc-source>'+ (isEn?'Preparing evidence…':'Preparando evidencia…') +'</div>';
-// 2. CUMPLIMIENTO
-html+='<div class="box"><div class="box-t">💧 '+(isEn?'OPERATIONAL EVIDENCE · NO CERTIFICATION':'EVIDENCIA OPERATIVA · NO CERTIFICACIÓN')+'</div><div class="kpi-5" style="display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:0;">';
-var cumples = [
-{name:isEn?'Historical evidence':'Evidencia histórica'}, {name:isEn?'Complete Data':'Datos Completos'},
-{name:isEn?'Financial Control':'Control Financiero',sub:Number.isFinite(TOTALS.evm.CPI)?'CPI '+TOTALS.evm.CPI.toFixed(2):'—'},
-{name:isEn?'Schedule':'Cronograma',sub:Number.isFinite(TOTALS.evm.SPI)?'SPI '+TOTALS.evm.SPI.toFixed(2):'—'},
-{name:isEn?'Document coverage':'Cobertura documental'}
-].map(c=>({...c,icon:'—',val:'—',sub:(c.sub?c.sub+' · ':'')+unknown,color:'#94a3b8',pct:0}));
-cumples.forEach(function(c){
-html+='<div data-grc-metric style="background:rgba(255,255,255,0.03);border:1px solid '+c.color+'44;border-radius:12px;padding:14px;position:relative;overflow:hidden;">';
-html+='<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;"><span style="font-size:16px;">'+c.icon+'</span><span data-grc-value style="font-size:18px;font-weight:900;color:'+c.color+'">'+c.val+'</span></div>';
-html+='<div style="font-size:11px;font-weight:800;color:#fff;margin-bottom:2px;">'+c.name+'</div>';
-html+='<div data-grc-sub style="font-size:10px;color:#94a3b8;margin-bottom:8px;">'+c.sub+'</div>';
-html+='<div style="height:4px;background:rgba(255,255,255,0.1);border-radius:2px;overflow:hidden;"><div data-grc-bar style="height:100%;width:'+c.pct+'%;background:'+c.color+';"></div></div>';
-html+='</div>';
-});
-html+='</div></div>';
-
-// ============================================================
-// 3. DOS COLUMNAS: MAPA DE CALOR + TABLA DE RIESGOS (BILINGÜE)
-// ============================================================
-html+='<div style="display:grid;grid-template-columns:minmax(280px,28%) minmax(0,1fr);gap:18px;margin-bottom:18px;">';
-
-// ---------- COLUMNA IZQUIERDA: MAPA DE CALOR ----------
-html+='<div class="box" style="margin-bottom:0;">';
-html+='<div class="box-t">🔥 '+(isEn?'5X5 HEAT MAP (Impact vs Probability) · ESTIMATED':'MAPA DE CALOR 5X5 (Impacto vs Probabilidad) · ESTIMADO')+'</div>';
-
-var riesgosPosicionados = [];
-PROJECTS.forEach(function(p){
-  try {
-    var m = evmFor(p);
-    if(ZackyGrcEvidence359K3I.costRisk(m)){
-      riesgosPosicionados.push({nombre: (isEn?'Costs (€) - ':'Costos (€) - ')+p.name, score: 16, impacto: 4, probabilidad: 4, mit: (isEn?'Cost structure review':'Revisión de estructura de costos'), resp: 'CFO / PMO', exp: (ZackyGrcEvidence359K3I.costExposure(m)===null?(isEn?'Not estimable':'No estimable'):fEur(ZackyGrcEvidence359K3I.costExposure(m))), sev: (isEn?'CRITICAL':'CRÍTICO'), sevColor: '#ef4444', plazo: (isEn?'Suggested: 48h':'Sugerido: 48h'), estado: (isEn?'NOT VERIFIED':'NO VERIFICADO')});
-    }
-    var eh = null;
-    try { eh = evmHoursFor(p); } catch(e) { eh = null; }
-    if(ZackyGrcEvidence359K3I.hoursRisk(eh)){
-      riesgosPosicionados.push({nombre: (isEn?'Hours (h) - ':'Horas (h) - ')+p.name, score: 12, impacto: 3, probabilidad: 4, mit: (isEn?'Hours audit vs. progress':'Auditoría de horas registradas vs. avance'), resp: 'COO / PMO', exp: (ZackyGrcEvidence359K3I.hoursExposure(eh)===null?(isEn?'Not estimable':'No estimable'):fEur(ZackyGrcEvidence359K3I.hoursExposure(eh))), sev: (isEn?'MEDIUM':'MEDIO'), sevColor: '#fbbf24', plazo: (isEn?'Suggested: 72h':'Sugerido: 72h'), estado: (isEn?'NOT VERIFIED':'NO VERIFICADO')});
-    }
-    if(ZackyGrcEvidence359K3I.scheduleRisk(m)){
-      riesgosPosicionados.push({nombre: (isEn?'Schedule (SPI) - ':'Cronograma (SPI) - ')+p.name, score: 12, impacto: 3, probabilidad: 4, mit: (isEn?'Phase acceleration (fast-tracking)':'Aceleración de fases (fast-tracking)'), resp: 'COO / PMs', exp: fEur(p.budget * (1 - m.SPI)), sev: (isEn?'MEDIUM':'MEDIO'), sevColor: '#fbbf24', plazo: (isEn?'Suggested: 7d':'Sugerido: 7d'), estado: (isEn?'NOT VERIFIED':'NO VERIFICADO')});
-    }
-  } catch(e) { console.warn('Error en proyecto:', p.name); }
-});
-
-html+='<div style="display:flex;height:220px;position:relative;padding-left:50px;">';
-html+='<div style="position:absolute;left:0;top:0;bottom:0;display:flex;flex-direction:column;justify-content:space-around;font-size:9px;color:#94a3b8;font-weight:800;text-transform:uppercase;width:45px;text-align:right;padding-right:6px;">';
-html+='<span>'+(isEn?'Very High (5)':'Muy Alto (5)')+'</span>';
-html+='<span>'+(isEn?'High (4)':'Alto (4)')+'</span>';
-html+='<span>'+(isEn?'Medium (3)':'Medio (3)')+'</span>';
-html+='<span>'+(isEn?'Low (2)':'Bajo (2)')+'</span>';
-html+='<span>'+(isEn?'Very Low (1)':'Muy Bajo (1)')+'</span>';
-html+='</div>';
-
-html+='<div style="flex:1;display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(5,1fr);gap:3px;">';
-for(var impacto=5; impacto>=1; impacto--){
-  for(var prob=1; prob<=5; prob++){
-    var score = impacto * prob;
-    var bgColor, borderColor;
-    if(score >= 15){ bgColor = 'rgba(239, 68, 68, 0.25)'; borderColor = 'rgba(239, 68, 68, 0.6)'; }
-    else if(score >= 8){ bgColor = 'rgba(251, 191, 36, 0.25)'; borderColor = 'rgba(251, 191, 36, 0.6)'; }
-    else { bgColor = 'rgba(52, 211, 153, 0.15)'; borderColor = 'rgba(52, 211, 153, 0.4)'; }
-
-    var riesgosAqui = riesgosPosicionados.filter(function(r){ return r.impacto === impacto && r.probabilidad === prob; });
-    var markerHtml = '';
-    if(riesgosAqui.length > 0){
-      var colorBorde = score >= 15 ? '#ef4444' : '#fbbf24';
-      var etiqueta = riesgosAqui.length > 1 ? riesgosAqui[0].score + '+' : String(riesgosAqui[0].score);
-      markerHtml = '<div style="width:24px;height:24px;border-radius:50%;background:#0b1220;border:2px solid '+colorBorde+';color:#fff;font-size:11px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 0 12px '+colorBorde+';z-index:2;cursor:pointer;" data-riesgos=\''+escGrc(JSON.stringify(riesgosAqui))+'\'>'+etiqueta+'</div>';
-    }
-    html+='<div style="background:'+bgColor+';border:1px solid '+borderColor+';border-radius:4px;position:relative;display:flex;align-items:center;justify-content:center;cursor:crosshair;transition:all 0.2s;" onmouseover="this.style.filter=\'brightness(1.5)\'" onmouseout="this.style.filter=\'none\'">'+markerHtml+'</div>';
-  }
-}
-html+='</div>';
-html+='</div>';
-
-html+='<div style="display:flex;justify-content:space-around;font-size:9px;color:#94a3b8;font-weight:800;text-transform:uppercase;margin-top:8px;padding-left:50px;">';
-html+='<span>'+(isEn?'Very Low (1)':'Muy Baja (1)')+'</span>';
-html+='<span>'+(isEn?'Low (2)':'Baja (2)')+'</span>';
-html+='<span>'+(isEn?'Medium (3)':'Media (3)')+'</span>';
-html+='<span>'+(isEn?'High (4)':'Alta (4)')+'</span>';
-html+='<span>'+(isEn?'Very High (5)':'Muy Alta (5)')+'</span>';
-html+='</div>';
-
-html+='<div style="display:flex;gap:12px;justify-content:center;font-size:10px;color:#94a3b8;margin-top:12px;font-weight:700;">';
-html+='<span><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:rgba(52,211,153,0.8);margin-right:4px;box-shadow:0 0 5px #34d399;"></span>'+(isEn?'Low (1-7)':'Bajo (1-7)')+'</span>';
-html+='<span><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:rgba(251,191,36,0.8);margin-right:4px;box-shadow:0 0 5px #fbbf24;"></span>'+(isEn?'Medium (8-14)':'Medio (8-14)')+'</span>';
-html+='<span><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:rgba(239,68,68,0.8);margin-right:4px;box-shadow:0 0 5px #ef4444;"></span>'+(isEn?'Critical (15-25)':'Crítico (15-25)')+'</span>';
-html+='</div>';
-html+='<div style="text-align:center;font-size:9px;color:#64748b;margin-top:6px;font-style:italic;">'+(isEn?'Hover over cells for details':'Pasa el ratón por encima de los cuadros para ver el detalle')+'</div>';
-html+='</div>';
-
-// ---------- COLUMNA DERECHA: TABLA DE RIESGOS ----------
-html+='<div class="box" style="margin-bottom:0;">';
-html+='<div class="box-t">⚠️ '+(isEn?'RISK MATRIX DETAIL · ESTIMATED':'DETALLE DE LA MATRIZ DE RIESGOS · ESTIMADA')+'</div>';
-html+='<div style="overflow-x:auto;"><table class="tbl">';
-html+='<thead><tr>';
-html+='<th>'+(isEn?'RISK':'RIESGO')+'</th>';
-html+='<th style="width:60px;">SCORE</th>';
-html+='<th style="width:90px;">'+(isEn?'SEVERITY':'SEVERIDAD')+'</th>';
-html+='<th style="width:90px;">'+(isEn?'EXPOSURE':'EXPOSICIÓN')+'</th>';
-html+='<th>'+(isEn?'MITIGATION':'MITIGACIÓN')+'</th>';
-html+='<th style="width:100px;">'+(isEn?'SUGGESTED OWNER':'RESPONSABLE SUGERIDO')+'</th>';
-html+='<th style="width:90px;">'+(isEn?'DEADLINE':'PLAZO')+'</th>';
-html+='<th style="width:110px;">'+(isEn?'STATUS':'ESTADO')+'</th>';
-html+='</tr></thead><tbody>';
-
-var riesgos = [];
-PROJECTS.forEach(function(p){
-  try {
-    var m = evmFor(p);
-    if(ZackyGrcEvidence359K3I.costRisk(m)){
-      riesgos.push({name:(isEn?'Cost overrun (€) - ':'Desviación de costos (€) - ')+p.name, score:'16', sev:(isEn?'CRITICAL':'CRÍTICO'), sevColor:'#ef4444', exp:(ZackyGrcEvidence359K3I.costExposure(m)===null?(isEn?'Not estimable':'No estimable'):fEur(ZackyGrcEvidence359K3I.costExposure(m))), mit:(isEn?'Cost structure review & renegotiation':'Revisión de estructura de costos y renegociación'), resp:'CFO / PMO', plazo:(isEn?'Suggested: 48h':'Sugerido: 48h'), plazoColor:'#ef4444', estado:(isEn?'NOT VERIFIED':'NO VERIFICADO'), estadoColor:'#ef4444'});
-    }
-    var eh = null;
-    try { eh = evmHoursFor(p); } catch(e) { eh = null; }
-    if(ZackyGrcEvidence359K3I.hoursRisk(eh)){
-      riesgos.push({name:(isEn?'Hours overrun (h) - ':'Desviación de horas (h) - ')+p.name, score:'12', sev:(isEn?'MEDIUM':'MEDIO'), sevColor:'#fbbf24', exp:(ZackyGrcEvidence359K3I.hoursExposure(eh)===null?(isEn?'Not estimable':'No estimable'):fEur(ZackyGrcEvidence359K3I.hoursExposure(eh))), mit:(isEn?'Audit of logged hours vs. progress':'Auditoría de horas registradas vs. avance'), resp:'COO / PMO', plazo:(isEn?'Suggested: 72h':'Sugerido: 72h'), plazoColor:'#fbbf24', estado:(isEn?'NOT VERIFIED':'NO VERIFICADO'), estadoColor:'#fbbf24'});
-    }
-    if(ZackyGrcEvidence359K3I.scheduleRisk(m)){
-      riesgos.push({name:(isEn?'Schedule delay (SPI) - ':'Retraso en cronograma (SPI) - ')+p.name, score:'12', sev:(isEn?'MEDIUM':'MEDIO'), sevColor:'#fbbf24', exp:fEur(p.budget * (1 - m.SPI)), mit:(isEn?'Phase acceleration (fast-tracking)':'Aceleración de fases (fast-tracking)'), resp:'COO / PMs', plazo:(isEn?'Suggested: 7d':'Sugerido: 7d'), plazoColor:'#fbbf24', estado:(isEn?'NOT VERIFIED':'NO VERIFICADO'), estadoColor:'#fbbf24'});
-    }
-  } catch(e) { console.warn('Error riesgo:', p.name); }
-});
-
-if(riesgos.length === 0){
-  html+='<tr><td colspan="8" style="text-align:center;color:#34d399;padding:20px;">'+(isEn?'No estimated risks at configured thresholds':'No se detectaron riesgos estimados en los umbrales configurados')+'</td></tr>';
-} else {
-  riesgos.forEach(function(r){
-    html+='<tr>';
-    html+='<td><strong>'+escGrc(r.name)+'</strong></td>';
-    html+='<td><span style="background:rgba(255,255,255,0.1);border-radius:10px;padding:2px 8px;font-size:10px;font-weight:900;">'+r.score+'</span></td>';
-    html+='<td><span style="color:'+r.sevColor+';font-weight:900;font-size:10px;">'+r.sev+'</span></td>';
-    html+='<td style="color:'+r.sevColor+';font-weight:800;">'+r.exp+'</td>';
-    html+='<td style="font-size:11px;font-style:italic;color:#cbd5e1;">'+r.mit+'</td>';
-    html+='<td style="font-size:11px;font-weight:700;">'+r.resp+'</td>';
-    html+='<td style="font-size:11px;font-weight:800;color:'+r.plazoColor+';">'+r.plazo+'</td>';
-    html+='<td><span style="background:'+r.estadoColor+'22;color:'+r.estadoColor+';border:1px solid '+r.estadoColor+'44;border-radius:10px;padding:3px 8px;font-size:9px;font-weight:900;">'+r.estado+'</span></td>';
-    html+='</tr>';
-  });
-}
-html+='</tbody></table></div></div>';
-html+='</div>'; // CIERRE de las 2 columnas
-
-// ============================================================
-// 4. REGISTRO DE DECISIONES (CORREGIDO - CPIs REALISTAS)
-// ============================================================
-var grcTableIndex=0;
-function unknownHistory(title,headers){
-  var tableIndex=grcTableIndex++;
-  return '<div class="box" style="margin-bottom:18px"><div class="box-t">'+title+'</div><div style="overflow-x:auto"><table class="tbl"><thead><tr>'+headers.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody data-grc-table="'+tableIndex+'"><tr><td colspan="'+headers.length+'" style="color:#94a3b8;padding:18px;">'+(isEn?'No verified records available.':'No hay registros verificados disponibles.')+'</td></tr></tbody></table></div></div>';
-}
-html+=unknownHistory(isEn?'Decision Record — Who decides, with what data and when':'Registro de decisiones — Quién decide, con qué dato delante y cuándo',isEn?['Date','Decision','Responsible','CPI','Reason / Blocker','Previous Alert','Executed']:['Fecha','Decisión','Responsable','CPI','Motivo / Bloqueo','Alerta previa','Ejecutada']);
-html+='<p style="color:#94a3b8;margin:0 0 16px;font-size:12px">'+(isEn?'Requester is not the approver. CPI: prior history. Previous alert: project context, not a causal link. Local verification is not independent audit.':'Solicitante no equivale a aprobador. CPI: histórico previo. Alerta previa: contexto del proyecto, no vínculo causal. La verificación local no es auditoría independiente.')+'</p>';
-html+=unknownHistory(isEn?'Alert log — response and follow-up':'Log de alertas — respuesta y seguimiento',isEn?['Date','Alert','Recipients','Result']:['Fecha','Alerta','Destinatarios','Resultado']);
-html+='<p data-grc-alert-note style="color:#94a3b8;margin:0 0 16px;font-size:12px">'+(isEn?'An active notification is not proof of being ignored.':'Una notificación activa no demuestra que haya sido ignorada.')+'</p>';
-html+=unknownHistory(isEn?'Authority vs. Action Map':'Mapa de Autoridad vs. Acción',isEn?['Person / Project','Recorded responsibility','Assigned tasks','Actions and tracking']:['Persona / Proyecto','Responsabilidad registrada','Tareas asignadas','Acciones y seguimiento']);
-
-// 7. SECCIONES TÉCNICAS (AL FINAL)
-html+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px;">';
-html+='<div class="box" style="margin-bottom:0;"><div class="box-t">🔒 '+(isEn?'SECURITY CONTROLS':'CONTROLES DE SEGURIDAD')+'</div>';
-var controles = [
-{name:'Audit log',desc:isEn?'Changes registered':'Cambios registrados'},
-{name:'Snapshots',desc:isEn?'Daily KPIs':'KPIs diarios'},
-{name:'RBAC',desc:isEn?'Role-based access':'Acceso por roles'},
-{name:'HTTPS',desc:isEn?'Protocol not verified':'Protocolo no verificado'},
-{name:'Backups',desc:isEn?'Last: not verified':'Último: no verificado'},
-{name:'DR',desc:isEn?'Procedures':'Procedimientos'},
-{name:'SOC 2',desc:isEn?'External audit':'Auditoría externa'},
-{name:'GDPR',desc:isEn?'Consent':'Consentimiento'}
-].map(c=>({...c,status:unknown,color:'#94a3b8'}));
-controles.forEach(function(c){
-html+='<div data-grc-control style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-bottom:1px solid rgba(255,255,255,0.05);"><div style="display:flex;align-items:center;gap:10px;"><span style="color:'+c.color+';font-size:12px;">'+(c.status===(isEn?'ACTIVE':'ACTIVO')?'✅':'⚠️')+'</span><div><div style="font-size:12px;font-weight:800;color:#fff;">'+c.name+'</div><div data-grc-control-desc style="font-size:10px;color:#94a3b8;">'+c.desc+'</div></div></div><span data-grc-control-value style="background:'+c.color+'15;color:'+c.color+';border:1px solid '+c.color+'33;border-radius:10px;padding:3px 8px;font-size:9px;font-weight:900;">'+c.status+'</span></div>';
-});
-html+='</div>';
-html+='<div style="display:flex;flex-direction:column;gap:18px;">';
-html+='<div class="box" style="margin-bottom:0;"><div class="box-t">🔔 '+(isEn?'INDICATORS FROM DISPLAYED DATA':'INDICADORES DE DATOS MOSTRADOS')+'</div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;">';
-var overdueTasks = PROJECTS.reduce(function(s,p){return s+(p.tasks||[]).filter(tk=>ZackyGrcEvidence359K3I.overdue(tk)).length;},0);
-var unassignedTasks = PROJECTS.reduce(function(s,p){return s+(p.tasks||[]).filter(ZackyGrcEvidence359K3I.unassigned).length;},0);
-var criticalProjects = PROJECTS.filter(function(p){return p.health==='critico';}).length;
-var alertas = [{val:String(overdueTasks), label:(isEn?'OVERDUE TASKS':'TAREAS VENCIDAS'), color:'#ef4444'},{val:String(unassignedTasks), label:(isEn?'UNASSIGNED':'SIN ASIGNAR'), color:'#fbbf24'},{val:String(criticalProjects), label:(isEn?'CRITICAL PROJECTS':'PROYECTOS CRÍTICOS'), color:'#34d399'}];
-alertas.forEach(function(a,i){
-html+='<div style="background:rgba(255,255,255,0.03);border:1px solid '+a.color+'33;border-radius:10px;padding:14px;text-align:center;"><div data-grc-task-count="'+i+'" style="font-size:24px;font-weight:900;color:'+a.color+';">'+a.val+'</div><div style="font-size:9px;font-weight:800;color:#94a3b8;margin-top:4px;">'+a.label+'</div></div>';
-});
-html+='</div></div>';
-html+='<div class="box" style="margin-bottom:0;"><div class="box-t">📋 '+(isEn?'LAST AUDIT EVENTS':'ÚLTIMOS EVENTOS DE AUDITORÍA')+'</div>';
-html+='<div data-grc-audit>';
-var auditoria = [{user:'—',action:isEn?'No verified audit records available.':'No hay registros de auditoría verificados disponibles.',date:'—',color:'#94a3b8'}];
-auditoria.forEach(function(a){
-html+='<div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,0.05);"><div style="width:4px;height:30px;background:'+a.color+';border-radius:2px;"></div><div style="flex:1;"><div style="font-size:11px;font-weight:800;color:'+a.color+';">'+a.user+'</div><div style="font-size:11px;color:#cbd5e1;">'+a.action+'</div></div><div style="font-size:9px;color:#94a3b8;">'+a.date+'</div></div>';
-});
-html+='</div>'; // data-grc-audit
-html+='</div>';
-html+='</div>';
-html+='</div>';
-
-// Tooltip personalizado
-setTimeout(function(){
-  var tooltip = document.getElementById('heatmapTooltip');
-  if(!tooltip) return;
-  var marcadores = document.querySelectorAll('[data-riesgos]');
-  marcadores.forEach(function(marcador){
-    marcador.addEventListener('mouseenter', function(e){
-      try {
-        var riesgos = JSON.parse(marcador.getAttribute('data-riesgos'));
-        if(!riesgos || riesgos.length === 0) return;
-        var html = '';
-        riesgos.forEach(function(r, idx){
-          var scoreColor = r.score >= 15 ? '#ef4444' : '#fbbf24';
-          html += '<div class="tt-header">';
-          html += '<div class="tt-score" style="background:'+scoreColor+';">'+r.score+'</div>';
-          html += '<div class="tt-title">'+escGrc(r.nombre)+'</div>';
-          html += '</div>';
-          html += '<div class="tt-row"><span class="tt-label">Score</span><span class="tt-value" style="color:'+scoreColor+';font-weight:900;">'+r.score+' · '+r.sev+'</span></div>';
-          html += '<div class="tt-row"><span class="tt-label">'+(isEn?'Exposure':'Exposición')+'</span><span class="tt-value" style="color:'+scoreColor+';">'+r.exp+'</span></div>';
-          html += '<div class="tt-row"><span class="tt-label">'+(isEn?'Impact':'Impacto')+'</span><span class="tt-value">'+r.impacto+'/5</span></div>';
-          html += '<div class="tt-row"><span class="tt-label">'+(isEn?'Probability':'Probabilidad')+'</span><span class="tt-value">'+r.probabilidad+'/5</span></div>';
-          html += '<div class="tt-mitigation">🔧 '+r.mit+'</div>';
-          html += '<div class="tt-row" style="margin-top:6px;"><span class="tt-label">'+(isEn?'Suggested owner':'Responsable sugerido')+'</span><span class="tt-value" style="color:#a78bfa;">'+r.resp+'</span></div>';
-          html += '<div class="tt-row"><span class="tt-label">'+(isEn?'Deadline':'Plazo')+'</span><span class="tt-value" style="color:#fbbf24;">'+r.plazo+'</span></div>';
-          html += '<div class="tt-row"><span class="tt-label">'+(isEn?'Status':'Estado')+'</span><span class="tt-value" style="color:'+scoreColor+';font-weight:900;">'+r.estado+'</span></div>';
-          if(riesgos.length > 1 && idx < riesgos.length - 1){
-            html += '<div style="border-top:1px dashed rgba(255,255,255,0.1);margin:8px 0;"></div>';
-          }
-        });
-        tooltip.innerHTML = html;
-        tooltip.classList.add('visible');
-      } catch(err){ console.warn('Error tooltip:', err); }
-    });
-    marcador.addEventListener('mousemove', function(e){
-      var x = e.clientX + 15, y = e.clientY + 15;
-      var rect = tooltip.getBoundingClientRect();
-      if(x + rect.width > window.innerWidth) x = e.clientX - rect.width - 15;
-      if(y + rect.height > window.innerHeight) y = e.clientY - rect.height - 15;
-      tooltip.style.left = x + 'px';
-      tooltip.style.top = y + 'px';
-    });
-    marcador.addEventListener('mouseleave', function(){ tooltip.classList.remove('visible'); });
-  });
-}, 200);
-
-v.innerHTML=html;
-ZackyGrcEvidence359K3I.render(v,PROJECTS,isEn);
+  function unavailable(){if(!root.isConnected)return;headline.textContent=L('Evidencia no confirmada','Evidence not confirmed');headline.style.color=C.amber;briefText.textContent=L('No se emiten conclusiones ni recomendaciones sin fuentes confirmadas. Revisa el aviso de consulta.','No conclusions or recommendations without confirmed sources. Review the query notice.');for(const set of [setCritical,setExposure,setOverdue,setCoverage])set('—',na);for(const x of [overviewBody,riskBody,decisionBody,trendBody,domainsBody,ctrlGraphic,controlsDetail]){x.replaceChildren();note(x,na);}}
+  // One invocation of the existing authenticated evidence loader; no additional network calls.
+  E.render(host,projects,en,o=>{if(o===null)return unavailable();try{fill(o,false);}catch(_){unavailable();}});
+  if(window.ZackyExecutiveSession?.mode==='demo'&&!window.ZepIntegratedView)fill(null,true);
 }
 
 /* ═══════════════════════════════════════════════════════════
