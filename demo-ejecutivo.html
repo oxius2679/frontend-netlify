@@ -1569,6 +1569,7 @@ health: (function(){
           operHealth: evmHours.CPI >= 0.9 ? 'saludable' : 'aceptable',
           // Metadatos de solo lectura para el Gantt COO; no modificar los campos historicos.
           ganttSource359K5L: {
+            operationalStatus359K5N: typeof p.status === 'string' ? p.status : null,
             startDate: typeof p.startDate === 'string' ? p.startDate : null,
             endDate: typeof p.endDate === 'string' ? p.endDate : null,
             criticalPath: typeof p.criticalPath === 'boolean' ? p.criticalPath : null,
@@ -2621,6 +2622,31 @@ function renderCEO(){
 var currentBurndownProject='p1';
 var currentBurnView='hours';
 
+// ZACKY 359K5N - distingue estado registrado de evaluacion automatica, solo COO.
+function cooStatus359K5N(p,en){
+  const L=(es,eng)=>en?eng:es;
+  const actual={activo:L('Activo','Active'),pausa:L('En pausa','Paused'),bloqueado:L('Bloqueado','Blocked')};
+  const auto={activo:L('En control','Under control'),pausa:L('Requiere atención','Needs attention'),bloqueado:L('Situación crítica','Critical condition')};
+  const colors={activo:'#34d399',pausa:'#fbbf24',bloqueado:'#f87171',unknown:'#94a3b8'};
+  const source=p.ganttSource359K5L;
+  const raw=source?source.operationalStatus359K5N:p.opStatus;
+  const hasRecorded=typeof raw==='string'&&raw.trim()!=='';
+  const aliases={activo:'activo',active:'activo',pausa:'pausa',paused:'pausa',bloqueado:'bloqueado',blocked:'bloqueado'};
+  const clean=hasRecorded?raw.trim().toLowerCase():'';
+  const recordedKey=Object.hasOwn(aliases,clean)?aliases[clean]:'unknown';
+  const h=p.evmHours;
+  // Same thresholds and original base indicators; do not treat fallback ratios as evidence.
+  const measured=!!h&&[h.PV,h.AC,h.CPI,h.SPI].every(Number.isFinite)&&h.PV>0&&h.AC>0&&h.CPI>=0&&h.SPI>=0;
+  const evaluation=measured?(h.CPI>=0.9&&h.SPI>=0.8?'activo':h.CPI<0.7||h.SPI<0.6?'bloqueado':'pausa'):'unknown';
+  const evaluationLabel=evaluation==='unknown'?L('Datos insuficientes','Insufficient data'):auto[evaluation];
+  const recordedLabel=hasRecorded?(recordedKey==='unknown'?L('Otro estado registrado','Other recorded status'):actual[recordedKey]):L('No informado','Not reported');
+  const key=hasRecorded?recordedKey:evaluation;
+  const label=hasRecorded?recordedLabel+L(source?' (registrado)':' (ejemplo)',source?' (recorded)':' (example)'):evaluationLabel+(evaluation==='unknown'?'':L(' (automático)',' (automatic)'));
+  const fmtRatio=n=>new Intl.NumberFormat(en?'en-GB':'es-ES',{minimumFractionDigits:2,maximumFractionDigits:2}).format(n);
+  const evaluationDetail=measured?evaluationLabel+' · CPI '+fmtRatio(h.CPI)+' / SPI '+fmtRatio(h.SPI):evaluationLabel;
+  return {key,label,color:colors[key],recorded:recordedLabel,evaluation:evaluationLabel,evaluationDetail,sourceLabel:source?L('Estado registrado','Recorded status'):L('Estado de ejemplo','Example status')};
+}
+
 function renderCOO(){
   var el=document.getElementById('v-coo');
   var isEn = window.currentDashboardLang === 'en';
@@ -2641,11 +2667,11 @@ function renderCOO(){
   var team={};
   PROJECTS.forEach(function(p){(p.team||[]).forEach(function(m){if(!team[m.name])team[m.name]={name:m.name,role:m.role,hours:0,logged:0,projects:[],cost:0};team[m.name].hours+=m.hours;team[m.name].logged+=m.logged;team[m.name].cost=m.cost;if(team[m.name].projects.indexOf(transClient(p.client))===-1)team[m.name].projects.push(transClient(p.client));});});
   var list=Object.values(team).map(function(m){m.util=m.hours>0?(m.logged/m.hours)*100:0;return m;}).sort(function(a,b){return b.util-a.util;});
-  var statuses={activo:0,bloqueado:0,pausa:0};
-  PROJECTS.forEach(function(p){statuses[p.opStatus]++;});
+  var statuses={activo:0,bloqueado:0,pausa:0,unknown:0};
+  PROJECTS.forEach(function(p){statuses[cooStatus359K5N(p,isEn).key]++;});
 
   var tr = {
-    active: isEn ? 'Active' : 'Activos', blocked: isEn ? 'Blocked' : 'Bloqueados', paused: isEn ? 'On Pause' : 'En pausa', hours: isEn ? 'Hours' : 'Horas',
+    active: isEn ? 'Under control / active' : 'En control / activos', blocked: isEn ? 'Critical / blocked' : 'Críticos / bloqueados', paused: isEn ? 'Needs attention / paused' : 'Atención / en pausa', hours: isEn ? 'Hours' : 'Horas',
     title: isEn ? "Capacity Planning · Real Operation + Hours EVM + Gantt" : "Capacity Planning · Operación Real + EVM en Horas + Gantt",
     sub: isEn ? "Operational view with <strong>status, phase, milestones, blockers, visual Gantt</strong> and <strong>Hours EVM</strong>. Project burndown." : "Visión operativa con <strong>status, fase, hitos, bloqueos, Gantt visual</strong> y <strong>EVM en horas</strong>. Burndown por proyecto.",
     gantt: isEn ? "Gantt Chart · Full Portfolio" : "Diagrama de Gantt · Portafolio Completo",
@@ -2656,11 +2682,10 @@ function renderCOO(){
     member: isEn ? "Member" : "Miembro", role: isEn ? "Role" : "Rol", assigned: isEn ? "Assigned" : "Asignadas", logged: isEn ? "Logged" : "Registradas", utilization: isEn ? "Utilization" : "Utilización", projects: isEn ? "Projects" : "Proyectos", status: isEn ? "Status" : "Estado"
   };
 
-  var getOpLabel = function(s) { return s==='bloqueado' ? (isEn?'CRITICAL':'BLOQUEADO') : s==='pausa' ? (isEn?'AT RISK':'EN PAUSA') : (isEn?'IN PROGRESS':'ACTIVO'); };
-  var getOpColor = function(s) { return s==='bloqueado' ? '#ef4444' : s==='pausa' ? '#fbbf24' : '#34d399'; };
+  // Los estados calculados son alertas, no cambios operativos.
   
   el.innerHTML=
-    '<div class="hero"><div class="hero-grid"><div><h2>'+tr.title+'</h2><p>'+tr.sub+'</p></div><div class="hero-stats">'+statCard(statuses.activo,tr.active,'gr')+statCard(statuses.bloqueado,tr.blocked,'r')+statCard(statuses.pausa,tr.paused,'g')+statCard(fH(totalEst),tr.hours,'g')+'</div></div></div>'+
+    '<div class="hero"><div class="hero-grid"><div><h2>'+tr.title+'</h2><p>'+tr.sub+' '+(isEn?'Recorded status takes priority; automatic assessments do not imply a pause or blocker. Unclassified: ':'El estado registrado tiene prioridad; una evaluación automática no implica pausa ni bloqueo. Sin clasificar: ')+statuses.unknown+'</p></div><div class="hero-stats">'+statCard(statuses.activo,tr.active,'gr')+statCard(statuses.bloqueado,tr.blocked,'r')+statCard(statuses.pausa,tr.paused,'g')+statCard(fH(totalEst),tr.hours,'g')+'</div></div></div>'+
     '<h3 style="font-size:13px;color:var(--violet-l);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:12px;font-weight:900;">⏱️ '+ (isEn ? 'Hours EVM · Portfolio' : 'EVM en Horas · Portfolio') +'</h3>'+
     '<div class="kpi-6">'+
       kpi((isEn?'PV_h · Planned Hours':'PV_h · Horas Planificadas'),fH(totalPlannedH),(isEn?'To date':'A la fecha'),'#94a3b8','PV_h = plan × time%')+
@@ -2672,9 +2697,9 @@ function renderCOO(){
     '</div>'+
     
     '<div class="box"><div class="box-t"><span>📅</span> '+tr.gantt+'</div><div class="gantt-wrapper"><div class="gantt-chart" id="ganttChart"></div><div class="gantt-legend">'+
-      '<div class="gantt-legend-item"><div class="gantt-legend-dot" style="background:#34d399;"></div>'+(isEn?'Active':'Activo')+'</div>'+
-      '<div class="gantt-legend-item"><div class="gantt-legend-dot" style="background:#fbbf24;"></div>'+(isEn?'On Pause':'En pausa')+'</div>'+
-      '<div class="gantt-legend-item"><div class="gantt-legend-dot" style="background:#ef4444;"></div>'+(isEn?'Blocked':'Bloqueado')+'</div>'+
+      '<div class="gantt-legend-item"><div class="gantt-legend-dot" style="background:#34d399;"></div>'+(isEn?'Under control / active':'En control / activo')+'</div>'+ 
+      '<div class="gantt-legend-item"><div class="gantt-legend-dot" style="background:#fbbf24;"></div>'+(isEn?'Needs attention / paused':'Requiere atención / en pausa')+'</div>'+ 
+      '<div class="gantt-legend-item"><div class="gantt-legend-dot" style="background:#ef4444;"></div>'+(isEn?'Critical / blocked':'Situación crítica / bloqueado')+'</div>'+ 
       '<div class="gantt-legend-item"><div class="gantt-legend-dot" style="background:#8b5cf6;"></div>'+(isEn?'Critical Path':'Ruta crítica')+'</div>'+
       '<div class="gantt-legend-item"><div class="gantt-legend-dot" style="background:#fbbf24;border:2px solid #ef4444;border-radius:50%;"></div>'+(isEn?'Milestone':'Hito')+'</div>'+
       '<div class="gantt-legend-item"><div class="gantt-legend-dot" style="background:linear-gradient(180deg,#fbbf24,#ef4444);"></div>'+(isEn?'Today':'Hoy')+'</div>'+
@@ -2683,11 +2708,12 @@ function renderCOO(){
     '<div class="box"><div class="box-t"><span>📡</span> '+tr.opStatus+'</div>'+
       PROJECTS.map(function(p){
         var eh=evmHoursFor(p);
-        var opColor=getOpColor(p.opStatus);
-        var opIcon=p.opStatus==='bloqueado'?'🔴':p.opStatus==='pausa'?'🟡':'🟢';
-        var opLabel=getOpLabel(p.opStatus);
+        var cooState=cooStatus359K5N(p,isEn);
+        var opColor=cooState.key==='bloqueado'?'#ef4444':cooState.color;
+        var opIcon=cooState.key==='bloqueado'?'🔴':cooState.key==='pausa'?'🟡':cooState.key==='activo'?'🟢':'⚪';
+        var opLabel=cooState.label;
         var doneM=p.milestones.filter(function(m){return m.status==='done';}).length;
-        return '<div class="op-card '+p.opStatus+'"><div class="op-head"><div><div class="op-title">'+p.name+'</div><div class="op-client">'+transClient(p.client)+' · '+fDate(p.startDate)+' → '+fDate(p.endDate)+'</div></div><div class="op-badges"><span class="op-fase">📌 '+translatePhase(p.phase)+'</span><span class="badge" style="background:'+opColor+'22;color:'+opColor+';border:1px solid '+opColor+'66;">'+opIcon+' '+opLabel+'</span>'+statusBadge(p.operHealth)+'</div></div>'+
+        return '<div class="op-card '+cooState.key+'"><div class="op-head"><div><div class="op-title">'+p.name+'</div><div class="op-client">'+transClient(p.client)+' · '+fDate(p.startDate)+' → '+fDate(p.endDate)+'</div></div><div class="op-badges"><span class="op-fase">📌 '+translatePhase(p.phase)+'</span><span class="badge" style="background:'+opColor+'22;color:'+opColor+';border:1px solid '+opColor+'66;">'+opIcon+' '+opLabel+'</span>'+statusBadge(p.operHealth)+'</div></div>'+
           '<div class="op-progress"><span class="op-progress-lbl">'+tr.phase+' '+translatePhase(p.phase)+'</span><div class="op-progress-track"><div class="op-progress-fill" style="width:'+p.phaseProgress+'%;background:'+opColor+';"></div></div><span class="op-progress-val" style="color:'+opColor+';">'+p.phaseProgress+'%</span></div>'+
           '<div class="op-grid">'+
             '<div class="op-metric"><div class="l">'+tr.plan+'</div><div class="v">'+fH(eh.totalEstimated)+'</div><div class="s">'+fH(eh.plannedHours)+' '+(isEn?'to date':'a la fecha')+'</div></div>'+
@@ -2706,7 +2732,7 @@ function renderCOO(){
     '<div class="box"><div class="box-t"><span>🔥</span> '+tr.burndown+'</div><div class="selector-bar"><label style="font-size:11px;color:#94a3b8;font-weight:700;">'+tr.project+'</label><select id="burnProjSelect" onchange="updateBurndown()">'+PROJECTS.map(function(p){return '<option value="'+p.id+'"'+(p.id===currentBurndownProject?' selected':'')+'>'+transClient(p.client)+' — '+p.name.substring(0,40)+'</option>';}).join('')+'</select><div style="margin-left:auto;display:flex;gap:6px;"><button class="toggle-btn '+(currentBurnView==='hours'?'on':'')+'" onclick="setBurnView(\'hours\')">'+(isEn?'Hours':'Horas')+'</button><button class="toggle-btn '+(currentBurnView==='pct'?'on':'')+'" onclick="setBurnView(\'pct\')">%</button></div></div><div id="burndownChartWrap" style="height:320px;"><canvas id="cBurn"></canvas></div><div id="burndownInfo" style="margin-top:14px;padding:14px;background:rgba(0,0,0,0.3);border-radius:10px;font-size:12px;color:#cbd5e1;line-height:1.6;"></div></div>'+
     
     '<div class="box"><div class="box-t"><span>⏱️</span> '+tr.evmHours+'</div><div style="overflow-x:auto;"><table class="tbl"><thead><tr><th>'+tr.project.replace(':','')+'</th><th class="n">Est.</th><th class="n">PV_h</th><th class="n">EV_h</th><th class="n">AC_h</th><th class="n">CPI_h</th><th class="n">SPI_h</th><th class="n">EAC_h</th><th class="n">VAC_h</th><th>'+tr.status+'</th></tr></thead><tbody>'+
-      PROJECTS.map(function(p){var eh=evmHoursFor(p);var opColor=p.opStatus==='bloqueado'?'critico':p.opStatus==='pausa'?'riesgo':'saludable';var opLabel=getOpLabel(p.opStatus);return '<tr><td><strong style="color:#fff;">'+p.name+'</strong><br><span style="font-size:10px;color:#94a3b8;">'+transClient(p.client)+' · '+translatePhase(p.phase)+'</span></td><td class="n">'+fH(eh.totalEstimated)+'</td><td class="n" style="color:#94a3b8;">'+fH(eh.plannedHours)+'</td><td class="n" style="color:#34d399;">'+fH(eh.earnedHours)+'</td><td class="n" style="color:#ef4444;">'+fH(eh.totalLogged)+'</td><td class="n" style="color:'+(eh.CPIH>=1?'#34d399':eh.CPIH>=0.9?'#fbbf24':'#ef4444')+';font-weight:900;">'+eh.CPIH.toFixed(2)+'</td><td class="n" style="color:'+(eh.SPIH>=1?'#34d399':eh.SPIH>=0.9?'#fbbf24':'#ef4444')+';font-weight:900;">'+eh.SPIH.toFixed(2)+'</td><td class="n" style="color:#a78bfa;">'+fH(eh.EACH)+'</td><td class="n" style="color:'+(eh.VACH>=0?'#34d399':'#ef4444')+';font-weight:900;">'+(eh.VACH>=0?'+':'')+fH(eh.VACH)+'</td><td><span class="badge '+opColor+'">'+opLabel+'</span></td></tr>';}).join('')+
+      PROJECTS.map(function(p){var eh=evmHoursFor(p);var cooState=cooStatus359K5N(p,isEn);var opColor=cooState.key==='bloqueado'?'critico':cooState.key==='pausa'?'riesgo':cooState.key==='activo'?'saludable':'';var opLabel=cooState.label;return '<tr><td><strong style="color:#fff;">'+p.name+'</strong><br><span style="font-size:10px;color:#94a3b8;">'+transClient(p.client)+' · '+translatePhase(p.phase)+'</span></td><td class="n">'+fH(eh.totalEstimated)+'</td><td class="n" style="color:#94a3b8;">'+fH(eh.plannedHours)+'</td><td class="n" style="color:#34d399;">'+fH(eh.earnedHours)+'</td><td class="n" style="color:#ef4444;">'+fH(eh.totalLogged)+'</td><td class="n" style="color:'+(eh.CPIH>=1?'#34d399':eh.CPIH>=0.9?'#fbbf24':'#ef4444')+';font-weight:900;">'+eh.CPIH.toFixed(2)+'</td><td class="n" style="color:'+(eh.SPIH>=1?'#34d399':eh.SPIH>=0.9?'#fbbf24':'#ef4444')+';font-weight:900;">'+eh.SPIH.toFixed(2)+'</td><td class="n" style="color:#a78bfa;">'+fH(eh.EACH)+'</td><td class="n" style="color:'+(eh.VACH>=0?'#34d399':'#ef4444')+';font-weight:900;">'+(eh.VACH>=0?'+':'')+fH(eh.VACH)+'</td><td><span class="badge '+opColor+'">'+opLabel+'</span></td></tr>';}).join('')+
       '</tbody><tfoot><tr><td>TOTAL</td><td class="n">'+fH(totalEst)+'</td><td class="n">'+fH(totalPlannedH)+'</td><td class="n">'+fH(totalEarnedH)+'</td><td class="n">'+fH(totalLog)+'</td><td class="n">'+cpiH.toFixed(2)+'</td><td class="n">'+spiH.toFixed(2)+'</td><td class="n">'+fH(eacH)+'</td><td class="n">'+(vacH>=0?'+':'')+fH(vacH)+'</td><td></td></tr></tfoot></table></div></div>'+
     
     '<div class="box"><div class="box-t"><span>👥</span> '+tr.teamLoad+'</div><div style="overflow-x:auto;"><table class="tbl"><thead><tr><th>'+tr.member+'</th><th>'+tr.role+'</th><th class="n">'+tr.assigned+'</th><th class="n">'+tr.logged+'</th><th class="n">'+tr.utilization+'</th><th>'+tr.projects+'</th><th>'+tr.status+'</th></tr></thead><tbody>'+
@@ -2733,7 +2759,7 @@ function drawGantt(){
   const now=new Date(),today=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());
   const fmt=(n,short=false)=>n===null?na:new Intl.DateTimeFormat(en?'en-GB':'es-ES',{day:'2-digit',month:'short',...(short?{}:{year:'numeric'}),timeZone:'UTC'}).format(n);
   const num=(n,d=1)=>Number.isFinite(n)?new Intl.NumberFormat(en?'en-GB':'es-ES',{maximumFractionDigits:d,minimumFractionDigits:d===2?2:0}).format(n):na;
-  const status=s=>({activo:[L('Activo','Active'),'#34d399'],pausa:[L('En pausa','On pause'),'#fbbf24'],bloqueado:[L('Bloqueado','Blocked'),'#f87171']}[s]||[L('Sin clasificar','Unclassified'),'#94a3b8']);
+  // Estado operativo registrado y alerta de rendimiento se distinguen en la vista.
   const phases={'Ejecución':'Execution','Diseño':'Design','Desarrollo':'Development','Pruebas':'Testing','Cierre':'Closure'};
   const models=(Array.isArray(PROJECTS)?PROJECTS:[]).filter(p=>p&&typeof p==='object').map(p=>{
     const src=p.ganttSource359K5L, tasks=Array.isArray(p.tasks)?p.tasks:[];
@@ -2756,7 +2782,8 @@ function drawGantt(){
     const blockers=src?src.blockerCount:(Array.isArray(p.blockers)?p.blockers.length:null);
     const next=points.find(m=>m.kind==='milestone'&&m.status!=='done'&&m.status!=='completed'&&m.date>=today);
     const overdue=points.filter(m=>m.status!=='done'&&m.status!=='completed'&&m.date<today).length;
-    return {p,h,start,end,range,derived,deadlineStart,explicitEnd,progress,points,critical,blockers,next,overdue,st:status(p.opStatus),phase:en?(phases[p.phase]||p.phase||na):(p.phase||na)};
+    const cooState=cooStatus359K5N(p,en);
+    return {p,h,start,end,range,derived,deadlineStart,explicitEnd,progress,points,critical,blockers,next,overdue,cooState,st:[cooState.label,cooState.color],phase:en?(phases[p.phase]||p.phase||na):(p.phase||na)};
   });
   const style=document.createElement('style');style.textContent=`
 #ganttChart{min-width:0;padding:0}
@@ -2778,7 +2805,7 @@ function drawGantt(){
   if(!models.length){el('p','zc-muted',L('No hay proyectos en la selección actual.','No projects in the current selection.'),root);return;}
   const kpis=el('div','zc-kpis',null,root),kp=(v,label)=>{const x=el('div','zc-kpi',null,kpis);el('strong','',v,x);el('span','',label,x);};
   kp(models.length,L('Proyectos en esta vista','Projects in this view'));
-  kp(models.filter(m=>m.p.opStatus==='pausa'||m.p.opStatus==='bloqueado').length,L('En pausa / bloqueados','Paused / blocked'));
+  kp(models.filter(m=>m.cooState.key==='pausa'||m.cooState.key==='bloqueado').length,L('En seguimiento (ámbar/rojo)','Follow-up (amber/red)'));
   kp(models.filter(m=>m.range&&m.explicitEnd&&m.end<today&&m.progress!==null&&m.progress<100).length,L('Fin registrado vencido con avance < 100%','Recorded end date passed, progress < 100%'));
   kp(models.filter(m=>!m.range).length,L('Sin rango de fechas válido','Without valid date range'));
   const dates=[];models.forEach(m=>{if(m.start!==null)dates.push(m.start);if(m.end!==null)dates.push(m.end);m.points.forEach(x=>dates.push(x.date));});
@@ -2790,12 +2817,12 @@ function drawGantt(){
   const axis=el('div','zc-row zc-axis',null,table);el('div','zc-left',L('Proyecto / estado','Project / status'),axis);const ax=el('div','zc-track',null,axis);
   function grid(track,labels){ticks.forEach((d,i)=>{const t=el('div','zc-tick',null,track);t.style.left=pct(d)+'%';if(labels&&!(i===ticks.length-2&&last-d<step*day*.55))el('span','',fmt(d,true),t);});if(today>=first&&today<=last){const t=el('div','zc-today',null,track);t.style.left=pct(today)+'%';if(labels)el('span','',L('HOY','TODAY'),t);}}
   grid(ax,true);
-  const legend=el('div','zc-legend',null,root);[[L('Activo','Active'),'#34d399'],[L('En pausa','On pause'),'#fbbf24'],[L('Bloqueado','Blocked'),'#f87171'],[L('Ruta crítica confirmada','Confirmed critical path'),'#a78bfa'],[L('◆ Hito explícito','◆ Explicit milestone'),'#60a5fa'],[L('● Vencimiento de tarea','● Task due date'),'#94a3b8'],[L('Hoy','Today'),'#fbbf24']].forEach(([s,c])=>{const x=el('span','',null,legend);el('i','',null,x).style.background=c;x.append(document.createTextNode(s));});
+  const legend=el('div','zc-legend',null,root);[[L('En control / activo','Under control / active'),'#34d399'],[L('Requiere atención / en pausa','Needs attention / paused'),'#fbbf24'],[L('Situación crítica / bloqueado','Critical / blocked'),'#f87171'],[L('Sin clasificar','Unclassified'),'#94a3b8'],[L('Ruta crítica confirmada','Confirmed critical path'),'#a78bfa'],[L('◆ Hito explícito','◆ Explicit milestone'),'#60a5fa'],[L('● Vencimiento de tarea','● Task due date'),'#94a3b8'],[L('Hoy','Today'),'#fbbf24']].forEach(([s,c])=>{const x=el('span','',null,legend);el('i','',null,x).style.background=c;x.append(document.createTextNode(s));});
   const info=el('div','zc-info',null,root);info.setAttribute('aria-live','polite');
   const tip=el('div','zc-tooltip',null,root);tip.setAttribute('popover','manual');tip.setAttribute('role','tooltip');
   const dateSource=m=>m.range?(m.deadlineStart?L('Inicio de referencia: primer vencimiento de tarea; no es inicio contractual','Reference start: earliest task deadline; not contractual start'):m.derived?L('Rango de referencia derivado de fechas de tareas','Reference range derived from task dates'):L('Fechas del proyecto','Project dates')):L('Rango incompleto o inválido','Incomplete or invalid range');
   const remaining=m=>m.end===null?na:m.end<today?num((today-m.end)/day)+L(' días desde fin del rango',' days past range end'):num((m.end-today)/day)+L(' días hasta fin del rango',' days to range end');
-  const details=m=>[[L('Estado','Status'),m.st[0]],[L('Fase','Phase'),m.phase],[L('Avance ganado','Earned progress'),m.progress===null?na:num(m.progress)+'%'],[L('Rango mostrado','Displayed range'),fmt(m.start)+' → '+fmt(m.end)],[L('Origen de fechas','Date source'),dateSource(m)],[L('Plazo','Time to end'),remaining(m)],[L('CPI / SPI en horas','Hours CPI / SPI'),num(m.h.CPIH,2)+' / '+num(m.h.SPIH,2)],[L('Horas ganadas / previstas','Earned / estimated hours'),num(m.h.earnedHours)+' / '+num(m.h.totalEstimated)],[L('Ruta crítica','Critical path'),m.critical===true?L('Confirmada','Confirmed'):m.critical===false?L('No marcada','Not marked'):L('No verificada','Not verified')],[L('Bloqueos registrados','Recorded blockers'),Number.isInteger(m.blockers)?String(m.blockers):L('No verificados','Not verified')],[L('Próximo hito','Next milestone'),m.next?m.next.name+' · '+fmt(m.next.date):L('No hay hito futuro registrado','No future milestone recorded')],[L('Vencimientos/hitos pendientes vencidos','Overdue pending dates/milestones'),String(m.overdue)]];
+  const details=m=>[[L('Estado / origen','Status / source'),m.st[0]],[L('Fase','Phase'),m.phase],[L('Avance ganado','Earned progress'),m.progress===null?na:num(m.progress)+'%'],[L('Rango mostrado','Displayed range'),fmt(m.start)+' → '+fmt(m.end)],[L('Origen de fechas','Date source'),dateSource(m)],[L('Plazo','Time to end'),remaining(m)],[L('CPI / SPI en horas','Hours CPI / SPI'),num(m.h.CPIH,2)+' / '+num(m.h.SPIH,2)],[L('Horas ganadas / previstas','Earned / estimated hours'),num(m.h.earnedHours)+' / '+num(m.h.totalEstimated)],[L('Ruta crítica','Critical path'),m.critical===true?L('Confirmada','Confirmed'):m.critical===false?L('No marcada','Not marked'):L('No verificada','Not verified')],[L('Bloqueos registrados','Recorded blockers'),Number.isInteger(m.blockers)?String(m.blockers):L('No verificados','Not verified')],[L('Próximo hito','Next milestone'),m.next?m.next.name+' · '+fmt(m.next.date):L('No hay hito futuro registrado','No future milestone recorded')],[L('Vencimientos/hitos pendientes vencidos','Overdue pending dates/milestones'),String(m.overdue)],[m.cooState.sourceLabel,m.cooState.recorded],[L('Evaluación automática (CPI/SPI base)','Automatic assessment (base CPI/SPI)'),m.cooState.evaluationDetail]];
   // ZACKY 359K5M-R2: only the executive brief and duplicate tooltip.
   let pinned=false;
   function sheetDetails(m){
@@ -2810,7 +2837,7 @@ function drawGantt(){
   function select(m,point){info.replaceChildren();el('div','zc-kicker',point?L('Detalle de fecha','Date detail'):L('Ficha ejecutiva · Selección','Executive brief · Selection'),info);el('div','zc-title',String(m.p.name||na),info);if(point)el('p','zc-muted',point.name+' · '+fmt(point.date)+' · '+(point.kind==='milestone'?L('Hito','Milestone'):L('Vencimiento de tarea','Task due date')),info);const d=el('div','zc-details',null,info);sheetDetails(m).forEach(([k,v])=>{const x=el('div','zc-detail',null,d);el('small','',k,x);el('strong','',v,x);});}
   function hide(){if(typeof tip.hidePopover==='function'&&tip.matches(':popover-open'))tip.hidePopover();}
   function bind(b,m,point){const lines=point?[[point.kind==='milestone'?L('Hito','Milestone'):L('Vencimiento','Due date'),point.name],[L('Fecha','Date'),fmt(point.date)],[L('Estado','Status'),point.status==='done'||point.status==='completed'?L('Completado','Completed'):point.date<today?L('Pendiente vencido','Overdue pending'):L('Pendiente / no confirmado','Pending / not confirmed')]]:details(m);const title=String(m.p.name||na);b.type='button';b.setAttribute('aria-label',title+' · '+lines.map(x=>x.join(': ')).join(' · '));if(typeof tip.showPopover!=='function'||typeof tip.hidePopover!=='function')b.title=title+'\n'+lines.map(x=>x.join(': ')).join('\n');
-    function show(){if(!pinned)select(m,point);if(typeof tip.showPopover!=='function'||typeof tip.hidePopover!=='function')return;hide();tip.replaceChildren();el('strong','',title,tip);lines.slice(0,point?3:12).forEach(([k,v])=>el('div','',k+': '+v,tip));tip.showPopover();const r=b.getBoundingClientRect(),w=tip.offsetWidth,h=tip.offsetHeight;tip.style.left=Math.max(12,Math.min(r.left,innerWidth-w-12))+'px';tip.style.top=Math.max(12,Math.min(r.bottom+8,innerHeight-h-12))+'px';}
+    function show(){if(!pinned)select(m,point);if(typeof tip.showPopover!=='function'||typeof tip.hidePopover!=='function')return;hide();tip.replaceChildren();el('strong','',title,tip);lines.slice(0,point?3:14).forEach(([k,v])=>el('div','',k+': '+v,tip));tip.showPopover();const r=b.getBoundingClientRect(),w=tip.offsetWidth,h=tip.offsetHeight;tip.style.left=Math.max(12,Math.min(r.left,innerWidth-w-12))+'px';tip.style.top=Math.max(12,Math.min(r.bottom+8,innerHeight-h-12))+'px';}
     b.addEventListener('pointerenter',show);b.addEventListener('pointerleave',hide);b.addEventListener('focus',show);b.addEventListener('blur',hide);b.addEventListener('click',()=>{pinned=true;hide();select(m,point);});b.addEventListener('keydown',e=>{if(e.key==='Escape'&&typeof tip.hidePopover==='function'&&tip.matches(':popover-open')){e.stopPropagation();hide();}});
   }
   models.forEach(m=>{const row=el('div','zc-row',null,table),left=el('div','zc-left',null,row),name=el('button','zc-name',m.p.name||na,left);name.style.cssText='background:none;border:0;text-align:left;padding:0;';bind(name,m,null);const st=el('div','zc-state',m.st[0]+' · '+(m.progress===null?na:num(m.progress)+'%'),left);st.style.color=m.st[1];el('div','zc-muted',m.range?fmt(m.start,true)+' – '+fmt(m.end,true):L('Fechas incompletas','Incomplete dates'),left);const track=el('div','zc-track',null,row);grid(track,false);
@@ -2819,7 +2846,7 @@ function drawGantt(){
     const groups=new Map();m.points.forEach(p=>{const a=groups.get(p.date)||[];a.push(p);groups.set(p.date,a);});groups.forEach((arr,d)=>{const a=arr[0],point=arr.length===1?a:{...a,name:arr.map(x=>x.name+' ('+(x.kind==='milestone'?L('hito','milestone'):L('vencimiento','due date'))+')').join(' · '),kind:arr.some(x=>x.kind==='milestone')?'milestone':'deadline',status:arr.every(x=>x.status==='done'||x.status==='completed')?'done':'pending'};const b=el('button','zc-point',null,track);b.style.left=pct(d)+'%';b.dataset.kind=point.kind;b.style.setProperty('--point',point.status==='done'||point.status==='completed'?'#34d399':d<today?'#f87171':point.kind==='milestone'?'#60a5fa':'#94a3b8');bind(b,m,point);});
   });
   scroll.addEventListener('scroll',hide,{passive:true});select(models.find(m=>m.range&&m.progress!==null)||models.find(m=>m.progress!==null)||models.find(m=>m.range)||models[0],null);
-  el('p','zc-muted',L('Pasa el ratón o usa Tab para consultar el detalle; pulsa para fijarlo. Los vencimientos de tareas no son hitos. El avance es EV de horas / horas estimadas, no avance de fase ni avance por calendario. No se infiere ruta crítica.','Hover or use Tab for details; click to pin them. Task due dates are not milestones. Progress is earned hours / estimated hours, not phase or calendar progress. Critical path is not inferred.'),root);
+  el('p','zc-muted',L('Pasa el ratón o usa Tab para consultar el detalle; pulsa para fijarlo. Los vencimientos de tareas no son hitos. El avance es EV de horas / horas estimadas, no avance de fase ni avance por calendario. No se infiere ruta crítica. Una alerta automática no implica pausa ni bloqueo real. El SPI base usa las horas estimadas totales.','Hover or use Tab for details; click to pin them. Task due dates are not milestones. Progress is earned hours / estimated hours, not phase or calendar progress. Critical path is not inferred. An automatic warning does not imply an actual pause or blocker. Base SPI uses total estimated hours.'),root);
 }
 
 function setBurnView(v){currentBurnView=v;document.querySelectorAll('.toggle-btn').forEach(function(b){b.classList.remove('on');});document.querySelectorAll('.toggle-btn').forEach(function(b){if(b.textContent.trim()===(v==='hours'?'Horas':'%'))b.classList.add('on');});drawBurndown();}
