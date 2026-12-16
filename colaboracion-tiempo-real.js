@@ -374,38 +374,60 @@
     advertir(mensaje);
     try { if(typeof window.showNotification==='function')window.showNotification(mensaje); } catch (_) {}
   }
+  // 359K5A: a rejected project cannot prevent unrelated projects from being created.
+  // Retry only an explicit per-project metadata conflict, without changing its base or payload.
   async function guardarGeneralZacky(ctx, all) {
     if (!vigente(ctx)) return false;
     const sesion = identidadActual();
-    const propios = all.filter(p=>esMio(p)&&metadataLocalDistinta315(ctx,p));
+    let propios = all.filter(p=>esMio(p)&&metadataLocalDistinta315(ctx,p));
+    if(new Set(propios.map(p=>String(p.id))).size!==propios.length)return false;
     const metadataVersions = propios.flatMap(p=>{
       const id=String(p.id),base=ctx.metadata.get(id);
       return base ? [{id,version:base.version}] : [];
     });
-    const res = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + sesion.token },
-      body: JSON.stringify({
-        projects: propios, metadataVersions,
-        currentProjectIndex: getSelectedIndex(), clienteId: ctx.cliente
-      })
-    });
-    const data = await res.json();
-    if (!vigente(ctx)) return false;
-    if (!res.ok || data.success !== true) {
-      if(data.code==='PROJECT_METADATA_CONFLICT')avisarConflicto315(data.projectId||'');
-      return false;
+    let parcial=false;
+    const limite=propios.length+1;
+    for(let intento=0;intento<limite;intento++) {
+      if(!vigente(ctx)||identidadActual()?.token!==sesion.token)return false;
+      const ids=new Set(propios.map(p=>String(p.id)));
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + sesion.token },
+        body: JSON.stringify({
+          projects: propios, metadataVersions:metadataVersions.filter(x=>ids.has(x.id)),
+          currentProjectIndex: getSelectedIndex(), clienteId: ctx.cliente
+        })
+      });
+      const data = await res.json();
+      if (!vigente(ctx)||identidadActual()?.token!==sesion.token) return false;
+      if (!res.ok || data.success !== true) {
+        if(res.status!==409||data.code!=='PROJECT_METADATA_CONFLICT')return false;
+        const id=String(data.projectId??'');
+        if(!ids.has(id))return false;
+        avisarConflicto315(id);
+        parcial=true;
+        propios=propios.filter(p=>String(p.id)!==id);
+        if(!propios.length)return false;
+        continue;
+      }
+      const versions=leerVersiones315(data.metadataVersions);
+      if(!versions) return false;
+      const bloqueados=new Set((data.blockedProjectIds||[]).map(String));
+      if(propios.some(p=>!bloqueados.has(String(p.id))&&!versions.has(String(p.id))))return false;
+      rememberDeleted(data);
+      for(const p of propios){
+        const id=String(p.id);
+        if(!bloqueados.has(id))ctx.metadata.set(id,{meta:metadatos315(ctx,p),version:versions.get(id)});
+      }
+      return !parcial;
     }
-    const versions=leerVersiones315(data.metadataVersions);
-    if(!versions) return false;
-    const bloqueados=new Set((data.blockedProjectIds||[]).map(String));
-    if(propios.some(p=>!bloqueados.has(String(p.id))&&!versions.has(String(p.id))))return false;
-    rememberDeleted(data);
-    for(const p of propios){
-      const id=String(p.id);
-      if(!bloqueados.has(id))ctx.metadata.set(id,{meta:metadatos315(ctx,p),version:versions.get(id)});
-    }
-    return true;
+    return false;
+  }
+
+  // Only accept a version tied to the same project, account and user, with identical tasks.
+  function baseCoincidente359K5A(ctx,id,owner,tareas,r){
+    const v=r?.version;
+    return !!(r?.success===true&&v&&v.formato===1&&String(v.projectId)===id&&String(v.usuarioId)===ctx.uid&&String(v.clienteIdOrigen)===owner&&String(v.base?.id)===id&&/^[a-f0-9]{64}$/.test(v.firma||'')&&Array.isArray(v.base?.tasks)&&Array.isArray(tareas)&&iguales(v.base.tasks,tareas));
   }
 
   window.safeSave = async function () {
@@ -508,14 +530,18 @@
         try { if(typeof window.showNotification==='function')window.showNotification('Guardado parcial: tareas confirmadas; metadatos pendientes'); } catch (_) {}
       }
       ok = general && ok;
-      if (general && vigente(ctx)) {
+      if (vigente(ctx)) {
         for (const p of sinVersion) {
           const id = String(p.id);
-          // Admitir una base inicial solo si MongoDB confirma exactamente
-          // las tareas de nuestra instantanea (incluidos proyectos nuevos).
-          const r = await modulo.capturarVersion(id, p.tasks);
-          if (!vigente(ctx)) return false;
-          if (r.success && r.version) {
+          // A partial metadata failure may coexist with a successful new-project write.
+          // For a failed general save, only attempt a read of an owned, non-deleted project.
+          if(!general&&(!esMio(p)||isDeleted(p)))continue;
+          const owner=esMio(p)?ctx.cliente:String(p.clienteIdOrigen||'');
+          if(!owner||isDeleted(p)||modulo.tienePendientes(id)){ok=false;continue;}
+          const vistaInicial=ctx.vistas.get(id),sesionInicial=identidadActual()?.token;
+          const r = await modulo.capturarVersion(id, p.tasks, true);
+          if (!vigente(ctx)||identidadActual()?.token!==sesionInicial) return false;
+          if (baseCoincidente359K5A(ctx,id,owner,p.tasks,r)&&ctx.vistas.get(id)===vistaInicial&&!modulo.tienePendientes(id)&&iguales(buscar(id)?.tasks,p.tasks)&&!isDeleted(buscar(id))&&modulo.adoptarVersion(id,r.version)) {
             guardarVista(ctx, id, p.tasks, true);
           } else {
             ok = false;
@@ -571,12 +597,25 @@
         const previo = localMap.get(id);
         const vista = ctx.vistas.get(id);
         // No adoptar una version remota encima de metadatos locales no guardados.
-        if (previo && esMio(previo) && ctx.metadata.has(id) && metadataLocalDistinta315(ctx,previo)) {
-          actualizados.push(previo);
-          continue;
-        }
-        if (previo && (ctx.modulo.tienePendientes(id) || ctx.sinBase.has(id) ||
-            (vista && !iguales(previo.tasks || [], vista.tareas)))) {
+        const conflictoMeta=previo && esMio(previo) && ctx.metadata.has(id) && metadataLocalDistinta315(ctx,previo);
+        const protegido=previo && (conflictoMeta || ctx.modulo.tienePendientes(id) || ctx.sinBase.has(id) ||
+            (vista && !iguales(previo.tasks || [], vista.tareas)));
+        if (protegido) {
+          // Preserve local object and metadata. Reacquire only the missing task base if
+          // both copies are identical, no edit is pending, and the server authorizes it.
+          if(esMio(previo)&&esMio(remoto)&&!isDeleted(previo)&&!data.deletedProjectIds.map(String).includes(id)&&!ctx.modulo.tienePendientes(id)&&vista?.editable!==false&&(!vista||ctx.sinBase.has(id))&&Array.isArray(previo.tasks)&&Array.isArray(remoto.tasks)&&iguales(previo.tasks,remoto.tasks)) {
+            try {
+              const r=await ctx.modulo.capturarVersion(id,previo.tasks,true);
+              if(!vigente(ctx)||saving||epoch!==saveEpoch)return false;
+              if(baseCoincidente359K5A(ctx,id,ctx.cliente,previo.tasks,r)&&!ctx.modulo.tienePendientes(id)&&ctx.vistas.get(id)===vista){
+                nuevasVistas.push({id,tareas:previo.tasks,editable:true,version:r.version});
+                // If metadata is exactly equal, the existing accepted-metadata path is safe.
+                // Otherwise keep the prior local object and its original metadata base.
+                actualizados.push(iguales(metadatos315(ctx,previo),metadatos315(ctx,remoto))?remoto:previo);
+                continue;
+              }
+            } catch(e){advertir('Base de tareas no recuperada: '+id,e.message);}
+          }
           actualizados.push(previo);
           continue;
         }
