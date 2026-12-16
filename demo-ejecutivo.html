@@ -1329,6 +1329,8 @@
       status: task.status || 'pending',
       progress: Number(task.progress) || 0,
       deadline: task.deadline || null,
+      ganttStart359K5L: typeof task.startDate === 'string' ? task.startDate : null,
+      ganttMilestone359K5L: task.isMilestone === true,
       assignee: task.assignee || 'Sin asignar',
       priority: task.priority || 'medium',
       description: task.description || ''
@@ -1565,6 +1567,14 @@ health: (function(){
           phase: 'Ejecución',
           phaseProgress: Math.round(evmHours.SPI * 100),
           operHealth: evmHours.CPI >= 0.9 ? 'saludable' : 'aceptable',
+          // Metadatos de solo lectura para el Gantt COO; no modificar los campos historicos.
+          ganttSource359K5L: {
+            startDate: typeof p.startDate === 'string' ? p.startDate : null,
+            endDate: typeof p.endDate === 'string' ? p.endDate : null,
+            criticalPath: typeof p.criticalPath === 'boolean' ? p.criticalPath : null,
+            blockerCount: Array.isArray(p.blockers) ? p.blockers.length : null,
+            milestones: Array.isArray(p.milestones) ? p.milestones.filter(m => m && typeof m === 'object').map(m => ({name: typeof m.name === 'string' ? m.name : '', date: typeof m.date === 'string' ? m.date : null, status: typeof m.status === 'string' ? m.status : null})) : []
+          },
           startDate: projectStart || new Date().toISOString(), // Usamos la fecha calculada
           endDate: projectEnd || new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString(), // Usamos la fecha calculada
           milestones: [],
@@ -2707,65 +2717,99 @@ function renderCOO(){
 
 
 function drawGantt(){
-  var container=document.getElementById('ganttChart');
+  const container=document.getElementById('ganttChart');
   if(!container)return;
-  var isEn = window.currentDashboardLang === 'en';
-  
-  // 🔥 TRADUCTOR PARA EL GANTT
-  var transClient = function(c) { return (isEn && c === 'Cliente') ? 'Client' : c; };
-  var translatePhase = function(phase) {
-    if (!isEn) return phase;
-    var map = {'Ejecución': 'Execution', 'Diseño': 'Design', 'Desarrollo': 'Development', 'Pruebas': 'Testing', 'Cierre': 'Closure'};
-    return map[phase] || phase;
+  container.replaceChildren();
+  if(window.ZepIntegratedView && !window.ZepIntegratedView.valid())return;
+  const en=window.currentDashboardLang==='en', L=(es,eng)=>en?eng:es;
+  const day=86400000, na=L('No disponible','Not available');
+  const date=v=>{
+    if(typeof v!=='string'||!v.trim())return null;
+    const m=/^(\d{4})-(\d{2})-(\d{2})(?:$|T)/.exec(v);
+    if(!m)return null;
+    const n=Date.UTC(+m[1],+m[2]-1,+m[3]),d=new Date(n);
+    return d.getUTCFullYear()===+m[1]&&d.getUTCMonth()===+m[2]-1&&d.getUTCDate()===+m[3]?n:null;
   };
-  
-  var globalStart=new Date(Math.min.apply(null,PROJECTS.map(function(p){return new Date(p.startDate).getTime();})));
-  var globalEnd=new Date(Math.max.apply(null,PROJECTS.map(function(p){return new Date(p.endDate).getTime();})));
-  var totalDays=(globalEnd-globalStart)/(1000*60*60*24);
-  var today=Date.now();
-
-  var months=[];
-  var cur=new Date(globalStart);
-  cur.setDate(1);
-  var endMonth=new Date(globalEnd);
-  while(cur<=endMonth){
-    months.push({label:cur.toLocaleDateString(isEn?'en-US':'es-ES',{month:'short',year:'2-digit'}),start:new Date(cur)});
-    cur.setMonth(cur.getMonth()+1);
-  }
-
-  var html='<div class="gantt-header"><div class="gantt-label-col">'+(isEn?'Project':'Proyecto')+'</div><div class="gantt-timeline">';
-  months.forEach(function(m){html+='<div class="gantt-month">'+m.label+'</div>';});
-  html+='</div></div>';
-
-  PROJECTS.forEach(function(p){
-    var pStart=new Date(p.startDate).getTime();
-    var pEnd=new Date(p.endDate).getTime();
-    var leftPct=((pStart-globalStart.getTime())/(1000*60*60*24))/totalDays*100;
-    var widthPct=((pEnd-pStart)/(1000*60*60*24))/totalDays*100;
-    var color=p.opStatus==='bloqueado'?'#ef4444':p.opStatus==='pausa'?'#fbbf24':'#34d399';
-    var borderColor=p.criticalPath?'#8b5cf6':color;
-    var progress=Math.round(evmHoursFor(p).PCH);
-
-    // 🔥 AQUÍ ESTÁ EL CAMBIO: transClient(p.client)
-    html+='<div class="gantt-row"><div class="gantt-row-label">'+p.name.substring(0,25)+'<div class="sub">'+transClient(p.client)+' · '+progress+'%</div></div><div class="gantt-row-track">';
-    html+='<div class="gantt-bar" style="left:'+leftPct+'%;width:'+widthPct+'%;background:linear-gradient(135deg,'+color+','+color+'cc);border:1px solid '+borderColor+';">'+translatePhase(p.phase)+' ('+p.phaseProgress+'%)</div>';
-    
-    p.milestones.forEach(function(m){
-      var mDate=new Date(m.date).getTime();
-      var mPct=((mDate-globalStart.getTime())/(1000*60*60*24))/totalDays*100;
-      var mColor=m.status==='done'?'#34d399':m.status==='late'?'#ef4444':'#64748b';
-      html+='<div class="gantt-milestone" style="left:'+mPct+'%;background:'+mColor+';color:'+mColor+';" title="'+m.name+' ('+fDate(m.date)+')"></div>';
-    });
-    
-    var todayPct=((today-globalStart.getTime())/(1000*60*60*24))/totalDays*100;
-    if(todayPct>=0&&todayPct<=100){
-      html+='<div class="gantt-today-line" style="left:'+todayPct+'%;"><div class="gantt-today-label">'+(isEn?'TODAY':'HOY')+'</div></div>';
+  const now=new Date(),today=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());
+  const fmt=(n,short=false)=>n===null?na:new Intl.DateTimeFormat(en?'en-GB':'es-ES',{day:'2-digit',month:'short',...(short?{}:{year:'numeric'}),timeZone:'UTC'}).format(n);
+  const num=(n,d=1)=>Number.isFinite(n)?new Intl.NumberFormat(en?'en-GB':'es-ES',{maximumFractionDigits:d,minimumFractionDigits:d===2?2:0}).format(n):na;
+  const status=s=>({activo:[L('Activo','Active'),'#34d399'],pausa:[L('En pausa','On pause'),'#fbbf24'],bloqueado:[L('Bloqueado','Blocked'),'#f87171']}[s]||[L('Sin clasificar','Unclassified'),'#94a3b8']);
+  const phases={'Ejecución':'Execution','Diseño':'Design','Desarrollo':'Development','Pruebas':'Testing','Cierre':'Closure'};
+  const models=(Array.isArray(PROJECTS)?PROJECTS:[]).filter(p=>p&&typeof p==='object').map(p=>{
+    const src=p.ganttSource359K5L, tasks=Array.isArray(p.tasks)?p.tasks:[];
+    let start=date(src?src.startDate:p.startDate),end=date(src?src.endDate:p.endDate);
+    const explicitEnd=end!==null;let derived=false,deadlineStart=false;
+    if(src){
+      const starts=tasks.map(t=>date(t.ganttStart359K5L)).filter(x=>x!==null);
+      const ends=tasks.map(t=>date(t.deadline)).filter(x=>x!==null);
+      if(start===null&&starts.length){start=starts.reduce((a,b)=>Math.min(a,b));derived=true;}else if(start===null&&ends.length){start=ends.reduce((a,b)=>Math.min(a,b));derived=true;deadlineStart=true;}
+      if(end===null&&ends.length){end=ends.reduce((a,b)=>Math.max(a,b));derived=true;}
     }
-    html+='</div></div>';
+    const range=start!==null&&end!==null&&end>=start;
+    const h=evmHoursFor(p),progress=h.totalEstimated>0&&Number.isFinite(h.PCH)?Math.max(0,Math.min(100,h.PCH)):null;
+    const points=[],seen=new Set();
+    const add=(name,raw,st,kind)=>{const d=date(raw);if(d===null)return;const key=String(name)+'|'+d+'|'+kind;if(seen.has(key))return;seen.add(key);points.push({name:String(name||L('Sin nombre','Unnamed')),date:d,status:st,kind});};
+    (Array.isArray(src?src.milestones:p.milestones)?(src?src.milestones:p.milestones):[]).forEach(m=>{if(m&&typeof m==='object')add(m.name,m.date,m.status,'milestone');});
+    tasks.forEach(t=>{if(!t||typeof t!=='object')return;if(t.ganttMilestone359K5L===true||t.isMilestone===true){add(t.name,t.deadline||t.ganttStart359K5L,t.status==='completed'?'done':t.status,'milestone');}else if(t.deadline&&t.status!=='completed'){add(t.name,t.deadline,t.status,'deadline');}});
+    points.sort((a,b)=>a.date-b.date);
+    const critical=src?src.criticalPath:(typeof p.criticalPath==='boolean'?p.criticalPath:null);
+    const blockers=src?src.blockerCount:(Array.isArray(p.blockers)?p.blockers.length:null);
+    const next=points.find(m=>m.kind==='milestone'&&m.status!=='done'&&m.status!=='completed'&&m.date>=today);
+    const overdue=points.filter(m=>m.status!=='done'&&m.status!=='completed'&&m.date<today).length;
+    return {p,h,start,end,range,derived,deadlineStart,explicitEnd,progress,points,critical,blockers,next,overdue,st:status(p.opStatus),phase:en?(phases[p.phase]||p.phase||na):(p.phase||na)};
   });
-  container.innerHTML=html;
+  const style=document.createElement('style');style.textContent=`
+#ganttChart{min-width:0;padding:0}
+.gantt-wrapper:has(> #ganttChart .zcoo359)> .gantt-legend{display:none}
+.zcoo359{position:relative;color:#e8edf9;font:13px/1.45 system-ui,sans-serif;--line:#28354c;--muted:#a0aec8}
+.zcoo359 *{box-sizing:border-box}.zcoo359 button{font:inherit;color:inherit;cursor:pointer}.zcoo359 button:focus-visible{outline:2px solid #7dd3fc;outline-offset:3px}
+.zcoo359 .zc-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:16px}.zcoo359 .zc-kicker{color:#93c5fd;text-transform:uppercase;letter-spacing:1.6px;font-size:10px;font-weight:800}.zcoo359 .zc-title{font-size:21px;font-weight:800;margin:3px 0}.zcoo359 .zc-muted{color:var(--muted);font-size:12px}.zcoo359 .zc-chip{border:1px solid #394765;background:#18253d;border-radius:20px;padding:6px 12px;color:#d5e5ff;font-size:12px}
+.zcoo359 .zc-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:16px}.zcoo359 .zc-kpi{background:linear-gradient(145deg,#17263e,#101827);border:1px solid var(--line);border-radius:11px;padding:13px}.zcoo359 .zc-kpi strong{display:block;font-size:24px;color:#dcecff;line-height:1.2;margin-bottom:5px}.zcoo359 .zc-kpi span{font-size:11px;color:var(--muted)}
+.zcoo359 .zc-scroll{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:#0d1527}.zcoo359 .zc-table{min-width:820px}.zcoo359 .zc-row{display:grid;grid-template-columns:238px minmax(0,1fr);border-bottom:1px solid var(--line);min-height:84px;align-items:stretch}.zcoo359 .zc-row:last-child{border-bottom:0}.zcoo359 .zc-left{padding:13px 15px;min-width:0;border-right:1px solid var(--line);background:#121d30}.zcoo359 .zc-name{font-weight:750;font-size:14px;overflow-wrap:anywhere;display:block}.zcoo359 .zc-state{font-size:11px;font-weight:750;margin:4px 0}.zcoo359 .zc-axis{min-height:48px}.zcoo359 .zc-axis .zc-left{font-size:11px;color:#c3d4f4;font-weight:800;text-transform:uppercase;letter-spacing:1px}.zcoo359 .zc-track{position:relative;margin:0 20px;min-width:0}.zcoo359 .zc-tick{position:absolute;top:0;bottom:0;border-left:1px solid #25334b;pointer-events:none}.zcoo359 .zc-tick span{position:absolute;top:13px;left:4px;white-space:nowrap;color:#aabbd6;font-size:10px}.zcoo359 .zc-tick:last-child span{left:auto;right:5px}.zcoo359 .zc-today{position:absolute;top:0;bottom:0;width:2px;background:#fbbf24;z-index:3;pointer-events:none}.zcoo359 .zc-today span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap;background:#fbbf24;color:#111827;border-radius:4px;padding:1px 5px;font-size:10px;font-weight:800}.zcoo359 .zc-bar{position:absolute;top:26px;height:29px;min-width:3px;padding:0;overflow:hidden;border:1px solid var(--state);background:color-mix(in srgb,var(--state) 18%,#101827);border-radius:7px;box-shadow:0 3px 10px #0005;text-align:left;z-index:2}.zcoo359 .zc-bar[data-critical=true]{outline:2px solid #a78bfa;outline-offset:2px}.zcoo359 .zc-fill{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,color-mix(in srgb,var(--state) 65%,#0d1527),var(--state));opacity:.85;pointer-events:none}.zcoo359 .zc-bar-label{position:relative;display:block;padding:4px 8px;white-space:nowrap;text-shadow:0 1px 4px #000;font-weight:800;color:white}.zcoo359 .zc-point{position:absolute;top:59px;width:13px;height:13px;transform:translateX(-50%);border:2px solid #fff;background:var(--point);border-radius:50%;z-index:4;padding:0}.zcoo359 .zc-point[data-kind=milestone]{border-radius:2px;transform:translateX(-50%) rotate(45deg)}.zcoo359 .zc-nodate{position:absolute;top:27px;left:8px;color:#a0aec8;font-size:12px}.zcoo359 .zc-info{margin-top:13px;border:1px solid #354969;border-radius:12px;padding:15px;background:linear-gradient(135deg,#182840,#101827)}.zcoo359 .zc-details{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:11px;margin-top:12px}.zcoo359 .zc-detail{min-width:0}.zcoo359 .zc-detail small{display:block;color:#a0aec8;font-size:11px}.zcoo359 .zc-detail strong{display:block;font-size:13px;overflow-wrap:anywhere}.zcoo359 .zc-legend{display:flex;flex-wrap:wrap;gap:12px;margin:12px 0;color:#aabbd6;font-size:11px}.zcoo359 .zc-legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}.zcoo359 .zc-tooltip{position:fixed;inset:auto;margin:0;width:min(330px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;border:1px solid #647ca7;border-radius:12px;padding:13px;background:#132039;color:#eef4ff;box-shadow:0 14px 40px #000a;pointer-events:none;z-index:10000;font:12px/1.5 system-ui,sans-serif}.zcoo359 .zc-tooltip strong{display:block;font-size:14px;margin-bottom:5px}.zcoo359 .zc-tooltip div{color:#c6d6ee;white-space:normal;overflow-wrap:anywhere}.zcoo359 .zc-tooltip:not(:popover-open){display:none}
+@media(prefers-reduced-motion:reduce){.zcoo359 *{transition:none!important}}@media print{.zcoo359 .zc-scroll{overflow:visible}.zcoo359 .zc-table{min-width:0}.zcoo359 .zc-row{grid-template-columns:160px minmax(0,1fr)}.zcoo359 .zc-tooltip{display:none!important}}
+`;
+  const root=document.createElement('section');root.className='zcoo359';root.setAttribute('aria-label',L('Gantt ejecutivo COO','Executive COO Gantt'));container.append(style,root);
+  const el=(tag,cls,text,parent)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(text!==null&&text!==undefined)x.textContent=String(text);if(parent)parent.appendChild(x);return x;};
+  const head=el('div','zc-head',null,root),headText=el('div','',null,head);
+  el('div','zc-kicker',L('COO · CONTROL DE ENTREGA','COO · DELIVERY CONTROL'),headText);
+  el('div','zc-title',L('Cronograma ejecutivo','Executive timeline'),headText);
+  el('div','zc-muted',L('Avance por valor ganado en horas · Fechas disponibles · Vista de solo lectura','Hours earned value progress · Available dates · Read-only view'),headText);
+  el('div','zc-chip',L('Hoy: ','Today: ')+fmt(today),head);
+  if(!models.length){el('p','zc-muted',L('No hay proyectos en la selección actual.','No projects in the current selection.'),root);return;}
+  const kpis=el('div','zc-kpis',null,root),kp=(v,label)=>{const x=el('div','zc-kpi',null,kpis);el('strong','',v,x);el('span','',label,x);};
+  kp(models.length,L('Proyectos en esta vista','Projects in this view'));
+  kp(models.filter(m=>m.p.opStatus==='pausa'||m.p.opStatus==='bloqueado').length,L('En pausa / bloqueados','Paused / blocked'));
+  kp(models.filter(m=>m.range&&m.explicitEnd&&m.end<today&&m.progress!==null&&m.progress<100).length,L('Fin registrado vencido con avance < 100%','Recorded end date passed, progress < 100%'));
+  kp(models.filter(m=>!m.range).length,L('Sin rango de fechas válido','Without valid date range'));
+  const dates=[];models.forEach(m=>{if(m.start!==null)dates.push(m.start);if(m.end!==null)dates.push(m.end);m.points.forEach(x=>dates.push(x.date));});
+  let first=dates.length?dates.reduce((a,b)=>Math.min(a,b)):today,last=dates.length?dates.reduce((a,b)=>Math.max(a,b)):today;
+  const pad=Math.max(2,Math.ceil((14-(last-first)/day)/2));first-=pad*day;last+=pad*day;
+  const span=last-first,pct=d=>Math.max(0,Math.min(100,(d-first)/span*100));
+  const step=Math.max(1,Math.ceil(span/day/7));const ticks=[];for(let d=first;d<last;d+=step*day)ticks.push(d);ticks.push(last);
+  const scroll=el('div','zc-scroll',null,root),table=el('div','zc-table',null,scroll);
+  const axis=el('div','zc-row zc-axis',null,table);el('div','zc-left',L('Proyecto / estado','Project / status'),axis);const ax=el('div','zc-track',null,axis);
+  function grid(track,labels){ticks.forEach((d,i)=>{const t=el('div','zc-tick',null,track);t.style.left=pct(d)+'%';if(labels&&!(i===ticks.length-2&&last-d<step*day*.55))el('span','',fmt(d,true),t);});if(today>=first&&today<=last){const t=el('div','zc-today',null,track);t.style.left=pct(today)+'%';if(labels)el('span','',L('HOY','TODAY'),t);}}
+  grid(ax,true);
+  const legend=el('div','zc-legend',null,root);[[L('Activo','Active'),'#34d399'],[L('En pausa','On pause'),'#fbbf24'],[L('Bloqueado','Blocked'),'#f87171'],[L('Ruta crítica confirmada','Confirmed critical path'),'#a78bfa'],[L('◆ Hito explícito','◆ Explicit milestone'),'#60a5fa'],[L('● Vencimiento de tarea','● Task due date'),'#94a3b8'],[L('Hoy','Today'),'#fbbf24']].forEach(([s,c])=>{const x=el('span','',null,legend);el('i','',null,x).style.background=c;x.append(document.createTextNode(s));});
+  const info=el('div','zc-info',null,root);info.setAttribute('aria-live','polite');
+  const tip=el('div','zc-tooltip',null,root);tip.setAttribute('popover','manual');tip.setAttribute('role','tooltip');
+  const dateSource=m=>m.range?(m.deadlineStart?L('Inicio de referencia: primer vencimiento de tarea; no es inicio contractual','Reference start: earliest task deadline; not contractual start'):m.derived?L('Rango de referencia derivado de fechas de tareas','Reference range derived from task dates'):L('Fechas del proyecto','Project dates')):L('Rango incompleto o inválido','Incomplete or invalid range');
+  const remaining=m=>m.end===null?na:m.end<today?num((today-m.end)/day)+L(' días desde fin del rango',' days past range end'):num((m.end-today)/day)+L(' días hasta fin del rango',' days to range end');
+  const details=m=>[[L('Estado','Status'),m.st[0]],[L('Fase','Phase'),m.phase],[L('Avance ganado','Earned progress'),m.progress===null?na:num(m.progress)+'%'],[L('Rango mostrado','Displayed range'),fmt(m.start)+' → '+fmt(m.end)],[L('Origen de fechas','Date source'),dateSource(m)],[L('Plazo','Time to end'),remaining(m)],[L('CPI / SPI en horas','Hours CPI / SPI'),num(m.h.CPIH,2)+' / '+num(m.h.SPIH,2)],[L('Horas ganadas / previstas','Earned / estimated hours'),num(m.h.earnedHours)+' / '+num(m.h.totalEstimated)],[L('Ruta crítica','Critical path'),m.critical===true?L('Confirmada','Confirmed'):m.critical===false?L('No marcada','Not marked'):L('No verificada','Not verified')],[L('Bloqueos registrados','Recorded blockers'),Number.isInteger(m.blockers)?String(m.blockers):L('No verificados','Not verified')],[L('Próximo hito','Next milestone'),m.next?m.next.name+' · '+fmt(m.next.date):L('No hay hito futuro registrado','No future milestone recorded')],[L('Vencimientos/hitos pendientes vencidos','Overdue pending dates/milestones'),String(m.overdue)]];
+  function select(m,point){info.replaceChildren();el('div','zc-kicker',point?L('Detalle de fecha','Date detail'):L('Ficha ejecutiva · Selección','Executive brief · Selection'),info);el('div','zc-title',String(m.p.name||na),info);if(point)el('p','zc-muted',point.name+' · '+fmt(point.date)+' · '+(point.kind==='milestone'?L('Hito','Milestone'):L('Vencimiento de tarea','Task due date')),info);const d=el('div','zc-details',null,info);details(m).forEach(([k,v])=>{const x=el('div','zc-detail',null,d);el('small','',k,x);el('strong','',v,x);});}
+  function hide(){if(typeof tip.hidePopover==='function'&&tip.matches(':popover-open'))tip.hidePopover();}
+  function bind(b,m,point){const lines=point?[[point.kind==='milestone'?L('Hito','Milestone'):L('Vencimiento','Due date'),point.name],[L('Fecha','Date'),fmt(point.date)],[L('Estado','Status'),point.status==='done'||point.status==='completed'?L('Completado','Completed'):point.date<today?L('Pendiente vencido','Overdue pending'):L('Pendiente / no confirmado','Pending / not confirmed')]]:details(m);const title=String(m.p.name||na);b.type='button';b.setAttribute('aria-label',title+' · '+lines.map(x=>x.join(': ')).join(' · '));b.title=title+'\n'+lines.map(x=>x.join(': ')).join('\n');
+    function show(){if(typeof tip.showPopover!=='function')return;hide();tip.replaceChildren();el('strong','',title,tip);lines.slice(0,point?3:12).forEach(([k,v])=>el('div','',k+': '+v,tip));tip.showPopover();const r=b.getBoundingClientRect(),w=tip.offsetWidth,h=tip.offsetHeight;tip.style.left=Math.max(12,Math.min(r.left,innerWidth-w-12))+'px';tip.style.top=Math.max(12,Math.min(r.bottom+8,innerHeight-h-12))+'px';}
+    b.addEventListener('pointerenter',show);b.addEventListener('pointerleave',hide);b.addEventListener('focus',show);b.addEventListener('blur',hide);b.addEventListener('click',()=>{hide();select(m,point);});b.addEventListener('keydown',e=>{if(e.key==='Escape'&&typeof tip.hidePopover==='function'&&tip.matches(':popover-open')){e.stopPropagation();hide();}});
+  }
+  models.forEach(m=>{const row=el('div','zc-row',null,table),left=el('div','zc-left',null,row),name=el('button','zc-name',m.p.name||na,left);name.style.cssText='background:none;border:0;text-align:left;padding:0;';bind(name,m,null);const st=el('div','zc-state',m.st[0]+' · '+(m.progress===null?na:num(m.progress)+'%'),left);st.style.color=m.st[1];el('div','zc-muted',m.range?fmt(m.start,true)+' – '+fmt(m.end,true):L('Fechas incompletas','Incomplete dates'),left);const track=el('div','zc-track',null,row);grid(track,false);
+    if(m.range){const b=el('button','zc-bar',null,track);b.style.left=pct(m.start)+'%';b.style.width=Math.max(0,pct(m.end===m.start?m.end+day:m.end)-pct(m.start))+'%';b.style.setProperty('--state',m.st[1]);b.dataset.critical=String(m.critical===true);if(m.progress!==null)el('span','zc-fill',null,b).style.width=m.progress+'%';el('span','zc-bar-label',m.progress===null?m.phase:num(m.progress)+'% · '+m.phase,b);bind(b,m,null);}else el('span','zc-nodate',L('Sin barra: faltan fechas válidas','No bar: missing valid dates'),track);
+    // Same-day markers share one position; group all details in the persistent brief via tooltip text.
+    const groups=new Map();m.points.forEach(p=>{const a=groups.get(p.date)||[];a.push(p);groups.set(p.date,a);});groups.forEach((arr,d)=>{const a=arr[0],point=arr.length===1?a:{...a,name:arr.map(x=>x.name+' ('+(x.kind==='milestone'?L('hito','milestone'):L('vencimiento','due date'))+')').join(' · '),kind:arr.some(x=>x.kind==='milestone')?'milestone':'deadline',status:arr.every(x=>x.status==='done'||x.status==='completed')?'done':'pending'};const b=el('button','zc-point',null,track);b.style.left=pct(d)+'%';b.dataset.kind=point.kind;b.style.setProperty('--point',point.status==='done'||point.status==='completed'?'#34d399':d<today?'#f87171':point.kind==='milestone'?'#60a5fa':'#94a3b8');bind(b,m,point);});
+  });
+  scroll.addEventListener('scroll',hide,{passive:true});select(models[0],null);
+  el('p','zc-muted',L('Pasa el ratón o usa Tab para consultar el detalle; pulsa para fijarlo. Los vencimientos de tareas no son hitos. El avance es EV de horas / horas estimadas, no avance de fase ni avance por calendario. No se infiere ruta crítica.','Hover or use Tab for details; click to pin them. Task due dates are not milestones. Progress is earned hours / estimated hours, not phase or calendar progress. Critical path is not inferred.'),root);
 }
-
 
 function setBurnView(v){currentBurnView=v;document.querySelectorAll('.toggle-btn').forEach(function(b){b.classList.remove('on');});document.querySelectorAll('.toggle-btn').forEach(function(b){if(b.textContent.trim()===(v==='hours'?'Horas':'%'))b.classList.add('on');});drawBurndown();}
 function updateBurndown(){currentBurndownProject=document.getElementById('burnProjSelect').value;drawBurndown();}
