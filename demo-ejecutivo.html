@@ -2853,7 +2853,7 @@ function setBurnView(v){currentBurnView=v;document.querySelectorAll('.toggle-btn
 function updateBurndown(){currentBurndownProject=document.getElementById('burnProjSelect').value;drawBurndown();}
 
 function drawBurndown(){
-  // ZACKY 359K5O R2: read-only executive burndown; no fabricated elapsed days or history.
+  // ZACKY 359K5P: effort view and calendar view; no fabricated daily history.
   const en=window.currentDashboardLang==='en', L=(es,eng)=>en?eng:es, na=L('No disponible','Not available');
   const info=document.getElementById('burndownInfo'), canvas=document.getElementById('cBurn');
   if(!info||!canvas)return;
@@ -2861,6 +2861,7 @@ function drawBurndown(){
   info.replaceChildren();canvas.hidden=false;
   const wrap=document.getElementById('burndownChartWrap');
   if(wrap)wrap.style.display='';
+  const previousHeader=document.getElementById('zb359pModes');if(previousHeader)previousHeader.remove();
   const selector=document.getElementById('burnProjSelect');
   const toggle=selector&&selector.closest('.selector-bar');
   if(toggle){const buttons=toggle.querySelectorAll('.toggle-btn');buttons.forEach((b,i)=>{const on=(i===0)===(currentBurnView==='hours');b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));});}
@@ -2891,7 +2892,7 @@ function drawBurndown(){
     if(end===null&&ends.length){end=ends.reduce((a,b)=>Math.max(a,b));reference=true;}
   }
   const range=start!==null&&end!==null&&end>=start,linear=range&&end>start;
-  const comparison=registered&&linear,elapsed=comparison?Math.max(0,today-start):null;
+  const comparison=registered&&linear&&today>=start,elapsed=comparison?today-start:null;
   const timePct=comparison?100*Math.min(1,elapsed/(end-start)):null;
   const idealNow=comparison?total*(1-timePct/100):null;
   const deviation=comparison?remaining-idealNow:null;
@@ -2910,26 +2911,59 @@ function drawBurndown(){
   const source=registered?(linear?L('Fechas originales del proyecto','Original project dates'):L('Inicio y fin registrados en el mismo día','Registered start and end on the same day')):range&&reference?L('Rango de referencia de tareas; no equivale a un plan aprobado','Task reference range; not an approved plan'):L('Sin rango original verificable','No verifiable original range');
   const forecast=remaining===0?L('No procede (sin esfuerzo restante)','Not applicable (no remaining effort)'):close===null?L('Sin base temporal suficiente','Insufficient time basis'):fmt(close);
   const style=el('style','',null,info);style.textContent=`#burndownInfo .zb359{color:#e8edf9;font:13px/1.5 system-ui,sans-serif}#burndownInfo .zb359-kicker{font-size:10px;font-weight:800;letter-spacing:1.6px;color:#93c5fd;text-transform:uppercase}#burndownInfo .zb359-title{font-size:21px;font-weight:800;margin:3px 0 7px;overflow-wrap:anywhere}#burndownInfo .zb359-muted{color:#a7b9d5;font-size:12px}#burndownInfo .zb359-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:12px 0}#burndownInfo .zb359-card{min-width:0;background:linear-gradient(145deg,#17263e,#101827);border:1px solid #30415e;border-radius:11px;padding:13px}#burndownInfo .zb359-card strong{display:block;font-size:22px;line-height:1.25;margin:5px 0;overflow-wrap:anywhere}#burndownInfo .zb359-card small{display:block;color:#a7b9d5;font-size:11px}#burndownInfo .zb359-read{background:linear-gradient(135deg,#182840,#101827);border:1px solid #354969;border-radius:12px;padding:14px}#burndownInfo .zb359-read p{margin:6px 0}#burndownInfo .zb359-legend{display:flex;flex-wrap:wrap;gap:14px;margin:9px 0;color:#a7b9d5}`;
+  style.textContent+=`#burndownInfo .zb359-progress{display:flex;align-items:center;gap:22px;flex-wrap:wrap;margin:12px 0;padding:16px;border:1px solid #354969;border-radius:12px;background:linear-gradient(135deg,#182840,#101827)}#burndownInfo .zb359-ring{width:128px;height:128px;border-radius:50%;display:grid;place-items:center;flex:none}#burndownInfo .zb359-ring-center{width:103px;height:103px;border-radius:50%;background:#122039;display:flex;flex-direction:column;justify-content:center;align-items:center;color:#e8edf9}#burndownInfo .zb359-ring-center strong{font-size:23px}#burndownInfo .zb359-ring-center small{font-size:10px;color:#a7b9d5}#burndownInfo .zb359-progress-body{flex:1;min-width:180px}#burndownInfo .zb359-track{height:9px;border-radius:8px;background:#2c3b55;overflow:hidden;margin:12px 0}#burndownInfo .zb359-fill{height:100%;background:linear-gradient(90deg,#22d3ee,#34d399)}#zb359pModes{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin:12px 0;color:#dbeafe;font:13px/1.5 system-ui,sans-serif}#zb359pModes .zb359p-buttons{display:flex;gap:6px;flex-wrap:wrap}#zb359pModes button{border:1px solid #415473;background:#15233d;color:#dbeafe;border-radius:9px;padding:8px 13px;font:inherit;font-weight:700;cursor:pointer}#zb359pModes button[aria-pressed=true]{background:#244661;border-color:#67e8f9;color:#b9f5ff}#zb359pModes button:focus-visible{outline:2px solid #67e8f9;outline-offset:2px}`;
   const root=el('section','zb359',null,info);
+  const effortMode=!wrap||wrap.dataset.zb359pMode!=='calendar';
+  if(wrap){
+    const header=el('div','',null,null);header.id='zb359pModes';
+    const copy=el('div','',null,header);
+    el('strong','',effortMode?L('Progreso del esfuerzo · 0–100 %','Effort progress · 0–100%'):L('Cronograma · fechas de calendario','Timeline · calendar dates'),copy);
+    const note=el('div','',effortMode?L('Escala de avance, no de tiempo. Curva matemática, no historial diario.','Progress scale, not time. Mathematical curve, not daily history.'):L('Fechas disponibles y proyección solo si existe base temporal.','Available dates and forecast only with sufficient time basis.'),copy);note.style.color='#a7b9d5';note.style.fontSize='12px';
+    const buttons=el('div','zb359p-buttons',null,header);
+    [['effort',L('Esfuerzo','Effort')],['calendar',L('Calendario','Calendar')]].forEach(([key,label])=>{const b=el('button','',label,buttons);b.type='button';b.setAttribute('aria-pressed',String((key==='effort')===effortMode));b.addEventListener('click',()=>{wrap.dataset.zb359pMode=key;drawBurndown();const active=document.querySelector('#zb359pModes button[aria-pressed="true"]');if(active)active.focus();});});
+    wrap.parentNode.insertBefore(header,wrap);
+  }
   el('div','zb359-kicker',L('COO · INTELIGENCIA DE ENTREGA','COO · DELIVERY INTELLIGENCE'),root);
   el('div','zb359-title',p.name||L('Proyecto','Project'),root);
   el('div','zb359-muted',L('Corte de datos: ','Data snapshot: ')+fmt(today)+' · '+source,root);
   const cards=el('div','zb359-grid',null,root);
   function card(label,val,sub,color){const box=el('div','zb359-card',null,cards);el('small','',label,box);el('strong','',val,box).style.color=color;el('small','',sub,box);}
-  card(L('AVANCE GANADO','EARNED PROGRESS'),n(progress)+' %',L('EV en horas / estimadas','Earned / estimated hours'),'#34d399');
-  card(L('ESFUERZO RESTANTE','REMAINING EFFORT'),hours(remaining),L('Estimado menos ganado','Estimated minus earned'),'#67e8f9');
   card(L('ESFUERZO TOTAL','TOTAL EFFORT'),hours(total),L('Horas estimadas','Estimated hours'),'#93c5fd');
-  card(L('TIEMPO DEL PLAN','PLAN TIME'),timePct===null?na:n(timePct)+' %',L('Calendario transcurrido, hasta 100 %','Elapsed calendar time, capped at 100%'),'#fbbf24');
-  card(L('DESVIACIÓN VS IDEAL','VARIANCE VS IDEAL'),signed(deviation),L('Horas restantes menos ideal','Remaining minus ideal'),trendColor);
-  card(L('RITMO MEDIO ESTIMADO','ESTIMATED MEAN PACE'),pace===null?na:n(pace)+L(' h/día',' h/day'),L('No es una velocidad diaria medida','Not a measured daily velocity'),'#a78bfa');
-  card(L('CIERRE ESTIMADO DEL ESFUERZO','ESTIMATED EFFORT FINISH'),forecast,L('Escenario condicionado, no compromiso','Conditional scenario, not a commitment'),'#c4b5fd');
+  card(L('HORAS GANADAS','EARNED HOURS'),hours(total-remaining),L('Valor ganado en horas','Earned value in hours'),'#34d399');
+  card(L('ESFUERZO RESTANTE','REMAINING EFFORT'),hours(remaining),L('Estimado menos ganado','Estimated minus earned'),'#67e8f9');
+  const progressBox=el('div','zb359-progress',null,root);
+  const ring=el('div','zb359-ring',null,progressBox);ring.style.background='conic-gradient(#34d399 0% '+progress+'%, #2c3b55 '+progress+'% 100%)';ring.setAttribute('role','img');ring.setAttribute('aria-label',L('Avance ganado: ','Earned progress: ')+n(progress)+' %');
+  const center=el('div','zb359-ring-center',null,ring);el('strong','',n(progress)+'%',center);el('small','',L('AVANCE GANADO','EARNED PROGRESS'),center);
+  const body=el('div','zb359-progress-body',null,progressBox);el('strong','',L('Balance de esfuerzo','Effort balance'),body);
+  el('div','zb359-muted',hours(total-remaining)+L(' ganadas de ',' earned out of ')+hours(total),body);
+  const track=el('div','zb359-track',null,body);el('div','zb359-fill',null,track).style.width=progress+'%';
+  el('div','zb359-muted',n(100-progress)+' % · '+hours(remaining)+L(' pendientes según EV',' remaining by EV'),body);
+  if(comparison){
+    card(L('TIEMPO DEL PLAN','PLAN TIME'),n(timePct)+' %',L('Calendario transcurrido, hasta 100 %','Elapsed calendar time, capped at 100%'),'#fbbf24');
+    card(L('DESVIACIÓN VS IDEAL','VARIANCE VS IDEAL'),signed(deviation),L('Horas restantes menos ideal','Remaining minus ideal'),trendColor);
+    if(pace!==null&&Number.isFinite(pace))card(L('RITMO MEDIO ESTIMADO','ESTIMATED MEAN PACE'),n(pace)+L(' h/día',' h/day'),L('No es una velocidad diaria medida','Not a measured daily velocity'),'#a78bfa');
+    if(close!==null)card(L('CIERRE ESTIMADO DEL ESFUERZO','ESTIMATED EFFORT FINISH'),forecast,L('Escenario condicionado, no compromiso','Conditional scenario, not a commitment'),'#c4b5fd');
+  }
   const read=el('div','zb359-read',null,root);
   el('div','zb359-kicker',L('LECTURA EJECUTIVA','EXECUTIVE READING'),read);
+  el('p','',L('Avance ganado: ','Earned progress: ')+n(progress)+' %. '+hours(remaining)+L(' de esfuerzo restante según el valor ganado.',' of remaining effort based on earned value.'),read).style.color='#dbeafe';
   el('p','',reading,read).style.color=trendColor;
+  if(close===null&&remaining>0)el('p','zb359-muted',L('Cierre estimado: sin base temporal suficiente.','Estimated finish: insufficient time basis.'),read);
   if(range)el('p','zb359-muted',fmt(start)+' → '+fmt(end)+' · '+source,read);
   if(close!==null){const delta=close-registeredEnd;el('p','',L('Si se mantiene el ritmo medio estimado desde el inicio registrado, el esfuerzo restante se agotaría el ','If the estimated average pace since the registered start continues, remaining effort would reach zero on ')+fmt(close)+'. '+(delta>0?L('Después del fin registrado: ','After registered end: ')+n(delta)+L(' días.',' days.'):L('Dentro del rango registrado.','Within the registered range.')),read);if(chartClose===null)el('p','zb359-muted',L('Proyección fuera del horizonte gráfico de 365 días.','Forecast outside the 365-day chart horizon.'),read);}
-  el('p','zb359-muted',L('No se dispone aquí de una serie histórica diaria verificable. El punto dorado es el corte actual calculado con EV en horas. No se simulan días transcurridos ni se reconstruye una línea histórica. La proyección, cuando existe, usa días naturales y supone ritmo constante.','No verifiable daily history is available here. The gold point is the current snapshot derived from earned hours. Elapsed days and history are not simulated. Any projection uses calendar days and assumes constant pace.'),read);
+  el('p','zb359-muted',L('La vista Esfuerzo usa una relación matemática entre avance y trabajo restante, no una serie histórica. En Calendario el punto dorado corresponde a hoy; no se simulan días. La proyección, cuando existe, usa días naturales y supone ritmo constante.','The Effort view uses a mathematical relationship between progress and remaining work, not a historical series. In Calendar the gold point represents today; no days are simulated. Any projection uses calendar days and assumes constant pace.'),read);
   const pctMode=currentBurnView!=='hours', y=v=>pctMode?100*v/total:v, unit=v=>n(v)+(pctMode?' %':' h');
+  if(effortMode){
+    if(typeof Chart!=='function'){el('p','zb359-muted',L('Gráfico no disponible; indicadores conservados.','Chart unavailable; metrics retained.'),root);return;}
+    const effortData=[
+      {label:L('Relación matemática del esfuerzo','Mathematical effort relationship'),data:[{x:0,y:y(total)},{x:progress,y:y(remaining)}],borderColor:'#22d3ee',backgroundColor:'rgba(34,211,238,.15)',borderWidth:3,pointRadius:0,fill:'origin',tension:0},
+      {label:L('Esfuerzo aún pendiente (referencia)','Remaining effort (reference)'),data:[{x:progress,y:y(remaining)},{x:100,y:0}],borderColor:'#94a3b8',borderDash:[6,5],borderWidth:2,pointRadius:0,fill:false,tension:0},
+      {label:L('Avance ganado actual','Current earned progress'),data:[{x:progress,y:y(remaining)}],borderColor:'#fbbf24',backgroundColor:'#fbbf24',pointBorderColor:'#fff2bd',pointBorderWidth:2,pointRadius:7,pointHoverRadius:9,showLine:false,order:-1}
+    ];
+    const marker={id:'zackyBurndownEffort359K5P',afterDatasetsDraw(chart){const a=chart.chartArea,c=chart.ctx;if(!a)return;const x=chart.scales.x.getPixelForValue(progress);const py=chart.scales.y.getPixelForValue(y(remaining));c.save();c.strokeStyle='#fbbf24';c.setLineDash([4,4]);c.beginPath();c.moveTo(x,a.top);c.lineTo(x,a.bottom);c.stroke();c.setLineDash([]);c.font='bold 12px system-ui';c.fillStyle='#fbbf24';const text=L('Avance: ','Progress: ')+n(progress)+'%';const w=c.measureText(text).width;c.textAlign='left';c.fillText(text,Math.max(a.left+4,Math.min(x+7,a.right-w-4)),Math.max(a.top+14,Math.min(py-14,a.bottom-10)));c.restore();}};
+    charts.burn=new Chart(canvas.getContext('2d'),{type:'line',data:{datasets:effortData},plugins:[marker],options:{responsive:true,maintainAspectRatio:false,animation:false,interaction:{mode:'nearest',intersect:false},plugins:{legend:{position:'top',labels:{color:'#e8edf5',usePointStyle:true,font:{size:11,weight:'700'}}},tooltip:{backgroundColor:'#132039',borderColor:'#647ca7',borderWidth:1,titleColor:'#fff',bodyColor:'#dbeafe',padding:12,callbacks:{title(items){return items.length?L('Avance de referencia: ','Reference progress: ')+n(items[0].parsed.x)+' %':'';},label(ctx){return ctx.dataset.label+': '+unit(ctx.parsed.y);},afterBody(items){return items.length&&items.some(i=>i.datasetIndex===2)?[L('Corte actual basado en EV.','Current snapshot based on EV.')]:[L('Relación matemática; no historial ni fecha.','Mathematical relationship; not history or date.')];}}}},scales:{x:{type:'linear',min:0,max:100,grid:{color:'#25334b'},ticks:{stepSize:20,color:'#a0aec8',callback:v=>v+'%'},title:{display:true,text:L('Avance ganado (no tiempo transcurrido)','Earned progress (not elapsed time)'),color:'#a0aec8'}},y:{beginAtZero:true,suggestedMax:pctMode?100:total,grid:{color:'#25334b'},ticks:{color:'#a0aec8',callback:v=>unit(v)},title:{display:true,text:pctMode?L('% restante','Remaining %'):L('Horas restantes','Remaining hours'),color:'#a0aec8'}}}}});
+    return;
+  }
   const datasets=[];
   if(linear)datasets.push({label:registered?L('Trayectoria ideal lineal','Ideal linear trajectory'):L('Trayectoria de referencia (no plan)','Reference trajectory (not plan)'),data:[{x:start,y:y(total)},{x:end,y:0}],borderColor:'#94a3b8',borderDash:[6,5],borderWidth:2,pointRadius:0,pointHoverRadius:4,tension:0,fill:false});
   if(chartClose!==null)datasets.push({label:L('Proyección condicional','Conditional projection'),data:[{x:today,y:y(remaining)},{x:chartClose,y:0}],borderColor:'#a78bfa',borderDash:[7,5],borderWidth:3,pointRadius:2,pointHoverRadius:5,tension:0,fill:false});
