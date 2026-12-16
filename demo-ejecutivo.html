@@ -2921,7 +2921,7 @@ function renderBI(){
 /* ═══════════════════════════════════════════════════════════
    MÓDULO 5 · GRC
    ═══════════════════════════════════════════════════════════ */
-/* 359K4D: concise GRC executive presentation; full evidence in expandable details; read-only. */
+/* 359K4E: concise notification evidence in recipients column; no recipient inference; read-only. */
 const ZackyGrcEvidence359K3I = (() => {
   'use strict';
   const API='https://mi-sistema-proyectos-backend-4.onrender.com';
@@ -3018,9 +3018,10 @@ function decisionResult(c,en){
   return executiveCell(full.text,summary.join('\n'),full.detail,en,full.tone);
 }
 function alertRecipients(g,en){
-  const full=alertRecipientsFull(g,en);
-  // A notification timestamp is not a recipient or delivery receipt.
-  return executiveCell('—','','',en,null,full.detail);
+  const full=alertRecipientsFull(g,en),tr=(es,eng)=>localized(en,es,eng);
+  // Count alert records with a notification timestamp, never people or confirmed deliveries.
+  if(!Number.isSafeInteger(g.notified)||!Number.isSafeInteger(g.count)||g.notified<=0||g.notified>g.count)return executiveCell('—','','',en,null,full.detail);
+  return executiveCell(g.notified+'/'+g.count+' '+tr('registros','records'),tr('Con marca de notificación','With notification mark'),'',en,null,full.detail);
 }
 function alertResult(g,en){
   const tr=(es,eng)=>localized(en,es,eng),full=alertResultFull(g,en), recipients=alertRecipientsFull(g,en);
@@ -3238,7 +3239,7 @@ function appendCell(d,cell){
       table(0,changes.map(c=>[date(c.at,en),act[c.action]+' · '+c.title+' · '+c.project,decisionPerson(c,en),priorCpi(c,o.snapshots,en),c.reason||'—',priorAlert(c,alerts,en),decisionResult(c,en)]),tr('Sin decisiones locales vinculadas disponibles en '+o.changes.length+'/'+n+' proyectos consultados. No se atribuyen decisiones por nombre.','No linked local decisions available in '+o.changes.length+'/'+n+' queried projects. Decisions are not attributed by name.'));
       const grouped=groupAlerts(alerts);
       table(1,grouped.map(g=>{const a=g.latest;const p=o.owners.find(x=>id(x.raw.id)===id(a.proyectoId)&&x.raw.clienteIdOrigen===a.clienteId);return [date(a.creadaEn,en),[str(a.regla)+' · '+(p?.raw.name||str(a.proyectoNombre)),str(a.mensaje)].filter(Boolean).join(' — '),alertRecipients(g,en),alertResult(g,en)];}),o.alerts?tr('No hay alertas registradas en la muestra consultada.','No alerts recorded in the queried sample.'):tr('Fuente de alertas no disponible.','Alert source unavailable.'));
-      if(o.alerts){const b=q('[data-grc-alert-note]');if(b)b.textContent=tr('Grupos: ','Groups: ')+grouped.length+' · '+tr('Registros en proyectos visibles: ','Records in visible projects: ')+alerts.length+' · '+(o.alerts.partial?tr('Muestra parcial: últimas 200 alertas de la cuenta. ','Partial sample: latest 200 account alerts. '):'')+tr('Destinatarios no acreditados: —. Resuelta indica el estado registrado, no necesariamente intervención humana.','Unverified recipients: —. Resolved is the recorded status, not necessarily human action.');}
+      if(o.alerts){const b=q('[data-grc-alert-note]');if(b)b.textContent=tr('Grupos: ','Groups: ')+grouped.length+' · '+tr('Registros en proyectos visibles: ','Records in visible projects: ')+alerts.length+' · '+(o.alerts.partial?tr('Muestra parcial: últimas 200 alertas de la cuenta. ','Partial sample: latest 200 account alerts. '):'')+tr('Destinatarios: la marca de notificación cuenta registros, no personas ni recepciones confirmadas. Resuelta indica el estado registrado.','Recipients: notification marks count records, not people or confirmed deliveries. Resolved is the recorded status.');}
       const responsibilities=responsibilityRows(o.selected,o.audit,alerts,o.changes);
       table(2,responsibilities.map(r=>[r.person+' · '+r.project,({assignment:tr('Responsable de tarea; autoridad formal no verificada','Task assignee; formal authority not verified'),actor:tr('Actor registrado; autoridad formal no verificada','Recorded actor; formal authority not verified'),requester:tr('Solicitante declarado · registro local','Declared requester · local record'),verifier:tr('Verificador declarado · registro local','Declared verifier · local record'),implementation:tr('Responsable de implementación declarado · registro local','Declared implementation owner · local record')})[r.source],r.assigned??'—',recordedAction(r,en)]),tr('No hay responsables ni actores registrados en las fuentes consultadas.','No assignees or actors in queried sources.'));
       log(auditRows.map(a=>[str(a.usuarioEmail)||'—',[a.project,str(a.accion),str(a.taskName),str(a.campo)].filter(Boolean).join(' · '),date(a.timestamp,en)]),tr('Sin eventos de auditoría en las consultas disponibles.','No audit events in available queries.'));
