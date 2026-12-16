@@ -2853,111 +2853,94 @@ function setBurnView(v){currentBurnView=v;document.querySelectorAll('.toggle-btn
 function updateBurndown(){currentBurndownProject=document.getElementById('burnProjSelect').value;drawBurndown();}
 
 function drawBurndown(){
-  var isEn = window.currentDashboardLang === 'en';
-  
-  // 1. Búsqueda a prueba de fallos
-  var p = PROJECTS.find(function(x){return String(x.id) === String(currentBurndownProject);});
-  if(!p && PROJECTS.length > 0) {
-      p = PROJECTS[0];
-      currentBurndownProject = p.id;
+  // ZACKY 359K5O R2: read-only executive burndown; no fabricated elapsed days or history.
+  const en=window.currentDashboardLang==='en', L=(es,eng)=>en?eng:es, na=L('No disponible','Not available');
+  const info=document.getElementById('burndownInfo'), canvas=document.getElementById('cBurn');
+  if(!info||!canvas)return;
+  if(charts.burn){charts.burn.destroy();delete charts.burn;}
+  info.replaceChildren();canvas.hidden=false;
+  const wrap=document.getElementById('burndownChartWrap');
+  if(wrap)wrap.style.display='';
+  const selector=document.getElementById('burnProjSelect');
+  const toggle=selector&&selector.closest('.selector-bar');
+  if(toggle){const buttons=toggle.querySelectorAll('.toggle-btn');buttons.forEach((b,i)=>{const on=(i===0)===(currentBurnView==='hours');b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));});}
+  const el=(tag,cls,txt,parent)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(txt!==null&&txt!==undefined)x.textContent=String(txt);if(parent)parent.appendChild(x);return x;};
+  function empty(message){if(wrap)wrap.style.display='none';else canvas.hidden=true;el('p','',message,info);}
+  if(window.ZepIntegratedView&&!window.ZepIntegratedView.valid())return empty(L('Sesión no vigente.','Session no longer valid.'));
+  const projects=Array.isArray(PROJECTS)?PROJECTS:[];
+  const p=projects.find(x=>x&&String(x.id)===String(currentBurndownProject))||projects.find(x=>x&&typeof x==='object');
+  if(!p)return empty(L('No hay proyectos en esta selección.','No projects in this selection.'));
+  currentBurndownProject=p.id;if(selector)selector.value=String(p.id);
+  const h=evmHoursFor(p),total=h.totalEstimated,earned=h.earnedHours;
+  if(!Number.isFinite(total)||total<=0||!Number.isFinite(earned)||earned<0||earned>total+Math.max(1,total)*1e-10)return empty(L('No hay datos válidos suficientes de esfuerzo estimado y ganado.','Insufficient valid estimated and earned effort data.'));
+  const remaining=Math.max(0,total-earned),progress=100*(total-remaining)/total;
+  const day=86400000,now=new Date(),today=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())/day;
+  const date=v=>{if(typeof v!=='string')return null;const m=/^(\d{4})-(\d{2})-(\d{2})(?:$|T)/.exec(v);if(!m)return null;const n=Date.UTC(+m[1],+m[2]-1,+m[3]),d=new Date(n);return d.getUTCFullYear()===+m[1]&&d.getUTCMonth()===+m[2]-1&&d.getUTCDate()===+m[3]?n/day:null;};
+  const fmt=(n,short=false)=>Number.isFinite(n)&&Math.abs(n)<100000000?new Intl.DateTimeFormat(en?'en-GB':'es-ES',{day:'2-digit',month:'short',...(short?{}:{year:'numeric'}),timeZone:'UTC'}).format(new Date(n*day)):na;
+  const nf=new Intl.NumberFormat(en?'en-GB':'es-ES',{maximumFractionDigits:2});
+  const n=v=>Number.isFinite(v)?nf.format(v):na, hours=v=>Number.isFinite(v)?n(v)+' h':na;
+  const src=p.ganttSource359K5L;
+  // The mapped p.startDate/endDate may be fallback dates. Never use them for real projects if the original source exists.
+  const registeredStart=src?date(src.startDate):date(p.startDate),registeredEnd=src?date(src.endDate):date(p.endDate);
+  const registered=registeredStart!==null&&registeredEnd!==null&&registeredEnd>=registeredStart;
+  let start=registeredStart,end=registeredEnd,reference=false;
+  if(src&&!registered&&(start===null||end===null)){
+    const tasks=Array.isArray(p.tasks)?p.tasks.filter(t=>t&&typeof t==='object'):[];
+    const starts=tasks.map(t=>date(t.ganttStart359K5L)).filter(x=>x!==null),ends=tasks.map(t=>date(t.deadline)).filter(x=>x!==null);
+    if(start===null&&(starts.length||ends.length)){start=(starts.length?starts:ends).reduce((a,b)=>Math.min(a,b));reference=true;}
+    if(end===null&&ends.length){end=ends.reduce((a,b)=>Math.max(a,b));reference=true;}
   }
-  if(!p) return;
-
-  var eh=evmHoursFor(p);
-  var totalH=eh.totalEstimated;
-  
-  if (totalH === 0) {
-    var info = document.getElementById('burndownInfo');
-    if(info) info.innerHTML = '<div style="text-align:center;color:#fbbf24;padding:20px;">⚠️ '+(isEn?'This project has no estimated hours.':'Este proyecto no tiene horas estimadas.')+'</div>';
-    return;
-  }
-
-  var startDate = new Date(p.startDate).getTime();
-  var endDate = new Date(p.endDate).getTime();
-  var daysTotal=Math.max(1,Math.ceil((endDate - startDate)/(1000*60*60*24)));
-  
-  // 🔥 CÁLCULO HÍBRIDO DE DÍAS
-  // Días reales por fecha (por si el proyecto ya empezó)
-  var realDaysElapsed = Math.max(0, Math.min(daysTotal, Math.ceil((Date.now() - startDate) / (1000*60*60*24))));
-  
-  // Días simulados por progreso (para cuando las fechas son futuras)
-  var progressPct = eh.earnedHours / totalH;
-  var progressDaysElapsed = Math.floor(daysTotal * progressPct);
-  
-  // Usamos el mayor de los dos
-  var daysElapsed = Math.max(realDaysElapsed, progressDaysElapsed);
-  
-  // Si no hay días pero hay horas, forzamos al menos 1 para que se dibuje la línea
-  if (daysElapsed === 0 && eh.earnedHours > 0) {
-      daysElapsed = 1;
-  }
-  
-  var step=Math.max(1,Math.ceil(daysTotal/20));
-  var labels=[],ideal=[],real=[];
-  
-  for(var d=0;d<=daysTotal;d+=step){
-    labels.push((isEn?'D':'D')+d);
-    ideal.push(Math.max(0,totalH*(1-d/daysTotal)));
-    
-    if(d<=daysElapsed){
-      var progress = Math.min(1, d / Math.max(1, daysElapsed));
-      var burnt = eh.earnedHours * progress;
-      real.push(Math.max(0,totalH-burnt));
-    } else {
-      real.push(null);
-    }
-  }
-  
-  var dataIdeal=currentBurnView==='hours'?ideal:ideal.map(function(v){return totalH>0?(v/totalH)*100:0;});
-  var dataReal=currentBurnView==='hours'?real:real.map(function(v){return v!==null&&totalH>0?(v/totalH)*100:null;});
-  var yLabel=currentBurnView==='hours'?(isEn?'Remaining hours':'Horas restantes'):(isEn?'Remaining %':'% restante');
-  
-  if(charts.burn)charts.burn.destroy();
-  var ctx=document.getElementById('cBurn');
-  if(!ctx)return;
-  
-  charts.burn=new Chart(ctx.getContext('2d'),{
-    type:'line',
-    data:{
-      labels:labels,
-      datasets:[
-        {label:(isEn?'Ideal':'Ideal')+' ('+yLabel+')',data:dataIdeal,borderColor:'#94a3b8',borderDash:[6,4],borderWidth:2,pointRadius:0,tension:0,spanGaps:true},
-        {label:(isEn?'Real':'Real')+' ('+yLabel+')',data:dataReal,borderColor:'#34d399',backgroundColor:'rgba(52,211,153,0.1)',borderWidth:3,fill:true,tension:0.3,pointRadius:4,pointBackgroundColor:'#34d399',spanGaps:true}
-      ]
-    },
-    options:{
-      responsive:true,
-      maintainAspectRatio:false,
-      animation: false,
-      plugins:{
-        legend:{position:'top',labels:{color:'#e8edf5',usePointStyle:true,font:{size:11,weight:'700'}}}
-      },
-      scales:{
-        y:{beginAtZero:true,grid:{color:'rgba(255,255,255,0.08)'},ticks:{color:'#94a3b8',callback:function(v){return currentBurnView==='hours'?v+'h':v+'%';}}},
-        x:{grid:{display:false},ticks:{color:'#94a3b8',font:{size:9,weight:'700'},maxRotation:0,autoSkip:true,maxTicksLimit:12}}
-      }
-    }
-  });
-  
-  var info=document.getElementById('burndownInfo');
-  if(info){
-    var remaining=totalH-eh.earnedHours;
-    var timePct=(daysElapsed/daysTotal)*100;
-    var burnRate=daysElapsed>0?eh.earnedHours/daysElapsed:0;
-    var daysToComplete=burnRate>0?Math.ceil(remaining/burnRate):daysTotal;
-    var projectedEnd=daysElapsed+daysToComplete;
-    var isOnTrack=projectedEnd<=daysTotal;
-    var color=isOnTrack?'#34d399':'#ef4444';
-    
-    info.innerHTML='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:10px;">'+
-      '<div><div style="font-size:10px;color:#94a3b8;text-transform:uppercase;font-weight:800;">'+(isEn?'Progress':'Progreso')+'</div><div style="font-size:16px;font-weight:900;color:#34d399;margin-top:4px;">'+(progressPct*100).toFixed(1)+'%</div></div>'+
-      '<div><div style="font-size:10px;color:#94a3b8;text-transform:uppercase;font-weight:800;">'+(isEn?'Time':'Tiempo')+'</div><div style="font-size:16px;font-weight:900;color:#fbbf24;margin-top:4px;">'+timePct.toFixed(1)+'%</div></div>'+
-      '<div><div style="font-size:10px;color:#94a3b8;text-transform:uppercase;font-weight:800;">'+(isEn?'Remaining':'Restantes')+'</div><div style="font-size:16px;font-weight:900;color:#67e8f9;margin-top:4px;">'+remaining.toFixed(0)+'h</div></div>'+
-      '<div><div style="font-size:10px;color:#94a3b8;text-transform:uppercase;font-weight:800;">'+(isEn?'Speed':'Velocidad')+'</div><div style="font-size:16px;font-weight:900;color:#a78bfa;margin-top:4px;">'+burnRate.toFixed(1)+(isEn?'h/day':'h/día')+'</div></div>'+
-      '<div><div style="font-size:10px;color:#94a3b8;text-transform:uppercase;font-weight:800;">'+(isEn?'Closing':'Cierre')+'</div><div style="font-size:16px;font-weight:900;color:'+color+';margin-top:4px;">'+(isOnTrack?(isEn?'✅ On time':'✅ En tiempo'):(isEn?'⚠️ +':'⚠️ +')+(projectedEnd-daysTotal)+'d')+'</div></div>'+
-    '</div><div style="font-size:11.5px;color:'+color+';">'+(isOnTrack?(isEn?'✓ At current pace ('+burnRate.toFixed(1)+'h/day) will close in '+projectedEnd+' days (plan: '+daysTotal+').':'✓ Al ritmo actual ('+burnRate.toFixed(1)+'h/día) cerrará en '+projectedEnd+' días (plan: '+daysTotal+').'):(isEn?'⚠ At risk. Projected closure: '+projectedEnd+' days, '+(projectedEnd-daysTotal)+' days late.':'⚠ En riesgo. Cierre proyectado: '+projectedEnd+' días, '+(projectedEnd-daysTotal)+' días tarde.'))+'</div>';
-  }
-}/* ═══════════════════════════════════════════════════════════
+  const range=start!==null&&end!==null&&end>=start,linear=range&&end>start;
+  const comparison=registered&&linear,elapsed=comparison?Math.max(0,today-start):null;
+  const timePct=comparison?100*Math.min(1,elapsed/(end-start)):null;
+  const idealNow=comparison?total*(1-timePct/100):null;
+  const deviation=comparison?remaining-idealNow:null;
+  // This is an arithmetic mean since the registered start, not a measured daily velocity.
+  const pace=comparison&&elapsed>0&&earned>0?earned/elapsed:null;
+  const daysLeft=remaining>0&&pace!==null?Math.ceil(remaining/pace):null;
+  const close=daysLeft!==null&&Number.isFinite(daysLeft)&&daysLeft>0&&today+daysLeft<100000000?today+daysLeft:null;
+  const chartClose=close!==null&&close-today<=365?close:null;
+  const signed=v=>Number.isFinite(v)?(v>0?'+':'')+hours(v):na;
+  const reading=remaining===0?L('Esfuerzo estimado ganado al 100 %; no acredita cierre operativo.','100% of estimated effort earned; operational closure is not established.'):
+    deviation===null?L('Sin comparación temporal verificable.','No verifiable time comparison.'):
+    Math.abs(deviation)<1e-8?L('En línea con la trayectoria lineal ideal.','In line with the ideal linear trajectory.'):
+    deviation>0?L('Más esfuerzo restante que en la trayectoria ideal.','More remaining effort than on the ideal trajectory.'):
+    L('Menos esfuerzo restante que en la trayectoria ideal.','Less remaining effort than on the ideal trajectory.');
+  const trendColor=deviation===null?'#a0aec8':deviation>1e-8?'#fbbf24':'#34d399';
+  const source=registered?(linear?L('Fechas originales del proyecto','Original project dates'):L('Inicio y fin registrados en el mismo día','Registered start and end on the same day')):range&&reference?L('Rango de referencia de tareas; no equivale a un plan aprobado','Task reference range; not an approved plan'):L('Sin rango original verificable','No verifiable original range');
+  const forecast=remaining===0?L('No procede (sin esfuerzo restante)','Not applicable (no remaining effort)'):close===null?L('Sin base temporal suficiente','Insufficient time basis'):fmt(close);
+  const style=el('style','',null,info);style.textContent=`#burndownInfo .zb359{color:#e8edf9;font:13px/1.5 system-ui,sans-serif}#burndownInfo .zb359-kicker{font-size:10px;font-weight:800;letter-spacing:1.6px;color:#93c5fd;text-transform:uppercase}#burndownInfo .zb359-title{font-size:21px;font-weight:800;margin:3px 0 7px;overflow-wrap:anywhere}#burndownInfo .zb359-muted{color:#a7b9d5;font-size:12px}#burndownInfo .zb359-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:12px 0}#burndownInfo .zb359-card{min-width:0;background:linear-gradient(145deg,#17263e,#101827);border:1px solid #30415e;border-radius:11px;padding:13px}#burndownInfo .zb359-card strong{display:block;font-size:22px;line-height:1.25;margin:5px 0;overflow-wrap:anywhere}#burndownInfo .zb359-card small{display:block;color:#a7b9d5;font-size:11px}#burndownInfo .zb359-read{background:linear-gradient(135deg,#182840,#101827);border:1px solid #354969;border-radius:12px;padding:14px}#burndownInfo .zb359-read p{margin:6px 0}#burndownInfo .zb359-legend{display:flex;flex-wrap:wrap;gap:14px;margin:9px 0;color:#a7b9d5}`;
+  const root=el('section','zb359',null,info);
+  el('div','zb359-kicker',L('COO · INTELIGENCIA DE ENTREGA','COO · DELIVERY INTELLIGENCE'),root);
+  el('div','zb359-title',p.name||L('Proyecto','Project'),root);
+  el('div','zb359-muted',L('Corte de datos: ','Data snapshot: ')+fmt(today)+' · '+source,root);
+  const cards=el('div','zb359-grid',null,root);
+  function card(label,val,sub,color){const box=el('div','zb359-card',null,cards);el('small','',label,box);el('strong','',val,box).style.color=color;el('small','',sub,box);}
+  card(L('AVANCE GANADO','EARNED PROGRESS'),n(progress)+' %',L('EV en horas / estimadas','Earned / estimated hours'),'#34d399');
+  card(L('ESFUERZO RESTANTE','REMAINING EFFORT'),hours(remaining),L('Estimado menos ganado','Estimated minus earned'),'#67e8f9');
+  card(L('ESFUERZO TOTAL','TOTAL EFFORT'),hours(total),L('Horas estimadas','Estimated hours'),'#93c5fd');
+  card(L('TIEMPO DEL PLAN','PLAN TIME'),timePct===null?na:n(timePct)+' %',L('Calendario transcurrido, hasta 100 %','Elapsed calendar time, capped at 100%'),'#fbbf24');
+  card(L('DESVIACIÓN VS IDEAL','VARIANCE VS IDEAL'),signed(deviation),L('Horas restantes menos ideal','Remaining minus ideal'),trendColor);
+  card(L('RITMO MEDIO ESTIMADO','ESTIMATED MEAN PACE'),pace===null?na:n(pace)+L(' h/día',' h/day'),L('No es una velocidad diaria medida','Not a measured daily velocity'),'#a78bfa');
+  card(L('CIERRE ESTIMADO DEL ESFUERZO','ESTIMATED EFFORT FINISH'),forecast,L('Escenario condicionado, no compromiso','Conditional scenario, not a commitment'),'#c4b5fd');
+  const read=el('div','zb359-read',null,root);
+  el('div','zb359-kicker',L('LECTURA EJECUTIVA','EXECUTIVE READING'),read);
+  el('p','',reading,read).style.color=trendColor;
+  if(range)el('p','zb359-muted',fmt(start)+' → '+fmt(end)+' · '+source,read);
+  if(close!==null){const delta=close-registeredEnd;el('p','',L('Si se mantiene el ritmo medio estimado desde el inicio registrado, el esfuerzo restante se agotaría el ','If the estimated average pace since the registered start continues, remaining effort would reach zero on ')+fmt(close)+'. '+(delta>0?L('Después del fin registrado: ','After registered end: ')+n(delta)+L(' días.',' days.'):L('Dentro del rango registrado.','Within the registered range.')),read);if(chartClose===null)el('p','zb359-muted',L('Proyección fuera del horizonte gráfico de 365 días.','Forecast outside the 365-day chart horizon.'),read);}
+  el('p','zb359-muted',L('No se dispone aquí de una serie histórica diaria verificable. El punto dorado es el corte actual calculado con EV en horas. No se simulan días transcurridos ni se reconstruye una línea histórica. La proyección, cuando existe, usa días naturales y supone ritmo constante.','No verifiable daily history is available here. The gold point is the current snapshot derived from earned hours. Elapsed days and history are not simulated. Any projection uses calendar days and assumes constant pace.'),read);
+  const pctMode=currentBurnView!=='hours', y=v=>pctMode?100*v/total:v, unit=v=>n(v)+(pctMode?' %':' h');
+  const datasets=[];
+  if(linear)datasets.push({label:registered?L('Trayectoria ideal lineal','Ideal linear trajectory'):L('Trayectoria de referencia (no plan)','Reference trajectory (not plan)'),data:[{x:start,y:y(total)},{x:end,y:0}],borderColor:'#94a3b8',borderDash:[6,5],borderWidth:2,pointRadius:0,pointHoverRadius:4,tension:0,fill:false});
+  if(chartClose!==null)datasets.push({label:L('Proyección condicional','Conditional projection'),data:[{x:today,y:y(remaining)},{x:chartClose,y:0}],borderColor:'#a78bfa',borderDash:[7,5],borderWidth:3,pointRadius:2,pointHoverRadius:5,tension:0,fill:false});
+  datasets.push({label:L('Corte actual · EV en horas','Current snapshot · hours EV'),data:[{x:today,y:y(remaining)}],borderColor:'#fbbf24',backgroundColor:'#fbbf24',pointBorderColor:'#fff2bd',pointBorderWidth:2,pointRadius:7,pointHoverRadius:9,showLine:false});
+  const dates=[today];if(range)dates.push(start,end);if(chartClose!==null)dates.push(chartClose);
+  let min=Math.min(...dates),max=Math.max(...dates);const pad=Math.max(1,Math.ceil((max-min)*.04));min-=pad;max+=pad;
+  const todayLine={id:'zackyBurndownToday359K5O',afterDatasetsDraw(chart){const a=chart.chartArea,x=chart.scales.x.getPixelForValue(today),c=chart.ctx;if(!a||x<a.left||x>a.right)return;c.save();c.strokeStyle='#fbbf24';c.setLineDash([4,4]);c.beginPath();c.moveTo(x,a.top);c.lineTo(x,a.bottom);c.stroke();c.setLineDash([]);c.font='bold 11px system-ui';c.fillStyle='#fbbf24';c.textAlign=x>a.right-44?'right':'left';c.fillText(L('HOY','TODAY'),x+(x>a.right-44?-5:5),a.top+12);c.restore();}};
+  if(typeof Chart!=='function'){el('p','zb359-muted',L('Gráfico no disponible; indicadores conservados.','Chart unavailable; metrics retained.'),root);return;}
+  charts.burn=new Chart(canvas.getContext('2d'),{type:'line',data:{datasets},plugins:[todayLine],options:{responsive:true,maintainAspectRatio:false,animation:false,interaction:{mode:'nearest',intersect:false},plugins:{legend:{position:'top',labels:{color:'#e8edf5',usePointStyle:true,font:{size:11,weight:'700'}}},tooltip:{backgroundColor:'#132039',borderColor:'#647ca7',borderWidth:1,titleColor:'#fff',bodyColor:'#dbeafe',padding:12,callbacks:{title(items){return items.length?fmt(items[0].parsed.x):'';},label(ctx){return ctx.dataset.label+': '+unit(ctx.parsed.y);},afterBody(items){if(!items.length||items[0].parsed.x!==today)return [];const out=[L('Avance ganado: ','Earned progress: ')+n(progress)+' %'];if(deviation!==null)out.push(L('Desviación vs ideal: ','Variance vs ideal: ')+(pctMode?n(100*deviation/total)+' pp':signed(deviation)));return out;}}}},scales:{x:{type:'linear',min,max,grid:{color:'#25334b'},ticks:{precision:0,maxTicksLimit:9,color:'#a0aec8',callback:v=>fmt(Math.round(v),true)}},y:{beginAtZero:true,suggestedMax:pctMode?100:total,grid:{color:'#25334b'},ticks:{color:'#a0aec8',callback:v=>unit(v)},title:{display:true,text:pctMode?L('% restante','Remaining %'):L('Horas restantes','Remaining hours'),color:'#a0aec8'}}}}});
+}
+/* ═══════════════════════════════════════════════════════════
    MÓDULO 4 · BI
    ═══════════════════════════════════════════════════════════ */
 function renderBI(){
