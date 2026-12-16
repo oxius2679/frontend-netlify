@@ -16239,3 +16239,65 @@ aside > #exec-sidebar-btn .exec-sb-sub {
   line-height: 12px !important;
   white-space: normal !important;
 }
+
+/* ZACKY 359K5I - geometria de los cuatro accesos superiores del sidebar.
+   No cambiar display, visibility, colores, eventos ni funciones de respaldo. */
+aside > #btnPlantillasSidebar,
+aside > div:has(> #backupToLocal):has(> #restoreFromLocal) > :is(
+  #executiveViewsBtn, #backupToLocal, #restoreFromLocal
+) {
+  box-sizing: border-box !important;
+  height: 60px !important;
+  min-height: 60px !important;
+  max-height: 60px !important;
+  min-width: 0 !important;
+  padding: 8px 12px !important;
+  border-radius: 12px !important;
+  flex-shrink: 0 !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere !important;
+  line-height: 18px !important;
+  font-size: 14px !important;
+  text-align: center !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+aside > #btnPlantillasSidebar {
+  width: calc(100% - 24px) !important;
+  max-width: calc(100% - 24px) !important;
+  margin: 10px 12px !important;
+}
+/* El bloque de respaldo tiene padding propio: alinear su caja interior
+   con Plantillas sin alterar el separador ni el titulo. */
+aside > div:has(> #backupToLocal):has(> #restoreFromLocal) {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  padding-left: 12px !important;
+  padding-right: 12px !important;
+}
+aside > div:has(> #backupToLocal):has(> #restoreFromLocal) > :is(
+  #executiveViewsBtn, #backupToLocal, #restoreFromLocal
+) {
+  width: 100% !important;
+  max-width: 100% !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  margin-top: 6px !important;
+  margin-bottom: 6px !important;
+  gap: 8px !important;
+}
+/* No alterar el contenido ni el indicador 4D. */
+aside > div:has(> #backupToLocal):has(> #restoreFromLocal) > #executiveViewsBtn > i,
+aside > div:has(> #backupToLocal):has(> #restoreFromLocal) > #executiveViewsBtn > .badge-3d {
+  flex-shrink: 0 !important;
+  white-space: nowrap !important;
+}
+aside > div:has(> #backupToLocal):has(> #restoreFromLocal) > #executiveViewsBtn > span:not(.badge-3d) {
+  min-width: 0 !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere !important;
+}
