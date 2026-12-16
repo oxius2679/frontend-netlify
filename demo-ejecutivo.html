@@ -2921,7 +2921,7 @@ function renderBI(){
 /* ═══════════════════════════════════════════════════════════
    MÓDULO 5 · GRC
    ═══════════════════════════════════════════════════════════ */
-/* 359K4C: recover recorded local workflow evidence and alert context; original GRC layout; read-only. */
+/* 359K4D: concise GRC executive presentation; full evidence in expandable details; read-only. */
 const ZackyGrcEvidence359K3I = (() => {
   'use strict';
   const API='https://mi-sistema-proyectos-backend-4.onrender.com';
@@ -2956,7 +2956,7 @@ const ZackyGrcEvidence359K3I = (() => {
   const costExposure=m=>m.CPI>0&&Number.isFinite(m.VAC)?Math.abs(m.VAC):null;
   const hoursExposure=m=>m.CPIH>0&&Number.isFinite(m.EACH)&&Number.isFinite(m.totalEstimated)?Math.abs((m.EACH-m.totalEstimated)*50):null;
 function badge(text,tone='neutral',detail=''){return {text,tone,detail};}
-function alertResult(g,en){
+function alertResultFull(g,en){
   const tr=(es,eng)=>en?eng:es;
   const detail=g.count+' '+tr('registros','records')+' · '+g.active+' '+tr('activas','active')+' / '+g.resolved+' '+tr('resueltas','resolved')+(g.other?' / '+g.other+' '+tr('otras','other'):'')+' · '+g.notified+' '+tr('con marca de notificación','with notification mark')+'\n'+tr('Primera creación: ','First creation: ')+date(g.first,en)+' · '+tr('Última evaluación: ','Last evaluation: ')+date(g.lastEvaluation,en)+' · '+tr('Última resolución: ','Last resolution: ')+date(g.lastResolution,en)+(g.resolvers?.size?'\n'+tr('Resolución por usuario registrado: ','Resolution by recorded user: ')+Array.from(g.resolvers).join(', '):'')+'\n'+tr('Sin actor de resolución: ','No resolution actor: ')+(g.noResolver||0);
   if(g.active&&g.resolved)return badge(tr('ESTADO MIXTO','MIXED STATUS'),'amber',detail);
@@ -2964,7 +2964,7 @@ function alertResult(g,en){
   if(g.resolved===g.count&&g.count>0)return badge(tr('RESUELTA','RESOLVED'),'green',detail);
   return badge(tr('ESTADO NO VERIFICADO','UNVERIFIED STATUS'),'neutral',detail);
 }
-function decisionResult(c,en){
+function decisionResultFull(c,en){
   const tr=(es,eng)=>localized(en,es,eng);
   const detail=[tr('Estado local: ','Local state: ')+(c.state||'—')];
   if(c.plan?.owner)detail.push(tr('Responsable de implementación declarado: ','Declared implementation owner: ')+c.plan.owner);
@@ -2975,20 +2975,61 @@ function decisionResult(c,en){
   if(c.closure)return badge(tr('CIERRE LOCAL DOCUMENTADO','DOCUMENTED LOCAL CLOSURE'),'amber',detail.join('\n'));
   return badge(tr('NO VERIFICADA','NOT VERIFIED'),'neutral',detail.join('\n'));
 }
-function decisionPerson(c,en){const tr=(es,eng)=>localized(en,es,eng);return badge(tr('Autor no registrado','Actor not recorded'),'neutral',c.requester?tr('Solicitante declarado: ','Declared requester: ')+c.requester:tr('Solicitante no registrado','Requester not recorded'));}
-function priorCpi(c,snapshots,en){
+function decisionPersonFull(c,en){const tr=(es,eng)=>localized(en,es,eng);return badge(tr('Autor no registrado','Actor not recorded'),'neutral',c.requester?tr('Solicitante declarado: ','Declared requester: ')+c.requester:tr('Solicitante no registrado','Requester not recorded'));}
+function priorCpiFull(c,snapshots,en){
   const tr=(es,eng)=>localized(en,es,eng), day=String(c.at).slice(0,10);
   const rows=snapshots.filter(x=>id(x.p.id)===id(c.projectId)&&x.p.clienteIdOrigen===c.account).flatMap(x=>x.rows).filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x?.fecha)&&x.fecha<day&&Number.isFinite(x.CPI)&&Number.isFinite(x.AC)&&x.AC>0).sort((a,b)=>b.fecha.localeCompare(a.fecha));
   if(!rows.length||rows.filter(x=>x.fecha===rows[0].fecha).length!==1)return badge('—','neutral',tr('Sin snapshot anterior válido','No valid prior snapshot'));
   const x=rows[0];return badge(x.CPI.toFixed(2),x.CPI<0.95?'amber':'neutral',tr('Snapshot previo: ','Prior snapshot: ')+x.fecha+' · '+tr('No es CPI exacto de la decisión','Not the exact decision CPI'));
 }
-function priorAlert(c,alerts,en){
+function priorAlertFull(c,alerts,en){
   const tr=(es,eng)=>localized(en,es,eng);
   const rows=alerts.filter(a=>id(a.proyectoId)===id(c.projectId)&&a.clienteId===c.account&&Number.isFinite(Date.parse(a.creadaEn))&&Date.parse(a.creadaEn)<Date.parse(c.at)).sort((a,b)=>Date.parse(b.creadaEn)-Date.parse(a.creadaEn));
   if(!rows.length)return badge(tr('NO VINCULADA','NOT LINKED'),'neutral',tr('Sin alerta anterior en la muestra','No prior alert in sample'));
-  const a=rows[0];return badge(tr('NO VINCULADA','NOT LINKED'),'amber',tr('Contexto previo del proyecto (no causal): ','Prior project context (not causal): ')+rows.length+' · '+str(a.regla)+' · '+date(a.creadaEn,en)+' · '+str(a.mensaje));
+  const a=rows[0];return {...badge(tr('NO VINCULADA','NOT LINKED'),'amber',tr('Contexto previo del proyecto (no causal): ','Prior project context (not causal): ')+rows.length+' · '+str(a.regla)+' · '+date(a.creadaEn,en)+' · '+str(a.mensaje)),latest:a};
 }
-function alertRecipients(g,en){const tr=(es,eng)=>localized(en,es,eng);return badge(tr('No consta','Not recorded'),'neutral',g.notified?tr('Marca de notificación en ','Notification mark on ')+g.notified+'/'+g.count+' · '+tr('Última: ','Latest: ')+date(g.lastNotification,en)+'. '+tr('No acredita destinatarios ni recepción.','Does not prove recipients or receipt.'):tr('Sin marca de notificación en la muestra','No notification mark in sample'));}
+function alertRecipientsFull(g,en){const tr=(es,eng)=>localized(en,es,eng);return badge(tr('No consta','Not recorded'),'neutral',g.notified?tr('Marca de notificación en ','Notification mark on ')+g.notified+'/'+g.count+' · '+tr('Última: ','Latest: ')+date(g.lastNotification,en)+'. '+tr('No acredita destinatarios ni recepción.','Does not prove recipients or receipt.'):tr('Sin marca de notificación en la muestra','No notification mark in sample'));}
+function executiveCell(text,detail='',expanded='',en=false,tone=null,hover=''){
+  return {text,detail,expanded,plain:!tone,tone:tone||'neutral',detailLabel:en?'View details':'Ver detalle',hover};
+}
+function shortText(s,max=180){const a=Array.from(str(s));return a.length>max?a.slice(0,max-1).join('')+'…':a.join('');}
+function decisionPerson(c,en){
+  const tr=(es,eng)=>localized(en,es,eng), full=decisionPersonFull(c,en);
+  return executiveCell(str(c.requester)||'—',str(c.requester)?tr('Solicitante','Requester'):'','',en,null,full.text+(full.detail?' · '+full.detail:''));
+}
+function priorCpi(c,snapshots,en){
+  const full=priorCpiFull(c,snapshots,en);
+  return executiveCell(full.text,'','',en,null,full.detail);
+}
+function priorAlert(c,alerts,en){
+  const full=priorAlertFull(c,alerts,en);
+  if(!full.latest)return executiveCell('—','','',en,null,full.detail);
+  const a=full.latest;
+  return executiveCell(str(a.regla)+' · '+date(a.creadaEn,en),shortText(a.mensaje,180),full.detail,en);
+}
+function decisionResult(c,en){
+  const tr=(es,eng)=>localized(en,es,eng),full=decisionResultFull(c,en), summary=[];
+  if(c.plan?.owner)summary.push(tr('Implementación: ','Implementation: ')+shortText(c.plan.owner,180));
+  if(Number.isFinite(c.tracking?.progress))summary.push(tr('Avance: ','Progress: ')+c.tracking.progress+'%');
+  if(c.closure?.at)summary.push(tr('Cierre: ','Closed: ')+date(c.closure.at,en));
+  // The actual validation record explicitly declares fictitious evidence. Do not visually promote it to independent proof.
+  const evidence=[c.tracking?.evidence,c.closure?.evidence].map(str).join('\n');
+  if(/\b(?:evidencias?\s+ficticias?|fictitious\s+evidence|simulated\s+evidence)\b/i.test(evidence))summary.push(tr('Evidencias de prueba declaradas','Declared test evidence'));
+  return executiveCell(full.text,summary.join('\n'),full.detail,en,full.tone);
+}
+function alertRecipients(g,en){
+  const full=alertRecipientsFull(g,en);
+  // A notification timestamp is not a recipient or delivery receipt.
+  return executiveCell('—','','',en,null,full.detail);
+}
+function alertResult(g,en){
+  const tr=(es,eng)=>localized(en,es,eng),full=alertResultFull(g,en), recipients=alertRecipientsFull(g,en);
+  const parts=[g.count+' '+tr(g.count===1?'registro':'registros',g.count===1?'record':'records')];
+  if(g.active)parts.push(g.active+' '+tr(g.active===1?'activa':'activas','active'));
+  if(g.resolved)parts.push(g.resolved+' '+tr(g.resolved===1?'resuelta':'resueltas','resolved'));
+  if(g.other)parts.push(g.other+' '+tr('otras','other'));
+  return executiveCell(full.text,parts.join(' · '),full.detail+'\n'+recipients.detail,en,full.tone);
+}
 function recordedAction(r,en){const tr=(es,eng)=>localized(en,es,eng);return r.actions==null?'—':badge(String(r.actions),'neutral',r.details.map(x=>tr(x.es,x.en)).join('\n'));}
 function appendCell(d,cell){
   d.style.overflowWrap='anywhere';
@@ -2996,9 +3037,16 @@ function appendCell(d,cell){
   const palette={green:'#34d399',amber:'#fbbf24',red:'#ef4444',neutral:'#94a3b8'};
   const color=palette[cell.tone]||palette.neutral;
   const tag=document.createElement('span');tag.textContent=cell.text;
-  tag.style.cssText='display:inline-block;border:1px solid '+color+'55;border-radius:20px;padding:3px 10px;font-size:10px;font-weight:900;letter-spacing:.3px;color:'+color+';background:'+color+'18;max-width:100%;';
+  tag.style.cssText=cell.plain?'font-weight:600;line-height:1.4;':('display:inline-block;border:1px solid '+color+'55;border-radius:20px;padding:3px 10px;font-size:10px;font-weight:900;letter-spacing:.3px;color:'+color+';background:'+color+'18;max-width:100%;');
+  if(cell.hover)tag.title=cell.hover;
   d.append(tag);
   if(cell.detail){const note=document.createElement('div');note.textContent=cell.detail;note.style.cssText='font-size:10px;color:#94a3b8;margin-top:5px;line-height:1.45;white-space:pre-line';d.append(note);}
+  if(cell.expanded){
+    const details=document.createElement('details');details.style.cssText='margin-top:5px;font-size:10px;color:#94a3b8;max-width:100%;';
+    const summary=document.createElement('summary');summary.textContent=cell.detailLabel||'Ver detalle';summary.style.cssText='cursor:pointer;color:#a78bfa;line-height:1.5;';
+    const body=document.createElement('div');body.textContent=cell.expanded;body.style.cssText='padding:6px 0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.45;';
+    details.append(summary,body);d.append(details);
+  }
 }
   function groupAlerts(rows){
     const groups=new Map();
@@ -3146,7 +3194,7 @@ function appendCell(d,cell){
     const controls=Array.from(v.querySelectorAll('[data-grc-control]'));
     function metric(i,value,sub,pct=null){const c=cards[i];if(!c)return;c.querySelector('[data-grc-value]').textContent=value;c.querySelector('[data-grc-sub]').textContent=sub;const bar=c.querySelector('[data-grc-bar]');bar.style.width=(pct==null?0:Math.min(100,Math.max(0,pct)))+'%';bar.style.background=pct==null?'#94a3b8':pct>=90?'#34d399':pct>=60?'#fbbf24':'#ef4444';}
     function control(i,value,sub){const c=controls[i];if(!c)return;c.querySelector('[data-grc-control-value]').textContent=value;c.querySelector('[data-grc-control-desc]').textContent=sub;}
-    function table(n,rows,empty){const b=q('[data-grc-table="'+n+'"]');if(!b)return;b.replaceChildren();if(!rows.length){const r=document.createElement('tr'),d=document.createElement('td');d.colSpan=[7,4,4][n];d.textContent=empty;d.style.cssText='color:#94a3b8;padding:18px';r.append(d);b.append(r);return;}for(const row of rows.slice(0,50)){const r=document.createElement('tr');for(const [i,cell] of row.entries()){const d=document.createElement('td');appendCell(d,cell);d.style.padding='12px 10px';d.style.verticalAlign='middle';if(n===0&&i===4)d.style.fontStyle='italic';if(n===0&&i===3)d.style.fontWeight='900';r.append(d);}b.append(r);}}
+    function table(n,rows,empty){const b=q('[data-grc-table="'+n+'"]');if(!b)return;b.replaceChildren();if(!rows.length){const r=document.createElement('tr'),d=document.createElement('td');d.colSpan=[7,4,4][n];d.textContent=empty;d.style.cssText='color:#94a3b8;padding:18px';r.append(d);b.append(r);return;}for(const row of rows.slice(0,50)){const r=document.createElement('tr');for(const [i,cell] of row.entries()){const d=document.createElement('td');appendCell(d,cell);d.style.padding='12px 10px';d.style.verticalAlign=n===0||n===1?'top':'middle';if((n===0||n===1)&&i===0)d.style.whiteSpace='nowrap';if(n===0&&i===4)d.style.fontStyle='italic';if(n===0&&i===3){d.style.fontWeight='900';d.style.whiteSpace='nowrap';d.style.overflowWrap='normal';d.style.color=cell?.text!=='—'&&Number(cell?.text)<0.95?'#fbbf24':'#e8edf5';}r.append(d);}b.append(r);}}
     function log(rows,empty){const box=q('[data-grc-audit]');if(!box)return;box.replaceChildren();if(!rows.length){const p=document.createElement('p');p.textContent=empty;p.style.cssText='color:#94a3b8;padding:12px';box.append(p);return;}for(const a of rows.slice(0,15)){const line=document.createElement('div');line.style.cssText='display:flex;flex-direction:column;gap:4px;padding:10px 0;border-bottom:1px solid #334155';const title=document.createElement('strong');title.textContent=a[0];title.style.color='#c4b5fd';const desc=document.createElement('span');desc.textContent=a[1];const stamp=document.createElement('small');stamp.textContent=a[2];stamp.style.color='#94a3b8';line.append(title,desc,stamp);box.append(line);}}
     const unknown=tr('Sin evidencia disponible','No evidence available');
     const displayQuality=(a,changes=[])=>{const p=countPct(a.full,a.total),d=countPct(a.docs,a.total);metric(1,p==null?'—':p+'%',a.full+'/'+a.total+' '+tr('tareas con campos básicos','tasks with basic fields'),p);const evidenceProjects=changes.filter(x=>x.rows.some(r=>r.documented)).length;metric(4,d==null?'—':d+'%',a.docs+'/'+a.total+' '+tr('tareas descritas','tasks described')+' · '+a.projectDocs+'/'+a.projects+' '+tr('proyectos descritos','projects described')+' · '+evidenceProjects+' '+tr('proyectos con evidencia de Changes vinculada','projects with linked Changes evidence')+'. '+tr('No certifica documentación.','Not a documentation certification.'),d);set('[data-grc-task-count="0"]',a.overdue);set('[data-grc-task-count="1"]',a.unassigned);};
@@ -3190,7 +3238,7 @@ function appendCell(d,cell){
       table(0,changes.map(c=>[date(c.at,en),act[c.action]+' · '+c.title+' · '+c.project,decisionPerson(c,en),priorCpi(c,o.snapshots,en),c.reason||'—',priorAlert(c,alerts,en),decisionResult(c,en)]),tr('Sin decisiones locales vinculadas disponibles en '+o.changes.length+'/'+n+' proyectos consultados. No se atribuyen decisiones por nombre.','No linked local decisions available in '+o.changes.length+'/'+n+' queried projects. Decisions are not attributed by name.'));
       const grouped=groupAlerts(alerts);
       table(1,grouped.map(g=>{const a=g.latest;const p=o.owners.find(x=>id(x.raw.id)===id(a.proyectoId)&&x.raw.clienteIdOrigen===a.clienteId);return [date(a.creadaEn,en),[str(a.regla)+' · '+(p?.raw.name||str(a.proyectoNombre)),str(a.mensaje)].filter(Boolean).join(' — '),alertRecipients(g,en),alertResult(g,en)];}),o.alerts?tr('No hay alertas registradas en la muestra consultada.','No alerts recorded in the queried sample.'):tr('Fuente de alertas no disponible.','Alert source unavailable.'));
-      if(o.alerts){const b=q('[data-grc-alert-note]');if(b)b.textContent=tr('Grupos: ','Groups: ')+grouped.length+' · '+tr('Registros en proyectos visibles: ','Records in visible projects: ')+alerts.length+' · '+(o.alerts.partial?tr('Muestra parcial: últimas 200 alertas de la cuenta. ','Partial sample: latest 200 account alerts. '):'')+tr('Una resolución automática no demuestra intervención humana. No consta quién recibió o ignoró cada alerta.','Automatic resolution does not demonstrate human action. Recipients and ignored alerts are not recorded.');}
+      if(o.alerts){const b=q('[data-grc-alert-note]');if(b)b.textContent=tr('Grupos: ','Groups: ')+grouped.length+' · '+tr('Registros en proyectos visibles: ','Records in visible projects: ')+alerts.length+' · '+(o.alerts.partial?tr('Muestra parcial: últimas 200 alertas de la cuenta. ','Partial sample: latest 200 account alerts. '):'')+tr('Destinatarios no acreditados: —. Resuelta indica el estado registrado, no necesariamente intervención humana.','Unverified recipients: —. Resolved is the recorded status, not necessarily human action.');}
       const responsibilities=responsibilityRows(o.selected,o.audit,alerts,o.changes);
       table(2,responsibilities.map(r=>[r.person+' · '+r.project,({assignment:tr('Responsable de tarea; autoridad formal no verificada','Task assignee; formal authority not verified'),actor:tr('Actor registrado; autoridad formal no verificada','Recorded actor; formal authority not verified'),requester:tr('Solicitante declarado · registro local','Declared requester · local record'),verifier:tr('Verificador declarado · registro local','Declared verifier · local record'),implementation:tr('Responsable de implementación declarado · registro local','Declared implementation owner · local record')})[r.source],r.assigned??'—',recordedAction(r,en)]),tr('No hay responsables ni actores registrados en las fuentes consultadas.','No assignees or actors in queried sources.'));
       log(auditRows.map(a=>[str(a.usuarioEmail)||'—',[a.project,str(a.accion),str(a.taskName),str(a.campo)].filter(Boolean).join(' · '),date(a.timestamp,en)]),tr('Sin eventos de auditoría en las consultas disponibles.','No audit events in available queries.'));
@@ -3391,7 +3439,7 @@ function unknownHistory(title,headers){
   return '<div class="box" style="margin-bottom:18px"><div class="box-t">'+title+'</div><div style="overflow-x:auto"><table class="tbl"><thead><tr>'+headers.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody data-grc-table="'+tableIndex+'"><tr><td colspan="'+headers.length+'" style="color:#94a3b8;padding:18px;">'+(isEn?'No verified records available.':'No hay registros verificados disponibles.')+'</td></tr></tbody></table></div></div>';
 }
 html+=unknownHistory(isEn?'Decision Record — Who decides, with what data and when':'Registro de decisiones — Quién decide, con qué dato delante y cuándo',isEn?['Date','Decision','Responsible','CPI','Reason / Blocker','Previous Alert','Executed']:['Fecha','Decisión','Responsable','CPI','Motivo / Bloqueo','Alerta previa','Ejecutada']);
-html+='<p style="color:#94a3b8;margin:0 0 16px;font-size:12px">'+(isEn?'Local decisions: declared requester, owners and closure are not the approval actor or central audit. Prior CPI and contextual alerts do not prove causation.':'Decisiones locales: solicitante, responsables y cierre declarados no equivalen a autor de aprobación ni auditoría central. CPI previo y alertas de contexto no prueban causalidad.')+'</p>';
+html+='<p style="color:#94a3b8;margin:0 0 16px;font-size:12px">'+(isEn?'Requester is not the approver. CPI: prior history. Previous alert: project context, not a causal link. Local verification is not independent audit.':'Solicitante no equivale a aprobador. CPI: histórico previo. Alerta previa: contexto del proyecto, no vínculo causal. La verificación local no es auditoría independiente.')+'</p>';
 html+=unknownHistory(isEn?'Alert log — response and follow-up':'Log de alertas — respuesta y seguimiento',isEn?['Date','Alert','Recipients','Result']:['Fecha','Alerta','Destinatarios','Resultado']);
 html+='<p data-grc-alert-note style="color:#94a3b8;margin:0 0 16px;font-size:12px">'+(isEn?'An active notification is not proof of being ignored.':'Una notificación activa no demuestra que haya sido ignorada.')+'</p>';
 html+=unknownHistory(isEn?'Authority vs. Action Map':'Mapa de Autoridad vs. Acción',isEn?['Person / Project','Recorded responsibility','Assigned tasks','Recorded actions (sample)']:['Persona / Proyecto','Responsabilidad registrada','Tareas asignadas','Acciones registradas (muestra)']);
