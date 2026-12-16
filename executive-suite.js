@@ -6613,9 +6613,9 @@ function qnMountBridge(host,bar,frame,session,generation){
   const add=(parent,tag,txt)=>{const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;parent.appendChild(e);return e;};
   const button=(parent,txt)=>{const e=add(parent,'button',txt);e.type='button';e.style.cssText='padding:10px 14px;border:1px solid #6d624e;border-radius:8px;background:#142536;color:#f0d7a1;cursor:pointer;font:700 13px system-ui;margin:0 10px 8px 0';return e;};
   const open=button(bar,'Enterprise Data Bridge');
-  const panel=document.createElement('section');panel.hidden=true;panel.style.cssText='overflow:auto;min-height:0;padding:24px clamp(16px,4vw,70px);background:#08111c;color:#e8eff6;font:15px/1.6 system-ui';host.append(panel);
-  const style=add(panel,'style');style.textContent='#zacky-quantum-nexus-pilot section button:disabled{opacity:.42;cursor:not-allowed}#zacky-quantum-nexus-pilot section button:focus-visible,#zacky-quantum-nexus-pilot section select:focus-visible{outline:2px solid #68d9c8;outline-offset:3px}';
-  const eyebrow=add(panel,'p','ZACKY / QUANTUM NEXUS · 359K6M');eyebrow.style.color='#dcc18c';
+  const panel=document.createElement('section');panel.hidden=true;panel.style.cssText='overflow:auto;min-width:0;min-height:0;width:100%;height:100%;padding:24px clamp(16px,4vw,70px);background:#08111c;color:#e8eff6;font:15px/1.6 system-ui,sans-serif;box-sizing:border-box';host.shadowRoot.append(panel);
+  const style=add(panel,'style');style.textContent='section button:disabled{opacity:.42;cursor:not-allowed}section button:focus-visible,section select:focus-visible{outline:2px solid #68d9c8;outline-offset:3px}';
+  const eyebrow=add(panel,'p','ZACKY / QUANTUM NEXUS · 359K6M-R1');eyebrow.style.color='#dcc18c';
   const title=add(panel,'h1','Enterprise Data Bridge');title.style.cssText='font-size:clamp(26px,4vw,40px);margin:8px 0 12px;color:#edf2f7;letter-spacing:-.03em';add(panel,'p','Histórico propio autorizado · Solo lectura · Sin IA ni escrituras. La consulta recupera AC del histórico de indicadores del dashboard de costes; no certifica contabilidad ni moneda.');
   const back=button(panel,'← Volver a los motores');const load=button(panel,'Consultar proyectos propios');
   const line=add(panel,'p','Selecciona un proyecto propio después de consultar la lista.');line.setAttribute('role','status');
@@ -6693,15 +6693,17 @@ UI.open=async function(){
     if(generation!==qnGeneration)return;
     if(!confirmed||t!==qnToken()||!qnAllowed()){showPremiumRequiredMessage();return;}
     qnLegacyClose();
-    const host=document.createElement('section');
+    const host=document.createElement('div');
     host.id='zacky-quantum-nexus-pilot';host.setAttribute('role','dialog');host.setAttribute('aria-modal','true');host.setAttribute('aria-label','QUANTUM NEXUS');
-    host.style.cssText='position:fixed;inset:0;z-index:2147483645;display:grid;grid-template-rows:auto minmax(0,1fr);background:#08111c;color:#e8eff6;width:100%;height:100%;margin:0;padding:0;overflow:hidden;box-sizing:border-box';
+    host.style.cssText='all:initial!important;position:fixed!important;inset:0!important;z-index:2147483645!important;display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto minmax(0,1fr)!important;background:#08111c!important;color:#e8eff6!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;overflow:hidden!important;box-sizing:border-box!important;opacity:1!important;visibility:visible!important;pointer-events:auto!important;isolation:isolate!important;font:15px/1.6 system-ui,sans-serif!important;color-scheme:dark!important';
+    const root=host.attachShadow({mode:'open'});
+    const shellStyle=document.createElement('style');shellStyle.textContent='*{box-sizing:border-box} [hidden]{display:none!important} button,select,input{font:inherit} button{transition:filter .15s ease} button:not(:disabled):hover{filter:brightness(1.15)} button:disabled{opacity:.42;cursor:not-allowed} button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #68d9c8;outline-offset:3px} p{margin:8px 0 16px} h1{line-height:1.15}';root.append(shellStyle);
     const bar=document.createElement('div');bar.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 20px;background:#0b1521;border-bottom:1px solid #6d624e;font:700 13px system-ui;color:#dcc18c';
-    const brand=document.createElement('span');brand.textContent='ZACKY / QUANTUM NEXUS · PILOTO 359K6M';
+    const brand=document.createElement('span');brand.textContent='ZACKY / QUANTUM NEXUS · PILOTO 359K6M-R1';
     const back=document.createElement('button');back.type='button';back.textContent=localStorage.getItem('preferredLanguage')==='en'?'← Back to Zacky':'← Volver a Zacky';back.style.cssText='border:1px solid #dcc18c;border-radius:8px;color:#dcc18c;background:#142536;padding:9px 14px;cursor:pointer;font:700 13px system-ui';back.addEventListener('click',()=>{qnClose();const b=document.querySelector('#exec-sidebar-btn .exec-sb-inner');if(b){b.tabIndex=0;b.focus();}});
     bar.append(brand,back);
     const frame=document.createElement('iframe');frame.title='QUANTUM NEXUS · OLYMPUS / CHRONOS / ORACLE / NEXUS / ATLAS / GENESIS / SENTINEL';frame.setAttribute('sandbox','allow-scripts allow-downloads allow-modals');frame.referrerPolicy='no-referrer';frame.style.cssText='width:100%;height:100%;min-height:0;border:0;display:block;background:#08111c';frame.srcdoc=qnHtml;
-    host.append(bar,frame);qnSession=t;qnOverlay=host;document.body.appendChild(host);qnMountBridge(host,bar,frame,t,generation);back.focus();qnTimer=setInterval(qnCheck,500);
+    root.append(bar,frame);qnSession=t;qnOverlay=host;document.body.appendChild(host);qnMountBridge(host,bar,frame,t,generation);back.focus();qnTimer=setInterval(qnCheck,500);
   }catch(_){if(generation===qnGeneration){qnClose();alert('No se pudo abrir QUANTUM NEXUS / QUANTUM NEXUS could not be opened.');}}
   finally{qnOpening=false;}
 };
