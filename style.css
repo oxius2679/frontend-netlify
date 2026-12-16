@@ -16301,3 +16301,66 @@ aside > div:has(> #backupToLocal):has(> #restoreFromLocal) > #executiveViewsBtn 
   white-space: normal !important;
   overflow-wrap: anywhere !important;
 }
+
+/* ZACKY 359K5J - alineacion transversal de las tres zonas del sidebar.
+   Referencia: lista de vistas con 15px exteriores + 12px interiores.
+   Solo geometria; sin cambios de display, colores, licencias o eventos. */
+aside:has(> ul > #showListView) > ul:has(> #showListView) {
+  box-sizing: border-box !important;
+  width: auto !important;
+  margin-left: 15px !important;
+  margin-right: 15px !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+/* Los inyectores de algunos botones fijan width y margin inline !important.
+   max-width limita la caja; el desplazamiento relativo compensa 15px
+   sin sustituir sus transforms, estados de hover ni manejadores. */
+aside:has(> ul > #showListView) > :is(#btnPlantillasSidebar,
+  #nexusRealSidebarBtn, #autoBlueSidebar, #storytellingSidebarBtn,
+  #btn100Final, #quantumV10Btn, #exec-sidebar-btn, #helpSidebarButton) {
+  box-sizing: border-box !important;
+  width: calc(100% - 54px) !important;
+  max-width: calc(100% - 54px) !important;
+  min-width: 0 !important;
+  margin-left: 12px !important;
+  margin-right: 12px !important;
+  position: relative !important;
+  left: 15px !important;
+  right: auto !important;
+}
+/* Tres botones de respaldo: mismo eje, sin tocar el titulo o separador. */
+aside:has(> ul > #showListView) > div:has(> #backupToLocal):has(> #restoreFromLocal) {
+  padding-left: 27px !important;
+  padding-right: 27px !important;
+}
+/* Las tarjetas funcionales comparten bordes, pero mantienen altura propia. */
+aside:has(> ul > #showListView) > #projectList,
+aside:has(> ul > #showListView) > .methodology-section {
+  box-sizing: border-box !important;
+  width: calc(100% - 54px) !important;
+  max-width: calc(100% - 54px) !important;
+  min-width: 0 !important;
+  margin-left: 27px !important;
+  margin-right: 27px !important;
+}
+aside:has(> ul > #showListView) > #projectList {
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+aside:has(> ul > #showListView) > #projectList > li.project-item {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+}
+aside:has(> ul > #showListView) > .methodology-section > #methodologySelector {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+}
