@@ -1030,6 +1030,11 @@
 
   function showAccessGate(messageKey) {
     state.mode = 'gate';
+    // 359K6G: no legacy access card in an authorized integrated iframe.
+    if (window.ZepIntegratedView) {
+      window.ZepIntegratedView.notice('No se pudo validar el acceso a la Sala Ejecutiva. Vuelve a Zacky y abre la Sala de nuevo.', 'Executive Room access could not be validated. Return to Zacky and reopen the room.');
+      return;
+    }
     setActions(true, {
       login: true,
       demo: true,
@@ -1133,7 +1138,7 @@
   async function bootSequence() {
     resetVisualState();
 
-    await wait(450);
+    if (!window.ZepIntegratedView) await wait(450);
 
     setStep('identity', 'active');
     setMessage('checkingIdentity', 'info');
@@ -1171,7 +1176,7 @@
 
     setStep('identity', 'ok');
 
-    await wait(350);
+    if (!window.ZepIntegratedView) await wait(350);
 
     setStep('server', 'active');
     setSystem('checking', 'systemChecking');
@@ -1197,7 +1202,11 @@
       setStep('server', 'ok');
       setSystem(healthDuration > 8000 ? 'checking' : 'online', healthDuration > 8000 ? 'systemSlow' : 'systemOnline');
 
-      await wait(350);
+      if (!window.ZepIntegratedView) await wait(350);
+      if (window.ZepIntegratedView && window.ZepIntegratedView.token() !== token) {
+        showAccessGate('rejectedToken');
+        return;
+      }
 
       setStep('access', 'active');
       setMessage('checkingAccess', 'info');
@@ -1236,6 +1245,10 @@
         return;
       }
 
+      if (window.ZepIntegratedView && (window.ZepIntegratedView.token() !== token || accessData?.success !== true || !Array.isArray(accessData.projects))) {
+        showAccessGate('rejectedToken');
+        return;
+      }
       const ownedCount = Array.isArray(accessData.ownedProjects) ? accessData.ownedProjects.length : null;
       const collaboratedCount = Array.isArray(accessData.collaboratedProjects) ? accessData.collaboratedProjects.length : null;
 
@@ -1266,7 +1279,7 @@
       console.log(t('tokenValidConsole'), user.email || '(email no disponible)');
       if (!window.ZepIntegratedView) console.log(t('readyConsole'), window.ZackyExecutiveSession);
 
-      await wait(950);
+      if (!window.ZepIntegratedView) await wait(950);
       unlockExecutiveRoom('authenticated');
 
     } catch (error) {
@@ -1276,6 +1289,10 @@
       setStep('access', 'warn');
       setSystem('offline', 'systemOffline');
       setMessage('backendOffline', 'error');
+      if (window.ZepIntegratedView) {
+        window.ZepIntegratedView.notice('No se pudo conectar con ZACKY. Vuelve a la aplicación e inténtalo de nuevo.', 'Unable to connect to ZACKY. Return to the application and try again.');
+        return;
+      }
 
       setActions(true, {
         login: true,
@@ -1286,6 +1303,12 @@
   }
 
   function init() {
+    if (window.ZepIntegratedView) {
+      // Same authenticated boot and data loader, without cinematic splash or artificial waits.
+      window.ZepIntegratedView.notice('Abriendo Sala Ejecutiva…', 'Opening Executive Room…');
+      bootSequence();
+      return;
+    }
     injectLayer();
     bootSequence();
   }
