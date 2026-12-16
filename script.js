@@ -40993,6 +40993,8 @@ overlay.innerHTML = overlay.innerHTML.replace(/\$/g, '€');
 // ===============================
 window.lastEVMPreviewData = {
   projectId: currentProject.id,
+  // 359K5K: datos sin redondear para VIP Blue; conservar contrato historico.
+  costPrecision359K5K: { PV, EV, AC, BAC },
   PV:  Math.round(PV),
   EV:  Math.round(EV),
   AC:  Math.round(AC),

@@ -738,16 +738,18 @@ if (PV === 0) return {
 
         
        // --- Normalizar EVM ---
-const BAC = evm.BAC;
-const EV  = evm.EV;
-const AC  = evm.AC;
-const PV  = evm.PV;
+// 359K5K: precision completa hasta el formateo visual, como CFO.
+const precision = evm.costPrecision359K5K ?? evm;
+const BAC = precision.BAC;
+const EV  = precision.EV;
+const AC  = precision.AC;
+const PV  = precision.PV;
 if (![BAC,EV,AC,PV].every(v => Number.isFinite(v) && v >= 0)) { alert(tr356B("Los indicadores de costos no son válidos.","The cost indicators are invalid.")); return; }
-const CPI = Number.isFinite(evm.CPI) ? evm.CPI : (AC > 0 ? EV / AC : 1);
+const CPI = AC > 0 ? EV / AC : 1;
 const SPI_num = PV > 0 ? EV / PV : 1;
 
 const EAC = CPI > 0 ? BAC / CPI : BAC;
-const ETC = Math.max(0, EAC - AC);
+const ETC = EAC - AC;
 const VAC = BAC - EAC;
 const pctComplete = BAC > 0 ? (EV / BAC) * 100 : 0;
 const eficiencia = (CPI * 100).toFixed(1);
