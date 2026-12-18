@@ -1,4 +1,43 @@
 if (window.location.origin !== 'https://thejacksonssolutions.netlify.app') throw new Error('Origen frontend no autorizado para esta publicacion');
+// ZACKY-DASH-DUAL-R1 | Read-only presentation. Independent of EVM.
+window.ZackyDashboardDualProgressR1 = (() => {
+  const number = value => { const n = Number(value); return Number.isFinite(n) && n >= 0 ? n : 0; };
+  function metrics(tasks) {
+    const list = Array.isArray(tasks) ? tasks : [];
+    const total = list.length;
+    const completed = list.filter(t => t && t.status === 'completed').length;
+    const estimated = list.reduce((sum,t) => sum + number(t?.estimatedTime), 0);
+    const logged = list.reduce((sum,t) => sum + number(t?.timeLogged), 0);
+    return {total, completed, estimated, logged,
+      taskPct: total > 0 ? Math.round(completed / total * 100) : null,
+      hourPct: estimated > 0 ? Math.round(logged / estimated * 100) : null};
+  }
+  function markup(tasks, es) {
+    const m = metrics(tasks);
+    const fmt = n => new Intl.NumberFormat(es ? 'es-ES' : 'en-US', {maximumFractionDigits:2}).format(n);
+    const card = (label, pct, detail, note, color) => `<div style="min-width:0;background:#1b2638;border:1px solid rgba(148,163,184,.24);border-radius:16px;padding:20px;box-sizing:border-box;break-inside:avoid;color:#e2e8f0;">
+      <div style="font-size:14px;color:#cbd5e1;font-weight:600;margin-bottom:12px;">${label}</div>
+      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:10px;"><strong style="font-size:25px;color:#fff;">${pct === null ? (es ? 'N/D' : 'N/A') : pct+'%'}</strong><span style="color:#cbd5e1;font-size:14px;">${detail}</span></div>
+      <div style="height:10px;background:#344155;border-radius:20px;overflow:hidden;"><div style="height:100%;width:${Math.max(0,Math.min(100,pct ?? 0))}%;background:${color};border-radius:20px;"></div></div>
+      <div style="font-size:12px;color:#cbd5e1;margin-top:10px;line-height:1.4;">${note}</div>
+    </div>`;
+    return `<section id="zackyDashboardDualProgressR1" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:20px;margin:0 0 30px;width:100%;break-inside:avoid;">
+      ${card(es?'Avance por tareas completadas':'Progress by completed tasks',m.taskPct,`${m.completed} / ${m.total}`,es?'Tareas terminadas respecto al total.':'Completed tasks out of all tasks.','linear-gradient(90deg,#3b82f6,#06b6d4)')}
+      ${card(es?'Avance por horas trabajadas':'Progress by hours worked',m.hourPct,`${fmt(m.logged)} h / ${fmt(m.estimated)} h`,m.hourPct===null?(es?'Sin horas estimadas: porcentaje no disponible.':'No estimated hours: percentage unavailable.'):(es?'Esfuerzo registrado frente al estimado; no equivale al avance físico.':'Logged effort versus estimate; not physical progress.'),m.hourPct>100?'#f59e0b':'linear-gradient(90deg,#10b981,#34d399)')}
+    </section>`;
+  }
+  function refresh(tasks, es) {
+    const el = document.querySelector('#dashboardView #zackyDashboardDualProgressR1');
+    if (!el) return;
+    const next = markup(tasks, es);
+    // Replace only our own presentation, never the EVM panel or charts.
+    const template = document.createElement('template');
+    template.innerHTML = next.trim();
+    const replacement = template.content.firstElementChild;
+    if (replacement && el.innerHTML !== replacement.innerHTML) el.replaceWith(replacement);
+  }
+  return Object.freeze({metrics, markup, refresh});
+})();
 // 317: las rutas antiguas solo delegan; nunca escriben ni leen por su cuenta.
 async function zackyGuardar317() {
     const p = window.ZackyPersistencia317;
@@ -26592,16 +26631,8 @@ function renderDashboard(container) {
         <div><span style="color: #94a3b8;">(</span><strong>${totalDays}</strong><span style="color: #94a3b8;"> ${t.days})</span></div>
       </div>
 
-      <!-- PROGRESO GENERAL -->
-      <div style="margin-bottom: 30px; background: rgba(10, 22, 40, 0.75); backdrop-filter: blur(8px); border-radius: 16px; padding: 24px; border: 1px solid rgba(59, 130, 246, 0.2);">
-        <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
-          <span style="color: #e2e8f0;">${t.progress}</span>
-          <span id="completionPercentage" style="color: #34d399; font-weight: 700;">${progressPercent}%</span>
-        </div>
-        <div style="height: 12px; background: rgba(0, 0, 0, 0.6); border-radius: 20px; overflow: hidden; box-shadow: inset 0 2px 4px rgba(0,0,0,0.6);">
-          <div id="projectProgressFillDash" style="width: ${progressPercent}%; height: 100%; background: linear-gradient(90deg, #10b981, #34d399); border-radius: 20px; box-shadow: 0 0 25px rgba(16,185,129,0.6);"></div>
-        </div>
-      </div>
+      <!-- DOBLE AVANCE: tareas y esfuerzo; independiente de EVM -->
+      ${window.ZackyDashboardDualProgressR1.markup(tasks, es)}
 
       <!-- KPIs -->
       <div style="display: grid; grid-template-columns: repeat(6, 1fr); gap: 20px; margin-bottom: 30px;">
@@ -45383,6 +45414,7 @@ function renderDashboard() {
   // Calcular KPIs
   const stats = getStats();
   const timeStats = getTimeStats();
+  window.ZackyDashboardDualProgressR1.refresh(project.tasks || [], localStorage.getItem('preferredLanguage') !== 'en');
   // ✅ Cálculo correcto del progreso basado en Valor Ganado (EV/BAC)
 const evm = calculateEVMRealFromTasks(project.tasks || []);
 const completionPercentage = evm?.BAC > 0 ? Math.round((evm.EV / evm.BAC) * 100) : 0;
@@ -45621,6 +45653,7 @@ function renderDashboardCharts() {
     const es = localStorage.getItem('preferredLanguage') !== 'en';
     const stats = getStats();
     const timeStats = getTimeStats();
+    window.ZackyDashboardDualProgressR1.refresh(projects[currentProjectIndex]?.tasks || [], es);
 
     // ===============================
     // GRÁFICA DISTRIBUCIÓN DE TAREAS

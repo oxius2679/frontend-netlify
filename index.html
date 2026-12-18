@@ -2380,7 +2380,7 @@
 }
 /* Short viewports retain the existing scrollable header as an accessibility fallback. */
 </style>
-<script src="script.js?v=359K6-DASH-CHARTS-R1"></script>
+<script src="script.js?v=359K6-DASH-DUAL-R1"></script>
    <script src="guardado-versionado.js"></script>
     <script src="colaboracion-tiempo-real.js?v=357C"></script>
     <script src="traducciones-completas.js"></script>
@@ -8257,15 +8257,7 @@ window.setLanguage = function(lang) {
                                 <div><span style="color: #94a3b8;">${_t('dash_fecha_fin')}</span> <strong>${endDate}</strong></div>
                                 <div><span style="color: #94a3b8;">(</span><strong>${totalDays}</strong><span style="color: #94a3b8;"> ${_t('dash_dias')})</span></div>
                             </div>
-                            <div class="progress-section">
-                                <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
-                                    <span>${_t('dash_avance')}</span>
-                                    <span>${progressPercent}%</span>
-                                </div>
-                                <div class="progress-bar-container">
-                                    <div class="progress-fill" style="width: ${progressPercent}%;"></div>
-                                </div>
-                            </div>
+                            ${window.ZackyDashboardDualProgressR1.markup(tasks, localStorage.getItem('preferredLanguage') !== 'en')}
                             <div class="kpi-grid">
                                 <div class="kpi-card" style="border-top-color: #3b82f6;"><h3>${totalTasks}</h3><p>${_t('dash_kpi_total')}</p></div>
                                 <div class="kpi-card" style="border-top-color: #86efac;"><h3>${completed}</h3><p>${_t('dash_kpi_completadas')}</p></div>
@@ -25238,7 +25230,7 @@ window.exportDashboardVIPReport = function() {
         pendientes: es ? 'Pendientes' : 'Pending',
         atrasadas: es ? 'Rezagadas' : 'Overdue',
         totalTareas: es ? 'Total Tareas' : 'Total Tasks',
-        progreso: es ? 'Progreso' : 'Progress',
+        progreso: es ? 'Tareas completadas' : 'Tasks completed',
         timeBudget: es ? 'Presupuesto en Tiempo' : 'Time Budget',
         total: es ? 'Total' : 'Total',
         estimado: es ? 'Estimado' : 'Estimated',
@@ -25397,6 +25389,9 @@ canvas { max-width: 100%; max-height: 280px; }
 <div class="kpi-card"><div class="kpi-icon">📈</div><div class="kpi-value">${progress}%</div><div class="kpi-label">${L.progreso}</div></div>
 <div class="kpi-card"><div class="kpi-icon">⚠️</div><div class="kpi-value">${overdue}</div><div class="kpi-label">${L.atrasadas}</div></div>
 </div>
+
+<!-- Doble avance, mismo componente que el Dashboard -->
+${window.ZackyDashboardDualProgressR1.markup(tasks, es)}
 
 <!-- Resumen de horas -->
 <div class="section">
