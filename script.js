@@ -4602,22 +4602,30 @@ const GA_MEASUREMENT_ID = 'G-6H6L9TF1KE'; // ← PEGA AQUÍ TU ID REAL (ej: G-XX
             return false;
         }
 
-        let target = dashboard.querySelector('div[style*="grid-template-columns: 1fr 1fr; gap: 30px; margin-bottom: 30px;"]');
-        if (!target) {
-            const grids = dashboard.querySelectorAll('div[style*="display: grid; grid-template-columns: 1fr 1fr;"]');
-            if (grids.length) target = grids[0];
+        // ZACKY-DASH-CHARTS-R1: EVM owns a separate sibling, never the performance row.
+        const dist = dashboard.querySelector('#tasksDistributionChart');
+        const burn = dashboard.querySelector('#burndownChartDashboard');
+        if (!dist || !burn) return false;
+        let chartRow = dist.parentElement;
+        while (chartRow && chartRow !== dashboard && !chartRow.contains(burn)) {
+            chartRow = chartRow.parentElement;
         }
-        if (!target) {
-            const wrapper = document.createElement('div');
-            wrapper.style.cssText = 'display: grid; grid-template-columns: 1fr 1fr; gap: 30px; margin-bottom: 30px;';
-            dashboard.prepend(wrapper);
-            target = wrapper;
-        }
+        if (!chartRow || chartRow === dashboard || !chartRow.parentElement ||
+            chartRow.querySelector('#timeTrackingChart') || chartRow.id === 'dashboardContentForExport') return false;
 
         const data = getProjectData();
         if (!data) {
             console.warn('⚠️ No hay datos del proyecto.');
             return false;
+        }
+
+        let target = dashboard.querySelector('#zackyDashboardEvmPanel');
+        if (target && (target.parentElement !== chartRow.parentElement || target.contains(chartRow))) return false;
+        if (!target) {
+            target = document.createElement('div');
+            target.id = 'zackyDashboardEvmPanel';
+            target.style.cssText = 'display: grid; grid-template-columns: 1fr 1fr; gap: 30px; margin-bottom: 30px;';
+            chartRow.parentElement.insertBefore(target, chartRow);
         }
 
         const lang = localStorage.getItem('preferredLanguage') || 'es';
@@ -26648,17 +26656,18 @@ function renderDashboard(container) {
         </div>
       </div>
 
-      <!-- GRÁFICOS -->
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 30px; margin-bottom: 30px;">
-        <div style="background: rgba(10, 22, 40, 0.75); backdrop-filter: blur(8px); border-radius: 16px; padding: 24px; border: 1px solid rgba(59,130,246,0.2); border-top: 6px solid #fde047;">
-          <h3 style="color: #d4af37; border-bottom: 2px solid rgba(212,175,55,0.3); padding-bottom: 12px; margin-bottom: 16px;">${t.taskDistribution}</h3>
-          <canvas id="tasksDistributionChart" width="400" height="300" style="width: 100%; height: auto; background: transparent; border-radius: 12px;"></canvas>
+      <!-- GRÁFICOS: independientes del panel EVM -->
+      <section id="zackyDashboardPerformanceCharts" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr)); gap:20px; margin:20px 0; width:100%;">
+        <div style="background:rgba(10,22,40,.75); border:1px solid rgba(212,175,55,.35); border-radius:14px; padding:20px; min-width:0;">
+          <h3 style="color:#d4af37; text-align:center; margin:0 0 18px; font-size:16px;">${t.taskDistribution}</h3>
+          <div style="position:relative; height:280px; width:100%;"><canvas id="tasksDistributionChart"></canvas></div>
         </div>
-        <div style="background: rgba(10, 22, 40, 0.75); backdrop-filter: blur(8px); border-radius: 16px; padding: 24px; border: 1px solid rgba(59,130,246,0.2); border-top: 6px solid #fde047;">
-          <h3 style="color: #d4af37; border-bottom: 2px solid rgba(212,175,55,0.3); padding-bottom: 12px; margin-bottom: 16px;">${t.burndown}</h3>
-          <canvas id="burndownChartDashboard" width="600" height="300" style="width: 100%; height: auto; background: transparent; border-radius: 12px;"></canvas>
+        <div style="background:rgba(10,22,40,.75); border:1px solid rgba(212,175,55,.35); border-radius:14px; padding:20px; min-width:0;">
+          <h3 style="color:#d4af37; text-align:center; margin:0 0 18px; font-size:16px;">${t.burndown}</h3>
+          <div style="position:relative; height:280px; width:100%;"><canvas id="burndownChartDashboard"></canvas></div>
+          <p style="color:#94a3b8; font-size:11px; text-align:center; margin:8px 0 0;">${es ? 'Puntos semanales estimados; no constituyen un historial semanal verificado.' : 'Estimated weekly points; not verified weekly history.'}</p>
         </div>
-      </div>
+      </section>
 
       <!-- SALTO DE PÁGINA -->
       <div class="page-break" style="page-break-before: always; margin-top: 20px;"></div>
@@ -26752,7 +26761,7 @@ function renderDashboard(container) {
       return;
     }
     try {
-      const burndownData = calculateBurndownInHours(tasks);
+      const burndownData = typeof window.calculateBurndownInHours === 'function' ? window.calculateBurndownInHours(tasks) : calculateBurndownInHours(tasks);
       const ctxDist = distCanvas.getContext('2d');
       if (ctxDist) {
         if (window.tasksChart) window.tasksChart.destroy();
@@ -26762,7 +26771,7 @@ function renderDashboard(container) {
             labels: [t.pending, t.inProgress, t.completed, t.overdue],
             datasets: [{ data: [pending, inProgress, completed, overdue], backgroundColor: ['#f1c40f', '#008090', '#2ecc71', '#e74c3c'], borderWidth: 0 }]
           },
-          options: { cutout: '70%', plugins: { legend: { position: 'bottom', labels: { color: '#e2e8f0' } } } }
+          options: { responsive: true, maintainAspectRatio: false, cutout: '70%', plugins: { legend: { display:true, position: 'bottom', labels: { color: '#e2e8f0' } } } }
         });
       }
       const ctxBurndown = burnCanvas.getContext('2d');
@@ -26774,10 +26783,10 @@ function renderDashboard(container) {
             labels: [t.start, t.week1, t.week2, t.week3, t.week4],
             datasets: [
               { label: t.idealLine, data: burndownData.trabajoIdeal, borderColor: '#2ecc71', borderWidth: 3, fill: false, pointRadius: 0 },
-              { label: t.actualProgress, data: burndownData.trabajoReal, borderColor: '#f39c12', borderWidth: 3, fill: false, pointRadius: 4 }
+              { label: es ? 'Progreso estimado' : 'Estimated progress', data: burndownData.trabajoReal, borderColor: '#f39c12', borderWidth: 3, fill: false, pointRadius: 4 }
             ]
           },
-          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display:true, position:'bottom', labels:{color:'#e2e8f0'} } }, scales:{y:{beginAtZero:true, ticks:{color:'#cbd5e1'},grid:{color:'rgba(148,163,184,.15)'},title:{display:true,text:es?'Horas restantes':'Remaining hours',color:'#cbd5e1'}},x:{ticks:{color:'#cbd5e1'},grid:{color:'rgba(148,163,184,.15)'},title:{display:true,text:es?'Semanas':'Weeks',color:'#cbd5e1'}}} }
         });
       }
       console.log('Gráficos creados correctamente');
@@ -45609,6 +45618,7 @@ function renderDashboardCharts() {
   if (window.ZackyLicenciasNavegacion?.puede?.('dashboardBasico') !== true) return;
     console.log("🎯 INICIANDO renderDashboardCharts");
 
+    const es = localStorage.getItem('preferredLanguage') !== 'en';
     const stats = getStats();
     const timeStats = getTimeStats();
 
@@ -45627,7 +45637,7 @@ function renderDashboardCharts() {
         window.tasksChart = new Chart(ctx, {
             type: 'doughnut',
             data: {
-                labels: ['Pendientes', 'En Progreso', 'Completadas', 'Rezagadas'],
+                labels: es ? ['Pendientes', 'En Progreso', 'Completadas', 'Rezagadas'] : ['Pending', 'In Progress', 'Completed', 'Overdue'],
                 datasets: [{
                     data: [
                         stats.pending,
@@ -45644,8 +45654,9 @@ function renderDashboardCharts() {
                 }]
             },
             options: {
+                responsive: true, maintainAspectRatio: false,
                 cutout: '70%',
-                plugins: { legend: { display: false } }
+                plugins: { legend: { display:true, position:'bottom', labels:{color:'#e2e8f0'} } }
             }
         });
     }
@@ -45694,7 +45705,7 @@ function renderDashboardCharts() {
         if (project && project.tasks) {
             const burndownData = calculateBurndownInHours(project.tasks);
             if (burndownData) {
-                const labels = ['Inicio', 'Sem 1', 'Sem 2', 'Sem 3', 'Sem 4'];
+                const labels = es ? ['Inicio', 'Sem 1', 'Sem 2', 'Sem 3', 'Sem 4'] : ['Start','Wk 1','Wk 2','Wk 3','Wk 4'];
 
                 window.burndownDashboardChartInstance = new Chart(ctx, {
                     type: 'line',
@@ -45702,7 +45713,7 @@ function renderDashboardCharts() {
                         labels: labels,
                         datasets: [
                             {
-                                label: 'Línea Ideal',
+                                label: es ? 'Línea Ideal' : 'Ideal Line',
                                 data: burndownData.trabajoIdeal,
                                 borderColor: '#2ecc71',
                                 borderWidth: 3,
@@ -45711,7 +45722,7 @@ function renderDashboardCharts() {
                                 pointRadius: 0
                             },
                             {
-                                label: 'Progreso Real',
+                                label: es ? 'Progreso estimado' : 'Estimated progress',
                                 data: burndownData.trabajoReal,
                                 borderColor: '#f39c12',
                                 borderWidth: 3,
@@ -45728,7 +45739,7 @@ function renderDashboardCharts() {
     maintainAspectRatio: false,
     plugins: {
         legend: {
-            display: false // ← Desactivar leyenda automática
+            display: true, position:'bottom', labels:{color:'#e2e8f0'}
         },
         tooltip: {
             titleColor: '#1e40af',
@@ -45748,14 +45759,14 @@ function renderDashboardCharts() {
     scales: {
         y: {
             beginAtZero: true,
-            grid: { color: 'rgba(30, 64, 175, 0.1)' },
-            ticks: { color: '#1e40af', font: { size: 11 } },
-            title: { display: true, text: 'Horas Restantes', color: '#1e40af', font: { size: 12, weight: 'bold' } }
+            grid: { color: 'rgba(148,163,184,.15)' },
+            ticks: { color: '#cbd5e1', font: { size: 11 } },
+            title: { display: true, text: es ? 'Horas restantes' : 'Remaining hours', color: '#cbd5e1', font: { size: 12, weight: 'bold' } }
         },
         x: {
-            grid: { color: 'rgba(30, 64, 175, 0.1)' },
-            ticks: { color: '#1e40af', font: { size: 11 } },
-            title: { display: true, text: 'Semanas', color: '#1e40af', font: { size: 12, weight: 'bold' } }
+            grid: { color: 'rgba(148,163,184,.15)' },
+            ticks: { color: '#cbd5e1', font: { size: 11 } },
+            title: { display: true, text: es ? 'Semanas' : 'Weeks', color: '#cbd5e1', font: { size: 12, weight: 'bold' } }
         }
     }
 }
