@@ -26631,9 +26631,6 @@ function renderDashboard(container) {
         <div><span style="color: #94a3b8;">(</span><strong>${totalDays}</strong><span style="color: #94a3b8;"> ${t.days})</span></div>
       </div>
 
-      <!-- DOBLE AVANCE: tareas y esfuerzo; independiente de EVM -->
-      ${window.ZackyDashboardDualProgressR1.markup(tasks, es)}
-
       <!-- KPIs -->
       <div style="display: grid; grid-template-columns: repeat(6, 1fr); gap: 20px; margin-bottom: 30px;">
         <div style="background: rgba(10, 22, 40, 0.75); backdrop-filter: blur(8px); border-radius: 16px; padding: 20px; text-align: center; border-top: 6px solid #3b82f6; border: 1px solid rgba(59,130,246,0.2);">
@@ -26661,6 +26658,9 @@ function renderDashboard(container) {
           <div style="color: white;">${t.budgetTime}</div>
         </div>
       </div>
+
+      <!-- DOBLE AVANCE: tareas y esfuerzo; independiente de EVM -->
+      ${window.ZackyDashboardDualProgressR1.markup(tasks, es)}
 
       <!-- CONTROL DE TIEMPO -->
       <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-bottom: 30px;">

@@ -2380,7 +2380,7 @@
 }
 /* Short viewports retain the existing scrollable header as an accessibility fallback. */
 </style>
-<script src="script.js?v=359K6-DASH-DUAL-R1"></script>
+<script src="script.js?v=359K6-DASH-DUAL-R2"></script>
    <script src="guardado-versionado.js"></script>
     <script src="colaboracion-tiempo-real.js?v=357C"></script>
     <script src="traducciones-completas.js"></script>
@@ -8257,7 +8257,6 @@ window.setLanguage = function(lang) {
                                 <div><span style="color: #94a3b8;">${_t('dash_fecha_fin')}</span> <strong>${endDate}</strong></div>
                                 <div><span style="color: #94a3b8;">(</span><strong>${totalDays}</strong><span style="color: #94a3b8;"> ${_t('dash_dias')})</span></div>
                             </div>
-                            ${window.ZackyDashboardDualProgressR1.markup(tasks, localStorage.getItem('preferredLanguage') !== 'en')}
                             <div class="kpi-grid">
                                 <div class="kpi-card" style="border-top-color: #3b82f6;"><h3>${totalTasks}</h3><p>${_t('dash_kpi_total')}</p></div>
                                 <div class="kpi-card" style="border-top-color: #86efac;"><h3>${completed}</h3><p>${_t('dash_kpi_completadas')}</p></div>
@@ -8266,6 +8265,7 @@ window.setLanguage = function(lang) {
                                 <div class="kpi-card" style="border-top-color: #ef4444;"><h3>${overdue}</h3><p>${_t('dash_kpi_rezagadas')}</p></div>
                                 <div class="kpi-card" style="border-top-color: #c4b5fd; background: #8b5cf6;"><h3 style="color:white;">${Math.round((totalLogged / (projectTotalTime||1)) * 100)}%</h3><p style="color:white;">${_t('dash_kpi_presupuesto')}</p></div>
                             </div>
+                            ${window.ZackyDashboardDualProgressR1.markup(tasks, localStorage.getItem('preferredLanguage') !== 'en')}
                             <div class="tiempo-grid">
                                 <div class="tiempo-card"><div style="color: #94a3b8;">${_t('dash_tiempo_total')}</div><div style="font-size: 28px; font-weight: bold;">${projectTotalTime}h</div></div>
                                 <div class="tiempo-card"><div style="color: #94a3b8;">${_t('dash_tiempo_estimado')}</div><div style="font-size: 28px; font-weight: bold;">${totalEstimated.toFixed(1)}h</div></div>
