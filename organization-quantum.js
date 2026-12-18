@@ -1,6 +1,6 @@
 /* Organization Manager: independent internal actor; no owner JWT or owner data. */
 (function(){'use strict';
- const qnEN=()=>{try{return localStorage.getItem('language')==='en';}catch{return false;}};
+ const qnEN=()=>{try{return (localStorage.getItem('preferredLanguage')||localStorage.getItem('language')||'es')==='en';}catch{return false;}};
  const qnL=(es,en)=>qnEN()?en:es;
  const qnState=(v)=>qnEN()?({ELEGIBLE:'Eligible',ACTIVO:'Active',ALERTA:'Alert',SUSPENDIDO:'Suspended',REVERTIDO:'Rolled back',adoptada:'Adopted',rechazada:'Rejected',aplazada:'Deferred'}[v]??v):v;
  const FRONT='https://thejacksonssolutions.netlify.app',API='https://mi-sistema-proyectos-backend-4.onrender.com',ROOT='/api/quantum-nexus/organization',idOK=x=>typeof x==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(x);
