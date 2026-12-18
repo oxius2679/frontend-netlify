@@ -1,0 +1,1 @@
+window.ZackyOrganizationFirebaseConfig=Object.freeze({"apiKey":"AIzaSyBoywVxsuIsQVaBQIn-gzhIxj3etDOnIzs","authDomain":"jackson-hseyol.firebaseapp.com","projectId":"jackson-hseyol","storageBucket":"jackson-hseyol.firebasestorage.app","messagingSenderId":"724208145421","appId":"1:724208145421:web:781ea481297e0999b5b144"});
