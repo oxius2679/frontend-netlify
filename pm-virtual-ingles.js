@@ -99,7 +99,17 @@ window.abrirPanelCompleto = function(zackyIdiomaArg) {
             return;
         }
     }
-    if(!zackyIdiomaTx&&!window.ZackyPMPreparar359K3D?.()){alert('Could not verify the selected project.');return;}
+    // ZACKY-PM-ESEN-R1: apertura normal respeta preferredLanguage.
+    if(!zackyIdiomaTx){
+        const bridge=window.ZackyPMIdioma359K3B2B;
+        if(!bridge?.preferred){alert('PM Virtual language initialization failed.');return;}
+        if(bridge.preferred()!=='en')return bridge.openSpanish();
+        if(window.licenseManager?.canAccess?.('pmVirtual')!==true){
+            if(typeof window.showNotification==='function')window.showNotification(window.ZackyMensajeLicenciaV2?.('pmVirtual')||'PM Virtual requires Professional or Premium plan.','error');
+            else alert('PM Virtual requires Professional or Premium plan.');return;
+        }
+        if(!window.ZackyPMPreparar359K3D?.()){alert('Could not verify the selected project.');return;}
+    }
     const proyecto = window.obtenerProyectoActual ? window.obtenerProyectoActual() : null;
     if (!proyecto) {
         alert(window.translations.noProject);
@@ -161,6 +171,7 @@ window.abrirPanelCompleto = function(zackyIdiomaArg) {
             cargarContenido(tab.id);
         };
         btn.classList.add('pm-tab-btn');
+        btn.dataset.zackyPmTab=tab.id;
         tabsContainer.appendChild(btn);
     });
 
@@ -2490,7 +2501,17 @@ window.abrirPanelCompleto = function(zackyIdiomaArg) {
             return;
         }
     }
-    if(!zackyIdiomaTx&&!window.ZackyPMPreparar359K3D?.()){alert('Could not verify the selected project.');return;}
+    // ZACKY-PM-ESEN-R1: apertura normal respeta preferredLanguage.
+    if(!zackyIdiomaTx){
+        const bridge=window.ZackyPMIdioma359K3B2B;
+        if(!bridge?.preferred){alert('PM Virtual language initialization failed.');return;}
+        if(bridge.preferred()!=='en')return bridge.openSpanish();
+        if(window.licenseManager?.canAccess?.('pmVirtual')!==true){
+            if(typeof window.showNotification==='function')window.showNotification(window.ZackyMensajeLicenciaV2?.('pmVirtual')||'PM Virtual requires Professional or Premium plan.','error');
+            else alert('PM Virtual requires Professional or Premium plan.');return;
+        }
+        if(!window.ZackyPMPreparar359K3D?.()){alert('Could not verify the selected project.');return;}
+    }
     const proyecto = window.obtenerProyectoActual ? window.obtenerProyectoActual() : null;
     if (!proyecto) {
         alert(window.I18N.noProject);
@@ -2552,6 +2573,7 @@ window.abrirPanelCompleto = function(zackyIdiomaArg) {
             cargarContenido(tab.id);
         };
         btn.classList.add('pm-tab-btn');
+        btn.dataset.zackyPmTab=tab.id;
         tabsContainer.appendChild(btn);
     });
 

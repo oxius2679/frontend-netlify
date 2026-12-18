@@ -27051,6 +27051,14 @@ function renderPmVirtualStats(container) {
 window.ZackyPMIdioma359K3B2B=(function makeSwitch(w,d,openES){
  let pending=null;
  const supported=new Set(['dashboard','documentos','portal','reconocimientos']);
+ // ZACKY-PM-ESEN-R1: mantener la transicion validada; los otros modulos
+ // se reconstruyen tras consentimiento y usan la navegacion normal.
+ const tabsAll=new Set('dashboard agents359a documentos control reuniones gantt recursos costos cambios hitos reportes desempeno habilidades reconocimientos riesgosMatriz acciones calidad encuestas portal checklist archivo transferencia scrum'.split(' '));
+ const preferred=()=>w.localStorage.getItem('preferredLanguage')==='en'?'en':'es';
+ function syncPreference(target){
+  try { w.localStorage.setItem('preferredLanguage',target); if(typeof w.setLanguage==='function')w.setLanguage(target); d.dispatchEvent(new w.CustomEvent('languageChanged',{detail:{lang:target}})); }
+  catch(e){w.console?.warn?.('PM ES/EN preference:',e.message);}
+ }
  const boundProjects=new WeakMap();
  const bind=(root,p)=>{if(root&&p?.id!=null)boundProjects.set(root,String(p.id));};
  const docKeys='kickoff charter stakeholders plan wbs raci risks quality communications lessons closure final businesscase statusreport issuelog decisionlog resourceplan procurement changemgmt benefits'.split(' ').sort().join('|');
@@ -27086,18 +27094,33 @@ window.ZackyPMIdioma359K3B2B=(function makeSwitch(w,d,openES){
  }
  function change(old,active,target){
   if(pending)return false;
-  if(!supported.has(active)){w.alert?.(target==='en'?'El cambio directo de idioma aún no está habilitado en este módulo. Se conserva tu trabajo.':'Direct language switching is not yet enabled in this module. Your work is preserved.');return false;}
+  if(!tabsAll.has(active))return false;
   try{
    const sel=old.querySelector('#pmVirtualProjectSelector'),header=old.querySelector('.zacky359k-header'),scroll=old.querySelector('.zacky359k2-scroll');
    const wrapper=sel?.parentElement,nav=header?.querySelector('.zacky359k-nav'),label=wrapper?.children[1];
    const pid=id(),idx=index(),from=lang(old);
    if(d.getElementById('pmVirtualPanel')!==old||!pid||!sel||!header||!scroll||!nav||!label||wrapper.parentElement!==header||!/^\d+$/.test(idx)||sel.value!==idx||!from||target!==(from==='es'?'en':'es')||label.textContent!==(from==='es'?'Proyecto:':'Project:'))throw Error('identidad o estructura');
    if(!canonical(pid,idx)||boundProjects.get(old)!==pid){noMatch(target);return false;}
-   if(!viewOK(old,active))throw Error('vista no verificable');
+   const direct=supported.has(active)&&viewOK(old,active);
+   if(!direct){
+    if(!viewOK(old,'dashboard'))throw Error('vista no verificable');
+    if(!w.confirm(target==='en'?'Guarda primero cualquier cambio. El cambio de idioma reconstruye esta vista y descarta los cambios sin guardar. ¿Continuar?':'Save your changes first. Switching language rebuilds this view and discards unsaved edits. Continue?'))return false;
+   }
    const route=target==='es'?openES:w.ZackyAbrirPMEN359K3B2B;
    if(typeof route!=='function')throw Error('ruta no disponible');
-   const t={old,header,scroll,wrapper,nav,label,pid,idx,from,target,sel,active,scrolls:[header.scrollLeft,header.scrollTop,scroll.scrollLeft,scroll.scrollTop,nav.scrollLeft,nav.scrollTop],done:false};
-   pending=t;route(t);if(!t.done)throw Error('apertura no completada');return true;
+   const t={old,header,scroll,wrapper,nav,label,pid,idx,from,target,sel,active:direct?active:'dashboard',scrolls:[header.scrollLeft,header.scrollTop,scroll.scrollLeft,scroll.scrollTop,nav.scrollLeft,nav.scrollTop],done:false};
+   pending=t;route(t);if(!t.done)throw Error('apertura no completada');
+   syncPreference(target);
+   if(!direct && active!=='dashboard'){
+    const next=d.getElementById('pmVirtualPanel');
+    try{
+     if(!canonical(pid,idx)||boundProjects.get(next)!==pid||lang(next)!==target)throw Error('identidad no verificada');
+     const tab=Array.from(next.querySelectorAll('.pm-tab-btn')).find(b=>b.dataset.zackyPmTab===active);
+     if(!tab||typeof tab.onclick!=='function')throw Error('pestaña no encontrada');
+     tab.click();
+    }catch(e){w.console?.warn?.('PM ES/EN tab:',e.message);w.alert?.(target==='en'?'Language changed. Select the required tab again.':'Idioma cambiado. Selecciona de nuevo la pestaña necesaria.');}
+   }
+   return true;
   }catch(e){w.console?.warn?.('359K3B2B:',e.message);notify(target);return false;}finally{pending=null;}
  }
  function mount(t,next,render){
@@ -27120,7 +27143,7 @@ window.ZackyPMIdioma359K3B2B=(function makeSwitch(w,d,openES){
    throw e;
   }
  }
- return Object.freeze({isPending,button,mount,isSwitching:()=>pending!==null,bind});
+ return Object.freeze({isPending,button,mount,isSwitching:()=>pending!==null,bind,preferred,openSpanish:()=>openES()});
 })(window,document,abrirPanelCompleto);
 function abrirPanelCompleto(zackyIdiomaArg) {
 const zackyIdiomaTx=window.ZackyPMIdioma359K3B2B.isPending(zackyIdiomaArg)?zackyIdiomaArg:null;
@@ -27140,6 +27163,11 @@ const zackyIdiomaTx=window.ZackyPMIdioma359K3B2B.isPending(zackyIdiomaArg)?zacky
         showNotification(msg, 'error');
         return;
     }
+// ZACKY-PM-ESEN-R1: apertura segun el idioma general, despues de los controles ES.
+if(!zackyIdiomaTx&&window.ZackyPMIdioma359K3B2B.preferred()==='en'){
+    if(typeof window.ZackyAbrirPMEN359K3B2B==='function')return window.ZackyAbrirPMEN359K3B2B();
+    alert('English PM Virtual is not available. Reload ZACKY.');return;
+}
 if(!zackyIdiomaTx&&!window.ZackyPMPreparar359K3D()){alert('No se pudo verificar el proyecto seleccionado.');return;}
 const proyecto = obtenerProyectoActual();
 if (!proyecto) { alert('No hay proyecto seleccionado'); return; }
@@ -27192,6 +27220,7 @@ btn.style.color = '#3b82f6';
 cargarContenido(tab.id);
 };
 btn.classList.add('pm-tab-btn');
+btn.dataset.zackyPmTab=tab.id;
 tabsContainer.appendChild(btn);
 });
 (function arrange(panel,header,nav,tabs,groups,en){
