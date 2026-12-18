@@ -27086,8 +27086,36 @@ window.ZackyPMIdioma359K3B2B=(function makeSwitch(w,d,openES){
  const index=()=>String(w.currentProjectIndex);
  const lang=el=>{const s=el?.querySelector('.zacky359k-family')?.textContent.trim();return s==='Dirección'?'es':s==='Direction'?'en':null;};
  const isPending=t=>!!t&&t===pending;
+ // ZACKY-PM-ESEN-R2: no advertir por la pestaña en sí.
+ // Los módulos sin un estado de borrador propio usan una señal conservadora de interacción.
+ const possibleEdits=new WeakMap();
+ function trackLanguageEdits(root,active){
+  const touched=new Set();possibleEdits.set(root,touched);
+  function record(e){
+   const path=e.composedPath();
+   if(!path.some(n=>n?.id==='pmContent'))return;
+   if(e.type==='input'||e.type==='change'||e.type==='drop'||
+      (e.type==='click'&&path.some(n=>n?.matches?.('button,a,[role="button"],input,select,textarea,[contenteditable]:not([contenteditable="false"]),[onclick]')))||
+      (e.type==='pointerdown'&&path.some(n=>n?.matches?.('canvas,[draggable="true"],[role="slider"],svg'))))touched.add(active());
+  }
+  for(const name of ['input','change','click','drop','pointerdown'])root.addEventListener(name,record,true);
+ }
+ function languageGuard(root,active){
+  if(active==='cambios'){
+   const content=root.querySelector('#pmContent');
+   const host=content&&Array.from(content.children).find(e=>typeof e.zackyPMDraftGuard359K6==='function');
+   if(host){
+    try{const state=host.zackyPMDraftGuard359K6();if(state&&typeof state.busy==='boolean'&&typeof state.dirty==='boolean')return state;}catch(e){w.console?.warn?.('PM draft guard:',e.message);}
+   }
+   // Si el módulo todavía no está disponible o quedó en caché, mantener el aviso.
+   return {busy:false,dirty:true};
+  }
+  return {busy:false,dirty:possibleEdits.get(root)?.has(active)===true};
+ }
+
  const notify=(target)=>w.alert?.(target==='en'?'No se pudo cambiar el idioma de forma segura. Se conserva la vista actual.':'Could not switch language safely. The current view is preserved.');
  function button(old,active,target){
+  trackLanguageEdits(old,active);
   const b=d.createElement('button');b.type='button';b.textContent=target==='en'?'🌐 EN':'🌐 ES';b.title=target==='en'?'Cambiar a inglés':'Switch to Spanish';
   b.style.cssText='background:linear-gradient(135deg,#3b82f6,#8b5cf6);border:none;color:white;padding:8px 20px;border-radius:8px;cursor:pointer;font-weight:bold;font-size:14px;';
   b.onclick=()=>change(old,active(),target);return b;
@@ -27104,7 +27132,13 @@ window.ZackyPMIdioma359K3B2B=(function makeSwitch(w,d,openES){
    const direct=supported.has(active)&&viewOK(old,active);
    if(!direct){
     if(!viewOK(old,'dashboard'))throw Error('vista no verificable');
-    if(!w.confirm(target==='en'?'Guarda primero cualquier cambio. El cambio de idioma reconstruye esta vista y descarta los cambios sin guardar. ¿Continuar?':'Save your changes first. Switching language rebuilds this view and discards unsaved edits. Continue?'))return false;
+    const guard=languageGuard(old,active);
+    if(guard.busy){
+     const msg=from==='en'?'Please wait until the current operation finishes.':'Espera a que termine la operación en curso.';
+     if(typeof w.showNotification==='function')w.showNotification(msg,'warning');else w.console?.warn?.(msg);
+     return false;
+    }
+    if(guard.dirty&&!w.confirm(from==='en'?'There may be unsaved changes. Switching language rebuilds this view. Continue without saving?':'Puede haber cambios sin guardar. Cambiar de idioma reconstruye esta vista. ¿Continuar sin guardar?'))return false;
    }
    const route=target==='es'?openES:w.ZackyAbrirPMEN359K3B2B;
    if(typeof route!=='function')throw Error('ruta no disponible');

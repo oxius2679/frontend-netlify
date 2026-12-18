@@ -21,6 +21,12 @@
   const host=document.createElement('div');host.setAttribute('translate','no');host.className='notranslate';host.style.cssText='display:block;width:100%;min-width:0;';container.replaceChildren(host);
   const shadow=host.attachShadow({mode:'open'});const style=document.createElement('style');style.textContent=css;shadow.appendChild(style);const shell=add(shadow,'div',null,'shell');
   let msgNode=null;
+  const languageBaselines=new WeakMap();
+  Object.defineProperty(host,'zackyPMDraftGuard359K6',{value:()=>({
+   busy:busy,
+   dirty:Array.from(shadow.querySelectorAll('.form-grid input,.form-grid textarea,.form-grid select')).some(e=>!languageBaselines.has(e)||languageBaselines.get(e)!==e.value)
+  })});
+
   function add(p,tag,txt,cls){const e=document.createElement(tag);if(txt!=null)e.textContent=String(txt);if(cls)e.className=cls;p.appendChild(e);return e;}
   function header(){const h=add(shell,'div',null,'header'),a=add(h,'div');add(a,'h2','ZACKY CHANGE CONTROL CENTER');add(a,'p',t.subtitle,'muted');add(a,'p',ctx?.name||'','text');add(h,'span',t.local,'local');}
   function msg(s,err=false){if(!msgNode)return;msgNode.textContent=s;msgNode.className='message'+(err?' error':'');msgNode.setAttribute('role',err?'alert':'status');}
@@ -30,7 +36,7 @@
   function button(p,label,fn,cls){const b=add(p,'button',label,cls);b.type='button';b.addEventListener('click',()=>{if(!valid()){invalid();return;}if(!busy)fn();});return b;}
   function selectInput(p,options,value){const s=add(p,'select');for(const [v,lab] of options){const o=add(s,'option',lab);o.value=v;}s.value=value;return s;}
   function section(p,title,note){const q=add(p,'div',null,'section');add(q,'h4',title);if(note)add(q,'p',note,'muted');return q;}
-  function fieldSet(p,defs,values={}){const g=add(p,'div',null,'form-grid'),fields={};for(const [key,kind,max,min,numMax,step] of defs){const a=add(g,'div',null,'field'+(kind==='area'?' wide':''));const lab=add(a,'label',t[key]||key),id='field-'+key;lab.htmlFor=id;let e;if(['type','impact','recommendation'].includes(kind)){const opts=kind==='recommendation'?Object.entries(t.recs):(kind==='type'?types.map(x=>[x,C.label(x,'tipo',l)]):impacts.map(x=>[x,C.label(x,'impacto',l)]));e=selectInput(a,[['',t.select],...opts],val(values[key]));}else{e=add(a,kind==='area'?'textarea':'input');if(kind!=='area')e.type=kind;if(max)e.maxLength=max;if(kind==='number'){e.min=String(min);e.max=String(numMax);e.step=String(step);}e.value=val(values[key]);}e.id=id;fields[key]=e;}return ()=>Object.fromEntries(Object.entries(fields).map(([k,e])=>[k,e.value]));}
+  function fieldSet(p,defs,values={}){const g=add(p,'div',null,'form-grid'),fields={};for(const [key,kind,max,min,numMax,step] of defs){const a=add(g,'div',null,'field'+(kind==='area'?' wide':''));const lab=add(a,'label',t[key]||key),id='field-'+key;lab.htmlFor=id;let e;if(['type','impact','recommendation'].includes(kind)){const opts=kind==='recommendation'?Object.entries(t.recs):(kind==='type'?types.map(x=>[x,C.label(x,'tipo',l)]):impacts.map(x=>[x,C.label(x,'impacto',l)]));e=selectInput(a,[['',t.select],...opts],val(values[key]));}else{e=add(a,kind==='area'?'textarea':'input');if(kind!=='area')e.type=kind;if(max)e.maxLength=max;if(kind==='number'){e.min=String(min);e.max=String(numMax);e.step=String(step);}e.value=val(values[key]);}e.id=id;fields[key]=e;languageBaselines.set(e,e.value);}return ()=>Object.fromEntries(Object.entries(fields).map(([k,e])=>[k,e.value]));}
   function statusBadge(p,s){const e=add(p,'span',C.label(s,'estado',l),'status');e.dataset.state=s;return e;}
   function kv(p,label,value){const a=add(p,'div',null,'kv');add(a,'span',label);add(a,'span',value===null||value===undefined||value===''?t.noData:val(value),'text');}
   function stageButtons(p,r,read,actions){const row=add(p,'div',null,'row');for(const a of actions){button(row,t.actions[a],()=>transition(r,a,read()),['reject','returnEvaluation','returnImplementation'].includes(a)?'danger':a.startsWith('save')?'':'primary');}}
