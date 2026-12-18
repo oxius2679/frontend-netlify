@@ -29525,6 +29525,10 @@ function showLicensesView() {
       <li style="margin: 5px 0;">✓ Centro de Comando IA (vista inicio con agentes)</li>
       <li style="margin: 5px 0;">✓ Agentes IA (PM, Analyst, Transcribir, Assistant)</li>
       <li style="margin: 5px 0;">✓ Colaboración en tiempo real</li>
+      <li style="margin: 5px 0;">✓ Organization Manager (administración empresarial, departamentos, miembros y permisos)</li>
+      <li style="margin: 5px 0;">✓ Gestión de licencias individuales (según autorización)</li>
+      <li style="margin: 5px 0;">✓ Executive Suite: informes ejecutivos delegados</li>
+      <li style="margin: 5px 0;">✓ QUANTUM NEXUS: INFINITY y AEGIS (activación, licencias y permisos aplicables)</li>
       <li style="margin: 5px 0;">✓ Soporte VIP 24/7</li>
       <li style="margin: 5px 0;">✓ Asesoría mensual</li>
       <li style="margin: 5px 0;">✓ Onboarding personalizado</li>
