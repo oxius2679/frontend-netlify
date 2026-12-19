@@ -1446,7 +1446,49 @@
         }
     }
 
-    function openPanel() {
+    // PMO RC-PMO-02: isolated read-only portfolio view. Original executive views retained internally.
+    let pmoSession=null;
+    function pmoNormalize(projects,now=new Date(),keys=new Map()){
+        const day=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
+        const number=v=>typeof v==='number'&&Number.isFinite(v)&&v>=0?v:typeof v==='string'&&/^\d+(?:\.\d+)?$/.test(v)&&Number.isFinite(Number(v))?Number(v):null;
+        const date=v=>{if(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}(?:$|T)/.test(v))return null;let x=v.slice(0,10),d=new Date(x+'T00:00:00Z');return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===x?x:null};
+        if(!Array.isArray(projects)||projects.length>2000)throw Error('PROJECTS');
+        let seen=new Set(),names=new Map();
+        return projects.map((p,i)=>{
+            if(!p||typeof p.clienteIdOrigen!=='string'||!p.clienteIdOrigen||!['string','number'].includes(typeof p.id)||!String(p.id)||!Array.isArray(p.tasks)||p.tasks.some(t=>!t||typeof t!=='object'||Array.isArray(t)))throw Error('SCHEMA');
+            let id=JSON.stringify([p.clienteIdOrigen,String(p.id)]);if(seen.has(id))throw Error('DUPLICATE');seen.add(id);if(!keys.has(id))keys.set(id,String(keys.size+1));
+            let name=typeof p.name==='string'&&p.name.trim()?p.name.trim().slice(0,150):'Project '+(i+1),cnt=(names.get(name)||0)+1;names.set(name,cnt);if(cnt>1)name+=' ('+cnt+')';
+            let tasks=p.tasks,done=tasks.filter(t=>t.status==='completed').length,dated=tasks.filter(t=>date(t.deadline)).length;
+            const hours=k=>{let values=tasks.map(t=>number(t[k]));return values.every(v=>v!==null)?values.reduce((a,b)=>a+b,0):null};
+            let est=hours('estimatedTime'),logged=hours('timeLogged');if(!Number.isFinite(est))est=null;if(!Number.isFinite(logged))logged=null;
+            return {key:keys.get(id),name,count:tasks.length,done,dated,late:tasks.filter(t=>t.status!=='completed'&&date(t.deadline)&&date(t.deadline)<day).length,est,logged,assigned:tasks.filter(t=>typeof t.assignee==='string'&&t.assignee.trim()).length,depTasks:tasks.filter(t=>Array.isArray(t.dependencies)&&t.dependencies.length).length,depCount:tasks.reduce((a,t)=>a+(Array.isArray(t.dependencies)?t.dependencies.length:0),0)};
+        });
+    }
+    function pmoLang(){return localStorage.getItem('preferredLanguage')==='en'?'en':'es'}
+    function pmoClose(){const s=pmoSession;if(!s)return;pmoSession=null;clearInterval(s.timer);s.ctl?.abort();s.port?.close();s.root.remove();s.button?.focus()}
+    function pmoOpen(){
+        if(pmoSession)return;
+        if(location.origin!=='https://thejacksonssolutions.netlify.app'){alert(pmoLang()==='en'?'Open PMO on the official ZACKY domain.':'Abre PMO desde el dominio oficial de ZACKY.');return}
+        const token=localStorage.getItem('authToken');if(!token){alert(pmoLang()==='en'?'Sign in to ZACKY first.':'Inicia sesión en ZACKY primero.');return}
+        const root=document.createElement('section');root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-label','PMO IMPACT');root.style.cssText='position:fixed;inset:0;z-index:2147482000;background:#081321;display:flex;flex-direction:column';
+        const top=document.createElement('div');top.style.cssText='display:flex;align-items:center;justify-content:space-between;padding:8px 14px;background:#102033;color:#e5c27b;font:13px Segoe UI,Arial;border-bottom:1px solid #856e49';
+        const label=document.createElement('span'),close=document.createElement('button');close.type='button';close.style.cssText='padding:8px 16px;border:1px solid #d5b16a;border-radius:7px;background:#1f4fa3;color:white;cursor:pointer';close.onclick=pmoClose;top.append(label,close);
+        const frame=document.createElement('iframe');frame.title='PMO IMPACT';frame.setAttribute('sandbox','allow-scripts allow-modals');frame.referrerPolicy='no-referrer';frame.style.cssText='flex:1;width:100%;border:0;min-height:0';
+        const s={root,frame,token,port:null,ctl:null,busy:false,keys:new Map(),last:0,lang:null,button:document.getElementById('executiveViewsBtn')};pmoSession=s;
+        const current=()=>pmoSession===s&&localStorage.getItem('authToken')===token&&root.isConnected;
+        const send=m=>{if(current())s.port?.postMessage(m)};
+        function language(){const l=pmoLang();if(l===s.lang)return;s.lang=l;label.textContent=l==='en'?'PMO IMPACT · Authorized saved projects · Read only':'PMO IMPACT · Proyectos guardados autorizados · Solo lectura';close.textContent=l==='en'?'Return to ZACKY':'Volver a ZACKY';send({type:'language',lang:l})}
+        async function refresh(){if(!current()||!s.port||s.busy)return;s.busy=true;s.last=Date.now();send({type:'snapshot',state:'loading'});const ctl=new AbortController();s.ctl=ctl;const timeout=setTimeout(()=>ctl.abort(),20000);try{
+            const response=await fetch('https://mi-sistema-proyectos-backend-4.onrender.com/api/user/projects',{method:'GET',headers:{Authorization:'Bearer '+token,Accept:'application/json'},cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:ctl.signal});
+            if(!current())return;if(!response.ok)throw Error('HTTP');const body=await response.json();if(!current())return;if(body?.success!==true)throw Error('API');const now=new Date(),data=pmoNormalize(body.projects,now,s.keys);send({type:'snapshot',state:'ready',stamp:now.toISOString(),data});
+        }catch(e){send({type:'snapshot',state:'error'})}finally{clearTimeout(timeout);s.busy=false;s.ctl=null}}
+        frame.addEventListener('load',()=>{if(!current())return;if(s.port){pmoClose();return}const channel=new MessageChannel();s.port=channel.port1;s.port.onmessage=e=>{if(current()&&e.data?.type==='refresh')refresh()};s.port.start();frame.contentWindow.postMessage({type:'pmo-init'},'*',[channel.port2]);s.lang=null;language()});
+        frame.src='/pmo-impact-live.html';root.append(top,frame);document.body.append(root);language();close.focus();s.timer=setInterval(()=>{if(!current()){pmoClose();return}language();if(s.port&&!s.busy&&Date.now()-s.last>=60000)refresh()},500);
+    }
+
+    function openPanel() { pmoOpen(); }
+
+    function legacyOpenPanel() {
         const overlay = document.getElementById('executiveViewsOverlay');
         if (overlay) {
             overlay.classList.add('active');
@@ -1477,8 +1519,8 @@
         btn.className = 'executive-views-trigger';
         btn.innerHTML = `
             <i class="fas fa-cubes"></i>
-            <span style="flex:1; font-weight:600;">Executive Views</span>
-            <span class="badge-3d">4D</span>
+            <span style="flex:1; font-weight:600;">PMO IMPACT</span>
+            <span class="badge-3d">PMO</span>
         `;
         btn.addEventListener('click', (e) => {
             e.preventDefault();
