@@ -366,6 +366,14 @@
                 background: #0f172a;
             }
 
+            /* RC-PMO-06: color only */
+            #executiveViewsBtn.executive-views-trigger, #executiveViewsBtn.executive-views-trigger:hover {
+                background: #086f91 !important;
+                border-color: #69d9ff !important;
+                color: #ffffff !important;
+            }
+            #executiveViewsBtn.executive-views-trigger i { color: #b4edff !important; }
+            #executiveViewsBtn.executive-views-trigger .badge-3d { background: #07536f !important; color: #b4edff !important; }
             .executive-views-trigger {
                 background: linear-gradient(135deg, #1e293b, #0f172a) !important;
                 border: 1px solid rgba(139, 92, 246, 0.4) !important;
