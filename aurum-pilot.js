@@ -168,7 +168,21 @@
  section(body,tab);if(tab<7)make('p',l.limits,'aurum-muted aurum-screen');
  const rpt=make('article','','aurum-report');make('p','THE JACKSONS SOLUTIONS · AURUM · PREMIUM','aurum-brand',rpt);make('h1',l.printTitle,'',rpt);if(tab===7){importSection(rpt);}else if(tab===8){recoverySection(rpt);}else if(tab===9){aiSection(rpt);}else{make('p',l.printNote+' · '+l.cut+': '+data.cut,'',rpt);for(let i=0;i<7;i++)section(rpt,i);make('p',l.limits,'',rpt);}dialog.setAttribute('aria-label',l.title);
  }
- async function check(){if(checking){recheck=true;return;}const t=token();if(!t){hide();return;}if(granted!==t)hide();checking=true;const e=epoch;try{const j=await request('access',t);if(e!==epoch||j.code!=='AURUM_ACCESS'||j.data.plan!=='premium')throw Error('denied');granted=t;const changed=importAllowed!==(j.data.importEnabled===true)||recoveryAllowed!==(j.data.recoveryEnabled===true)||aiAllowed!==(j.data.aiLabEnabled===true);aiAllowed=j.data.aiLabEnabled===true;if(!aiAllowed){clearAI();if(tab===9)tab=0;}importAllowed=j.data.importEnabled===true;recoveryAllowed=j.data.recoveryEnabled===true;if(!recoveryAllowed){clearRecovery();if(tab===8)tab=0;}if(!importAllowed){clearImport();if(tab===7)tab=0;}if(changed&&dialog)render();li.hidden=false;li.style.setProperty('display','block','important');}catch{hide();}finally{checking=false;if(recheck){recheck=false;void check();}}}
+ // RC-13.24: keep the original status renderer; hide only its redundant menu item.
+ function hideStatusMenu(){const status=document.getElementById('showReportsView');if(status&&(status.style.getPropertyValue('display')!=='none'||status.style.getPropertyPriority('display')!=='important'))status.style.setProperty('display','none','important');}
+ function localiseVipMenu(){const en=lang()==='en';const label=btn.querySelector('span');if(label)label.textContent=en?'AURUM IMPERIUM\nVIP Intelligence':'AURUM IMPERIUM\nInteligencia VIP';const name=en?'AURUM IMPERIUM VIP — Executive intelligence':'AURUM IMPERIUM VIP — Inteligencia ejecutiva';btn.setAttribute('aria-label',name);btn.title=name;}
+ function alignVipMenu(){
+  const reference=document.getElementById('showCalendarView');if(!reference||reference.parentElement!==li.parentElement)return;
+  const rect=reference.getBoundingClientRect();if(rect.width<30||rect.height<20)return;
+  const c=getComputedStyle(reference), apply=(k,v)=>li.style.setProperty(k,v,'important');
+  for(const k of ['width','min-width','max-width'])apply(k,rect.width+'px');
+  for(const k of ['height','min-height','max-height'])apply(k,rect.height+'px');
+  for(const k of ['margin-top','margin-right','margin-bottom','margin-left','border-radius','align-self'])apply(k,c.getPropertyValue(k));
+  btn.style.setProperty('min-height','0','important');
+  const icon=btn.querySelector('i'), refIcon=reference.querySelector('i');if(icon&&refIcon){const a=refIcon.getBoundingClientRect();if(a.width>0)icon.style.setProperty('left',Math.max(9,a.left-rect.left)+'px','important');}
+  const label=btn.querySelector('span'), refLabel=reference.querySelector('span');if(label&&refLabel){const f=getComputedStyle(refLabel);label.style.setProperty('font-size',f.fontSize,'important');label.style.setProperty('font-weight',f.fontWeight,'important');}
+ }
+ async function check(){if(checking){recheck=true;return;}const t=token();if(!t){hide();return;}if(granted!==t)hide();checking=true;const e=epoch;try{const j=await request('access',t);if(e!==epoch||j.code!=='AURUM_ACCESS'||j.data.plan!=='premium')throw Error('denied');granted=t;const changed=importAllowed!==(j.data.importEnabled===true)||recoveryAllowed!==(j.data.recoveryEnabled===true)||aiAllowed!==(j.data.aiLabEnabled===true);aiAllowed=j.data.aiLabEnabled===true;if(!aiAllowed){clearAI();if(tab===9)tab=0;}importAllowed=j.data.importEnabled===true;recoveryAllowed=j.data.recoveryEnabled===true;if(!recoveryAllowed){clearRecovery();if(tab===8)tab=0;}if(!importAllowed){clearImport();if(tab===7)tab=0;}if(changed&&dialog)render();li.hidden=false;li.style.setProperty('display','block','important');hideStatusMenu();localiseVipMenu();alignVipMenu();}catch{hide();}finally{checking=false;if(recheck){recheck=false;void check();}}}
  async function open(){if(opening||dialog||!granted||granted!==token())return;opening=true;btn.disabled=true;const t=token(),e=epoch;try{const j=await request('demo',t);if(j.code!=='AURUM_DEMO'||j.data.version!==11||!Array.isArray(j.data.investigations)||j.data.investigations.length!==5||e!==epoch||granted!==t||token()!==t)throw Error('denied');data=j.data;tab=0;investigationIndex=2;dialog=document.createElement('dialog');dialog.id='zackyAurumPilotDialog';dialog.addEventListener('cancel',e=>{e.preventDefault();close();});document.body.append(dialog);render();dialog.showModal();}catch{hide();}finally{opening=false;btn.disabled=false;}}
  let vipDialog=null,vipOpening=false;
  function closeVip(){if(!vipDialog)return;const d=vipDialog;vipDialog=null;d.close();d.remove();if(!li.hidden)btn.focus();}
@@ -185,13 +199,13 @@
    const action=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.style.cssText='border:1px solid #58677a;border-radius:6px;background:#152337;color:#e5edf6;padding:6px 12px;cursor:pointer;font:13px system-ui';b.addEventListener('click',fn);bar.append(b);};
    action(lang()==='en'?'Original pilot':'Piloto original',()=>{closeVip();void open();});
    action(lang()==='en'?'Return to ZACKY':'Volver a ZACKY',closeVip);
-   const f=document.createElement('iframe');f.title='AURUM IMPERIUM VIP';f.setAttribute('sandbox','allow-scripts allow-downloads allow-modals');f.referrerPolicy='no-referrer';f.style.cssText='display:block;width:100%;flex:1;min-height:0;border:0;background:#080f1c';f.src='/aurum-imperium-vip.html';
+   const f=document.createElement('iframe');f.title='AURUM IMPERIUM VIP';f.setAttribute('sandbox','allow-scripts allow-downloads allow-modals');f.referrerPolicy='no-referrer';f.style.cssText='display:block;width:100%;flex:1;min-height:0;border:0;background:#080f1c';f.src=lang()==='en'?'/aurum-imperium-vip-en.html?v=RC1324':'/aurum-imperium-vip.html?v=RC1324';
    const wrap=document.createElement('div');wrap.style.cssText='display:flex;flex-direction:column;height:100%;width:100%;overflow:hidden';wrap.append(bar,f);d.append(wrap);
    d.addEventListener('cancel',ev=>{ev.preventDefault();closeVip();});
    vipDialog=d;document.body.append(d);d.showModal();
   }catch{hide();}finally{vipOpening=false;btn.disabled=false;}
  }
  btn.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();void openVip();});
- function tick(){const t=token();if(t!==lastToken){lastToken=t;hide();void check();}const l=lang();if(l!==lastLanguage){clearAI();lastLanguage=l;btn.querySelector('span').textContent='AURUM IMPERIUM VIP';render();}if(granted!==null&&granted!==token())hide();}
- window.addEventListener('storage',()=>{tick();void check();});window.addEventListener('focus',()=>{tick();void check();});document.getElementById('logoutBtn')?.addEventListener('click',hide,true);setInterval(tick,500);setInterval(check,60000);tick();void check();
+ function tick(){hideStatusMenu();const t=token();if(t!==lastToken){lastToken=t;hide();void check();}const l=lang();if(l!==lastLanguage){clearAI();lastLanguage=l;localiseVipMenu();alignVipMenu();render();}if(granted!==null&&granted!==token())hide();}
+ window.addEventListener('resize',alignVipMenu);const menuReference=document.getElementById('showCalendarView');if(menuReference&&typeof ResizeObserver==='function'){new ResizeObserver(alignVipMenu).observe(menuReference);}window.addEventListener('storage',()=>{tick();void check();});window.addEventListener('focus',()=>{tick();void check();});document.getElementById('logoutBtn')?.addEventListener('click',hide,true);setInterval(tick,500);setInterval(check,60000);tick();void check();
 })();
