@@ -158,7 +158,7 @@
   }catch(_){if(!current())return;s.data=null;s.stamp=null;s.verified=false;demo.disabled=true;if(s.mode==='demo'){close();return}send({type:'snapshot',state:'error'})}finally{clearTimeout(timeout);s.busy=false;s.ctl=null}}
   function switchMode(mode){if(!current()||(mode==='demo'&&!s.verified))return;s.port?.close();s.port=null;s.frame?.remove();s.epoch++;const epoch=s.epoch;s.mode=mode;demo.hidden=mode==='demo';live.hidden=mode==='live';status();const frame=document.createElement('iframe');s.frame=frame;frame.title='OMEGA DATA INTELLIGENCE';frame.setAttribute('sandbox','allow-scripts allow-modals allow-downloads');frame.referrerPolicy='no-referrer';frame.style.cssText='flex:1;width:100%;border:0;min-height:0';let loaded=false;
    frame.addEventListener('load',()=>{if(!current()||s.epoch!==epoch)return;if(loaded){close();return}loaded=true;if(mode==='demo')return;const channel=new MessageChannel();s.port=channel.port1;s.port.onmessage=e=>{if(current()&&s.epoch===epoch&&e.data?.type==='refresh')refresh()};s.port.start();frame.contentWindow.postMessage({type:'omega-init',lang:l},'*',[channel.port2]);if(s.verified&&s.data!==null)send({type:'snapshot',state:'ready',stamp:s.stamp,data:s.data});else if(!s.busy)refresh()});
-   frame.src=mode==='live'?'/omega-live-rc11.html?v=rc-omega-43':'/omega-design-rc08.html';overlay.append(frame);
+   frame.src=mode==='live'?'/omega-live-rc11.html?v=rc-omega-45':'/omega-design-rc08.html';overlay.append(frame);
    if(mode==='demo'){s.data=null;s.stamp=null;}else if(!s.busy)refresh();
   }
   document.body.append(overlay);switchMode('live');exit.focus();s.timer=setInterval(()=>{if(!current()){close();return}if(!s.busy&&Date.now()-s.last>=60000)refresh()},500);
