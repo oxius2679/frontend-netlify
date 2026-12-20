@@ -36099,7 +36099,17 @@ html body .container > aside > #executiveViewsBtn{box-sizing:border-box!importan
 html body .container > aside > #executiveViewsBtn > i,html body .container > aside > #executiveViewsBtn > .badge-3d{flex-shrink:0!important;white-space:nowrap!important;}
 html body .container > aside > #executiveViewsBtn > span:not(.badge-3d){min-width:0!important;overflow-wrap:anywhere!important;}
 </style>
-<script src="zacky-sidebar-rc17.js?v=rc-omega-17"></script>
+<style id="zacky-sidebar-rc19-css">
+/* Compact project disclosure, preserving original list and contextual menus. */
+html body .container > aside > #projectList[data-zacky-project-collapsed="1"]{display:none!important;}
+html body .container > aside > #zacky-project-toggle-rc19{box-sizing:border-box!important;width:calc(100% - 54px)!important;max-width:calc(100% - 54px)!important;min-width:0!important;margin:6px 12px 8px!important;position:relative!important;left:15px!important;right:auto!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;padding:12px!important;min-height:48px!important;height:auto!important;flex-shrink:0!important;background:#182b42!important;color:#e5edf8!important;border:1px solid #456581!important;border-radius:10px!important;font:600 13px/1.35 system-ui,sans-serif!important;cursor:pointer!important;text-align:left!important;}
+html body .container > aside > #zacky-project-toggle-rc19 .zacky-project-current-rc19{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+html body .container > aside > #zacky-project-toggle-rc19 .zacky-project-count-rc19{flex-shrink:0;font-size:11px;color:#c5d5e8;background:#2c415b;border-radius:6px;padding:3px 6px;}
+html body .container > aside > #zacky-project-toggle-rc19::after{content:"▾"!important;flex-shrink:0;color:#a8c9f0;font-size:16px;}
+html body .container > aside > #zacky-project-toggle-rc19[aria-expanded="true"]::after{content:"▴"!important;}
+html body .container > aside > #zacky-project-toggle-rc19:focus-visible{outline:2px solid #a8c9f0!important;outline-offset:2px!important;}
+</style>
+<script src="zacky-sidebar-rc17.js?v=rc-omega-19"></script>
 </body>
 </html>
  
