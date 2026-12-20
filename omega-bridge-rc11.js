@@ -75,6 +75,42 @@
   }}
   await Promise.all(Array.from({length:Math.min(4,queue.length)},worker));
  }
+ // RC31: historical series of own, authorized projects; no tokens/IDs in the iframe.
+ function historyData(body,id){
+  const day=v=>typeof v==='string'&&date(v)===v?Date.parse(v+'T00:00:00Z'):NaN;
+  const count=(v,max)=>Number.isSafeInteger(v)&&v>=0&&v<=max;
+  if(body?.success!==true||body.projectId!==id||body.source!=='projectSnapshots_operational'||body.timezone!=='UTC'||!Number.isFinite(day(body.from))||!Number.isFinite(day(body.to))||day(body.to)-day(body.from)!==89*86400000||!Array.isArray(body.rows)||body.rows.length>90||!count(body.received,180)||!count(body.invalid,180)||!count(body.ambiguous,180)||body.rows.length+body.invalid+body.ambiguous!==body.received)return {state:'unavailable'};
+  let last='';const rows=[];
+  for(const r of body.rows){
+   if(!r||!Number.isFinite(day(r.date))||r.date<body.from||r.date>body.to||r.date<=last||!count(r.tasks,10000)||!count(r.knownStatus,r.tasks)||!count(r.openDated,r.knownStatus)||!count(r.lateObserved,r.openDated))return {state:'unavailable'};
+   if(r.knownStatus===r.tasks){if(!count(r.done,r.tasks)||r.open!==r.tasks-r.done||r.openDated>r.open||(r.openDated===r.open?r.late!==r.lateObserved:r.late!==null))return {state:'unavailable'};}
+   else if(r.done!==null||r.open!==null||r.late!==null)return {state:'unavailable'};
+   last=r.date;rows.push({date:r.date,tasks:r.tasks,done:r.done,open:r.open,knownStatus:r.knownStatus,openDated:r.openDated,late:r.late,lateObserved:r.lateObserved});
+  }
+  return {state:'ready',from:body.from,to:body.to,received:body.received,invalid:body.invalid,ambiguous:body.ambiguous,rows};
+ }
+ async function enrichHistory(projects,rows,t,active,signal,request=fetch){
+  const candidates=[],counts=new Map();
+  for(let i=0;i<rows.length;i++){
+   const p=projects[i],id=String(p.id);rows[i].history={state:p.esColaborativo===false?'unavailable':'not_owned'};
+   if(p.esColaborativo===false&&/^[A-Za-z0-9_-]{1,128}$/.test(id)){candidates.push({i,id});counts.set(id,(counts.get(id)||0)+1);}
+  }
+  const eligible=candidates.filter(p=>counts.get(p.id)===1),queue=eligible.slice(0,8);for(const p of eligible.slice(8))rows[p.i].history={state:'limit'};
+  let cursor=0;
+  async function worker(){while(active()&&!signal.aborted&&cursor<queue.length){
+   const {i,id}=queue[cursor++];
+   try{
+    const response=await request('https://mi-sistema-proyectos-backend-4.onrender.com/api/omega/history?projectId='+encodeURIComponent(id),{method:'GET',headers:{Authorization:'Bearer '+t,Accept:'application/json'},cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal});
+    if(!active()||signal.aborted)return;
+    if(response.status===401||response.status===403||response.status===404){rows[i].history={state:'denied'};continue;}
+    if(response.status===409){rows[i].history={state:'limit'};continue;}
+    if(!response.ok)continue;
+    const body=await response.json();if(!active()||signal.aborted)return;rows[i].history=historyData(body,id);
+   }catch(_){/* never replace unavailable history with zero */}
+  }}
+  await Promise.all(Array.from({length:Math.min(2,queue.length)},worker));
+ }
+
  function close(){const s=session;if(!s)return;session=null;clearInterval(s.timer);s.ctl?.abort();s.port?.close();s.root.remove();if(s.button?.isConnected)s.button.focus()}
  function open(){
   if(session)return;if(!allowed()||root.location.origin!==ORIGIN||!token()){alert(lang()==='en'?'Verified Premium on the official ZACKY domain is required.':'Se requiere PREMIUM verificado en el dominio oficial de ZACKY.');return}
@@ -94,7 +130,7 @@
    if(s.mode==='live'){
     const fctl=new AbortController(),abortFinance=()=>fctl.abort();ctl.signal.addEventListener('abort',abortFinance,{once:true});if(ctl.signal.aborted)fctl.abort();
     const ftimeout=setTimeout(abortFinance,8000);
-    try{await enrichFinancial(body.projects,rows,t,()=>current()&&s.mode==='live'&&s.epoch===epoch,fctl.signal)}finally{clearTimeout(ftimeout);ctl.signal.removeEventListener('abort',abortFinance)}
+    try{const active=()=>current()&&s.mode==='live'&&s.epoch===epoch;await Promise.all([enrichFinancial(body.projects,rows,t,active,fctl.signal),enrichHistory(body.projects,rows,t,active,fctl.signal)])}finally{clearTimeout(ftimeout);ctl.signal.removeEventListener('abort',abortFinance)}
    }
    if(!current())return;if(s.mode==='demo'){s.data=null;s.stamp=null;s.verified=true;demo.disabled=false;return;}
    if(s.epoch!==epoch){s.data=null;s.stamp=null;s.verified=false;demo.disabled=true;s.last=0;return;}
@@ -102,7 +138,7 @@
   }catch(_){if(!current())return;s.data=null;s.stamp=null;s.verified=false;demo.disabled=true;if(s.mode==='demo'){close();return}send({type:'snapshot',state:'error'})}finally{clearTimeout(timeout);s.busy=false;s.ctl=null}}
   function switchMode(mode){if(!current()||(mode==='demo'&&!s.verified))return;s.port?.close();s.port=null;s.frame?.remove();s.epoch++;const epoch=s.epoch;s.mode=mode;demo.hidden=mode==='demo';live.hidden=mode==='live';status();const frame=document.createElement('iframe');s.frame=frame;frame.title='OMEGA DATA INTELLIGENCE';frame.setAttribute('sandbox','allow-scripts allow-modals allow-downloads');frame.referrerPolicy='no-referrer';frame.style.cssText='flex:1;width:100%;border:0;min-height:0';let loaded=false;
    frame.addEventListener('load',()=>{if(!current()||s.epoch!==epoch)return;if(loaded){close();return}loaded=true;if(mode==='demo')return;const channel=new MessageChannel();s.port=channel.port1;s.port.onmessage=e=>{if(current()&&s.epoch===epoch&&e.data?.type==='refresh')refresh()};s.port.start();frame.contentWindow.postMessage({type:'omega-init',lang:l},'*',[channel.port2]);if(s.verified&&s.data!==null)send({type:'snapshot',state:'ready',stamp:s.stamp,data:s.data});else if(!s.busy)refresh()});
-   frame.src=mode==='live'?'/omega-live-rc11.html?v=rc-omega-27':'/omega-design-rc08.html';overlay.append(frame);
+   frame.src=mode==='live'?'/omega-live-rc11.html?v=rc-omega-31':'/omega-design-rc08.html';overlay.append(frame);
    if(mode==='demo'){s.data=null;s.stamp=null;}else if(!s.busy)refresh();
   }
   document.body.append(overlay);switchMode('live');exit.focus();s.timer=setInterval(()=>{if(!current()){close();return}if(!s.busy&&Date.now()-s.last>=60000)refresh()},500);
