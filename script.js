@@ -29526,6 +29526,7 @@ function showSystemConfiguration() {
 
 
 // Gestión de Licencias
+function licText(es,en) { return localStorage.getItem("preferredLanguage")==="en" ? en : es; }
 function showLicensesView() {
   console.log('🔐 Abriendo Gestión de Licencias...');
   
@@ -29557,7 +29558,7 @@ function showLicensesView() {
   modal.innerHTML = `
     <div style="background: #1a1a1a; padding: 30px; border-radius: 15px; max-width: 1200px; width: 95%; max-height: 90vh; overflow-y: auto;">
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px;">
-        <h2 style="margin: 0; color: #4CAF50; font-size: 28px;">🔐 Gestión de Licencias</h2>
+        <h2 style="margin: 0; color: #4CAF50; font-size: 28px;">🔐 ${licText("Gestión de Licencias","License Management")}</h2>
         <button id="closeLicensesModal" 
                 style="background: #ff4444; color: white; border: none; padding: 8px 16px; border-radius: 5px; cursor: pointer; font-size: 16px;">
           ✕
@@ -29565,8 +29566,8 @@ function showLicensesView() {
       </div>
       
       <div style="background: #2a2a2a; padding: 15px; border-radius: 10px; margin-bottom: 25px;">
-        <h3 style="margin: 0 0 10px 0; color: #FFD700;">Tu plan actual: <span style="color: #4CAF50; text-transform: capitalize;">${currentLicense}</span></h3>
-        <p style="margin: 0; color: #cccccc;">${currentLicense === 'free' ? 'Plan gratuito permanente: 1 proyecto propio y funciones básicas' : currentLicense === 'elite' ? 'Plan Elite con gestión de hasta 10 proyectos, plantillas, Gantt básico y Curva S' : currentLicense === 'professional' ? 'Plan profesional con todas las funcionalidades avanzadas' : currentLicense === 'premium' ? 'Plan premium para empresas con colaboración avanzada' : 'Plan no verificado'}</p>
+        <h3 style="margin: 0 0 10px 0; color: #FFD700;">${licText("Tu plan actual:","Your current plan:")} <span style="color: #4CAF50; text-transform: capitalize;">${currentLicense}</span></h3>
+        <p style="margin: 0; color: #cccccc;">${currentLicense === 'free' ? licText("Plan gratuito permanente: 1 proyecto propio y funciones básicas","Permanent free plan: 1 owned project and basic features") : currentLicense === 'elite' ? licText("Plan Elite con gestión de hasta 10 proyectos, plantillas, Gantt básico y Curva S","Elite plan: up to 10 projects, templates, basic Gantt and S-curve") : currentLicense === 'professional' ? licText("Plan profesional con todas las funcionalidades avanzadas","Professional plan with all advanced features") : currentLicense === 'premium' ? licText("Plan premium para empresas con colaboración avanzada","Premium enterprise plan with advanced collaboration") : licText("Plan no verificado","Unverified plan")}</p>
       </div>
       
    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; margin-bottom: 25px;">
@@ -29574,23 +29575,23 @@ function showLicensesView() {
   <!-- Plan ELITE -->
   <div style="background: ${currentLicense === 'elite' ? '#252525' : '#1e1e1e'}; border: 2px solid ${currentLicense === 'elite' ? '#4CAF50' : '#444444'}; border-radius: 10px; padding: 20px;">
     <h3 style="margin: 0 0 15px 0; color: ${currentLicense === 'elite' ? '#4CAF50' : '#ffffff'};">ELITE</h3>
-    <div style="font-size: 24px; font-weight: bold; margin: 0 0 15px 0; color: #ffffff;">€9/mes</div>
+    <div style="font-size: 24px; font-weight: bold; margin: 0 0 15px 0; color: #ffffff;">${licText("€9/mes","€9/month")}</div>
     <ul style="list-style: none; padding: 0; margin: 0 0 20px 0; color: #cccccc;">
-      <li style="margin: 5px 0;">✓ Kanban, Lista, Calendario</li>
-      <li style="margin: 5px 0;">✓ Asignación de Horas</li>
-      <li style="margin: 5px 0;">✓ Plantillas (253)</li>
-      <li style="margin: 5px 0;">✓ Gantt Básico</li>
-      <li style="margin: 5px 0; color: #666666;">✗ Rentabilidad</li>
-      <li style="margin: 5px 0; color: #666666;">✗ Dashboard con EVM</li>
-      <li style="margin: 5px 0;">✓ Curva S</li>
+      <li style="margin: 5px 0;">✓ ${licText("Kanban, Lista, Calendario","Kanban, List, Calendar")}</li>
+      <li style="margin: 5px 0;">✓ ${licText("Asignación de Horas","Time Allocation")}</li>
+      <li style="margin: 5px 0;">✓ ${licText("Plantillas (253)","Templates (253)")}</li>
+      <li style="margin: 5px 0;">✓ ${licText("Gantt Básico","Basic Gantt")}</li>
+      <li style="margin: 5px 0; color: #666666;">✗ ${licText("Rentabilidad","Profitability")}</li>
+      <li style="margin: 5px 0; color: #666666;">✗ ${licText("Dashboard con EVM","Dashboard with EVM")}</li>
+      <li style="margin: 5px 0;">✓ ${licText("Curva S","S-curve")}</li>
       <li style="margin: 5px 0; color: #666666;">✗ PM Virtual</li>
-      <li style="margin: 5px 0; color: #666666;">✗ Gantt Ejecutivo</li>
+      <li style="margin: 5px 0; color: #666666;">✗ ${licText("Gantt Ejecutivo","Executive Gantt")}</li>
       <li style="margin: 5px 0; color: #666666;">✗ Dashboard 4D</li>
-      <li style="margin: 5px 0; color: #666666;">✗ Reportes Ejecutivos</li>
+      <li style="margin: 5px 0; color: #666666;">✗ ${licText("Reportes Ejecutivos","Executive Reports")}</li>
     </ul>
     <button id="selectElitePlan"
             style="width: 100%; padding: 10px; background: ${currentLicense === 'elite' ? '#4CAF50' : '#FF9800'}; color: white; border: none; border-radius: 5px; cursor: pointer;">
-      ${currentLicense === 'elite' ? 'Plan actual' : 'Seleccionar'}
+      ${currentLicense === 'elite' ? licText("Plan actual","Current plan") : licText("Seleccionar","Select")}
     </button>
   </div>
   
@@ -29598,50 +29599,50 @@ function showLicensesView() {
   <div style="background: ${currentLicense === 'professional' ? '#252525' : '#1e1e1e'}; border: 2px solid ${currentLicense === 'professional' ? '#4CAF50' : '#444444'}; border-radius: 10px; padding: 20px; position: relative;">
     <div style="position: absolute; top: -10px; right: 20px; background: #4CAF50; color: white; padding: 2px 8px; border-radius: 10px; font-size: 12px; font-weight: bold;">POPULAR</div>
     <h3 style="margin: 0 0 15px 0; color: ${currentLicense === 'professional' ? '#4CAF50' : '#ffffff'};">PROFESSIONAL</h3>
-    <div style="font-size: 24px; font-weight: bold; margin: 0 0 15px 0; color: #ffffff;">€30/mes</div>
+    <div style="font-size: 24px; font-weight: bold; margin: 0 0 15px 0; color: #ffffff;">${licText("€30/mes","€30/month")}</div>
     <ul style="list-style: none; padding: 0; margin: 0 0 20px 0; color: #cccccc;">
-      <li style="margin: 5px 0;">✓ Todo lo de ELITE</li>
-      <li style="margin: 5px 0;">✓ Rentabilidad</li>
-      <li style="margin: 5px 0;">✓ Dashboard con EVM</li>
-      <li style="margin: 5px 0;">✓ PM Virtual (panel completo)</li>
-      <li style="margin: 5px 0;">✓ Gantt Ejecutivo (vista GanttPro)</li>
+      <li style="margin: 5px 0;">✓ ${licText("Todo lo de ELITE","Everything in ELITE")}</li>
+      <li style="margin: 5px 0;">✓ ${licText("Rentabilidad","Profitability")}</li>
+      <li style="margin: 5px 0;">✓ ${licText("Dashboard con EVM","Dashboard with EVM")}</li>
+      <li style="margin: 5px 0;">✓ ${licText("PM Virtual (panel completo)","Virtual PM (full panel)")}</li>
+      <li style="margin: 5px 0;">✓ ${licText("Gantt Ejecutivo (vista GanttPro)","Executive Gantt (GanttPro view)")}</li>
       <li style="margin: 5px 0;">✓ Dashboard 4D</li>
-      <li style="margin: 5px 0;">✓ Reportes Ejecutivos</li>
-      <li style="margin: 5px 0;">✓ Gestión de Cambios, Hitos, etc.</li>
-      <li style="margin: 5px 0;">✓ Recursos Humanos (desempeño, habilidades)</li>
-      <li style="margin: 5px 0;">✓ Automatización (integraciones)</li>
+      <li style="margin: 5px 0;">✓ ${licText("Reportes Ejecutivos","Executive Reports")}</li>
+      <li style="margin: 5px 0;">✓ ${licText("Gestión de Cambios, Hitos, etc.","Change Management, Milestones, etc.")}</li>
+      <li style="margin: 5px 0;">✓ ${licText("Recursos Humanos (desempeño, habilidades)","Human Resources (performance, skills)")}</li>
+      <li style="margin: 5px 0;">✓ ${licText("Automatización (integraciones)","Automation (integrations)")}</li>
       <li style="margin: 5px 0;">✓ PMO IMPACT + PMO Concierge</li>
     </ul>
     <button id="selectProfessionalPlan" 
             style="width: 100%; padding: 10px; background: ${currentLicense === 'professional' ? '#4CAF50' : '#2196F3'}; color: white; border: none; border-radius: 5px; cursor: pointer;">
-      ${currentLicense === 'professional' ? 'Plan actual' : 'Actualizar'}
+      ${currentLicense === 'professional' ? licText("Plan actual","Current plan") : licText("Actualizar","Upgrade")}
     </button>
   </div>
   
   <!-- Plan PREMIUM -->
   <div style="background: ${currentLicense === 'premium' ? '#252525' : '#1e1e1e'}; border: 2px solid ${currentLicense === 'premium' ? '#4CAF50' : '#444444'}; border-radius: 10px; padding: 20px; position: relative;">
-    <div style="position: absolute; top: -10px; right: 20px; background: #FF9800; color: white; padding: 2px 8px; border-radius: 10px; font-size: 12px; font-weight: bold;">EMPRESAS</div>
+    <div style="position: absolute; top: -10px; right: 20px; background: #FF9800; color: white; padding: 2px 8px; border-radius: 10px; font-size: 12px; font-weight: bold;">${licText("EMPRESAS","BUSINESS")}</div>
     <h3 style="margin: 0 0 15px 0; color: ${currentLicense === 'premium' ? '#4CAF50' : '#ffffff'};">PREMIUM</h3>
-    <div style="font-size: 24px; font-weight: bold; margin: 0 0 15px 0; color: #ffffff;">€79/mes</div>
+    <div style="font-size: 24px; font-weight: bold; margin: 0 0 15px 0; color: #ffffff;">${licText("€79/mes","€79/month")}</div>
     <ul style="list-style: none; padding: 0; margin: 0 0 20px 0; color: #cccccc;">
-      <li style="margin: 5px 0;">✓ Todo lo de PROFESSIONAL</li>
-      <li style="margin: 5px 0;">✓ Centro de Comando IA (vista inicio con agentes)</li>
-      <li style="margin: 5px 0;">✓ Agentes IA (PM, Analyst, Transcribir, Assistant)</li>
-      <li style="margin: 5px 0;">✓ Colaboración en tiempo real</li>
-      <li style="margin: 5px 0;">✓ Organization Manager (administración empresarial, departamentos, miembros y permisos)</li>
-      <li style="margin: 5px 0;">✓ Gestión de licencias individuales (según autorización)</li>
-      <li style="margin: 5px 0;">✓ Executive Suite: informes ejecutivos delegados</li>
+      <li style="margin: 5px 0;">✓ ${licText("Todo lo de PROFESSIONAL","Everything in PROFESSIONAL")}</li>
+      <li style="margin: 5px 0;">✓ ${licText("Centro de Comando IA (vista inicio con agentes)","AI Command Center (home view with agents)")}</li>
+      <li style="margin: 5px 0;">✓ ${licText("Agentes IA (PM, Analyst, Transcribir, Assistant)","AI Agents (PM, Analyst, Transcription, Assistant)")}</li>
+      <li style="margin: 5px 0;">✓ ${licText("Colaboración en tiempo real","Real-time collaboration")}</li>
+      <li style="margin: 5px 0;">✓ ${licText("Organization Manager (administración empresarial, departamentos, miembros y permisos)","Organization Manager (enterprise administration, departments, members and permissions)")}</li>
+      <li style="margin: 5px 0;">✓ ${licText("Gestión de licencias individuales (según autorización)","Individual license management (subject to authorization)")}</li>
+      <li style="margin: 5px 0;">✓ ${licText("Executive Suite: informes ejecutivos delegados","Executive Suite: delegated executive reports")}</li>
       <li style="margin: 5px 0;">✓ QUANTUM NEXUS + QUANTUM Concierge</li>
       <li style="margin: 5px 0;">✓ INFINITY / AEGIS (${localStorage.getItem('preferredLanguage')==='en'?'applicable activation, licenses and permissions':'activación, licencias y permisos aplicables'})</li>
       <li style="margin: 5px 0;">✓ AURUM IMPERIUM VIP + IMPERIUM Concierge (${localStorage.getItem('preferredLanguage')==='en'?'authorized synthetic demo':'demostración sintética autorizada'})</li>
-      <li style="margin: 5px 0;">✓ Soporte VIP 24/7</li>
-      <li style="margin: 5px 0;">✓ Asesoría mensual</li>
-      <li style="margin: 5px 0;">✓ Onboarding personalizado</li>
-      <li style="margin: 5px 0;">✓ APP móvil</li>
+      <li style="margin: 5px 0;">✓ ${licText("Soporte VIP 24/7","24/7 VIP support")}</li>
+      <li style="margin: 5px 0;">✓ ${licText("Asesoría mensual","Monthly consulting")}</li>
+      <li style="margin: 5px 0;">✓ ${licText("Onboarding personalizado","Personalized onboarding")}</li>
+      <li style="margin: 5px 0;">✓ ${licText("APP móvil","Mobile app")}</li>
     </ul>
     <button id="selectPremiumPlan" 
             style="width: 100%; padding: 10px; background: ${currentLicense === 'premium' ? '#4CAF50' : '#9C27B0'}; color: white; border: none; border-radius: 5px; cursor: pointer;">
-      ${currentLicense === 'premium' ? 'Plan actual' : 'Actualizar'}
+      ${currentLicense === 'premium' ? licText("Plan actual","Current plan") : licText("Actualizar","Upgrade")}
     </button>
   </div>
 </div>
@@ -29649,13 +29650,13 @@ function showLicensesView() {
 
       
       <div style="background: #2a2a2a; padding: 20px; border-radius: 10px;">
-        <h3 style="margin: 0 0 15px 0; color: #FFD700;">¿Tienes un código de licencia?</h3>
+        <h3 style="margin: 0 0 15px 0; color: #FFD700;">${licText("¿Tienes un código de licencia?","Have a license code?")}</h3>
         <div style="display: flex; gap: 10px;">
-          <input type="text" id="licenseCodeInput" placeholder="Ingresa tu código de licencia"
+          <input type="text" id="licenseCodeInput" placeholder="${licText("Ingresa tu código de licencia","Enter your license code")}"
                  style="flex: 1; padding: 10px; border: 1px solid #444; background: #333; color: white; border-radius: 5px;">
           <button id="activateLicenseCode" 
                   style="padding: 10px 20px; background: #4CAF50; color: white; border: none; border-radius: 5px; cursor: pointer;">
-            Activar
+            ${licText("Activar","Activate")}
           </button>
         </div>
       </div>
@@ -29672,17 +29673,17 @@ function showLicensesView() {
   // Acceso funcional a facturas, tarjeta y cancelacion. Sin redisenar el modal.
   const portalButton = document.createElement('button');
   portalButton.type = 'button';
-  portalButton.textContent = 'Gestionar facturación y suscripción';
+  portalButton.textContent = licText("Gestionar facturación y suscripción","Manage billing and subscription");
   portalButton.onclick = () => {
     if (typeof globalThis.ZackyCheckoutV2?.abrirPortal === 'function') void globalThis.ZackyCheckoutV2.abrirPortal();
-    else showNotification('No se ha cargado el módulo de facturación. Recarga la página.', 'error');
+    else showNotification(licText("No se ha cargado el módulo de facturación. Recarga la página.","Billing module not loaded. Reload the page."), 'error');
   };
   modal.querySelector('#closeLicensesModal').parentElement.insertBefore(portalButton, modal.querySelector('#closeLicensesModal'));
 
   // Control funcional para deshacer una bajada sin cancelar la suscripcion.
   const cambioButton = document.createElement('button');
   cambioButton.type = 'button';
-  cambioButton.textContent = 'Consultar o deshacer cambio programado';
+  cambioButton.textContent = licText("Consultar o deshacer cambio programado","View or undo scheduled change");
   cambioButton.onclick = () => { if(typeof globalThis.ZackyCheckoutV2?.consultarCambio==='function') void globalThis.ZackyCheckoutV2.consultarCambio(); };
   modal.querySelector('#closeLicensesModal').parentElement.insertBefore(cambioButton, modal.querySelector('#closeLicensesModal'));
   // Los tres planes de pago usan el mismo adaptador autenticado.
@@ -29703,7 +29704,7 @@ function showLicensesView() {
 async function showLicensesView_activatePlan(plan) {
   const checkout = globalThis.ZackyCheckoutV2;
   if (typeof checkout?.gestionar !== 'function') {
-    showNotification('No se ha cargado el modulo de contratacion V2. Recarga la pagina.','error');
+    showNotification(licText("No se ha cargado el modulo de contratacion V2. Recarga la pagina.","Subscription module not loaded. Reload the page."),'error');
     return false;
   }
   return checkout.gestionar(plan);
@@ -29712,12 +29713,12 @@ async function showLicensesView_activatePlan(plan) {
 function showLicensesView_activateCode() {
   const code = document.getElementById('licenseCodeInput').value.trim();
   if (!code) {
-    showNotification('⚠️ Por favor ingresa un código de licencia');
+    showNotification(licText("⚠️ Por favor ingresa un código de licencia","⚠️ Please enter a license code"));
     return;
   }
-  showNotification('🔍 Validando código de licencia...');
+  showNotification(licText("🔍 Validando código de licencia...","🔍 Validating license code..."));
   setTimeout(() => {
-    showNotification('❌ Código de licencia no válido o expirado');
+    showNotification(licText("❌ Código de licencia no válido o expirado","❌ Invalid or expired license code"));
   }, 2000);
 }
 // Ayuda y soporte
