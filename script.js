@@ -29651,7 +29651,7 @@ function showLicensesView() {
       <div style="background: #2a2a2a; padding: 20px; border-radius: 10px;">
         <h3 style="margin: 0 0 15px 0; color: #FFD700;">¿Tienes un código de licencia?</h3>
         <div style="display: flex; gap: 10px;">
-          <input type="text" id="licenseCodeInput" placeholder="Ingresa tu código de licencia" 
+          <input type="text" id="licenseCodeInput" placeholder="Ingresa tu código de licencia"
                  style="flex: 1; padding: 10px; border: 1px solid #444; background: #333; color: white; border-radius: 5px;">
           <button id="activateLicenseCode" 
                   style="padding: 10px 20px; background: #4CAF50; color: white; border: none; border-radius: 5px; cursor: pointer;">
