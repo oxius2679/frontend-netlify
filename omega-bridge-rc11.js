@@ -7,6 +7,26 @@
  const lang=()=>{try{return (document.querySelector('#pmVirtualPanel .zacky359k-family')?.textContent.trim()==='Direction'||(!document.querySelector('#pmVirtualPanel .zacky359k-family')&&localStorage.getItem('preferredLanguage')==='en'))?'en':'es'}catch(_){return 'es'}};
  const date=v=>{if(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}(?:$|T)/.test(v))return null;const x=v.slice(0,10),d=new Date(x+'T00:00:00Z');return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===x?x:null};
  const number=v=>typeof v==='number'&&Number.isFinite(v)&&v>=0?v:typeof v==='string'&&/^\d+(?:\.\d+)?$/.test(v)&&Number.isFinite(Number(v))?Number(v):null;
+// RC43: independent earned-effort readout from the full authorized saved task list.
+// This is not a frozen baseline or accounting EVM. No fabricated zero progress or costs.
+ function earnedEffort43(tasks,now){
+  const cutoff=now.toISOString().slice(0,10),day=86400000,today=Date.parse(cutoff+'T00:00:00Z');
+  const safe=v=>Number.isFinite(v)&&Math.abs(v)<=Number.MAX_SAFE_INTEGER?v:null;
+  const hours=v=>{const n=number(v);return n!==null&&n<=1e9?n:null;};
+  let bac=0,pv=0,ev=0,ac=0,estimated=0,logged=0,scheduled=0,progressed=0;
+  for(const t of tasks){
+   const e=hours(t.estimatedTime),a=hours(t.timeLogged),s=date(t.startDate),d=date(t.deadline),p=number(t.progress);
+   const progress=t.status==='completed'?100:['pending','inProgress','overdue'].includes(t.status)&&p!==null&&p<=100?p:null;
+   if(e!==null){estimated++;bac+=e;}
+   if(a!==null){logged++;ac+=a;}
+   if(e!==null&&s&&d&&s<=d){const start=Date.parse(s+'T00:00:00Z'),end=Date.parse(d+'T00:00:00Z');scheduled++;pv+=e*Math.max(0,Math.min(1,(today-start+day)/(end-start+day)));}
+   if(e!==null&&progress!==null){progressed++;ev+=e*progress/100;}
+  }
+  const n=tasks.length,full=(v,c)=>n>0&&c===n?safe(v):null;
+  const b=full(bac,estimated),v=full(pv,scheduled),g=full(ev,progressed),a=full(ac,logged);
+  return {cutoff,n,estimated,logged,scheduled,progressed,bac:b,pv:v,ev:g,ac:a};
+ }
+
  function normalize(projects,now=new Date()){
   if(!Array.isArray(projects)||projects.length>2000)throw Error('PROJECTS');
   const day=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
@@ -32,7 +52,7 @@
     const days=due?(Date.parse(due+'T00:00:00Z')-Date.parse(day+'T00:00:00Z'))/86400000:null;
     return {ref:j+1,deps,depUnresolved,name:typeof t.name==='string'?t.name.slice(0,100):'',est:est!==null&&est<=1e9?est:null,logged:logged!==null&&logged<=1e9?logged:null,progress:status==='done'?100:progress!==null&&progress<=100?progress:null,days,status};
    });detailRemaining-=detail.length;
-   return {taskDetail:detail,name,month:day.slice(0,7),source:'ZACKY API / authorized saved projects',tasks:tasks.length,done,dated,late:tasks.filter(t=>t.status!=='completed'&&date(t.deadline)&&date(t.deadline)<day).length,hours:hours('estimatedTime'),logged:hours('timeLogged'),budget:null,cost:null,forecast:null,missing:null};
+   return {evm43:earnedEffort43(tasks,now),taskDetail:detail,name,month:day.slice(0,7),source:'ZACKY API / authorized saved projects',tasks:tasks.length,done,dated,late:tasks.filter(t=>t.status!=='completed'&&date(t.deadline)&&date(t.deadline)<day).length,hours:hours('estimatedTime'),logged:hours('timeLogged'),budget:null,cost:null,forecast:null,missing:null};
   });
  }
  // RC-OMEGA-21: owner-only financial configuration; never real accounting costs.
@@ -138,7 +158,7 @@
   }catch(_){if(!current())return;s.data=null;s.stamp=null;s.verified=false;demo.disabled=true;if(s.mode==='demo'){close();return}send({type:'snapshot',state:'error'})}finally{clearTimeout(timeout);s.busy=false;s.ctl=null}}
   function switchMode(mode){if(!current()||(mode==='demo'&&!s.verified))return;s.port?.close();s.port=null;s.frame?.remove();s.epoch++;const epoch=s.epoch;s.mode=mode;demo.hidden=mode==='demo';live.hidden=mode==='live';status();const frame=document.createElement('iframe');s.frame=frame;frame.title='OMEGA DATA INTELLIGENCE';frame.setAttribute('sandbox','allow-scripts allow-modals allow-downloads');frame.referrerPolicy='no-referrer';frame.style.cssText='flex:1;width:100%;border:0;min-height:0';let loaded=false;
    frame.addEventListener('load',()=>{if(!current()||s.epoch!==epoch)return;if(loaded){close();return}loaded=true;if(mode==='demo')return;const channel=new MessageChannel();s.port=channel.port1;s.port.onmessage=e=>{if(current()&&s.epoch===epoch&&e.data?.type==='refresh')refresh()};s.port.start();frame.contentWindow.postMessage({type:'omega-init',lang:l},'*',[channel.port2]);if(s.verified&&s.data!==null)send({type:'snapshot',state:'ready',stamp:s.stamp,data:s.data});else if(!s.busy)refresh()});
-   frame.src=mode==='live'?'/omega-live-rc11.html?v=rc-omega-41':'/omega-design-rc08.html';overlay.append(frame);
+   frame.src=mode==='live'?'/omega-live-rc11.html?v=rc-omega-43':'/omega-design-rc08.html';overlay.append(frame);
    if(mode==='demo'){s.data=null;s.stamp=null;}else if(!s.busy)refresh();
   }
   document.body.append(overlay);switchMode('live');exit.focus();s.timer=setInterval(()=>{if(!current()){close();return}if(!s.busy&&Date.now()-s.last>=60000)refresh()},500);
