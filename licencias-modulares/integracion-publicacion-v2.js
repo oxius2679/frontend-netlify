@@ -29,6 +29,22 @@
         if(min==='Free')return 'No se ha podido verificar el acceso gratuito. Vuelve a intentarlo.';
         return 'Esta funcion requiere el plan '+min+' o superior.';
       };
+      // RC-OMEGA-13: preserve the legacy sidebar entry for non-OMEGA plans.
+      const omegaSidebarAria=new WeakMap();
+      function omegaSidebarAllowed(){return root.ZackyLicenciasNavegacion?.puede?.('centroControlPM')===true && root.ZackyOmega?.allowed?.()===true && typeof root.ZackyOmega.open==='function';}
+      function syncOmegaSidebar(){
+        const el=doc.getElementById('quantumV10Btn');if(!el)return;
+        let label=el.querySelector('[data-omega-sidebar-label]');
+        if(omegaSidebarAllowed()){
+          if(!omegaSidebarAria.has(el))omegaSidebarAria.set(el,el.getAttribute('aria-label'));
+          if(!label){label=doc.createElement('span');label.setAttribute('data-omega-sidebar-label','1');label.textContent='Ω OMEGA DATA INTELLIGENCE';el.appendChild(label);}
+          if(el.getAttribute('data-omega-sidebar')!=='1')el.setAttribute('data-omega-sidebar','1');
+          if(el.getAttribute('aria-label')!=='OMEGA DATA INTELLIGENCE')el.setAttribute('aria-label','OMEGA DATA INTELLIGENCE');
+        }else{
+          label?.remove();el.removeAttribute('data-omega-sidebar');
+          if(omegaSidebarAria.has(el)){const old=omegaSidebarAria.get(el);if(el.getAttribute('aria-label')==='OMEGA DATA INTELLIGENCE'){if(old===null)el.removeAttribute('aria-label');else el.setAttribute('aria-label',old);}omegaSidebarAria.delete(el);}
+        }
+      }
       function pintar(t,s){
         const gate=root.ZackyLicenciasNavegacion;
         if(t&&s?.modo==='nuevo'){
@@ -59,13 +75,19 @@
           const statusCerrado=!gate.puede('reports') && doc.getElementById('reportsView')?.classList.contains('active');
           if(ganttCerrado || statusCerrado) root.showView?.('board');
         }
+        syncOmegaSidebar();
         // No se agregan etiquetas ni se altera el diseno de los botones.
         for(const el of doc.querySelectorAll('[data-zacky-v2-lock]')) el.removeAttribute('data-zacky-v2-lock');
       }
       root.addEventListener('click',e=>{
         const el=e.target?.closest?.(selector);if(!el)return;
         const [feature,min]=reglas[el.id];
-        if(root.ZackyLicenciasNavegacion?.puede?.(feature)===true)return;
+        if(root.ZackyLicenciasNavegacion?.puede?.(feature)===true){
+          if(el.id==='quantumV10Btn'&&omegaSidebarAllowed()){
+            e.preventDefault();e.stopImmediatePropagation();root.ZackyOmega.open();
+          }
+          return;
+        }
         e.preventDefault();e.stopImmediatePropagation();
         const aviso=root.ZackyMensajeLicenciaV2(feature);if(typeof root.showNotification==='function')root.showNotification(aviso,'error');else root.alert?.(aviso);
       },true);
