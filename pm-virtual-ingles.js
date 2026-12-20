@@ -127,7 +127,7 @@ window.abrirPanelCompleto = function(zackyIdiomaArg) {
         { id: 'dashboard', label: window.translations.tabDashboard },
         { id: 'agents359a', label: 'Agent Command Center' },
         { id: 'documentos', label: window.translations.tabDocuments },
-        { id: 'control', label: window.translations.tabControl },
+        { id: 'control', label: window.ZackyOmega?.allowed() ? 'Ω OMEGA DATA INTELLIGENCE' : window.translations.tabControl },
         { id: 'reuniones', label: window.translations.tabMeetings },
         { id: 'gantt', label: window.translations.tabGantt },
         { id: 'recursos', label: window.translations.tabResources },
@@ -214,7 +214,7 @@ panel.appendChild(zacky359k2Scroll);
         if (tabId === 'agents359a') window.renderZackyPMCommand359A(contentDiv);
 else if (tabId === 'dashboard') window.renderPmVirtualStats(contentDiv);
         else if (tabId === 'documentos') window.renderDocumentos(contentDiv);
-        else if (tabId === 'control') window.renderControl && window.renderControl(contentDiv);
+        else if (tabId === 'control') { if (!window.ZackyOmega?.mount(contentDiv,true)) window.renderControl && window.renderControl(contentDiv); }
         else if (tabId === 'reuniones') window.renderReuniones && window.renderReuniones(contentDiv);
         else if (tabId === 'gantt') window.renderGantt && window.renderGantt(contentDiv);
         else if (tabId === 'recursos') window.renderAsignacionRecursos && window.renderAsignacionRecursos(contentDiv);
@@ -2529,7 +2529,7 @@ window.abrirPanelCompleto = function(zackyIdiomaArg) {
         { id: 'dashboard', label: window.I18N.tabDashboard },
         { id: 'agents359a', label: 'Agent Command Center' },
         { id: 'documentos', label: window.I18N.tabDocuments },
-        { id: 'control', label: window.I18N.tabControl },
+        { id: 'control', label: window.ZackyOmega?.allowed() ? 'Ω OMEGA DATA INTELLIGENCE' : window.I18N.tabControl },
         { id: 'reuniones', label: window.I18N.tabMeetings },
         { id: 'gantt', label: window.I18N.tabGantt },
         { id: 'recursos', label: window.I18N.tabResources },
@@ -2616,7 +2616,7 @@ panel.appendChild(zacky359k2Scroll);
         if (tabId === 'agents359a') window.renderZackyPMCommand359A(contentDiv);
 else if (tabId === 'dashboard') window.renderPmVirtualStats(contentDiv);
         else if (tabId === 'documentos') window.renderDocumentos(contentDiv);
-        else if (tabId === 'control') window.renderControl && window.renderControl(contentDiv);
+        else if (tabId === 'control') { if (!window.ZackyOmega?.mount(contentDiv,true)) window.renderControl && window.renderControl(contentDiv); }
         else if (tabId === 'reuniones') window.renderReuniones && window.renderReuniones(contentDiv);
         else if (tabId === 'gantt') window.renderGantt && window.renderGantt(contentDiv);
         else if (tabId === 'recursos') window.renderAsignacionRecursos && window.renderAsignacionRecursos(contentDiv);

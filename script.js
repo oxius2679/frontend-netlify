@@ -27254,7 +27254,7 @@ const tabs = [
 { id: 'dashboard', label: '📊 Dashboard' },
 { id: 'agents359a', label: 'Centro de agentes' },
 { id: 'documentos', label: '📄 Documentos' },
-{ id: 'control', label: '⚙️ Control' },
+{ id: 'control', label: window.ZackyOmega?.allowed() ? 'Ω OMEGA DATA INTELLIGENCE' : '⚙️ Control' },
 { id: 'reuniones', label: '🗓️ Reuniones' },
 { id: 'gantt', label: '📅 Gantt' },
 { id: 'recursos', label: '👥 Recursos' },
@@ -27338,7 +27338,7 @@ function cargarContenido(tabId) {
 if (tabId === 'agents359a') window.renderZackyPMCommand359A(contentDiv);
 else if (tabId === 'dashboard') renderPmVirtualStats(contentDiv);
 else if (tabId === 'documentos') renderDocumentos(contentDiv);
-else if (tabId === 'control') renderControl(contentDiv);
+else if (tabId === 'control') { if (!window.ZackyOmega?.mount(contentDiv,false)) renderControl(contentDiv); }
 else if (tabId === 'reuniones') renderReuniones(contentDiv);
 else if (tabId === 'gantt') renderGantt(contentDiv);
 else if (tabId === 'recursos') renderAsignacionRecursos(contentDiv);
@@ -29633,6 +29633,7 @@ function showLicensesView() {
       <li style="margin: 5px 0;">✓ ${licText("Gestión de licencias individuales (según autorización)","Individual license management (subject to authorization)")}</li>
       <li style="margin: 5px 0;">✓ ${licText("Executive Suite: informes ejecutivos delegados","Executive Suite: delegated executive reports")}</li>
       <li style="margin: 5px 0;">✓ QUANTUM NEXUS + QUANTUM Concierge</li>
+      <li style="margin: 5px 0;">✓ OMEGA DATA INTELLIGENCE + OMEGA Concierge (${licText("integración operativa inicial","initial operational integration")})</li>
       <li style="margin: 5px 0;">✓ INFINITY / AEGIS (${localStorage.getItem('preferredLanguage')==='en'?'applicable activation, licenses and permissions':'activación, licencias y permisos aplicables'})</li>
       <li style="margin: 5px 0;">✓ AURUM IMPERIUM VIP + IMPERIUM Concierge (${localStorage.getItem('preferredLanguage')==='en'?'authorized synthetic demo':'demostración sintética autorizada'})</li>
       <li style="margin: 5px 0;">✓ ${licText("Soporte VIP 24/7","24/7 VIP support")}</li>
