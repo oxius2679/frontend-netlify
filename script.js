@@ -29566,7 +29566,7 @@ function showLicensesView() {
       
       <div style="background: #2a2a2a; padding: 15px; border-radius: 10px; margin-bottom: 25px;">
         <h3 style="margin: 0 0 10px 0; color: #FFD700;">Tu plan actual: <span style="color: #4CAF50; text-transform: capitalize;">${currentLicense}</span></h3>
-        <p style="margin: 0; color: #cccccc;">${currentLicense === 'free' ? 'Plan gratuito permanente: 1 proyecto propio y funciones básicas' : currentLicense === 'elite' ? 'Plan Elite con gestión de hasta 10 proyectos, Status, plantillas, Gantt básico y Curva S' : currentLicense === 'professional' ? 'Plan profesional con todas las funcionalidades avanzadas' : currentLicense === 'premium' ? 'Plan premium para empresas con colaboración avanzada' : 'Plan no verificado'}</p>
+        <p style="margin: 0; color: #cccccc;">${currentLicense === 'free' ? 'Plan gratuito permanente: 1 proyecto propio y funciones básicas' : currentLicense === 'elite' ? 'Plan Elite con gestión de hasta 10 proyectos, plantillas, Gantt básico y Curva S' : currentLicense === 'professional' ? 'Plan profesional con todas las funcionalidades avanzadas' : currentLicense === 'premium' ? 'Plan premium para empresas con colaboración avanzada' : 'Plan no verificado'}</p>
       </div>
       
    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; margin-bottom: 25px;">
@@ -29582,7 +29582,6 @@ function showLicensesView() {
       <li style="margin: 5px 0;">✓ Gantt Básico</li>
       <li style="margin: 5px 0; color: #666666;">✗ Rentabilidad</li>
       <li style="margin: 5px 0; color: #666666;">✗ Dashboard con EVM</li>
-      <li style="margin: 5px 0;">✓ Status del Proyecto</li>
       <li style="margin: 5px 0;">✓ Curva S</li>
       <li style="margin: 5px 0; color: #666666;">✗ PM Virtual</li>
       <li style="margin: 5px 0; color: #666666;">✗ Gantt Ejecutivo</li>
@@ -29611,6 +29610,7 @@ function showLicensesView() {
       <li style="margin: 5px 0;">✓ Gestión de Cambios, Hitos, etc.</li>
       <li style="margin: 5px 0;">✓ Recursos Humanos (desempeño, habilidades)</li>
       <li style="margin: 5px 0;">✓ Automatización (integraciones)</li>
+      <li style="margin: 5px 0;">✓ PMO IMPACT + PMO Concierge</li>
     </ul>
     <button id="selectProfessionalPlan" 
             style="width: 100%; padding: 10px; background: ${currentLicense === 'professional' ? '#4CAF50' : '#2196F3'}; color: white; border: none; border-radius: 5px; cursor: pointer;">
@@ -29631,7 +29631,9 @@ function showLicensesView() {
       <li style="margin: 5px 0;">✓ Organization Manager (administración empresarial, departamentos, miembros y permisos)</li>
       <li style="margin: 5px 0;">✓ Gestión de licencias individuales (según autorización)</li>
       <li style="margin: 5px 0;">✓ Executive Suite: informes ejecutivos delegados</li>
-      <li style="margin: 5px 0;">✓ QUANTUM NEXUS: INFINITY y AEGIS (activación, licencias y permisos aplicables)</li>
+      <li style="margin: 5px 0;">✓ QUANTUM NEXUS + QUANTUM Concierge</li>
+      <li style="margin: 5px 0;">✓ INFINITY / AEGIS (${localStorage.getItem('preferredLanguage')==='en'?'applicable activation, licenses and permissions':'activación, licencias y permisos aplicables'})</li>
+      <li style="margin: 5px 0;">✓ AURUM IMPERIUM VIP + IMPERIUM Concierge (${localStorage.getItem('preferredLanguage')==='en'?'authorized synthetic demo':'demostración sintética autorizada'})</li>
       <li style="margin: 5px 0;">✓ Soporte VIP 24/7</li>
       <li style="margin: 5px 0;">✓ Asesoría mensual</li>
       <li style="margin: 5px 0;">✓ Onboarding personalizado</li>
