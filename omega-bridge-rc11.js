@@ -21,6 +21,46 @@
    return {name,month:day.slice(0,7),source:'ZACKY API / authorized saved projects',tasks:tasks.length,done,dated,late:tasks.filter(t=>t.status!=='completed'&&date(t.deadline)&&date(t.deadline)<day).length,hours:hours('estimatedTime'),logged:hours('timeLogged'),budget:null,cost:null,forecast:null,missing:null};
   });
  }
+ // RC-OMEGA-21: owner-only financial configuration; never real accounting costs.
+ function financialConfig(body,id,row){
+  if(body?.success!==true||body.projectId!==id||typeof body.configured!=='boolean')return {state:'unavailable'};
+  if(!body.configured)return {state:'unconfigured'};
+  const c=body.costConfig,valid=(v,min=0,max=1e12)=>typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max;
+  if(!c||!valid(c.costPerHour,.01)||!valid(c.overheadPercentage,0,100)||typeof c.currency!=='string'||!(/^[A-Z]{3}$/).test(c.currency)||!Array.isArray(c.roles)||c.roles.length>200||!c.roles.every(r=>r&&valid(r.costPerHour))||!Array.isArray(c.fixedCosts)||c.fixedCosts.length>200||!c.fixedCosts.every(r=>r&&valid(r.amount)))return {state:'unavailable'};
+  const fixed=c.fixedCosts.reduce((s,r)=>s+r.amount,0),rate=c.costPerHour,overhead=c.overheadPercentage,roles=c.roles.length;
+  const safe=v=>Number.isFinite(v)&&v>=0&&v<=Number.MAX_SAFE_INTEGER?v:null;
+  const plannedLabor=!roles&&row.tasks>0&&row.hours!==null?safe(row.hours*rate):null;
+  const loggedLabor=!roles&&row.tasks>0&&row.logged!==null?safe(row.logged*rate):null;
+  const plannedModel=plannedLabor!==null?safe((plannedLabor+fixed)*(1+overhead/100)):null;
+  return {state:'configured',currency:c.currency,rate,overhead,fixed,roles,plannedLabor,loggedLabor,plannedModel};
+ }
+ async function enrichFinancial(projects,rows,t,active,signal,request=fetch){
+  // Only projects explicitly identified by the authorized reader as owned. No local defaults or collaborator config.
+  const candidates=[];
+  for(let i=0;i<rows.length;i++){
+   const p=projects[i],id=String(p.id);
+   rows[i].finance={state:p.esColaborativo===false?'unavailable':'not_owned'};
+   if(p.esColaborativo===false&&/^[A-Za-z0-9_-]{1,128}$/.test(id))candidates.push({i,id});
+  }
+  // Bound requests and parallelism. A missing financial source never invalidates the operational snapshot.
+  const duplicates=new Set(),ids=new Set();for(const p of candidates){if(ids.has(p.id))duplicates.add(p.id);ids.add(p.id);}
+  const eligible=candidates.filter(p=>!duplicates.has(p.id));
+  for(const p of eligible.slice(20))rows[p.i].finance={state:'limit'};
+  const queue=eligible.slice(0,20);let cursor=0;
+  async function worker(){while(active()&&!signal.aborted&&cursor<queue.length){
+   const {i,id}=queue[cursor++];
+   try{
+    const response=await request('https://mi-sistema-proyectos-backend-4.onrender.com/api/configs/evm-financial/'+encodeURIComponent(id),{method:'GET',headers:{Authorization:'Bearer '+t,Accept:'application/json'},cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal});
+    if(!active()||signal.aborted)return;
+    if(response.status===401){rows[i].finance={state:'unavailable'};continue;}
+    if(response.status===403||response.status===404){rows[i].finance={state:'denied'};continue;}
+    if(!response.ok)continue;
+    const body=await response.json();if(!active()||signal.aborted)return;
+    rows[i].finance=financialConfig(body,id,rows[i]);
+   }catch(_){/* keep unavailable; never replace with zero */}
+  }}
+  await Promise.all(Array.from({length:Math.min(4,queue.length)},worker));
+ }
  function close(){const s=session;if(!s)return;session=null;clearInterval(s.timer);s.ctl?.abort();s.port?.close();s.root.remove();if(s.button?.isConnected)s.button.focus()}
  function open(){
   if(session)return;if(!allowed()||root.location.origin!==ORIGIN||!token()){alert(lang()==='en'?'Verified Premium on the official ZACKY domain is required.':'Se requiere PREMIUM verificado en el dominio oficial de ZACKY.');return}
@@ -36,11 +76,19 @@
   function status(){label.textContent='Ω OMEGA · '+(s.mode==='demo'?(en?'SYNTHETIC DEMO — no company data':'DEMO SINTÉTICA — sin datos empresariales'):(en?'Authorized saved projects · read only':'Proyectos guardados autorizados · solo lectura'))}
   async function refresh(){if(!current()||s.busy)return;s.busy=true;s.last=Date.now();const ctl=new AbortController();s.ctl=ctl;const timeout=setTimeout(()=>ctl.abort(),20000);try{
    const response=await fetch(API,{method:'GET',headers:{Authorization:'Bearer '+t,Accept:'application/json'},cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:ctl.signal});
-   if(!current())return;if(response.status===401||response.status===403){close();return}if(!response.ok)throw Error('HTTP');const body=await response.json();if(!current())return;if(body?.success!==true)throw Error('API');const now=new Date();s.data=normalize(body.projects,now);s.stamp=now.toISOString();s.verified=true;demo.disabled=false;send({type:'snapshot',state:'ready',stamp:s.stamp,data:s.data});
+   if(!current())return;if(response.status===401||response.status===403){close();return}if(!response.ok)throw Error('HTTP');const body=await response.json();if(!current())return;if(body?.success!==true)throw Error('API');const now=new Date(), rows=normalize(body.projects,now), epoch=s.epoch;
+   if(s.mode==='live'){
+    const fctl=new AbortController(),abortFinance=()=>fctl.abort();ctl.signal.addEventListener('abort',abortFinance,{once:true});if(ctl.signal.aborted)fctl.abort();
+    const ftimeout=setTimeout(abortFinance,8000);
+    try{await enrichFinancial(body.projects,rows,t,()=>current()&&s.mode==='live'&&s.epoch===epoch,fctl.signal)}finally{clearTimeout(ftimeout);ctl.signal.removeEventListener('abort',abortFinance)}
+   }
+   if(!current())return;if(s.mode==='demo'){s.data=null;s.stamp=null;s.verified=true;demo.disabled=false;return;}
+   if(s.epoch!==epoch){s.data=null;s.stamp=null;s.verified=false;demo.disabled=true;s.last=0;return;}
+   s.data=rows;s.stamp=now.toISOString();s.verified=true;demo.disabled=false;send({type:'snapshot',state:'ready',stamp:s.stamp,data:s.data});
   }catch(_){if(!current())return;s.data=null;s.stamp=null;s.verified=false;demo.disabled=true;if(s.mode==='demo'){close();return}send({type:'snapshot',state:'error'})}finally{clearTimeout(timeout);s.busy=false;s.ctl=null}}
   function switchMode(mode){if(!current()||(mode==='demo'&&!s.verified))return;s.port?.close();s.port=null;s.frame?.remove();s.epoch++;const epoch=s.epoch;s.mode=mode;demo.hidden=mode==='demo';live.hidden=mode==='live';status();const frame=document.createElement('iframe');s.frame=frame;frame.title='OMEGA DATA INTELLIGENCE';frame.setAttribute('sandbox','allow-scripts allow-modals allow-downloads');frame.referrerPolicy='no-referrer';frame.style.cssText='flex:1;width:100%;border:0;min-height:0';let loaded=false;
    frame.addEventListener('load',()=>{if(!current()||s.epoch!==epoch)return;if(loaded){close();return}loaded=true;if(mode==='demo')return;const channel=new MessageChannel();s.port=channel.port1;s.port.onmessage=e=>{if(current()&&s.epoch===epoch&&e.data?.type==='refresh')refresh()};s.port.start();frame.contentWindow.postMessage({type:'omega-init',lang:l},'*',[channel.port2]);if(s.verified&&s.data!==null)send({type:'snapshot',state:'ready',stamp:s.stamp,data:s.data});else if(!s.busy)refresh()});
-   frame.src=mode==='live'?'/omega-live-rc11.html':'/omega-design-rc08.html';overlay.append(frame);
+   frame.src=mode==='live'?'/omega-live-rc11.html?v=rc-omega-21':'/omega-design-rc08.html';overlay.append(frame);
    if(mode==='demo'){s.data=null;s.stamp=null;}else if(!s.busy)refresh();
   }
   document.body.append(overlay);switchMode('live');exit.focus();s.timer=setInterval(()=>{if(!current()){close();return}if(!s.busy&&Date.now()-s.last>=60000)refresh()},500);
