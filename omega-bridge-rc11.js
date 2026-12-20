@@ -10,7 +10,7 @@
  function normalize(projects,now=new Date()){
   if(!Array.isArray(projects)||projects.length>2000)throw Error('PROJECTS');
   const day=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
-  const seen=new Set(),used=new Set();let total=0;
+  const seen=new Set(),used=new Set();let total=0,detailRemaining=2000;
   return projects.map((p,i)=>{
    if(!p||typeof p.clienteIdOrigen!=='string'||!p.clienteIdOrigen||!['string','number'].includes(typeof p.id)||!String(p.id)||!Array.isArray(p.tasks)||p.tasks.some(t=>!t||typeof t!=='object'||Array.isArray(t)))throw Error('SCHEMA');
    const key=JSON.stringify([p.clienteIdOrigen,String(p.id)]);if(seen.has(key))throw Error('DUPLICATE');seen.add(key);
@@ -18,7 +18,15 @@
    const tasks=p.tasks;total+=tasks.length;if(total>100000)throw Error('LIMIT');
    const done=tasks.filter(t=>t.status==='completed').length,dated=tasks.filter(t=>date(t.deadline)).length;
    const hours=k=>{const values=tasks.map(t=>number(t[k]));if(values.some(v=>v===null))return null;const sum=values.reduce((a,b)=>a+b,0);return Number.isFinite(sum)?sum:null};
-   return {name,month:day.slice(0,7),source:'ZACKY API / authorized saved projects',tasks:tasks.length,done,dated,late:tasks.filter(t=>t.status!=='completed'&&date(t.deadline)&&date(t.deadline)<day).length,hours:hours('estimatedTime'),logged:hours('timeLogged'),budget:null,cost:null,forecast:null,missing:null};
+
+   // RC25: bounded, authorized task detail; no account IDs, assignees, notes or tokens.
+   const detail=tasks.slice(0,Math.min(100,detailRemaining)).map((t,j)=>{
+    const est=number(t.estimatedTime),logged=number(t.timeLogged),progress=number(t.progress),due=date(t.deadline);
+    const status=t.status==='completed'?'done':due&&due<day?'late':'open';
+    const days=due?(Date.parse(due+'T00:00:00Z')-Date.parse(day+'T00:00:00Z'))/86400000:null;
+    return {ref:j+1,name:typeof t.name==='string'?t.name.slice(0,100):'',est:est!==null&&est<=1e9?est:null,logged:logged!==null&&logged<=1e9?logged:null,progress:status==='done'?100:progress!==null&&progress<=100?progress:null,days,status};
+   });detailRemaining-=detail.length;
+   return {taskDetail:detail,name,month:day.slice(0,7),source:'ZACKY API / authorized saved projects',tasks:tasks.length,done,dated,late:tasks.filter(t=>t.status!=='completed'&&date(t.deadline)&&date(t.deadline)<day).length,hours:hours('estimatedTime'),logged:hours('timeLogged'),budget:null,cost:null,forecast:null,missing:null};
   });
  }
  // RC-OMEGA-21: owner-only financial configuration; never real accounting costs.
@@ -88,7 +96,7 @@
   }catch(_){if(!current())return;s.data=null;s.stamp=null;s.verified=false;demo.disabled=true;if(s.mode==='demo'){close();return}send({type:'snapshot',state:'error'})}finally{clearTimeout(timeout);s.busy=false;s.ctl=null}}
   function switchMode(mode){if(!current()||(mode==='demo'&&!s.verified))return;s.port?.close();s.port=null;s.frame?.remove();s.epoch++;const epoch=s.epoch;s.mode=mode;demo.hidden=mode==='demo';live.hidden=mode==='live';status();const frame=document.createElement('iframe');s.frame=frame;frame.title='OMEGA DATA INTELLIGENCE';frame.setAttribute('sandbox','allow-scripts allow-modals allow-downloads');frame.referrerPolicy='no-referrer';frame.style.cssText='flex:1;width:100%;border:0;min-height:0';let loaded=false;
    frame.addEventListener('load',()=>{if(!current()||s.epoch!==epoch)return;if(loaded){close();return}loaded=true;if(mode==='demo')return;const channel=new MessageChannel();s.port=channel.port1;s.port.onmessage=e=>{if(current()&&s.epoch===epoch&&e.data?.type==='refresh')refresh()};s.port.start();frame.contentWindow.postMessage({type:'omega-init',lang:l},'*',[channel.port2]);if(s.verified&&s.data!==null)send({type:'snapshot',state:'ready',stamp:s.stamp,data:s.data});else if(!s.busy)refresh()});
-   frame.src=mode==='live'?'/omega-live-rc11.html?v=rc-omega-23':'/omega-design-rc08.html';overlay.append(frame);
+   frame.src=mode==='live'?'/omega-live-rc11.html?v=rc-omega-25':'/omega-design-rc08.html';overlay.append(frame);
    if(mode==='demo'){s.data=null;s.stamp=null;}else if(!s.busy)refresh();
   }
   document.body.append(overlay);switchMode('live');exit.focus();s.timer=setInterval(()=>{if(!current()){close();return}if(!s.busy&&Date.now()-s.last>=60000)refresh()},500);
