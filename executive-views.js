@@ -1493,7 +1493,7 @@
             if(!current())return;if(response.status===401||response.status===403){pmoClose();return;}if(!response.ok)throw Error('HTTP');const body=await response.json();if(!current())return;if(body?.success!==true)throw Error('API');const now=new Date(),data=pmoNormalize(body.projects,now,s.keys);send({type:'snapshot',state:'ready',stamp:now.toISOString(),data});
         }catch(e){send({type:'snapshot',state:'error'})}finally{clearTimeout(timeout);s.busy=false;s.ctl=null}}
         frame.addEventListener('load',()=>{if(!current())return;if(s.port){pmoClose();return}const channel=new MessageChannel();s.port=channel.port1;s.port.onmessage=e=>{if(current()&&e.data?.type==='refresh')refresh()};s.port.start();frame.contentWindow.postMessage({type:'pmo-init'},'*',[channel.port2]);s.lang=null;language()});
-        frame.src='/pmo-impact-live.html';root.append(top,frame);document.body.append(root);language();close.focus();s.timer=setInterval(()=>{if(!current()||!pmoAllowed()){pmoClose();return}language();if(s.port&&!s.busy&&Date.now()-s.last>=60000)refresh()},500);
+        frame.src='/pmo-impact-live.html?v=rc-pmo-07';root.append(top,frame);document.body.append(root);language();close.focus();s.timer=setInterval(()=>{if(!current()||!pmoAllowed()){pmoClose();return}language();if(s.port&&!s.busy&&Date.now()-s.last>=60000)refresh()},500);
     }
 
     function openPanel() { pmoOpen(); }
