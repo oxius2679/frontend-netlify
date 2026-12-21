@@ -131,7 +131,7 @@
   await Promise.all(Array.from({length:Math.min(2,queue.length)},worker));
  }
 
- function close(){const s=session;if(!s)return;session=null;clearInterval(s.timer);s.ctl?.abort();s.scienceCtl?.abort();s.port?.close();s.root.remove();if(s.button?.isConnected)s.button.focus()}
+ function close(){const s=session;if(!s)return;session=null;clearInterval(s.timer);s.ctl?.abort();s.scienceCtl?.abort();s.coverageCtl?.abort();s.port?.close();s.root.remove();if(s.button?.isConnected)s.button.focus()}
  function open(){
   if(session)return;if(!allowed()||root.location.origin!==ORIGIN||!token()){alert(lang()==='en'?'Verified Premium on the official ZACKY domain is required.':'Se requiere PREMIUM verificado en el dominio oficial de ZACKY.');return}
   const t=token(),l=lang(),en=l==='en';
@@ -172,9 +172,22 @@
     const data=JSON.parse(raw);if(!ctl.signal.aborted)reply(200,data);
    }catch(_){reply(503,null);}finally{clearTimeout(timeout);if(s.scienceCtl===ctl)s.scienceCtl=null;}
   }
-  function switchMode(mode){if(!current()||(mode==='demo'&&!s.verified))return;s.scienceCtl?.abort();s.port?.close();s.port=null;s.frame?.remove();s.epoch++;const epoch=s.epoch;s.mode=mode;demo.hidden=mode==='demo';live.hidden=mode==='live';status();const frame=document.createElement('iframe');s.frame=frame;frame.title='OMEGA DATA INTELLIGENCE';frame.setAttribute('sandbox','allow-scripts allow-modals allow-downloads');frame.referrerPolicy='no-referrer';frame.style.cssText='flex:1;width:100%;border:0;min-height:0';let loaded=false;
-   frame.addEventListener('load',()=>{if(!current()||s.epoch!==epoch)return;if(loaded){close();return}loaded=true;if(mode==='demo')return;const channel=new MessageChannel();s.port=channel.port1;s.port.onmessage=e=>{if(!current()||s.epoch!==epoch)return;if(e.data?.type==='refresh')refresh();else if(e.data?.type==='scientific51-run')scientific51(e.data,epoch,channel.port1)};s.port.start();frame.contentWindow.postMessage({type:'omega-init',lang:l},'*',[channel.port2]);if(s.verified&&s.data!==null)send({type:'snapshot',state:'ready',stamp:s.stamp,data:s.data});else if(!s.busy)refresh()});
-   frame.src=mode==='live'?'/omega-live-rc11.html?v=rc-omega-51':'/omega-design-rc08.html';overlay.append(frame);
+  // RC52: read-only coverage; no service secret, no project payload, no writes.
+  async function coverage52(m,epoch,port){
+   if(!current()||!s.verified||s.mode!=='live'||s.epoch!==epoch||s.port!==port||!Number.isSafeInteger(m.id)||m.id<1)return;
+   const active=()=>current()&&s.verified&&s.mode==='live'&&s.epoch===epoch&&s.port===port;
+   s.coverageCtl?.abort();const ctl=new AbortController();s.coverageCtl=ctl;const timeout=setTimeout(()=>ctl.abort(),45000);
+   const reply=(status,data)=>{if(active()&&s.coverageCtl===ctl)port.postMessage({type:'coverage52-result',id:m.id,status,data});};
+   try{
+    const response=await fetch('https://mi-sistema-proyectos-backend-4.onrender.com/api/omega/operational/coverage',{method:'GET',headers:{Authorization:'Bearer '+t,Accept:'application/json'},cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:ctl.signal});
+    if(!active()||ctl.signal.aborted)return;if(response.status!==200){reply(response.status,null);return;}
+    if(!/^application\/json(?:;|$)/i.test(response.headers.get('content-type')||''))throw Error('type');
+    const raw=await response.text();if(raw.length>32768)throw Error('size');if(!ctl.signal.aborted)reply(200,JSON.parse(raw));
+   }catch(_){reply(503,null);}finally{clearTimeout(timeout);if(s.coverageCtl===ctl)s.coverageCtl=null;}
+  }
+  function switchMode(mode){if(!current()||(mode==='demo'&&!s.verified))return;s.scienceCtl?.abort();s.coverageCtl?.abort();s.port?.close();s.port=null;s.frame?.remove();s.epoch++;const epoch=s.epoch;s.mode=mode;demo.hidden=mode==='demo';live.hidden=mode==='live';status();const frame=document.createElement('iframe');s.frame=frame;frame.title='OMEGA DATA INTELLIGENCE';frame.setAttribute('sandbox','allow-scripts allow-modals allow-downloads');frame.referrerPolicy='no-referrer';frame.style.cssText='flex:1;width:100%;border:0;min-height:0';let loaded=false;
+   frame.addEventListener('load',()=>{if(!current()||s.epoch!==epoch)return;if(loaded){close();return}loaded=true;if(mode==='demo')return;const channel=new MessageChannel();s.port=channel.port1;s.port.onmessage=e=>{if(!current()||s.epoch!==epoch)return;if(e.data?.type==='refresh')refresh();else if(e.data?.type==='scientific51-run')scientific51(e.data,epoch,channel.port1);else if(e.data?.type==='coverage52-read')coverage52(e.data,epoch,channel.port1)};s.port.start();frame.contentWindow.postMessage({type:'omega-init',lang:l},'*',[channel.port2]);if(s.verified&&s.data!==null)send({type:'snapshot',state:'ready',stamp:s.stamp,data:s.data});else if(!s.busy)refresh()});
+   frame.src=mode==='live'?'/omega-live-rc11.html?v=rc-omega-52':'/omega-design-rc08.html';overlay.append(frame);
    if(mode==='demo'){s.data=null;s.stamp=null;}else if(!s.busy)refresh();
   }
   document.body.append(overlay);switchMode('live');exit.focus();s.timer=setInterval(()=>{if(!current()){close();return}if(!s.busy&&Date.now()-s.last>=60000)refresh()},500);

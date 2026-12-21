@@ -4538,6 +4538,32 @@ function bindOmega48(){const root=$('omega48');if(!root)return;const p=$('omega4
  p.onchange=r.onchange=load;
 }
 
+// RC52: independent daily operational evidence; no synthetic metrics or forecasts.
+let omega52Sequence=0,omega52Receive=null;
+function omegaPanel52(){return `<section class="card wide" id="omega52"><div class="eyebrow">OMEGA / RC52 · ${T('EVIDENCIA OPERATIVA','OPERATIONAL EVIDENCE')}</div><h2>${T('Captura diaria automática · cobertura científica','Automatic daily capture · scientific coverage')}</h2><p class="desc">${T('Cortes nuevos, independientes del histórico anterior. Ventana diaria 12:00–14:00 UTC. Mínimo provisional: 60 días consecutivos completos, misma composición de tareas. No se rellenan ausencias.','New snapshots, independent from previous history. Daily window 12:00–14:00 UTC. Provisional minimum: 60 consecutive complete days with the same task composition. Missing days are not filled.')}</p><button class="action" type="button" id="omega52refresh">${T('Actualizar cobertura','Refresh coverage')}</button><p id="omega52status" role="status">${T('Consultando…','Loading…')}</p><div id="omega52out"></div><p class="method">${T('La cobertura suficiente es solo un requisito previo. Los modelos reales y los pronósticos no están habilitados hasta una validación independiente.','Sufficient coverage is only a prerequisite. Real-data models and forecasts are not enabled until independently validated.')}</p></section>`;}
+function verifyCoverage52(x){
+ const count=(v,m)=>Number.isSafeInteger(v)&&v>=0&&v<=m;
+ const date=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v+'T00:00:00Z'))&&new Date(v+'T00:00:00Z').toISOString().slice(0,10)===v;
+ if(x?.ok!==true||x.release!=='RC-OMEGA-52'||x.source!=='omegaOperationalDaily52'||x.minimum!==60||x.window!=='12:00–14:00 UTC'||!Array.isArray(x.projects)||x.projects.length>20)throw Error('coverage');
+ for(const r of x.projects){if(!r||typeof r.label!=='string'||!r.label.trim()||r.label.length>90||!count(r.days,90)||!count(r.consecutive,r.days)||!count(r.needed,60)||r.needed!==Math.max(0,60-r.consecutive)||r.coverage!==(r.consecutive>=60?'candidate':'insufficient')||r.model!=='not_validated'||r.forecast!==false||(r.days===0?r.last!==null:!date(r.last)))throw Error('row');}
+ return x.projects;
+}
+function bindOmega52(){const root=$('omega52');if(!root)return;const status=$('omega52status'),out=$('omega52out'),button=$('omega52refresh');let timer=null;
+ function run(){if(!root.isConnected||!livePort||liveState!=='ready')return;const id=++omega52Sequence;clearTimeout(timer);button.disabled=true;out.replaceChildren();status.textContent=T('Consultando cortes autorizados…','Retrieving authorized snapshots…');
+  const active=()=>root.isConnected&&liveState==='ready'&&id===omega52Sequence;
+  function fail(code){if(!active())return;button.disabled=false;out.replaceChildren();status.textContent=code===401||code===403?T('Acceso reservado al administrador autorizado.','Restricted to the authorized administrator.'):T('Cobertura no disponible. No se muestran datos ni predicciones.','Coverage unavailable. No data or forecasts displayed.');}
+  omega52Receive=m=>{if(m.id!==id)return;omega52Receive=null;clearTimeout(timer);if(!active())return;if(m.status!==200){fail(m.status);return;}
+   try{const rows=verifyCoverage52(m.data);const create=(tag,text,host)=>{const e=document.createElement(tag);if(text!==null)e.textContent=text;host.append(e);return e;};const wrap=create('div',null,out);wrap.style.overflowX='auto';const tab=create('table',null,wrap),head=create('tr',null,create('thead',null,tab)),body=create('tbody',null,tab);
+    for(const text of [T('Proyecto','Project'),T('Cortes / 90','Snapshots / 90'),T('Consecutivos elegibles','Eligible consecutive days'),T('Último corte UTC','Last UTC snapshot'),T('Estado','Status')])create('th',text,head);
+    for(const r of rows){const row=create('tr',null,body);for(const v of [r.label,String(r.days)+' / 90',String(r.consecutive)+' / 60',r.last||'—',r.coverage==='candidate'?T('Cobertura candidata · modelos pendientes','Candidate coverage · models pending'):T('Evidencia insuficiente','Insufficient evidence')])create('td',v,row);}
+    const total=rows.reduce((s,r)=>s+r.days,0);status.textContent=rows.length?T('Cortes nuevos almacenados: ','New snapshots available: ')+total+' · '+T('Pronósticos deshabilitados','Forecasts disabled'):T('No hay proyectos propios activos en alcance.','No active owned projects in scope.');button.disabled=false;
+   }catch(_){fail(503);}
+  };
+  timer=setTimeout(()=>{if(active()){omega52Receive=null;fail(503);}},50000);try{livePort.postMessage({type:'coverage52-read',id});}catch(_){clearTimeout(timer);omega52Receive=null;fail(503);}
+ }
+ button.onclick=run;run();
+}
+
 function liveRender(){
  disposeExecutive37(); document.querySelectorAll('.plotly-chart').forEach(el=>{try{Plotly.purge(el)}catch(_){}});plotJobs=[];document.documentElement.lang=lang;$('es').classList.toggle('on',lang==='es');$('en').classList.toggle('on',lang==='en');$('status').textContent=T('ZACKY API · SOLO LECTURA','ZACKY API · READ ONLY');$('sideNote').textContent=T('PREMIUM · proyectos e históricos propios','PREMIUM · projects and own history');$('nav').innerHTML=D.map((d,i)=>`<button data-view="${i}" class="${i===view?'on':''}"><b>${String(i+1).padStart(2,'0')}</b>${esc(d[lang==='en'?1:0])}</button>`).join('');
  const header=`<div class="hero ${view===0?'room':''}"><div class="eyebrow">OMEGA DATA INTELLIGENCE / ${String(view+1).padStart(2,'0')} · LIVE</div><h1>${view===0?'OMEGA EXECUTIVE ROOM':esc(D[view][lang==='en'?1:0])}</h1><p class="sub">${esc(D[view][lang==='en'?3:2])}</p></div><div class="notice">${T('DATOS AUTORIZADOS · proyectos guardados, configuración EVM e históricos operativos propios cuando disponibles. Sin contabilidad ni pronósticos validados. No se inventan métricas.','AUTHORIZED DATA · saved projects, EVM configuration and own operational history when available. No accounting or validated forecasts. Missing metrics are not fabricated.')}</div><div class="filters"><button id="liveRefresh" class="action">${T('Actualizar proyectos','Refresh projects')}</button><span id="liveStamp">${esc(liveStamp||'—')}</span></div>`;
@@ -4563,16 +4589,16 @@ function liveRender(){
  if([0,1,4,6].includes(view)){content+=liveWaterfall27(view===1?decisionRows(a):a); }
  if([8,10].includes(view)){content+=liveVectors27(a);}
  if(view===5)content=quantumPanel39()+content;
- if(view===12)content=pythonPanel45()+omegaPanel48()+content;
+ if(view===12)content=pythonPanel45()+omegaPanel48()+omegaPanel52()+content;
  if(view===8)content+=financeLab37("npv");
  if(view===11)content=aurumPanel41()+content+financeLab37("bridge");
 
- $('main').innerHTML=header+source+kpis+`<div class="grid">${content||`<section class="card wide">${T('Sin registros en alcance.','No records in scope.')}</section>`}</div><p class="footer">THE JACKSONS SOLUTIONS · RC-OMEGA-51 · ${T('Evidencia 3D y simulación explícita · solo lectura','3D evidence and explicit simulation · read only')}</p>`;$('liveRefresh').onclick=()=>livePort?.postMessage({type:'refresh'});
+ $('main').innerHTML=header+source+kpis+`<div class="grid">${content||`<section class="card wide">${T('Sin registros en alcance.','No records in scope.')}</section>`}</div><p class="footer">THE JACKSONS SOLUTIONS · RC-OMEGA-52 · ${T('Evidencia 3D y simulación explícita · solo lectura','3D evidence and explicit simulation · read only')}</p>`;$('liveRefresh').onclick=()=>livePort?.postMessage({type:'refresh'});
  if($('decisionType')){bindDecision(a);bindSolution();for(const id of ['loadEvidence','demoEvidence','templateEvidence','evidenceFile'])$(id)?.remove();for(const option of [...$('decisionType').options])if(option.value!=='late')option.disabled=true;}
- if(!$('guide').hidden)liveGuide();balanceRows();liveDrawPlots();bindFinanceLab37("npv");bindFinanceLab37("bridge");bindQuantum39();bindAurum41();bindPython45();bindOmega48();
+ if(!$('guide').hidden)liveGuide();balanceRows();liveDrawPlots();bindFinanceLab37("npv");bindFinanceLab37("bridge");bindQuantum39();bindAurum41();bindPython45();bindOmega48();bindOmega52();
 }
 render=liveRender;
-window.addEventListener('message',function init(e){if(livePort||e.source!==window.parent||e.origin!=='https://thejacksonssolutions.netlify.app'||e.data?.type!=='omega-init'||e.ports.length!==1)return;livePort=e.ports[0];lang=e.data.lang==='en'?'en':'es';livePort.onmessage=ev=>{const m=ev.data;if(m?.type==='scientific51-result'){omega51Receive?.(m);return;}if(m?.type!=='snapshot')return;if(m.state==='error'){liveState='error';liveRows=[];imported=[];liveStamp='';journal=[];solLast=null;solConfirmed=false;solKey='';decisionNote=decisionOwner=decisionDue='';render();return;}if(m.state!=='ready'||!Array.isArray(m.data)||typeof m.stamp!=='string')return;const same=liveState==='ready'&&JSON.stringify(m.data)===JSON.stringify(liveRows);liveState='ready';liveStamp=m.stamp;if(same){if($('liveStamp'))$('liveStamp').textContent=liveStamp;return;}importLabel=liveStamp;liveRows=m.data;imported=liveRows;solConfirmed=false;solKey='';solLast=null;decisionProject='all';decisionNote=decisionOwner=decisionDue='';render();};livePort.start();render();});
+window.addEventListener('message',function init(e){if(livePort||e.source!==window.parent||e.origin!=='https://thejacksonssolutions.netlify.app'||e.data?.type!=='omega-init'||e.ports.length!==1)return;livePort=e.ports[0];lang=e.data.lang==='en'?'en':'es';livePort.onmessage=ev=>{const m=ev.data;if(m?.type==='coverage52-result'){omega52Receive?.(m);return;}if(m?.type==='scientific51-result'){omega51Receive?.(m);return;}if(m?.type!=='snapshot')return;if(m.state==='error'){liveState='error';liveRows=[];imported=[];liveStamp='';journal=[];solLast=null;solConfirmed=false;solKey='';decisionNote=decisionOwner=decisionDue='';render();return;}if(m.state!=='ready'||!Array.isArray(m.data)||typeof m.stamp!=='string')return;const same=liveState==='ready'&&JSON.stringify(m.data)===JSON.stringify(liveRows);liveState='ready';liveStamp=m.stamp;if(same){if($('liveStamp'))$('liveStamp').textContent=liveStamp;return;}importLabel=liveStamp;liveRows=m.data;imported=liveRows;solConfirmed=false;solKey='';solLast=null;decisionProject='all';decisionNote=decisionOwner=decisionDue='';render();};livePort.start();render();});
 
 render();
 </script></body></html>
