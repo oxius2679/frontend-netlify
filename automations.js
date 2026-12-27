@@ -12,7 +12,7 @@
         es: {
             titulo_centro: 'Centro de Automatización Premium',
             subtitulo_centro: 'Gestiona reglas y monitorea ejecuciones',
-            btn_sidebar: '⚙️ Automatización Premium',
+            btn_sidebar: 'Automatización Premium',
             kpi_reglas_activas: 'Reglas Activas',
             kpi_ejecuciones: 'Ejecuciones',
             kpi_ahorro: 'Ahorro Estimado',
@@ -100,7 +100,7 @@
         en: {
             titulo_centro: 'Premium Automation Center',
             subtitulo_centro: 'Manage rules and monitor executions',
-            btn_sidebar: '⚙️ Premium Automation',
+            btn_sidebar: 'Premium Automation',
             kpi_reglas_activas: 'Active Rules',
             kpi_ejecuciones: 'Executions',
             kpi_ahorro: 'Estimated Savings',
@@ -1168,24 +1168,7 @@
         const btn = document.createElement('button');
         btn.id = 'autoBlueSidebar';
         btn.innerHTML = t('btn_sidebar');
-        btn.style.cssText = `
-            width: calc(100% - 24px) !important;
-            background: linear-gradient(135deg, #2563eb, #1e40af) !important;
-            border: none !important;
-            color: white !important;
-            padding: 12px 16px !important;
-            border-radius: 12px !important;
-            cursor: pointer !important;
-            font-weight: 600 !important;
-            font-size: 14px !important;
-            margin: 10px 12px !important;
-            display: flex !important;
-            align-items: center !important;
-            justify-content: center !important;
-            gap: 8px !important;
-            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3) !important;
-            transition: all 0.3s ease !important;
-        `;
+        btn.style.display = 'flex';
 
         btn.onmouseenter = () => btn.style.transform = 'translateY(-2px)';
         btn.onmouseleave = () => btn.style.transform = 'translateY(0)';
