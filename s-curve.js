@@ -672,43 +672,9 @@
 
         const btn = document.createElement('button');
         btn.id = 'sCurveSidebarBtn';
-        btn.innerHTML = '📈 Curva S';
+        btn.textContent = localStorage.getItem('preferredLanguage') === 'en' ? 'S-Curve' : 'Curva S';
 
-        const applyStyles = () => {
-            btn.style.cssText = `
-                width: calc(100% - 24px) !important;
-                background: linear-gradient(135deg, #fbbf24, #f59e0b) !important;
-                border: none !important;
-                color: white !important;
-                padding: 14px 20px !important;
-                height: 48px !important;
-                border-radius: 10px !important;
-                cursor: pointer !important;
-                font-weight: 600 !important;
-                font-size: 15px !important;
-                margin: 8px 12px !important;
-                display: flex !important;
-                align-items: center !important;
-                justify-content: center !important;
-                gap: 10px !important;
-                transition: all 0.3s ease !important;
-                box-shadow: 0 4px 12px rgba(251, 191, 36, 0.4) !important;
-                letter-spacing: 0.5px !important;
-                border: 1px solid rgba(255, 255, 255, 0.2) !important;
-            `;
-        };
-        applyStyles();
-
-        btn.addEventListener('mouseenter', () => {
-            btn.style.transform = 'translateY(-2px)';
-            btn.style.boxShadow = '0 8px 20px rgba(251, 191, 36, 0.6)';
-            btn.style.background = 'linear-gradient(135deg, #fcd34d, #f59e0b)';
-        });
-        btn.addEventListener('mouseleave', () => {
-            btn.style.transform = 'translateY(0)';
-            btn.style.boxShadow = '0 4px 12px rgba(251, 191, 36, 0.4)';
-            btn.style.background = 'linear-gradient(135deg, #fbbf24, #f59e0b)';
-        });
+        // Appearance is controlled by the shared stylesheet.
 
         btn.addEventListener('click', (e) => {
             e.preventDefault();
@@ -729,17 +695,7 @@
 
         console.log('✅ Botón Curva S insertado.');
 
-        // Proteger estilos
-        let attempts = 0;
-        const protectInterval = setInterval(() => {
-            const bg = btn.style.background || '';
-            if (!bg.includes('fbbf24') && !bg.includes('f59e0b')) {
-                applyStyles();
-                console.log('🔄 Estilo del botón Curva S restaurado (intento ' + (attempts + 1) + ')');
-            }
-            attempts++;
-            if (attempts > 10) clearInterval(protectInterval);
-        }, 2000);
+        // No style-protection timer.
     }
 
     // ============================================

@@ -5124,219 +5124,7 @@ const GA_MEASUREMENT_ID = 'G-6H6L9TF1KE'; // ← PEGA AQUÍ TU ID REAL (ej: G-XX
 // ============================================
 // 📐 ALINEAR BOTONES DE RESPALDO Y TEMPLATES
 // ============================================
-function alinearBotonesRespaldo() {
-    console.log('📐 Alineando botones de respaldo...');
-
-    // 1. Botón Templates
-    const btnTemplates = document.getElementById('btnPlantillasSidebar');
-    if (btnTemplates) {
-        btnTemplates.style.setProperty('width', '100%', 'important');
-        btnTemplates.style.setProperty('margin', '6px 0', 'important');
-        btnTemplates.style.setProperty('padding', '12px 16px', 'important');
-        btnTemplates.style.setProperty('border-radius', '10px', 'important');
-        btnTemplates.style.setProperty('font-size', '14px', 'important');
-        btnTemplates.style.setProperty('font-weight', '600', 'important');
-    }
-
-    // 2. Botón Download Backup
-    const btnBackup = document.getElementById('backupToLocal');
-    if (btnBackup) {
-        btnBackup.style.setProperty('width', '100%', 'important');
-        btnBackup.style.setProperty('margin', '6px 0', 'important');
-        btnBackup.style.setProperty('padding', '12px 16px', 'important');
-        btnBackup.style.setProperty('border-radius', '10px', 'important');
-        btnBackup.style.setProperty('font-size', '14px', 'important');
-        btnBackup.style.setProperty('font-weight', '600', 'important');
-    }
-
-    // 3. Botón Upload from file
-    const btnRestore = document.getElementById('restoreFromLocal');
-    if (btnRestore) {
-        btnRestore.style.setProperty('width', '100%', 'important');
-        btnRestore.style.setProperty('margin', '6px 0', 'important');
-        btnRestore.style.setProperty('padding', '12px 16px', 'important');
-        btnRestore.style.setProperty('border-radius', '10px', 'important');
-        btnRestore.style.setProperty('font-size', '14px', 'important');
-        btnRestore.style.setProperty('font-weight', '600', 'important');
-    }
-
-    // 4. Opcional: agrupar en un contenedor si están separados
-    // Buscar si los tres botones están dentro de un mismo contenedor
-    const container = document.querySelector('.backup-section, #backupSection, .config-section');
-    if (container) {
-        container.style.setProperty('display', 'flex', 'important');
-        container.style.setProperty('flex-direction', 'column', 'important');
-        container.style.setProperty('gap', '8px', 'important');
-        container.style.setProperty('padding', '10px', 'important');
-    }
-
-    console.log('✅ Botones alineados correctamente');
-}
-
-// Ejecutar cuando el DOM esté listo
-if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', function() {
-        setTimeout(alinearBotonesRespaldo, 1500);
-    });
-} else {
-    setTimeout(alinearBotonesRespaldo, 1500);
-}
-
-
-// ============================================
-// 🎨 ARREGLAR COLORES DE BOTONES OSCUROS
-// ============================================
-function arreglarBotonesOscuros() {
-    console.log('🎨 Aplicando colores claros a botones...');
-
-    // ============================================
-    // 1. BOTÓN PLANTILLAS (Amarillo)
-    // ============================================
-    const btnTemplates = document.getElementById('btnPlantillasSidebar');
-    if (btnTemplates) {
-        function aplicarEstiloPlantillas() {
-            btnTemplates.style.setProperty('background', 'linear-gradient(135deg, #f472b6, #ec4899)', 'important');
-            btnTemplates.style.setProperty('border', 'none', 'important');
-            btnTemplates.style.setProperty('color', 'white', 'important');
-            btnTemplates.style.setProperty('box-shadow', '0 4px 12px rgba(251, 191, 36, 0.4)', 'important');
-            btnTemplates.style.setProperty('border-radius', '12px', 'important');
-            btnTemplates.style.setProperty('font-weight', 'bold', 'important');
-            btnTemplates.style.setProperty('font-size', '14px', 'important');
-            btnTemplates.style.setProperty('padding', '12px 16px', 'important');
-            btnTemplates.style.setProperty('width', 'calc(100% - 24px)', 'important');
-            btnTemplates.style.setProperty('margin', '10px 12px', 'important');
-            btnTemplates.style.setProperty('cursor', 'pointer', 'important');
-        }
-        aplicarEstiloPlantillas();
-
-        btnTemplates.addEventListener('mouseenter', function() {
-            this.style.setProperty('transform', 'translateY(-2px)', 'important');
-            this.style.setProperty('box-shadow', '0 8px 20px rgba(251, 191, 36, 0.6)', 'important');
-              this.style.setProperty('background', 'linear-gradient(135deg, #f9a8d4, #f472b6)', 'important');
-        });
-        btnTemplates.addEventListener('mouseleave', function() {
-            this.style.setProperty('transform', 'translateY(0)', 'important');
-            this.style.setProperty('box-shadow', '0 4px 12px rgba(251, 191, 36, 0.4)', 'important');
-            this.style.setProperty('background', 'linear-gradient(135deg, #fbbf24, #f59e0b)', 'important');
-        });
-
-        // Protección contra sobrescritura
-        let intentos1 = 0;
-        const interval1 = setInterval(() => {
-            const bg = btnTemplates.style.background || '';
-            if (!bg.includes('fbbf24') && !bg.includes('f59e0b')) {
-                aplicarEstiloPlantillas();
-                console.log('🔄 Estilo de Plantillas restaurado');
-            }
-            intentos1++;
-            if (intentos1 > 10) clearInterval(interval1);
-        }, 2000);
-
-        console.log('✅ Botón Plantillas → Amarillo');
-    }
-
-    // ============================================
-    // 2. BOTÓN DESCARGAR RESPALDO (Verde)
-    // ============================================
-    const btnBackup = document.getElementById('backupToLocal');
-    if (btnBackup) {
-        function aplicarEstiloBackup() {
-            btnBackup.style.setProperty('background', 'linear-gradient(135deg, #34d399, #10b981)', 'important');
-            btnBackup.style.setProperty('border', 'none', 'important');
-            btnBackup.style.setProperty('color', 'white', 'important');
-            btnBackup.style.setProperty('box-shadow', '0 4px 12px rgba(16, 185, 129, 0.4)', 'important');
-            btnBackup.style.setProperty('border-radius', '8px', 'important');
-            btnBackup.style.setProperty('font-weight', '600', 'important');
-            btnBackup.style.setProperty('font-size', '0.9em', 'important');
-            btnBackup.style.setProperty('padding', '10px 16px', 'important');
-            btnBackup.style.setProperty('width', '100%', 'important');
-            btnBackup.style.setProperty('margin', '0 0 5px 0', 'important');
-            btnBackup.style.setProperty('cursor', 'pointer', 'important');
-        }
-        aplicarEstiloBackup();
-
-        btnBackup.addEventListener('mouseenter', function() {
-            this.style.setProperty('transform', 'translateY(-2px)', 'important');
-            this.style.setProperty('box-shadow', '0 8px 20px rgba(16, 185, 129, 0.6)', 'important');
-            this.style.setProperty('background', 'linear-gradient(135deg, #6ee7b7, #34d399)', 'important');
-        });
-        btnBackup.addEventListener('mouseleave', function() {
-            this.style.setProperty('transform', 'translateY(0)', 'important');
-            this.style.setProperty('box-shadow', '0 4px 12px rgba(16, 185, 129, 0.4)', 'important');
-            this.style.setProperty('background', 'linear-gradient(135deg, #34d399, #10b981)', 'important');
-        });
-
-        let intentos2 = 0;
-        const interval2 = setInterval(() => {
-            const bg = btnBackup.style.background || '';
-            if (!bg.includes('34d399') && !bg.includes('10b981')) {
-                aplicarEstiloBackup();
-                console.log('🔄 Estilo de Backup restaurado');
-            }
-            intentos2++;
-            if (intentos2 > 10) clearInterval(interval2);
-        }, 2000);
-
-        console.log('✅ Botón Descargar Respaldo → Verde');
-    }
-
-    // ============================================
-    // 3. BOTÓN CARGAR ARCHIVO (Azul Cielo)
-    // ============================================
-    const btnRestore = document.getElementById('restoreFromLocal');
-    if (btnRestore) {
-        function aplicarEstiloRestore() {
-            btnRestore.style.setProperty('background', 'linear-gradient(135deg, #22d3ee, #06b6d4)', 'important');
-            btnRestore.style.setProperty('border', 'none', 'important');
-            btnRestore.style.setProperty('color', 'white', 'important');
-            btnRestore.style.setProperty('box-shadow', '0 4px 12px rgba(14, 165, 233, 0.4)', 'important');
-            btnRestore.style.setProperty('border-radius', '8px', 'important');
-            btnRestore.style.setProperty('font-weight', '600', 'important');
-            btnRestore.style.setProperty('font-size', '0.9em', 'important');
-            btnRestore.style.setProperty('padding', '10px 16px', 'important');
-            btnRestore.style.setProperty('width', '100%', 'important');
-            btnRestore.style.setProperty('cursor', 'pointer', 'important');
-        }
-        aplicarEstiloRestore();
-
-        btnRestore.addEventListener('mouseenter', function() {
-            this.style.setProperty('transform', 'translateY(-2px)', 'important');
-            this.style.setProperty('box-shadow', '0 8px 20px rgba(14, 165, 233, 0.6)', 'important');
-             this.style.setProperty('background', 'linear-gradient(135deg, #67e8f9, #22d3ee)', 'important');
-        });
-        btnRestore.addEventListener('mouseleave', function() {
-            this.style.setProperty('transform', 'translateY(0)', 'important');
-            this.style.setProperty('box-shadow', '0 4px 12px rgba(14, 165, 233, 0.4)', 'important');
-            this.style.setProperty('background', 'linear-gradient(135deg, #38bdf8, #0ea5e9)', 'important');
-        });
-
-        let intentos3 = 0;
-        const interval3 = setInterval(() => {
-            const bg = btnRestore.style.background || '';
-            if (!bg.includes('38bdf8') && !bg.includes('0ea5e9')) {
-                aplicarEstiloRestore();
-                console.log('🔄 Estilo de Restore restaurado');
-            }
-            intentos3++;
-            if (intentos3 > 10) clearInterval(interval3);
-        }, 2000);
-
-        console.log('✅ Botón Cargar archivo → Azul Cielo');
-    }
-}
-
-// ============================================
-// EJECUTAR CUANDO EL DOM ESTÉ LISTO
-// ============================================
-if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', function() {
-        setTimeout(arreglarBotonesOscuros, 1000);
-    });
-} else {
-    setTimeout(arreglarBotonesOscuros, 1000);
-}
-
-
+/* Sidebar template and backup geometry/colors are managed by appearance CSS. */
 
 // ============================================================
 // 🔄 Actualizar vista Lista al cambiar idioma
@@ -6423,7 +6211,7 @@ function renderKanbanTasks(tasks = null) {
         card.innerHTML = `
             <div class="task-card-header">
                 <h4 class="task-title">
-                    ${statusIcon} ${task.name || labels.unnamedTask}
+                    <span class="zacky-task-state-icon" aria-hidden="true"></span> ${task.name || labels.unnamedTask}
                 </h4>
                 <div class="task-controls">
                     <div class="move-buttons">
@@ -7055,37 +6843,10 @@ console.log('✅ Código de reporte ejecutivo cargado correctamente');
     
     const optimizarBtn = document.createElement('button');
     optimizarBtn.id = 'optimizar-ahora-btn';
-    optimizarBtn.innerHTML = '⚡ OPTIMIZAR AHORA';
+    optimizarBtn.textContent = 'OPTIMIZAR AHORA';
     optimizarBtn.title = 'Analizar proyecto y seleccionar qué optimizar';
-    optimizarBtn.style.cssText = `
-        background: linear-gradient(135deg, #2563EB, #1E40AF) !important;
-        color: white !important;
-        border: none !important;
-        border-radius: 50px !important;
-        padding: 12px 28px !important;
-        font-size: 16px !important;
-        font-weight: bold !important;
-        cursor: pointer !important;
-        transition: all 0.3s ease !important;
-        box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3) !important;
-        font-family: system-ui, 'Segoe UI', sans-serif !important;
-        letter-spacing: 0.5px !important;
-        display: inline-flex !important;
-        align-items: center !important;
-        justify-content: center !important;
-        gap: 8px !important;
-        margin-left: 10px !important;
-    `;
-    
-    optimizarBtn.onmouseenter = () => {
-        optimizarBtn.style.transform = 'translateY(-2px)';
-        optimizarBtn.style.boxShadow = '0 8px 20px rgba(37, 99, 235, 0.5)';
-    };
-    optimizarBtn.onmouseleave = () => {
-        optimizarBtn.style.transform = 'translateY(0)';
-        optimizarBtn.style.boxShadow = '0 4px 12px rgba(37, 99, 235, 0.3)';
-    };
-    
+    optimizarBtn.style.cssText = 'display:inline-flex;align-items:center;gap:7px;cursor:pointer';
+
     optimizarBtn.onclick = () => {
         mostrarPanel();
         setTimeout(agregarContadoresColumnas, 300);
@@ -11702,32 +11463,7 @@ function spawn() {
         btn.id = "boardUltimateBtn";
         btn.textContent = "PM Virtual";
         btn.title = "Abrir PM Virtual";
-        btn.style.cssText = `
-            position: static !important;
-            bottom: auto !important;
-            left: auto !important;
-            transform: none !important;
-            width: auto !important;
-            height: auto !important;
-            margin-left: 10px !important;
-            padding: 12px 28px !important;
-            border-radius: 50px !important;
-            background: linear-gradient(135deg, #2563EB, #1E40AF) !important;
-            color: white !important;
-            font-size: 16px !important;
-            font-weight: bold !important;
-            border: none !important;
-            cursor: pointer !important;
-            z-index: 99999999999999 !important;
-            display: flex !important;
-            align-items: center !important;
-            justify-content: center !important;
-            gap: 8px !important;
-            box-shadow: 0 8px 20px rgba(0,0,0,0.25) !important;
-            transition: all 0.3s ease !important;
-            font-family: system-ui, 'Segoe UI', sans-serif !important;
-            letter-spacing: 0.5px !important;
-        `;
+        btn.style.cssText = 'position:static;display:flex;align-items:center;gap:7px;cursor:pointer';
         btn.onclick = () => {
             console.log("✔ Botón Ultimate presionado");
             if (typeof abrirModalPM === "function") {
@@ -28662,7 +28398,7 @@ setInterval(verificarNuevasTareas, 3000);
             const btn = document.createElement('div');
             btn.id = 'btn100Final';
             btn.style.cssText = `display:flex; align-items:center; gap:10px; padding:12px 16px; margin:8px; cursor:pointer; background:linear-gradient(135deg,#8b5cf6,#6d28d9); border-radius:12px; color:white; font-weight:bold;`;
-            btn.innerHTML = `🔌 Integraciones <span style="margin-left:auto; background:#ec4899; padding:2px 8px; border-radius:20px;">125</span>`;
+            btn.innerHTML = `Integraciones <span style="margin-left:auto; background:#ec4899; padding:2px 8px; border-radius:20px;">125</span>`;
             btn.onclick = () => window.mostrarPanel();
             sidebar.appendChild(btn);
             console.log('✅ Botón "Integraciones" agregado al sidebar');
@@ -30007,8 +29743,9 @@ if (!document.getElementById('configButton')) {
     
     menu.innerHTML = `
       <div style="padding: 12px 20px; color: #FFD700; font-weight: bold; border-bottom: 1px solid #444; margin-bottom: 8px; font-size: 14px;">
-        ⚙️ Configuración
+        Configuración
       </div>
+      ${window.ZackyAppearance?.menuMarkup() || ""}
       <div onclick="showLicensesView(); document.getElementById('configMenu').remove();" 
            style="padding: 12px 20px; cursor: pointer; color: #ffffff; display: flex; align-items: center; gap: 12px; font-size: 14px;">
         <i class="fas fa-key" style="color: #4CAF50;"></i> Gestión de Licencias
@@ -32359,7 +32096,7 @@ window.traducirNombrePlantilla = function(nombre) {
         
         const btn = document.createElement('button');
         btn.id = 'btnPlantillasSidebar';
-        btn.innerHTML = '📋 Plantillas';
+        btn.innerHTML = 'Plantillas';
         btn.style.cssText = `
             width: 100%;
             background: linear-gradient(135deg, #8b5cf6, #6d28d9);
@@ -45110,7 +44847,7 @@ function renderKanbanTasks(tasks = null) {
         card.innerHTML = `
             <div class="task-card-header">
                 <h4 class="task-title">
-                    ${statusIcon} ${task.name || labels.unnamedTask}
+                    <span class="zacky-task-state-icon" aria-hidden="true"></span> ${task.name || labels.unnamedTask}
                 </h4>
                 <div class="task-controls">
                     <div class="move-buttons">
@@ -53352,8 +53089,9 @@ if (!document.getElementById('configButton')) {
     
     menu.innerHTML = `
       <div style="padding: 12px 20px; color: #FFD700; font-weight: bold; border-bottom: 1px solid #444; margin-bottom: 8px; font-size: 14px;">
-        ⚙️ Configuración
+        Configuración
       </div>
+      ${window.ZackyAppearance?.menuMarkup() || ""}
       <div onclick="showLicensesView(); document.getElementById('configMenu').remove();" 
            style="padding: 12px 20px; cursor: pointer; color: #ffffff; display: flex; align-items: center; gap: 12px; font-size: 14px;">
         <i class="fas fa-key" style="color: #4CAF50;"></i> Gestión de Licencias
@@ -55942,7 +55680,7 @@ const voiceAssistant = {
     // Crear botón en la barra superior, al lado de cerrar sesión
     const button = document.createElement('button');
     button.id = 'voiceAssistantButton';
-    button.innerHTML = '🎤 Activar Voz';
+    button.innerHTML = 'Activar Voz';
     button.title = 'Asistente por voz - Click para activar/desactivar';
     
     button.style.cssText = `
@@ -56028,7 +55766,7 @@ toggleListening: function() {
         // Desactivar modo escucha
         this.recognition.stop();
         this.isListening = false;
-        button.innerHTML = '🎤 Activar Voz';
+        button.innerHTML = 'Activar Voz';
         button.style.background = '#3498db';
         button.title = 'Click para activar el asistente por voz';
         showNotification('🔊 Asistente por voz desactivado');
@@ -56429,7 +56167,7 @@ feedback.textContent = lang === 'en' ? `🎤 Command: "${command}"` : `🎤 Coma
       this.recognition.stop();
       this.isListening = false;
       button.style.background = '#3498db';
-      button.innerHTML = '🎤';
+      button.innerHTML = 'Voz';
       button.title = 'Asistente por voz - Click para activar';
       showNotification('🔊 Asistente por voz desactivado');
       console.log('🎤 Asistente por voz: MODO ESCUCHA DESACTIVADO');
@@ -60320,7 +60058,7 @@ function initializeVoiceSystem() {
                     console.log("✅ Escuchando... Habla ahora");
                     this.isListening = true;
                     voiceBtn.style.background = '#e74c3c'; // Rojo cuando está escuchando
-                    voiceBtn.innerHTML = '🎤 Escuchando...';
+                    voiceBtn.innerHTML = 'Escuchando...';
                     
                     if (window.SystemAssistant) {
                         window.SystemAssistant.addMessage('assistant', '🎤 **Escuchando...** Habla ahora.');
@@ -60334,7 +60072,7 @@ function initializeVoiceSystem() {
 
                     // Restaurar botón
                     voiceBtn.style.background = '#9b59b6';
-                    voiceBtn.innerHTML = '🎤 Comando de Voz';
+                    voiceBtn.innerHTML = 'Comando de Voz';
                     this.isListening = false;
 
                     // Enviar al SystemAssistant una sola vez.
@@ -60354,7 +60092,7 @@ function initializeVoiceSystem() {
                     console.log("❌ Error de voz:", event.error);
                     this.isListening = false;
                     voiceBtn.style.background = '#9b59b6';
-                    voiceBtn.innerHTML = '🎤 Comando de Voz';
+                    voiceBtn.innerHTML = 'Comando de Voz';
                     
                     if (window.SystemAssistant) {
                         let errorMsg = '❌ Error de reconocimiento de voz';
@@ -60371,7 +60109,7 @@ function initializeVoiceSystem() {
                     console.log("🛑 Reconocimiento finalizado");
                     this.isListening = false;
                     voiceBtn.style.background = '#9b59b6';
-                    voiceBtn.innerHTML = '🎤 Comando de Voz';
+                    voiceBtn.innerHTML = 'Comando de Voz';
                 };
                 
                 try {
@@ -60387,7 +60125,7 @@ function initializeVoiceSystem() {
                     this.recognition.stop();
                     this.isListening = false;
                     voiceBtn.style.background = '#9b59b6';
-                    voiceBtn.innerHTML = '🎤 Comando de Voz';
+                    voiceBtn.innerHTML = 'Comando de Voz';
                 }
             }
         };
@@ -61342,11 +61080,11 @@ window.VoiceCommandSystem = {
         if (voiceBtn) {
             if (listening) {
                 voiceBtn.style.background = '#e74c3c';
-                voiceBtn.innerHTML = '🎤 Escuchando...';
+                voiceBtn.innerHTML = 'Escuchando...';
                 voiceBtn.style.animation = 'pulse 1s infinite';
             } else {
                 voiceBtn.style.background = '#9b59b6';
-                voiceBtn.innerHTML = '🎤 Comando de Voz';
+                voiceBtn.innerHTML = 'Comando de Voz';
                 voiceBtn.style.animation = 'none';
             }
         }

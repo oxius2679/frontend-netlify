@@ -12,7 +12,7 @@
     // ============================================================
     const TRADUCCIONES = {
         es: {
-            opt_boton: '⚡ OPTIMIZAR AHORA',
+            opt_boton: 'OPTIMIZAR AHORA',
             opt_titulo: '🔍 OPTIMIZACIÓN DETECTADA',
             opt_acciones_encontradas: 'Se encontraron <strong style="color: #3b82f6;">{total}</strong> acciones pendientes. Selecciona las que quieres aplicar:',
             opt_asignar_titulo: '👤 ASIGNAR TAREAS SIN DUEÑO ({count})',
@@ -42,7 +42,7 @@
             opt_prioridad_media: 'media'
         },
         en: {
-            opt_boton: '⚡ OPTIMIZE NOW',
+            opt_boton: 'OPTIMIZE NOW',
             opt_titulo: '🔍 OPTIMIZATION DETECTED',
             opt_acciones_encontradas: '<strong style="color: #3b82f6;">{total}</strong> pending actions found. Select the ones you want to apply:',
             opt_asignar_titulo: '👤 ASSIGN UNASSIGNED TASKS ({count})',
@@ -589,34 +589,7 @@
         optimizarBtn.id = 'optimizar-ahora-btn';
         optimizarBtn.textContent = _t('opt_boton');
         optimizarBtn.title = _t('opt_boton');
-        optimizarBtn.style.cssText = `
-            background: linear-gradient(135deg, #2563EB, #1E40AF) !important;
-            color: white !important;
-            border: none !important;
-            border-radius: 50px !important;
-            padding: 12px 28px !important;
-            font-size: 16px !important;
-            font-weight: bold !important;
-            cursor: pointer !important;
-            transition: all 0.3s ease !important;
-            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3) !important;
-            font-family: system-ui, 'Segoe UI', sans-serif !important;
-            letter-spacing: 0.5px !important;
-            display: inline-flex !important;
-            align-items: center !important;
-            justify-content: center !important;
-            gap: 8px !important;
-            margin-left: 10px !important;
-        `;
-
-        optimizarBtn.onmouseenter = () => {
-            optimizarBtn.style.transform = 'translateY(-2px)';
-            optimizarBtn.style.boxShadow = '0 8px 20px rgba(37, 99, 235, 0.5)';
-        };
-        optimizarBtn.onmouseleave = () => {
-            optimizarBtn.style.transform = 'translateY(0)';
-            optimizarBtn.style.boxShadow = '0 4px 12px rgba(37, 99, 235, 0.3)';
-        };
+        optimizarBtn.style.cssText = 'display:inline-flex;align-items:center;gap:7px;cursor:pointer';
 
         optimizarBtn.onclick = () => {
             mostrarPanel();

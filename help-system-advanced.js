@@ -805,7 +805,7 @@
             // Fallback: botón flotante
             const fallbackBtn = document.createElement('button');
             fallbackBtn.id = 'helpSidebarButton';
-            fallbackBtn.innerHTML = '🆘 Centro de Ayuda';
+            fallbackBtn.innerHTML = 'Centro de Ayuda';
             fallbackBtn.title = 'Abrir centro de ayuda (F1)';
             Object.assign(fallbackBtn.style, {
                 position: 'fixed',
@@ -858,69 +858,11 @@
         // --- Crear el botón de ayuda ---
         const btn = document.createElement('button');
         btn.id = 'helpSidebarButton';
-        btn.innerHTML = '🆘 Centro de Ayuda';
+        btn.innerHTML = 'Centro de Ayuda';
         btn.title = 'Abrir centro de ayuda (F1)';
 
-        // --- Copiar estilos del botón de referencia ---
-        if (refButton) {
-            if (refButton.style.cssText) {
-                btn.style.cssText = refButton.style.cssText;
-            }
-            const refStyles = getComputedStyle(refButton);
-            btn.style.width = refStyles.width;
-            btn.style.margin = refStyles.margin;
-            btn.style.padding = refStyles.padding;
-            btn.style.borderRadius = refStyles.borderRadius;
-            btn.style.fontSize = refStyles.fontSize;
-            btn.style.display = refStyles.display || 'flex';
-            btn.style.alignItems = refStyles.alignItems || 'center';
-            btn.style.justifyContent = refStyles.justifyContent || 'center';
-            btn.style.gap = refStyles.gap || '8px';
-            btn.style.boxShadow = refStyles.boxShadow;
-            btn.style.transition = refStyles.transition || '0.3s';
-            btn.style.cursor = 'pointer';
-            btn.style.boxSizing = refStyles.boxSizing || 'border-box';
-            btn.style.lineHeight = refStyles.lineHeight || '1.5';
-        } else {
-            btn.style.width = 'calc(100% - 24px)';
-            btn.style.margin = '10px 12px';
-            btn.style.padding = '12px 16px';
-            btn.style.borderRadius = '12px';
-            btn.style.fontSize = '14px';
-            btn.style.display = 'flex';
-            btn.style.alignItems = 'center';
-            btn.style.justifyContent = 'center';
-            btn.style.gap = '8px';
-            btn.style.cursor = 'pointer';
-            btn.style.transition = '0.3s';
-            btn.style.boxSizing = 'border-box';
-            btn.style.lineHeight = '1.5';
-        }
-
-        // --- FORZAR fondo rojo y texto blanco ---
-        btn.style.setProperty('background', 'linear-gradient(135deg, #dc3545, #b91c1c)', 'important');
-        btn.style.setProperty('background-color', '#dc3545', 'important');
-        btn.style.setProperty('color', '#ffffff', 'important');
-        btn.style.setProperty('border', 'none', 'important');
-        btn.style.setProperty('border-color', 'rgba(255,255,255,0.3)', 'important');
-        btn.style.setProperty('box-shadow', '0 4px 20px rgba(220,53,69,0.6)', 'important');
-        btn.style.setProperty('font-weight', 'bold', 'important');
-        btn.style.setProperty('text-shadow', '0 2px 4px rgba(0,0,0,0.3)', 'important');
-        btn.style.setProperty('width', 'calc(100% - 24px)', 'important');
-
-        // --- Efectos hover ---
-        btn.addEventListener('mouseenter', () => {
-            btn.style.setProperty('background', 'linear-gradient(135deg, #ef4444, #dc2626)', 'important');
-            btn.style.setProperty('box-shadow', '0 8px 30px rgba(220,53,69,0.8)', 'important');
-            btn.style.setProperty('border-color', '#ffffff', 'important');
-            btn.style.transform = 'translateY(-2px) scale(1.02)';
-        });
-        btn.addEventListener('mouseleave', () => {
-            btn.style.setProperty('background', 'linear-gradient(135deg, #dc3545, #b91c1c)', 'important');
-            btn.style.setProperty('box-shadow', '0 4px 20px rgba(220,53,69,0.6)', 'important');
-            btn.style.setProperty('border-color', 'rgba(255,255,255,0.3)', 'important');
-            btn.style.transform = 'translateY(0) scale(1)';
-        });
+        // Visual styling belongs to the executive stylesheet.
+        btn.style.cssText = 'display:flex;align-items:center;gap:8px;cursor:pointer';
 
         // --- Evento click ---
         btn.addEventListener('click', () => {

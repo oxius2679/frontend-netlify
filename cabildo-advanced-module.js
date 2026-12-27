@@ -1467,25 +1467,8 @@ function openStorytelling() {
         const helpBtn = document.getElementById('helpSidebarButton');
         const newBtn = document.createElement('button');
         newBtn.id = 'storytellingSidebarBtn';
-        newBtn.innerHTML = `📖 ${t('storytellingBtn')}`;
-        newBtn.style.cssText = `
-            width: calc(100% - 24px) !important;
-            background: linear-gradient(135deg, #8b5cf6, #6d28d9) !important;
-            border: none !important;
-            color: white !important;
-            padding: 12px 16px !important;
-            border-radius: 12px !important;
-            cursor: pointer !important;
-            font-weight: 600 !important;
-            font-size: 14px !important;
-            margin: 10px 12px !important;
-            display: flex !important;
-            align-items: center !important;
-            justify-content: center !important;
-            gap: 8px !important;
-            box-shadow: 0 4px 15px rgba(139, 92, 246, 0.4) !important;
-            transition: 0.3s !important;
-        `;
+        newBtn.textContent = t('storytellingBtn');
+        newBtn.style.display = 'flex';
         newBtn.onclick = function(e) {
             e.stopPropagation();
             openStorytelling();

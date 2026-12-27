@@ -1,0 +1,171 @@
+/* ZACKY EXECUTIVE V3 — one original enterprise palette. Presentation only.
+   No permissions, sessions, events, project records, chart data or module logic. */
+:root[data-zacky-theme="dark"] {
+  color-scheme:dark;
+  --zx-bg:#101a27; --zx-shell:#101b29; --zx-panel:#172536; --zx-hover:#203247;
+  --zx-border:#32465b; --zx-text:#edf1f7; --zx-muted:#aabbd0; --zx-accent:#e0c392;
+  --zx-active:#22374d; --zx-primary:#d9bd8f; --zx-primary-ink:#172538;
+  --zx-green:#73d0ae; --zx-red:#f5a1a1; --zx-amber:#ecc583; --zx-blue:#a1c6f4;
+  --zx-elevated:#1b2b3d; --zx-inset:#142131; --zx-track:#34475b; --zx-shadow:0 6px 20px #00000018;
+  --zx-grid:#2b3d51; --zx-accent-soft:#283b4e; --zx-status-good:#1f3a35; --zx-status-warn:#3d3228; --zx-status-bad:#3c292e;
+}
+:root[data-zacky-theme="light"] {
+  color-scheme:light;
+  --zx-bg:#edf1f5; --zx-shell:#f9fbfd; --zx-panel:#ffffff; --zx-hover:#e8eef5;
+  --zx-border:#cdd8e3; --zx-text:#1b293c; --zx-muted:#51647a; --zx-accent:#826235;
+  --zx-active:#e1eaf3; --zx-primary:#294b70; --zx-primary-ink:#ffffff;
+  --zx-green:#146a4e; --zx-red:#a83c46; --zx-amber:#8b5813; --zx-blue:#225990;
+  --zx-elevated:#f5f8fb; --zx-inset:#f1f5f9; --zx-track:#d9e3ed; --zx-shadow:0 5px 18px #2136500a;
+  --zx-grid:#dde5ee; --zx-accent-soft:#e7edf5; --zx-status-good:#e2f1e9; --zx-status-warn:#f8eedb; --zx-status-bad:#f9e6e7;
+}
+html[data-zacky-theme] {background:var(--zx-bg)!important;}
+html[data-zacky-theme] body {
+ background:var(--zx-bg)!important; color:var(--zx-text)!important;
+ font-family:var(--zx-font,Inter,"Segoe UI",Roboto,Arial,sans-serif)!important;
+}
+/* Work shell: explicitly cover each view, including Inicio. */
+html[data-zacky-theme] body > .container,
+html[data-zacky-theme] body .container > main,
+html[data-zacky-theme] body #appViews,
+html[data-zacky-theme] body #appViews > .view-content,
+html[data-zacky-theme] body #appViews > .view-content.active,
+html[data-zacky-theme] body #inicioView {
+ background:var(--zx-bg)!important; background-image:none!important; color:var(--zx-text)!important;
+ border-color:var(--zx-border)!important;
+}
+html[data-zacky-theme] body .container > main {box-shadow:none!important;}
+html[data-zacky-theme] body #appViews > .view-content {padding:clamp(16px,1.9vw,30px)!important;box-sizing:border-box!important;}
+html[data-zacky-theme] body #appViews > #dashboardView {padding:0!important;}
+/* A restrained command bar — no changes to display/hidden state. */
+html[data-zacky-theme] body > header:has(>.header-actions) {
+ background:var(--zx-shell)!important; border-bottom:1px solid var(--zx-border)!important;
+ box-shadow:0 2px 10px #00000012!important; padding:10px 18px!important; gap:9px!important;
+}
+html[data-zacky-theme] body > header:has(>.header-actions) > .logo {gap:11px!important;min-width:0!important;}
+html[data-zacky-theme] body > header:has(>.header-actions) > .logo span {
+ font:720 14px/1.2 var(--zx-font)!important;letter-spacing:-.02em;color:var(--zx-text)!important;
+}
+html[data-zacky-theme] body > header:has(>.header-actions) > .logo img {height:37px!important;max-width:48px!important;object-fit:contain!important;border-radius:4px;}
+html[data-zacky-theme] body > header:has(>.header-actions) .header-actions {gap:7px!important;}
+html[data-zacky-theme] body > header:has(>.header-actions) :is(.header-actions > button,#optimizar-ahora-btn,#boardUltimateBtn,#configButton) {
+ border:1px solid var(--zx-border)!important; background:var(--zx-shell)!important;
+ color:var(--zx-text)!important; border-radius:7px!important; font:600 12px/1.2 var(--zx-font)!important;
+ height:36px!important; min-height:36px!important; max-height:36px!important;
+ padding:7px 11px!important; box-shadow:none!important; text-transform:none!important;letter-spacing:0!important;
+}
+html[data-zacky-theme] body > header:has(>.header-actions) :is(.header-actions > button,#optimizar-ahora-btn,#boardUltimateBtn,#configButton):hover {background:var(--zx-hover)!important;border-color:var(--zx-muted)!important;}
+html[data-zacky-theme] body > header:has(>.header-actions) #newProjectBtn {background:var(--zx-primary)!important;color:var(--zx-primary-ink)!important;border-color:var(--zx-primary)!important;}
+html[data-zacky-theme] body > header:has(>.header-actions) #voiceAssistantButton.listening {color:var(--zx-green)!important;border-color:var(--zx-green)!important;}
+html[data-zacky-theme] body > header:has(>.header-actions) #configButton {width:38px!important;padding:0!important; margin:0!important;}
+html[data-zacky-theme] body > header:has(>.header-actions) #logoutBtn {color:var(--zx-muted)!important;}
+@media (min-width:1451px) {html[data-zacky-theme] body > header:has(>.header-actions) > .header-actions{flex:1 1 auto!important;justify-content:flex-end!important;}}
+/* Sidebar: quiet grouping, substantial clickable rows, aligned icons, no neon. */
+html[data-zacky-theme] body .container > aside {
+ background:var(--zx-shell)!important; color:var(--zx-text)!important; border-right:1px solid var(--zx-border)!important;
+ box-shadow:none!important; scrollbar-color:var(--zx-border) transparent; 
+}
+html[data-zacky-theme] body .container > aside > h3 {
+ margin:18px 15px 6px!important;padding:12px 0 2px!important; border:0!important;
+ border-top:1px solid var(--zx-border)!important;color:var(--zx-muted)!important;
+ font:700 10px/1.4 var(--zx-font)!important;text-transform:uppercase!important;letter-spacing:.105em!important;
+}
+html[data-zacky-theme] body .container > aside > h3:first-of-type {border-top:0!important;margin-top:8px!important;}
+html[data-zacky-theme] body .container > aside > ul:not(#projectList) {margin:0 8px!important;}
+html[data-zacky-theme] body .container > aside > ul:not(#projectList) > :is(li,#sCurveSidebarBtn),
+html[data-zacky-theme] body .container > aside > :is(#btnPlantillasSidebar,#executiveViewsBtn,#quantumV10Btn,#nexusRealSidebarBtn,#autoBlueSidebar,#storytellingSidebarBtn,#btn100Final,#helpSidebarButton,#exec-sidebar-btn,#zacky-project-toggle-rc19),
+html[data-zacky-theme] body .container > aside > ul.zacky-nav-list-rc17 > li > :is(#zackyAurumPilotBtn,#zackySalaEjecutivaBtn,#zackyOrganizationManagerBtn,#btnReportesSidebar,a),
+html[data-zacky-theme] body .container > aside > div:has(> #backupToLocal):has(> #restoreFromLocal) > :is(#backupToLocal,#restoreFromLocal) {
+ font:600 13px/1.35 var(--zx-font)!important; min-height:39px!important; height:auto!important; max-height:none!important;
+ border-radius:6px!important;gap:10px!important;padding:9px 11px!important;letter-spacing:0!important; color:var(--zx-text)!important;
+}
+html[data-zacky-theme] body .container > aside > ul:not(#projectList) > li:has(> :is(#zackyAurumPilotBtn,#zackySalaEjecutivaBtn,#zackyOrganizationManagerBtn,#btnReportesSidebar,a[data-texto-original],a[href="#"])) {padding:0!important;}
+html[data-zacky-theme] body .container > aside > ul:not(#projectList) > li.active {
+ background:var(--zx-active)!important;border:1px solid var(--zx-border)!important;border-left:3px solid var(--zx-accent)!important;
+ color:var(--zx-text)!important;font-weight:700!important;
+}
+html[data-zacky-theme] body .container > aside > ul:not(#projectList)>li.active i {color:var(--zx-accent)!important;}
+html[data-zacky-theme] body .container > aside :is(#zackySalaEjecutivaBtn span,#zackyAurumPilotBtn span,#zackyOrganizationManagerBtn span,#btnReportesSidebarText,#showInicioView span) {font-size:13px!important;font-weight:600!important;}
+html[data-zacky-theme] body .container > aside > div:has(> #backupToLocal) > p {color:var(--zx-muted)!important;}
+html[data-zacky-theme] body .container > aside #projectList {color:var(--zx-text)!important;}
+html[data-zacky-theme] body .container > aside #projectList > li.project-item {background:transparent!important;color:var(--zx-text)!important;border:1px solid transparent!important;box-shadow:none!important;}
+html[data-zacky-theme] body .container > aside #projectList > li.project-item.active {background:var(--zx-active)!important;border-color:var(--zx-border)!important;}
+html[data-zacky-theme] body .container > aside .methodology-section {background:var(--zx-panel)!important;border-color:var(--zx-border)!important;}
+html[data-zacky-theme] body .container > aside :is(.methodology-section h4,.methodology-section h3) {font:650 11px/1.5 var(--zx-font)!important;color:var(--zx-muted)!important;}
+html[data-zacky-theme] body .container > aside select {background:var(--zx-inset)!important;color:var(--zx-text)!important;border:1px solid var(--zx-border)!important;}
+/* Shared panels + neutral tables. Scope to the application, not authentication or export documents. */
+html[data-zacky-theme] body #appViews :is(.filter-bar,.dashboard-card,.report-container,.report-content,.card,.stat-card,.kpi-card,.chart-card,.time-allocation-table-container,.time-allocation-chart-container,.list-view,.gantt-container,.gantt-header,.calendar-container,.fc,.view-content > section,.statistics,.board-container,.reports-container,.profitability-container,.inicio-container,.gantt-view-container,.executive-dashboard) {
+ background:var(--zx-panel)!important; color:var(--zx-text)!important;border-color:var(--zx-border)!important;box-shadow:var(--zx-shadow)!important;
+}
+html[data-zacky-theme] body #appViews :is(.filter-bar,.dashboard-card,.report-container,.report-content,.chart-card,.time-allocation-table-container,.time-allocation-chart-container,.list-view,.gantt-header,.calendar-container) {border:1px solid var(--zx-border)!important;border-radius:10px!important;}
+html[data-zacky-theme] body #appViews :is(.filter-bar label,.filter-bar .label-text,.filter-bar label span,.filter-bar .label-colon, .task-assignee,.task-deadline,.date-content,.assignee-content) {color:var(--zx-muted)!important;text-shadow:none!important;}
+html[data-zacky-theme] body #appViews :is(.project-info h2,.list-view-header h2,.dashboard-header h2,.gantt-header h2,.project-info h2 span,.list-view-header h2 span,.dashboard-header h2 span) {
+ color:var(--zx-text)!important; font:720 clamp(23px,2.1vw,32px)/1.22 var(--zx-font)!important;letter-spacing:-.025em!important;
+ text-shadow:none!important;background:none!important;-webkit-text-fill-color:var(--zx-text)!important;
+}
+html[data-zacky-theme] body #appViews :is(.filter-bar input,.filter-bar select,.filter-bar option,.filter-bar textarea) {background:var(--zx-inset)!important;color:var(--zx-text)!important;border:1px solid var(--zx-border)!important;border-radius:6px!important;}
+html[data-zacky-theme] body #appViews :is(.filter-bar button,.action-buttons button,.gantt-filters button,.calendar-filters button) {background:var(--zx-panel)!important;color:var(--zx-text)!important;border:1px solid var(--zx-border)!important;border-radius:7px!important;box-shadow:none!important;text-shadow:none!important;}
+html[data-zacky-theme] body #appViews :is(#newTaskBtn,#exportDashboardPdfBtn) {background:var(--zx-primary)!important;color:var(--zx-primary-ink)!important;border-color:var(--zx-primary)!important;}
+html[data-zacky-theme] body #appViews :is(table,.task-list-table,.time-allocation-table) {color:var(--zx-text)!important;background:var(--zx-panel)!important;border-color:var(--zx-border)!important;border-collapse:collapse;}
+html[data-zacky-theme] body #appViews :is(table th,.gantt-row-header,.fc-col-header-cell) {color:var(--zx-muted)!important;background:var(--zx-elevated)!important;border-color:var(--zx-border)!important;font-weight:650!important;}
+html[data-zacky-theme] body #appViews :is(table td,.gantt-row,.fc-daygrid-day,.fc-timegrid-slot,.task-data-row,.task-name-cell,.date-cell,.status-cell,.assignee-cell,.priority-cell) {color:var(--zx-text)!important;background:var(--zx-panel)!important;border-color:var(--zx-border)!important;}
+html[data-zacky-theme] body #appViews :is(table tr:hover td,.gantt-row:hover,.fc-day-today) {background:var(--zx-hover)!important;}
+html[data-zacky-theme] body #appViews :is(.task-name-content,.fc-daygrid-day-number,.fc-col-header-cell-cushion) {color:var(--zx-text)!important;}
+/* Kanban: neutral columns and state colors in small accents, not entire blocks. */
+html[data-zacky-theme] body #boardView .kanban-board {background:transparent!important;border:0!important;}
+html[data-zacky-theme] body #boardView .column {background:var(--zx-inset)!important;border:1px solid var(--zx-border)!important;border-radius:11px!important;box-shadow:none!important;}
+html[data-zacky-theme] body #boardView .column h3 {background:transparent!important;color:var(--zx-text)!important;box-shadow:none!important;text-transform:none!important;}
+html[data-zacky-theme] body #boardView .task-card {background:var(--zx-panel)!important;border-top:1px solid var(--zx-border)!important;border-right:1px solid var(--zx-border)!important;border-bottom:1px solid var(--zx-border)!important;box-shadow:var(--zx-shadow)!important;border-radius:8px!important;}
+html[data-zacky-theme] body #boardView .task-title {font:650 14px/1.4 var(--zx-font)!important;color:var(--zx-text)!important;}
+html[data-zacky-theme] body #boardView .status-badge.status-pending {background:var(--zx-status-warn)!important;color:var(--zx-amber)!important;}
+html[data-zacky-theme] body #boardView .status-badge.status-inProgress {background:var(--zx-accent-soft)!important;color:var(--zx-blue)!important;}
+html[data-zacky-theme] body #boardView .status-badge.status-completed {background:var(--zx-status-good)!important;color:var(--zx-green)!important;}
+html[data-zacky-theme] body #boardView .status-badge.status-overdue {background:var(--zx-status-bad)!important;color:var(--zx-red)!important;}
+/* Executive dashboard: same metrics and charts, redesigned hierarchy and real theme variables. */
+html[data-zacky-theme] body #dashboardView #dashboardContentForExport {
+ --dv-ink:var(--zx-bg)!important;--dv-panel:var(--zx-panel)!important;--dv-line:var(--zx-border)!important;--dv-gold:var(--zx-accent)!important;
+ --dv-white:var(--zx-text)!important;--dv-muted:var(--zx-muted)!important;background:var(--zx-bg)!important;color:var(--zx-text)!important;
+ border:0!important;box-shadow:none!important;padding:clamp(16px,2vw,30px)!important;max-width:none!important;
+}
+html[data-zacky-theme] body #dashboardView #dashboardContentForExport > div:has(> div > #projectHealthStatus) {
+ background:var(--zx-panel)!important;border:1px solid var(--zx-border)!important;border-left:3px solid var(--zx-accent)!important;
+ border-radius:10px!important;box-shadow:var(--zx-shadow)!important;padding:20px 24px!important;
+}
+html[data-zacky-theme] body #dashboardView #dashboardContentForExport > div:has(> div > #projectHealthStatus) h2 {color:var(--zx-text)!important;font-size:clamp(24px,2.35vw,36px)!important;text-shadow:none!important;letter-spacing:-.025em!important;}
+html[data-zacky-theme] body #dashboardView #dashboardContentForExport > div:has(> div > #projectHealthStatus) p {color:var(--zx-muted)!important;}
+html[data-zacky-theme] body #dashboardView #dashboardContentForExport > :is(div:has(> div > #projectStartDate),div:has(> #remainingTimeDash)),
+html[data-zacky-theme] body #dashboardView #dashboardContentForExport > div:has(> div > #totalTasksMetric) > div,
+html[data-zacky-theme] body #dashboardView #dashboardContentForExport > div:has(> div > #totalProjectTimeDash) > div,
+html[data-zacky-theme] body #dashboardView #dashboardContentForExport #zackyDashboardDualProgressR1 > div {
+ background:var(--zx-panel)!important;border-color:var(--zx-border)!important;box-shadow:var(--zx-shadow)!important;border-radius:9px!important;color:var(--zx-text)!important;
+}
+html[data-zacky-theme] body #dashboardView #dashboardContentForExport .dv2-section-heading {color:var(--zx-muted)!important;font:700 12px/1.5 var(--zx-font)!important;letter-spacing:.07em!important;text-transform:uppercase!important;}
+html[data-zacky-theme] body #dashboardView #dashboardContentForExport #zackyDashboardEvmPanel {
+ --dv-line:var(--zx-border)!important;--dv-gold:var(--zx-accent)!important;--dv-white:var(--zx-text)!important;--dv-muted:var(--zx-muted)!important;
+ background:var(--zx-panel)!important;color:var(--zx-text)!important;border:1px solid var(--zx-border)!important;border-radius:11px!important;box-shadow:var(--zx-shadow)!important;
+}
+html[data-zacky-theme] body #dashboardView #zackyDashboardEvmPanel :is(.dv2-evm-primary,.dv2-evm-indices,.dv2-evm-projection)>div,
+html[data-zacky-theme] body #dashboardView #zackyDashboardEvmPanel :is(.dv2-evm-radar,.dv2-evm-critical,.dv2-evm-forecast),
+html[data-zacky-theme] body #dashboardView #zackyDashboardPerformanceCharts > div {
+ background:var(--zx-inset)!important;border:1px solid var(--zx-border)!important;border-radius:8px!important;box-shadow:none!important;color:var(--zx-text)!important;
+}
+html[data-zacky-theme] body #dashboardView #zackyDashboardEvmPanel .dv2-evm-primary > div:nth-child(1)>div:nth-child(2) {color:var(--zx-blue)!important;}
+html[data-zacky-theme] body #dashboardView #zackyDashboardEvmPanel .dv2-evm-primary > div:nth-child(2)>div:nth-child(2) {color:var(--zx-green)!important;}
+html[data-zacky-theme] body #dashboardView #zackyDashboardEvmPanel .dv2-evm-primary > div:nth-child(3)>div:nth-child(2) {color:var(--zx-red)!important;}
+html[data-zacky-theme] body #dashboardView #zackyDashboardEvmPanel .dv2-evm-primary > div:nth-child(4)>div:nth-child(2) {color:var(--zx-text)!important;}
+html[data-zacky-theme] body #dashboardView #zackyDashboardEvmPanel :is(.dv2-evm-indices,.dv2-evm-projection)>div>div:nth-child(2)[style*="#10b981"] {color:var(--zx-green)!important;}
+html[data-zacky-theme] body #dashboardView #zackyDashboardEvmPanel :is(.dv2-evm-indices,.dv2-evm-projection)>div>div:nth-child(2)[style*="#ef4444"] {color:var(--zx-red)!important;}
+html[data-zacky-theme] body #dashboardView #zackyDashboardEvmPanel :is(.dv2-evm-indices,.dv2-evm-projection)>div>div:nth-child(2)[style*="#8b5cf6"] {color:var(--zx-text)!important;}
+html[data-zacky-theme] body #dashboardView #dashboardContentForExport #projectHealthStatus[data-state="critical"] {color:var(--zx-red)!important;background:var(--zx-status-bad)!important;border-color:var(--zx-red)!important;}
+html[data-zacky-theme] body #dashboardView #dashboardContentForExport #projectHealthStatus[data-state="warning"] {color:var(--zx-amber)!important;background:var(--zx-status-warn)!important;border-color:var(--zx-amber)!important;}
+html[data-zacky-theme] body #dashboardView #dashboardContentForExport #projectHealthStatus[data-state="healthy"] {color:var(--zx-green)!important;background:var(--zx-status-good)!important;border-color:var(--zx-green)!important;}
+html[data-zacky-theme] body #dashboardView #zackyDashboardEvmPanel #execPanelUpdateBtn {background:var(--zx-elevated)!important;border:1px solid var(--zx-border)!important;color:var(--zx-text)!important;}
+html[data-zacky-theme] body #configMenu {background:var(--zx-panel)!important; color:var(--zx-text)!important;border:1px solid var(--zx-border)!important;box-shadow:0 12px 32px #00000026!important;min-width:236px!important;}
+html[data-zacky-theme] body #configMenu .zacky-theme-choice {color:var(--zx-text)!important;}
+html[data-zacky-theme] body #configMenu .zacky-theme-choice[aria-pressed="true"] {background:var(--zx-active)!important;border:1px solid var(--zx-border)!important;}
+html[data-zacky-theme] body #configMenu .zacky-theme-choice[aria-pressed="true"]::after {content:"✓";float:right;color:var(--zx-accent);font-weight:700;}
+html[data-zacky-theme] body :is(#appViews,.container>aside,#configMenu,header) :is(button,input,select,a,textarea):focus-visible {outline:2px solid var(--zx-accent)!important;outline-offset:2px!important;}
+/* Keep gated or hidden elements hidden. */
+html[data-zacky-theme] body .container > aside [hidden] {display:none!important;}
+
+/* Retain active navigation even where V2 has a higher-specificity neutral rule. */
+html[data-zacky-theme] body .container > aside > ul:not(#projectList) > :is(li,#sCurveSidebarBtn).active {background:var(--zx-active)!important;border:1px solid var(--zx-border)!important;border-left:3px solid var(--zx-accent)!important;color:var(--zx-text)!important;}
