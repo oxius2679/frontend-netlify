@@ -82,3 +82,51 @@
   window.addEventListener('resize',schedule,{passive:true});
   window.ZackyExecutiveVisuals=Object.freeze({drawPerformance,refreshCharts});
 })();
+
+/* V6: palette-only styling for the original Chart.js instances in named module roots.
+   No dataset, label text, arithmetic, visibility or authorization changes. */
+(function(){
+  'use strict';
+  const ids={
+    progressChart:'#mainAppContainer',statusChart:'#mainAppContainer',criticalChart:'#mainAppContainer',
+    nexusEfficiencyChart:'#nexusRealDashboard',nexusAvailabilityChart:'#nexusRealDashboard',
+    nexusProductivityChart:'#nexusRealDashboard',nexusDistributionChart:'#nexusRealDashboard',
+    nexusBurndownChart:'#nexusRealDashboard',workloadChart:'#nexusRealDashboard',
+    evmChartCanvas:'#dashboard-evm-premium'
+  };
+  const root=document.documentElement;
+  const color=k=>getComputedStyle(root).getPropertyValue('--zx-'+k).trim();
+  const isTarget=c=>c&&Object.prototype.hasOwnProperty.call(ids,c.id)&&c.closest(ids[c.id]);
+  let installed=null;
+  function paint(chart){
+    if(!isTarget(chart.canvas))return;
+    const ink=color('text'),muted=color('muted'),grid=color('grid'),panel=color('panel');
+    if(!ink||!grid)return;
+    const o=chart.options;
+    if(o.plugins?.legend?.labels)o.plugins.legend.labels.color=ink;
+    if(o.plugins?.title)o.plugins.title.color=ink;
+    if(o.plugins?.tooltip){Object.assign(o.plugins.tooltip,{backgroundColor:panel,titleColor:ink,bodyColor:ink,borderColor:grid,borderWidth:1});}
+    for(const scale of Object.values(o.scales||{})){
+      if(scale.ticks){scale.ticks.color=muted;scale.ticks.backdropColor=panel;}
+      if(scale.pointLabels)scale.pointLabels.color=muted;
+      if(scale.title)scale.title.color=muted;
+      if(scale.grid)scale.grid.color=grid;
+      if(scale.angleLines)scale.angleLines.color=grid;
+    }
+  }
+  const plugin={id:'zackyExecutiveModulePaletteV6',beforeUpdate:paint};
+  function refresh(){
+    const C=window.Chart;
+    if(!C||typeof C.register!=='function'||typeof C.getChart!=='function')return;
+    if(installed!==C){C.register(plugin);installed=C;}
+    for(const id of Object.keys(ids)){
+      const el=document.getElementById(id);
+      if(!isTarget(el))continue;
+      const chart=C.getChart(el);
+      if(chart){try{chart.update('none');}catch(e){console.warn('ZACKY module palette:',e);}}
+    }
+  }
+  document.addEventListener('DOMContentLoaded',refresh,{once:true});
+  window.addEventListener('load',refresh,{once:true});
+  document.addEventListener('zackyThemeChanged',refresh);
+})();
