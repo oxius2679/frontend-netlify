@@ -67,7 +67,7 @@
       if(toggle.parentElement!==aside||toggle.nextSibling!==projects)aside.insertBefore(toggle,projects);
       updateProjectToggle();
       // Preserve the original project views UL as the first navigation list. Unknown nodes remain in place.
-      const operationIds=['showBoardView','showGanttProView','showGanttView','showListView','showCalendarView','showTimeAllocationView','showDashboardView','showDashboard4DView','sCurveSidebarBtn','showProfitabilityView'];
+      const operationIds=['showDashboardView','showBoardView','showGanttProView','showGanttView','showListView','showCalendarView','showTimeAllocationView','showDashboard4DView','sCurveSidebarBtn','showProfitabilityView'];
       const operation=operationIds.map(node).filter(n=>n&&n.parentElement===daily);
       // Some Gantt builds use an anonymous LI with a data-texto-original link.
       const anonymousGantt=[...daily.children].filter(e=>e.tagName==='LI'&&!e.id&&[...e.querySelectorAll(':scope > a[data-texto-original]')].some(a=>/gantt/i.test(a.getAttribute('data-texto-original')||'')));
