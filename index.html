@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+<script src="zacky-appearance-v2.js?v=20261227"></script>
 <script>
 (function(){
   const OrigMO = window.MutationObserver;
@@ -1548,9 +1549,9 @@
       <span data-i18n="appName">Zacky Gantt Executive Pro</span>
     </div>
     <div class="header-actions">
-      <button id="toggleSidebarBtn" class="blue-btn" data-i18n="menu">☰ Menú</button>
-      <button id="newProjectBtn" class="blue-btn" data-i18n="newProject">+ Nuevo Proyecto</button>
-           <button id="voiceAssistantButton" class="blue-btn" title="Comando de voz" style="background:#9b59b6;" data-i18n="voiceCommand">🎤 Comando de Voz</button>
+      <button id="toggleSidebarBtn" class="blue-btn" data-i18n="menu">Menú</button>
+      <button id="newProjectBtn" class="blue-btn" data-i18n="newProject">Nuevo Proyecto</button>
+           <button id="voiceAssistantButton" class="blue-btn" title="Comando de voz" style="background:#9b59b6;" data-i18n="voiceCommand">Comando de Voz</button>
 
       <!-- OXI-04A: Acceso corporativo al asistente ejecutivo -->
             <button
@@ -1690,7 +1691,7 @@
           OXI Executive AI
       </button>
 
-      <button id="langToggleBtn" class="blue-btn lang-toggle" data-i18n="langToggle">🌐 ES/EN</button>
+      <button id="langToggleBtn" class="blue-btn lang-toggle" data-i18n="langToggle">ES/EN</button>
       <input type="file" id="backupUpload" accept=".json" style="display: none;">
       <button id="logoutBtn" class="blue-btn" style="background:#e74c3c;" data-i18n="logout">Cerrar Sesión</button>
     </div>
@@ -1700,8 +1701,8 @@
     <aside>
       <div style="padding: 15px; font-size: 0.9em; color: #777; border-top: 1px solid #eee; margin-top: 10px;">
         <p><small data-i18n="localBackup">Respaldo local</small></p>
-        <button id="backupToLocal" style="width: 100%; background: #007bff; color: white; border: none; padding: 8px; border-radius: 4px; cursor: pointer; font-size: 0.9em; margin-bottom: 5px;" data-i18n="downloadBackup">💾 Descargar Respaldo</button>
-        <button id="restoreFromLocal" style="width: 100%; background: #28a745; color: white; border: none; padding: 8px; border-radius: 4px; cursor: pointer; font-size: 0.9em;" data-i18n="uploadBackup">📂 Cargar desde archivo</button>
+        <button id="backupToLocal" style="width: 100%; background: #007bff; color: white; border: none; padding: 8px; border-radius: 4px; cursor: pointer; font-size: 0.9em; margin-bottom: 5px;" data-i18n="downloadBackup">Descargar Respaldo</button>
+        <button id="restoreFromLocal" style="width: 100%; background: #28a745; color: white; border: none; padding: 8px; border-radius: 4px; cursor: pointer; font-size: 0.9em;" data-i18n="uploadBackup">Cargar desde archivo</button>
       </div>
       <h3 data-i18n="projectViews">Vistas del Proyecto</h3>
       <ul>
@@ -2446,14 +2447,14 @@
    const translations = {
   es: {
     appName: "Zacky Gantt Executive Pro",
-    menu: "☰ Menú",
-    newProject: "+ Nuevo Proyecto",
-    voiceCommand: "🎤 Comando de Voz",
+    menu: "Menú",
+    newProject: "Nuevo Proyecto",
+    voiceCommand: "Comando de Voz",
     logout: "Cerrar Sesión",
-    langToggle: "🌐 ES/EN",
+    langToggle: "ES/EN",
     localBackup: "Respaldo local",
-    downloadBackup: "💾 Descargar Respaldo",
-    uploadBackup: "📂 Cargar desde archivo",
+    downloadBackup: "Descargar Respaldo",
+    uploadBackup: "Cargar desde archivo",
     projectViews: "Vistas del Proyecto",
     board: "Tablero",
     list: "Lista",
@@ -2558,7 +2559,7 @@
     saveTask: "Guardar Tarea",
     taskDetails: "Detalles de la Tarea",
     executiveReport: "Reporte Ejecutivo",
-    templates: "📋 Plantillas",
+    templates: "Plantillas",
     templatesTitle: "📋 Centro de Plantillas",
     templatesSubtitle: "plantillas profesionales",
     templatesCategory: "Categoría",
@@ -2989,14 +2990,14 @@ pmv_no_project: "No hay proyecto seleccionado",
   },
   en: {
     appName: "Zacky Gantt Executive Pro",
-    menu: "☰ Menu",
-    newProject: "+ New Project",
-    voiceCommand: "🎤 Voice Command",
+    menu: "Menu",
+    newProject: "New Project",
+    voiceCommand: "Voice Command",
     logout: "Logout",
-    langToggle: "🌐 EN/ES",
+    langToggle: "EN/ES",
     localBackup: "Local Backup",
-    downloadBackup: "💾 Download Backup",
-    uploadBackup: "📂 Upload from file",
+    downloadBackup: "Download Backup",
+    uploadBackup: "Upload from file",
     projectViews: "Project Views",
     board: "Board",
     list: "List",
@@ -3101,7 +3102,7 @@ pmv_no_project: "No hay proyecto seleccionado",
     saveTask: "Save Task",
     taskDetails: "Task Details",
     executiveReport: "Executive Report",
-    templates: "📋 Templates",
+    templates: "Templates",
     templatesTitle: "📋 Template Center",
     templatesSubtitle: "professional templates",
     templatesCategory: "Category",
@@ -3620,7 +3621,7 @@ window.setLanguage = function(lang) {
 
       const langBtn = document.getElementById('langToggleBtn');
       if (langBtn) {
-        langBtn.textContent = currentLang === 'es' ? '🌐 EN/ES' : '🌐 ES/EN';
+        langBtn.textContent = currentLang === 'es' ? 'EN/ES' : 'ES/EN';
       }
 
       localStorage.setItem('preferredLanguage', currentLang);
@@ -4661,7 +4662,7 @@ window.setLanguage = function(lang) {
         if (!btn) return;
         
         const lang = localStorage.getItem('preferredLanguage') || 'es';
-        btn.textContent = (lang === 'en') ? '📋 Templates' : '📋 Plantillas';
+        btn.textContent = (lang === 'en') ? 'Templates' : 'Plantillas';
         console.log('🔄 Botón actualizado:', btn.textContent);
     }
     
@@ -5642,7 +5643,7 @@ window.setLanguage = function(lang) {
             int_subtitulo: 'servicios activos | 125 integraciones',
             int_btn_cerrar: '✕ Cerrar',
             int_pie: '💡 Configura tus credenciales reales y activa cada servicio',
-            int_btn_sidebar: '🔌 Integraciones',
+            int_btn_sidebar: 'Integraciones',
             int_btn_sidebar_badge: '125',
             int_activado: 'ACTIVO',
             // Grupos traducidos al español
@@ -5663,7 +5664,7 @@ window.setLanguage = function(lang) {
             int_subtitulo: 'active services | 125 integrations',
             int_btn_cerrar: '✕ Close',
             int_pie: '💡 Configure your real credentials and activate each service',
-            int_btn_sidebar: '🔌 Integrations',
+            int_btn_sidebar: 'Integrations',
             int_btn_sidebar_badge: '125',
             int_activado: 'ACTIVE',
             // Grupos traducidos al inglés
@@ -28306,48 +28307,7 @@ console.log('✅ Formato VIP para AI Predictor con datos reales instalado');
 })();
 </script>
 <script>
-(function ajustarBotonesGrandes() {
-  function aplicarEstilos() {
-    const optimizar = document.getElementById('optimizar-ahora-btn');
-    if (optimizar) {
-      optimizar.style.padding = '6px 14px';
-      optimizar.style.fontSize = '13px';
-      optimizar.style.fontWeight = '600';
-      optimizar.style.borderRadius = '6px';
-      optimizar.style.whiteSpace = 'nowrap';
-    }
-
-    const pm = document.getElementById('boardUltimateBtn');
-    if (pm) {
-      pm.style.padding = '6px 14px';
-      pm.style.fontSize = '13px';
-      pm.style.fontWeight = '600';
-      pm.style.borderRadius = '6px';
-      pm.style.whiteSpace = 'nowrap';
-    }
-
-    const headerActions = document.querySelector('.header-actions');
-    if (headerActions) {
-      headerActions.style.flexWrap = 'nowrap';
-      headerActions.style.gap = '6px';
-    }
-  }
-
-  // Aplicar ahora
-  aplicarEstilos();
-
-  // Observar cambios en el DOM por si los botones son recreados
-  const observer = new MutationObserver(() => {
-    aplicarEstilos();
-  });
-
-  observer.observe(document.body, {
-    childList: true,
-    subtree: true
-  });
-
-  console.log('✅ Botones ajustados permanentemente (con observador).');
-})();
+/* Header sizing is CSS only (appearance v2). */
 </script>
 <!-- 🎙️ TRADUCCIÓN AGENTE 2: TRANSCRIPTOR IA -->
 <script>
@@ -28698,7 +28658,7 @@ console.log('📌 MutationObserver como respaldo');
         // Actualizar texto del botón si existe
         const btn = document.getElementById('langToggleBtn');
         if (btn) {
-            btn.textContent = idioma === 'es' ? '🌐 EN/ES' : '🌐 ES/EN';
+            btn.textContent = idioma === 'es' ? 'EN/ES' : 'ES/EN';
         }
         console.log(`✅ Idioma cambiado a: ${idioma.toUpperCase()}`);
     }
@@ -28748,7 +28708,7 @@ console.log('📌 MutationObserver como respaldo');
             cambiarIdioma(nuevo);
         });
         // Actualizar texto
-        clon.textContent = idiomaActual === 'es' ? '🌐 EN/ES' : '🌐 ES/EN';
+        clon.textContent = idiomaActual === 'es' ? 'EN/ES' : 'ES/EN';
         console.log('✅ Botón de idioma conectado');
     }
 
@@ -29014,7 +28974,7 @@ console.log('📌 MutationObserver como respaldo');
                 self.isListening = true;
                 if (voiceBtn) {
                     voiceBtn.style.background = '#e74c3c';
-                    voiceBtn.innerHTML = '🎤 Escuchando...';
+                    voiceBtn.innerHTML = 'Escuchando...';
                 }
                 if (window.SystemAssistant) {
                     const msg = translate('🎤 **Escuchando...** Habla ahora.');
@@ -29027,7 +28987,7 @@ console.log('📌 MutationObserver como respaldo');
                 const transcript = event.results[0][0].transcript;
                 if (voiceBtn) {
                     voiceBtn.style.background = '#9b59b6';
-                    voiceBtn.innerHTML = '🎤 Comando de Voz';
+                    voiceBtn.innerHTML = 'Comando de Voz';
                 }
                 self.isListening = false;
 
@@ -29049,7 +29009,7 @@ console.log('📌 MutationObserver como respaldo');
                 self.isListening = false;
                 if (voiceBtn) {
                     voiceBtn.style.background = '#9b59b6';
-                    voiceBtn.innerHTML = '🎤 Comando de Voz';
+                    voiceBtn.innerHTML = 'Comando de Voz';
                 }
                 let errorMsg = translate('❌ Error de reconocimiento de voz');
                 if (event.error === 'not-allowed') {
@@ -29067,7 +29027,7 @@ console.log('📌 MutationObserver como respaldo');
                 self.isListening = false;
                 if (voiceBtn) {
                     voiceBtn.style.background = '#9b59b6';
-                    voiceBtn.innerHTML = '🎤 Comando de Voz';
+                    voiceBtn.innerHTML = 'Comando de Voz';
                 }
             };
 
@@ -29473,7 +29433,7 @@ console.log('📌 MutationObserver como respaldo');
       // 3.4 Actualizar texto del botón toggle
       const toggleBtn = document.getElementById('langToggleBtn');
       if (toggleBtn) {
-        toggleBtn.textContent = lang === 'es' ? '🌐 ES/EN' : '🌐 EN/ES';
+        toggleBtn.textContent = lang === 'es' ? 'ES/EN' : 'EN/ES';
       }
 
       console.log(`✅ Traducción aplicada: ${lang.toUpperCase()}`);
@@ -29626,7 +29586,7 @@ console.log('📌 MutationObserver como respaldo');
         // Actualizar el texto del botón (mostrar el idioma destino)
         const toggleBtn = document.getElementById('langToggleBtn');
         if (toggleBtn) {
-            toggleBtn.textContent = eng ? '🌐 EN/ES' : '🌐 ES/EN';
+            toggleBtn.textContent = eng ? 'EN/ES' : 'ES/EN';
         }
     }
 
@@ -30771,7 +30731,7 @@ console.log('📌 MutationObserver como respaldo');
         es: {
             titulo_centro: 'Centro de Automatización Premium',
             subtitulo_centro: 'Gestiona reglas y monitorea ejecuciones',
-            btn_sidebar: '⚙️ Automatización Premium',
+            btn_sidebar: 'Automatización Premium',
             kpi_reglas_activas: 'Reglas Activas',
             kpi_ejecuciones: 'Ejecuciones',
             kpi_ahorro: 'Ahorro Estimado',
@@ -30859,7 +30819,7 @@ console.log('📌 MutationObserver como respaldo');
         en: {
             titulo_centro: 'Premium Automation Center',
             subtitulo_centro: 'Manage rules and monitor executions',
-            btn_sidebar: '⚙️ Premium Automation',
+            btn_sidebar: 'Premium Automation',
             kpi_reglas_activas: 'Active Rules',
             kpi_ejecuciones: 'Executions',
             kpi_ahorro: 'Estimated Savings',
@@ -31773,14 +31733,7 @@ console.log('📌 MutationObserver como respaldo');
         const btn = document.createElement('button');
         btn.id = 'autoBlueSidebar';
         btn.innerHTML = automationT('btn_sidebar');
-        btn.style.cssText = `
-            width: calc(100% - 24px) !important; background: linear-gradient(135deg, #2563eb, #1e40af) !important;
-            border: none !important; color: white !important; padding: 12px 16px !important;
-            border-radius: 12px !important; cursor: pointer !important; font-weight: 600 !important;
-            font-size: 14px !important; margin: 10px 12px !important; display: flex !important;
-            align-items: center !important; justify-content: center !important; gap: 8px !important;
-            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3) !important; transition: all 0.3s ease !important;
-        `;
+        btn.style.display = 'flex';
         btn.onmouseenter = () => btn.style.transform = 'translateY(-2px)';
         btn.onmouseleave = () => btn.style.transform = 'translateY(0)';
         btn.onclick = () => { if (typeof window.openAutomationCenter === 'function') window.openAutomationCenter(); };
@@ -34000,52 +33953,11 @@ console.log('📌 MutationObserver como respaldo');
     // --- Traducción ---
     function getMenuButtonText() {
         const lang = localStorage.getItem('preferredLanguage') || 'es';
-        return lang === 'en' ? '📈 S-Curve' : '📈 Curva S';
+        return lang === 'en' ? 'S-Curve' : 'Curva S';
     }
 
-    // --- Aplicar estilos completos (con !important) ---
-    function applyFullStyles(btn) {
-        const styles = {
-            width: 'calc(100% - 24px)',
-            background: 'linear-gradient(135deg, #fbbf24, #f59e0b)',
-            border: 'none',
-            color: 'white',
-            padding: '14px 20px',
-            height: '48px',
-            borderRadius: '10px',
-            cursor: 'pointer',
-            fontWeight: '600',
-            fontSize: '15px',
-            margin: '8px 12px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '10px',
-            transition: 'all 0.3s ease',
-            boxShadow: '0 4px 12px rgba(251, 191, 36, 0.4)',
-            letterSpacing: '0.5px',
-            border: '1px solid rgba(255, 255, 255, 0.2)',
-            transform: 'translateY(0)'
-        };
-        for (const [prop, value] of Object.entries(styles)) {
-            btn.style.setProperty(prop, value, 'important');
-        }
-
-        // Eventos hover (solo una vez)
-        if (!btn._hoverSet) {
-            btn.addEventListener('mouseenter', function() {
-                this.style.setProperty('transform', 'translateY(-2px)', 'important');
-                this.style.setProperty('box-shadow', '0 8px 20px rgba(251, 191, 36, 0.6)', 'important');
-                this.style.setProperty('background', 'linear-gradient(135deg, #fcd34d, #f59e0b)', 'important');
-            });
-            btn.addEventListener('mouseleave', function() {
-                this.style.setProperty('transform', 'translateY(0)', 'important');
-                this.style.setProperty('box-shadow', '0 4px 12px rgba(251, 191, 36, 0.4)', 'important');
-                this.style.setProperty('background', 'linear-gradient(135deg, #fbbf24, #f59e0b)', 'important');
-            });
-            btn._hoverSet = true;
-        }
-    }
+    // Appearance is controlled by one stylesheet. No repeated inline writes.
+    function applyFullStyles(btn) { /* CSS only */ }
 
     // --- Asegurar la existencia del botón ---
     function ensureButton() {
@@ -36112,6 +36024,7 @@ html body .container > aside > #zacky-project-toggle-rc19[aria-expanded="true"]:
 html body .container > aside > #zacky-project-toggle-rc19:focus-visible{outline:2px solid #a8c9f0!important;outline-offset:2px!important;}
 </style>
 <script src="zacky-sidebar-rc17.js?v=rc-omega-19"></script>
+<link rel="stylesheet" href="zacky-appearance-v2.css?v=20261227">
 </body>
 </html>
  
