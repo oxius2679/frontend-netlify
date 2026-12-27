@@ -1,6 +1,6 @@
 /* ZACKY EXECUTIVE V3 — one original enterprise palette. Presentation only.
    No permissions, sessions, events, project records, chart data or module logic. */
-html[data-zacky-theme="dark"] {
+:root[data-zacky-theme="dark"] {
   color-scheme:dark;
   --zx-bg:#101a27; --zx-shell:#101b29; --zx-panel:#172536; --zx-hover:#203247;
   --zx-border:#32465b; --zx-text:#edf1f7; --zx-muted:#aabbd0; --zx-accent:#e0c392;
@@ -9,7 +9,7 @@ html[data-zacky-theme="dark"] {
   --zx-elevated:#1b2b3d; --zx-inset:#142131; --zx-track:#34475b; --zx-shadow:0 6px 20px #00000018;
   --zx-grid:#2b3d51; --zx-accent-soft:#283b4e; --zx-status-good:#1f3a35; --zx-status-warn:#3d3228; --zx-status-bad:#3c292e;
 }
-html[data-zacky-theme="light"] {
+:root[data-zacky-theme="light"] {
   color-scheme:light;
   --zx-bg:#edf1f5; --zx-shell:#f9fbfd; --zx-panel:#ffffff; --zx-hover:#e8eef5;
   --zx-border:#cdd8e3; --zx-text:#1b293c; --zx-muted:#51647a; --zx-accent:#826235;
@@ -166,3 +166,6 @@ html[data-zacky-theme] body #configMenu .zacky-theme-choice[aria-pressed="true"]
 html[data-zacky-theme] body :is(#appViews,.container>aside,#configMenu,header) :is(button,input,select,a,textarea):focus-visible {outline:2px solid var(--zx-accent)!important;outline-offset:2px!important;}
 /* Keep gated or hidden elements hidden. */
 html[data-zacky-theme] body .container > aside [hidden] {display:none!important;}
+
+/* Retain active navigation even where V2 has a higher-specificity neutral rule. */
+html[data-zacky-theme] body .container > aside > ul:not(#projectList) > :is(li,#sCurveSidebarBtn).active {background:var(--zx-active)!important;border:1px solid var(--zx-border)!important;border-left:3px solid var(--zx-accent)!important;color:var(--zx-text)!important;}
