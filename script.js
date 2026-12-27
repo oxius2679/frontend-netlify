@@ -6843,37 +6843,10 @@ console.log('✅ Código de reporte ejecutivo cargado correctamente');
     
     const optimizarBtn = document.createElement('button');
     optimizarBtn.id = 'optimizar-ahora-btn';
-    optimizarBtn.innerHTML = '⚡ OPTIMIZAR AHORA';
+    optimizarBtn.textContent = 'OPTIMIZAR AHORA';
     optimizarBtn.title = 'Analizar proyecto y seleccionar qué optimizar';
-    optimizarBtn.style.cssText = `
-        background: linear-gradient(135deg, #2563EB, #1E40AF) !important;
-        color: white !important;
-        border: none !important;
-        border-radius: 50px !important;
-        padding: 12px 28px !important;
-        font-size: 16px !important;
-        font-weight: bold !important;
-        cursor: pointer !important;
-        transition: all 0.3s ease !important;
-        box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3) !important;
-        font-family: system-ui, 'Segoe UI', sans-serif !important;
-        letter-spacing: 0.5px !important;
-        display: inline-flex !important;
-        align-items: center !important;
-        justify-content: center !important;
-        gap: 8px !important;
-        margin-left: 10px !important;
-    `;
-    
-    optimizarBtn.onmouseenter = () => {
-        optimizarBtn.style.transform = 'translateY(-2px)';
-        optimizarBtn.style.boxShadow = '0 8px 20px rgba(37, 99, 235, 0.5)';
-    };
-    optimizarBtn.onmouseleave = () => {
-        optimizarBtn.style.transform = 'translateY(0)';
-        optimizarBtn.style.boxShadow = '0 4px 12px rgba(37, 99, 235, 0.3)';
-    };
-    
+    optimizarBtn.style.cssText = 'display:inline-flex;align-items:center;gap:7px;cursor:pointer';
+
     optimizarBtn.onclick = () => {
         mostrarPanel();
         setTimeout(agregarContadoresColumnas, 300);
@@ -11490,32 +11463,7 @@ function spawn() {
         btn.id = "boardUltimateBtn";
         btn.textContent = "PM Virtual";
         btn.title = "Abrir PM Virtual";
-        btn.style.cssText = `
-            position: static !important;
-            bottom: auto !important;
-            left: auto !important;
-            transform: none !important;
-            width: auto !important;
-            height: auto !important;
-            margin-left: 10px !important;
-            padding: 12px 28px !important;
-            border-radius: 50px !important;
-            background: linear-gradient(135deg, #2563EB, #1E40AF) !important;
-            color: white !important;
-            font-size: 16px !important;
-            font-weight: bold !important;
-            border: none !important;
-            cursor: pointer !important;
-            z-index: 99999999999999 !important;
-            display: flex !important;
-            align-items: center !important;
-            justify-content: center !important;
-            gap: 8px !important;
-            box-shadow: 0 8px 20px rgba(0,0,0,0.25) !important;
-            transition: all 0.3s ease !important;
-            font-family: system-ui, 'Segoe UI', sans-serif !important;
-            letter-spacing: 0.5px !important;
-        `;
+        btn.style.cssText = 'position:static;display:flex;align-items:center;gap:7px;cursor:pointer';
         btn.onclick = () => {
             console.log("✔ Botón Ultimate presionado");
             if (typeof abrirModalPM === "function") {

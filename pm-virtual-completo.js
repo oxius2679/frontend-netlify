@@ -26,32 +26,7 @@ function spawn() {
         btn.id = "boardUltimateBtn";
         btn.textContent = "PM Virtual";
         btn.title = "Abrir PM Virtual";
-        btn.style.cssText = `
-            position: static !important;
-            bottom: auto !important;
-            left: auto !important;
-            transform: none !important;
-            width: auto !important;
-            height: auto !important;
-            margin-left: 10px !important;
-            padding: 12px 28px !important;
-            border-radius: 50px !important;
-            background: linear-gradient(135deg, #2563EB, #1E40AF) !important;
-            color: white !important;
-            font-size: 16px !important;
-            font-weight: bold !important;
-            border: none !important;
-            cursor: pointer !important;
-            z-index: 99999999999999 !important;
-            display: flex !important;
-            align-items: center !important;
-            justify-content: center !important;
-            gap: 8px !important;
-            box-shadow: 0 8px 20px rgba(0,0,0,0.25) !important;
-            transition: all 0.3s ease !important;
-            font-family: system-ui, 'Segoe UI', sans-serif !important;
-            letter-spacing: 0.5px !important;
-        `;
+        btn.style.cssText = 'position:static;display:flex;align-items:center;gap:7px;cursor:pointer';
         btn.onclick = () => {
     console.log("✔ Botón Ultimate presionado");
     if (typeof window.abrirPanelCompleto === "function") {

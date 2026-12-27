@@ -4086,7 +4086,7 @@ window.setLanguage = function(lang) {
         if (!boton) return;
         
         const lang = localStorage.getItem('preferredLanguage') || 'es';
-        const texto = lang === 'en' ? '⚡ OPTIMIZE NOW' : '⚡ OPTIMIZAR AHORA';
+        const texto = lang === 'en' ? 'OPTIMIZE NOW' : 'OPTIMIZAR AHORA';
         boton.textContent = texto;
         
         console.log(`🔧 Botón "Optimizar" traducido a: "${texto}"`);
@@ -4133,7 +4133,7 @@ window.setLanguage = function(lang) {
         const lang = localStorage.getItem('preferredLanguage') || 'es';
         // PM Virtual se mantiene igual en ambos idiomas (es una marca)
         // Pero si quieres cambiarlo a "Virtual PM" en inglés, descomenta la línea de abajo
-        const texto = lang === 'en' ? '📊 Virtual PM' : '📊 PM Virtual';
+        const texto = lang === 'en' ? 'Virtual PM' : 'PM Virtual';
         boton.textContent = texto;
         
         console.log(`🔧 Botón "PM Virtual" traducido a: "${texto}"`);
