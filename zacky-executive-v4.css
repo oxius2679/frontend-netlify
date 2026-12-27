@@ -1,0 +1,139 @@
+/* ZACKY Executive IV — semantic tokens and actual view components. */
+:root[data-zacky-theme="light"] {
+ --zx-teal:#076b73; --zx-status-progress:#dceff0; --zx-chart-pending:#b77c22; --zx-chart-progress:#16868e; --zx-chart-completed:#278663; --zx-chart-overdue:#c14e58;
+}
+:root[data-zacky-theme="dark"] {
+ --zx-teal:#83d5dc; --zx-status-progress:#173b42; --zx-chart-pending:#e1b45e; --zx-chart-progress:#57c0c9; --zx-chart-completed:#70cda0; --zx-chart-overdue:#ec8791;
+}
+html[data-zacky-theme] body #zackySidebarRoot {padding-inline:10px!important;}
+html[data-zacky-theme] body #zackySidebarRoot > ul:not(#projectList) {margin-inline:0!important;padding:0!important;}
+html[data-zacky-theme] body #zackySidebarRoot :is(ul:not(#projectList)>li,#btnPlantillasSidebar,#executiveViewsBtn,#quantumV10Btn,#nexusRealSidebarBtn,#autoBlueSidebar,#storytellingSidebarBtn,#btn100Final,#helpSidebarButton,#exec-sidebar-btn,#zacky-project-toggle-rc19) {
+ width:100%!important; box-sizing:border-box!important; margin:2px 0!important; min-height:40px!important;
+ justify-content:flex-start!important; text-align:left!important; border:1px solid transparent!important; border-radius:7px!important;
+ color:var(--zx-text)!important; text-shadow:none!important; -webkit-text-fill-color:var(--zx-text)!important; box-shadow:none!important; background:transparent!important;
+}
+html[data-zacky-theme] body #zackySidebarRoot :is(ul:not(#projectList)>li.active,ul:not(#projectList)>li[aria-current="page"],ul:not(#projectList)>li:hover,#executiveViewsBtn:hover,#btnPlantillasSidebar:hover,#quantumV10Btn:hover,#btn100Final:hover) {
+ background:var(--zx-active)!important;border-color:var(--zx-border)!important;
+}
+html[data-zacky-theme] body #zackySidebarRoot ul:not(#projectList)>li.active {border-left:3px solid var(--zx-accent)!important;}
+html[data-zacky-theme] body #zackySidebarRoot :is(ul:not(#projectList)>li > a,ul:not(#projectList)>li > button,#zackyOrganizationManagerNav > #zackyOrganizationManagerBtn,#zackySalaEjecutivaBtn,#zackyAurumPilotBtn,#btnReportesSidebar) {
+ width:100%!important;max-width:none!important;box-sizing:border-box!important;min-height:40px!important;justify-content:flex-start!important;text-align:left!important;
+ padding:8px 10px!important;margin:0!important;gap:10px!important;background:transparent!important;box-shadow:none!important;color:var(--zx-text)!important;
+}
+html[data-zacky-theme] body #zackySidebarRoot :is(ul:not(#projectList)>li,#executiveViewsBtn,#quantumV10Btn,#zacky-project-toggle-rc19,#exec-sidebar-btn,#projectList) :is(span,a,b,strong,small,div):not([class*="badge"]):not([class*="count"]):not([class*="pill"]):not([class*="icon"]) {
+ color:var(--zx-text)!important; -webkit-text-fill-color:var(--zx-text)!important; text-shadow:none!important; background-image:none!important;
+ text-align:left!important; letter-spacing:0!important;
+}
+html[data-zacky-theme] body #zackySidebarRoot :is(ul:not(#projectList)>li,#executiveViewsBtn,#quantumV10Btn,#exec-sidebar-btn,#btnPlantillasSidebar) :is(i,svg,[class*="icon"]) {
+ color:var(--zx-muted)!important; -webkit-text-fill-color:var(--zx-muted)!important; flex-shrink:0!important; text-shadow:none!important;
+}
+html[data-zacky-theme] body #zackySidebarRoot :is(ul:not(#projectList)>li,#executiveViewsBtn) > i {width:18px!important;min-width:18px!important;margin:0!important;text-align:center!important;}
+html[data-zacky-theme] body #zackySidebarRoot :is(#zackyAurumPilotBtn,#zackyOrganizationManagerBtn,#zackySalaEjecutivaBtn) span {color:var(--zx-text)!important;text-align:left!important;text-shadow:none!important;-webkit-text-fill-color:var(--zx-text)!important;}
+html[data-zacky-theme] body #zackySidebarRoot :is(.project-item,#projectList,#zacky-project-toggle-rc19) {color:var(--zx-text)!important;-webkit-text-fill-color:var(--zx-text)!important;}
+/* No colored rectangular backgrounds behind plain names or labels. */
+html[data-zacky-theme] body #appViews :is(.task-name-content,.assignee-content,.date-content,.label-text,.label-colon,.filter-group,.filter-group label,.filter-bar label) {
+ background:transparent!important;background-image:none!important;box-shadow:none!important;text-shadow:none!important;filter:none!important;
+ color:var(--zx-text)!important;-webkit-text-fill-color:var(--zx-text)!important;
+}
+html[data-zacky-theme] body #appViews .filter-group {border-color:transparent!important;}
+html[data-zacky-theme] body #appViews :is(.filter-group label,.filter-bar label) {color:var(--zx-muted)!important;-webkit-text-fill-color:var(--zx-muted)!important;}
+/* Original semantic meanings: amber / teal / green / red; low / medium / high. */
+html[data-zacky-theme] body #appViews :is(.status-pill,.status-badge,.status-flag,.priority-pill,.priority-badge) {
+ background-image:none!important;box-shadow:none!important;text-shadow:none!important;border:1px solid currentColor!important;
+ -webkit-text-fill-color:currentColor!important;font-weight:650!important;
+}
+html[data-zacky-theme] body #appViews :is(.status-pill,.status-badge,.status-flag).status-pending,
+html[data-zacky-theme] body #appViews :is(.priority-pill,.priority-badge):is(.priority-media,.priority-medium) {background:var(--zx-status-warn)!important;color:var(--zx-amber)!important;}
+html[data-zacky-theme] body #appViews :is(.status-pill,.status-badge,.status-flag).status-inProgress {background:var(--zx-status-progress)!important;color:var(--zx-teal)!important;}
+html[data-zacky-theme] body #appViews :is(.status-pill,.status-badge,.status-flag).status-completed,
+html[data-zacky-theme] body #appViews :is(.priority-pill,.priority-badge):is(.priority-baja,.priority-low) {background:var(--zx-status-good)!important;color:var(--zx-green)!important;}
+html[data-zacky-theme] body #appViews :is(.status-pill,.status-badge,.status-flag).status-overdue,
+html[data-zacky-theme] body #appViews :is(.priority-pill,.priority-badge):is(.priority-alta,.priority-high,.priority-urgent,.priority-urgente) {background:var(--zx-status-bad)!important;color:var(--zx-red)!important;}
+/* Dashboard instances (real DOM, not generic cards). */
+html[data-zacky-theme] body #dashboardView #dashboardContentForExport :is(#totalProjectTimeDash,#totalEstimatedDash,#totalLoggedDash,#totalTasksMetric) {color:var(--zx-text)!important;-webkit-text-fill-color:var(--zx-text)!important;text-shadow:none!important;}
+html[data-zacky-theme] body #dashboardView #dashboardContentForExport :is(#completedTasksMetric,#remainingTimeDash) {color:var(--zx-green)!important;-webkit-text-fill-color:var(--zx-green)!important;}
+html[data-zacky-theme] body #dashboardView #dashboardContentForExport #inProgressTasksMetric {color:var(--zx-teal)!important;-webkit-text-fill-color:var(--zx-teal)!important;}
+html[data-zacky-theme] body #dashboardView #dashboardContentForExport :is(#pendingTasksMetric,#budgetConsumption) {color:var(--zx-amber)!important;-webkit-text-fill-color:var(--zx-amber)!important;}
+html[data-zacky-theme] body #dashboardView #dashboardContentForExport #overdueTasksMetric {color:var(--zx-red)!important;-webkit-text-fill-color:var(--zx-red)!important;}
+html[data-zacky-theme] body #dashboardView #dashboardContentForExport > div:has(> div > #totalProjectTimeDash) > div > :first-child {color:var(--zx-muted)!important;-webkit-text-fill-color:var(--zx-muted)!important;}
+html[data-zacky-theme] body #dashboardView #dashboardContentForExport #zackyDashboardPerformanceCharts > div,
+html[data-zacky-theme] body #dashboardView #dashboardContentForExport > div:has(#timeTrackingChart),
+html[data-zacky-theme] body #dashboardView #dashboardContentForExport :is(.dv2-evm-radar,.dv2-evm-forecast,.dv2-evm-critical) {
+ background:var(--zx-panel)!important;border:1px solid var(--zx-border)!important;box-shadow:var(--zx-shadow)!important;
+ color:var(--zx-text)!important;backdrop-filter:none!important;
+}
+html[data-zacky-theme] body #dashboardView #dashboardContentForExport :is(h2,h3,h4) {
+ color:var(--zx-text)!important;-webkit-text-fill-color:var(--zx-text)!important;text-shadow:none!important;background-image:none!important;
+}
+html[data-zacky-theme] body #dashboardView #dashboardContentForExport :is(#zackyDashboardPerformanceCharts,.dv2-evm-forecast) [style*="color: #94a3b8"],
+html[data-zacky-theme] body #dashboardView #dashboardContentForExport :is(#zackyDashboardPerformanceCharts,.dv2-evm-forecast) [style*="color:#94a3b8"] {color:var(--zx-muted)!important;-webkit-text-fill-color:var(--zx-muted)!important;}
+html[data-zacky-theme] body #dashboardView #dashboardContentForExport :is(.dv2-evm-forecast,.dv2-evm-critical) :is([style*="#fca5a5"],[style*="#ef4444"]) {color:var(--zx-red)!important;-webkit-text-fill-color:var(--zx-red)!important;}
+html[data-zacky-theme] body #dashboardView #dashboardContentForExport .dv2-radar-frame {width:100%!important;max-width:none!important;height:302px!important;aspect-ratio:auto!important;}
+html[data-zacky-theme] body #dashboardView #dashboardContentForExport :is(#execRadarCanvas,#tasksDistributionChart,#burndownChartDashboard,#timeTrackingChart) {background:transparent!important;box-shadow:none!important;border:none!important;}
+/* The separately rendered 4D command-center template. */
+html[data-zacky-theme] body #inicioView #zackyAi4dAppearanceRoot {background:var(--zx-bg)!important;color:var(--zx-text)!important;padding:clamp(16px,2.1vw,36px)!important;}
+html[data-zacky-theme] body #inicioView #zackyAi4dAppearanceRoot :is(.vip-fade,.vip-hover-card,.vip-hover-agent) {
+ background:var(--zx-panel)!important;border:1px solid var(--zx-border)!important;border-radius:12px!important;box-shadow:var(--zx-shadow)!important;color:var(--zx-text)!important;animation:none!important;
+}
+html[data-zacky-theme] body #inicioView #zackyAi4dAppearanceRoot :is(h1,h2,h3,h4) {background:transparent!important;color:var(--zx-text)!important;-webkit-text-fill-color:var(--zx-text)!important;text-shadow:none!important;font-family:var(--zx-font)!important;letter-spacing:-.025em!important;}
+html[data-zacky-theme] body #inicioView #zackyAi4dAppearanceRoot h1 {font-size:clamp(28px,3vw,44px)!important;}
+html[data-zacky-theme] body #inicioView #zackyAi4dAppearanceRoot :is(p,[style*="color:#94a3b8"],[style*="color:rgba(148,163,184"]) {color:var(--zx-muted)!important;-webkit-text-fill-color:var(--zx-muted)!important;}
+html[data-zacky-theme] body #inicioView #zackyAi4dAppearanceRoot :is([style*="color:#ffffff"],[style*="color:#fff;"]) {color:var(--zx-text)!important;-webkit-text-fill-color:var(--zx-text)!important;}
+html[data-zacky-theme] body #inicioView #zackyAi4dAppearanceRoot :is([style*="color:#d4af37"],[style*="color:#f4e4a6"]) {color:var(--zx-accent)!important;-webkit-text-fill-color:var(--zx-accent)!important;}
+html[data-zacky-theme] body #inicioView #zackyAi4dAppearanceRoot .vip-input {background:var(--zx-inset)!important;color:var(--zx-text)!important;-webkit-text-fill-color:var(--zx-text)!important;border:1px solid var(--zx-border)!important;box-shadow:none!important;}
+html[data-zacky-theme] body #inicioView #zackyAi4dAppearanceRoot :is(.vip-btn-ghost,.vip-btn-gold) {background:var(--zx-panel)!important;color:var(--zx-text)!important;-webkit-text-fill-color:var(--zx-text)!important;border:1px solid var(--zx-border)!important;box-shadow:none!important;text-shadow:none!important;letter-spacing:.02em!important;}
+html[data-zacky-theme] body #inicioView #zackyAi4dAppearanceRoot .vip-btn-gold {background:var(--zx-primary)!important;color:var(--zx-primary-ink)!important;-webkit-text-fill-color:var(--zx-primary-ink)!important;}
+html[data-zacky-theme] body #inicioView #zackyAi4dAppearanceRoot .vip-btn-ghost:hover {background:var(--zx-hover)!important;}
+html[data-zacky-theme] body #inicioView #zackyAi4dAppearanceRoot :is(.zx-ai-section-icon,.vip-agent-icon) {background:var(--zx-inset)!important;color:var(--zx-accent)!important;box-shadow:none!important;border:1px solid var(--zx-border)!important;}
+html[data-zacky-theme] body #inicioView #zackyAi4dAppearanceRoot [style*="pointer-events:none"][style*="radial-gradient"]{background:none!important;}
+/* Premium Gantt is an independent overlay, outside #appViews. */
+html[data-zacky-theme] body #premiumExecutiveGantt {background:var(--zx-bg)!important;color:var(--zx-text)!important;border-color:var(--zx-border)!important;box-shadow:var(--zx-shadow)!important;border-radius:12px!important;scrollbar-color:var(--zx-border) var(--zx-bg);}
+html[data-zacky-theme] body #premiumExecutiveGantt :is(.zx-gantt-header,.zx-gantt-side,.zx-gantt-workspace,.zx-gantt-timeline,.zx-gantt-timeline-label,#premiumTasksContainer) {background:var(--zx-panel)!important;color:var(--zx-text)!important;border-color:var(--zx-border)!important;box-shadow:none!important;}
+html[data-zacky-theme] body #premiumExecutiveGantt .zx-gantt-header {padding:14px 18px!important;gap:12px!important;}
+html[data-zacky-theme] body #premiumExecutiveGantt :is(.premium-btn,.active-btn) {background:var(--zx-panel)!important;color:var(--zx-text)!important;-webkit-text-fill-color:var(--zx-text)!important;border:1px solid var(--zx-border)!important;box-shadow:none!important;text-shadow:none!important;border-radius:7px!important;}
+html[data-zacky-theme] body #premiumExecutiveGantt .premium-btn:hover {background:var(--zx-hover)!important;}
+html[data-zacky-theme] body #premiumExecutiveGantt .kpi-card {background:var(--zx-inset)!important;border:1px solid var(--zx-border)!important;box-shadow:none!important;}
+html[data-zacky-theme] body #premiumExecutiveGantt :is(h1,h2,h3,h4,[style*="color: white"],[style*="color:white"],[style*="color: #f1f5f9"]):not(.zx-gantt-bar):not(.zx-gantt-number):not(.zx-gantt-today) {color:var(--zx-text)!important;text-shadow:none!important;-webkit-text-fill-color:var(--zx-text)!important;}
+html[data-zacky-theme] body #premiumExecutiveGantt :is([style*="color: #95a5a6"],[style*="color: #94a3b8"],[style*="color: #cbd5e1"],[style*="color: #7f8c8d"]) {color:var(--zx-muted)!important;-webkit-text-fill-color:var(--zx-muted)!important;}
+html[data-zacky-theme] body #premiumExecutiveGantt .zx-gantt-date {border-color:var(--zx-grid)!important;color:var(--zx-text)!important;}
+html[data-zacky-theme] body #premiumExecutiveGantt .premium-task {background:var(--zx-panel)!important;border-color:var(--zx-border)!important;border-radius:5px!important;box-shadow:none!important;outline:none!important;}
+html[data-zacky-theme] body #premiumExecutiveGantt .premium-task.ruta-critica-v3,
+html[data-zacky-theme] body #premiumExecutiveGantt .premium-task:has(.critica-badge-permanente,.critica-automatica-total,.zx-gantt-critical) {
+ background:var(--zx-status-bad)!important;border-left:3px solid var(--zx-red)!important;outline:none!important;
+}
+html[data-zacky-theme] body #premiumExecutiveGantt .zx-gantt-task-label {background:var(--zx-panel)!important;box-shadow:2px 0 0 var(--zx-border)!important;border-radius:0!important;}
+html[data-zacky-theme] body #premiumExecutiveGantt .zx-gantt-lane {background:transparent!important;}
+html[data-zacky-theme] body #premiumExecutiveGantt .zx-gantt-track {background:var(--zx-inset)!important;border-radius:4px!important;}
+html[data-zacky-theme] body #premiumExecutiveGantt .zx-gantt-bar {box-shadow:inset 0 1px 0 #ffffff35!important;border-radius:5px!important;color:#102332!important;-webkit-text-fill-color:#102332!important;}
+html[data-zacky-theme] body #premiumExecutiveGantt :is(.zx-gantt-critical,.critica-badge-permanente,.critica-automatica-total) {background:var(--zx-status-bad)!important;color:var(--zx-red)!important;-webkit-text-fill-color:var(--zx-red)!important;border:1px solid var(--zx-red)!important;box-shadow:none!important;}
+html[data-zacky-theme] body #premiumExecutiveGantt #ganttProgressValue {color:var(--zx-green)!important;}
+html[data-zacky-theme] body #premiumExecutiveGantt .zx-gantt-today {background:var(--zx-status-good)!important;color:var(--zx-green)!important;-webkit-text-fill-color:var(--zx-green)!important;}
+html[data-zacky-theme] body #appViews .priority-badge.baja {background:var(--zx-status-good)!important;color:var(--zx-green)!important;}
+html[data-zacky-theme] body #appViews .priority-badge.media {background:var(--zx-status-warn)!important;color:var(--zx-amber)!important;}
+html[data-zacky-theme] body #appViews .priority-badge.alta {background:var(--zx-status-bad)!important;color:var(--zx-red)!important;}
+html[data-zacky-theme] body #dashboardView #dashboardContentForExport > div:has(> div > #totalTasksMetric) > div > :last-child {color:var(--zx-muted)!important;-webkit-text-fill-color:var(--zx-muted)!important;}
+html[data-zacky-theme] body #dashboardView #dashboardContentForExport :is(#zackyDashboardEvmPanel,#zackyDashboardPerformanceCharts) [style*="color: #94a3b8"] {color:var(--zx-muted)!important;-webkit-text-fill-color:var(--zx-muted)!important;}
+html[data-zacky-theme] body #dashboardView #dashboardContentForExport #zackyDashboardEvmPanel :is(.dv2-evm-primary,.dv2-evm-indices,.dv2-evm-projection)>div>div:nth-child(2) { -webkit-text-fill-color:currentColor!important; text-shadow:none!important;}
+/* Row geometry: one consistent icon/label baseline even for formerly special buttons. */
+html[data-zacky-theme] body #zackySidebarRoot > h3.zacky-nav-family-rc17 {margin:17px 9px 5px!important;padding:11px 0 3px!important;}
+html[data-zacky-theme] body #zackySidebarRoot > :is(#executiveViewsBtn,#zacky-project-toggle-rc19,#quantumV10Btn,#nexusRealSidebarBtn,#autoBlueSidebar,#storytellingSidebarBtn,#btn100Final,#helpSidebarButton,#exec-sidebar-btn) {max-width:100%!important;left:auto!important;right:auto!important;min-height:40px!important;height:auto!important;max-height:none!important;padding:9px 10px!important;}
+html[data-zacky-theme] body #zackySidebarRoot > ul.zacky-nav-list-rc17 > li {max-width:100%!important;min-width:0!important;}
+html[data-zacky-theme] body #zackySidebarRoot > ul.zacky-nav-list-rc17 > li:is(#zackyAurumPilotNav,#zackySalaEjecutivaNav,#showInicioView,#btnReportesSidebarContainer,#zackyOrganizationManagerNav) {padding:0!important;min-height:40px!important;max-height:none!important;height:auto!important;}
+html[data-zacky-theme] body #zackySidebarRoot :is(#zackyAurumPilotNav,#zackySalaEjecutivaNav,#zackyOrganizationManagerNav) > button > i {position:static!important;transform:none!important;flex:0 0 18px!important;width:18px!important;margin:0!important;}
+html[data-zacky-theme] body #zackySidebarRoot :is(#zackyAurumPilotNav,#zackySalaEjecutivaNav,#zackyOrganizationManagerNav) > button > span {padding:0!important;margin:0!important;width:auto!important;flex:1!important;line-height:1.35!important;font:600 13px/1.35 var(--zx-font)!important;}
+html[data-zacky-theme] body #zackySidebarRoot #zacky-project-toggle-rc19 .zacky-project-count-rc19 {color:var(--zx-muted)!important;background:var(--zx-hover)!important;}
+html[data-zacky-theme] body #zackySidebarRoot #zacky-project-toggle-rc19::after {color:var(--zx-muted)!important;}
+html[data-zacky-theme] body #zackySidebarRoot :is(#quantumV10Btn,#nexusRealSidebarBtn,#exec-sidebar-btn) {text-align:left!important;align-items:center!important;}
+html[data-zacky-theme] body #zackySidebarRoot #quantumV10Btn[data-omega-sidebar="1"] > [data-omega-sidebar-label] {text-align:left!important;font-size:12px!important;font-weight:600!important;color:var(--zx-text)!important;}
+html[data-zacky-theme] body #zackySidebarRoot #nexusRealSidebarBtn > div {width:100%!important;justify-content:flex-start!important;margin:0!important;padding:0!important;}
+html[data-zacky-theme] body #zackySidebarRoot :is(#zackyOrganizationManagerNav,#zackySalaEjecutivaNav) > button {height:auto!important;max-height:none!important;min-height:40px!important;}
+html[data-zacky-theme] body #zackySidebarRoot #sCurveSidebarBtn {width:100%!important;max-width:100%!important;margin:2px 0!important;box-shadow:none!important;text-align:left!important;justify-content:flex-start!important;}
+html[data-zacky-theme] body #zackySidebarRoot [hidden] {display:none!important;}
+/* Keep the actual status hues prominent, using WCAG-legible inks. */
+html[data-zacky-theme] body #appViews :is(.status-pill,.status-badge,.status-flag).status-pending,
+html[data-zacky-theme] body #appViews :is(.priority-pill,.priority-badge):is(.priority-media,.priority-medium,.media) {background:#edb84c!important;color:#302108!important;}
+html[data-zacky-theme] body #appViews :is(.status-pill,.status-badge,.status-flag).status-inProgress {background:#087981!important;color:#fff!important;}
+html[data-zacky-theme] body #appViews :is(.status-pill,.status-badge,.status-flag).status-completed,
+html[data-zacky-theme] body #appViews :is(.priority-pill,.priority-badge):is(.priority-baja,.priority-low,.baja) {background:#207e59!important;color:#fff!important;}
+html[data-zacky-theme] body #appViews :is(.status-pill,.status-badge,.status-flag).status-overdue,
+html[data-zacky-theme] body #appViews :is(.priority-pill,.priority-badge):is(.priority-alta,.priority-high,.priority-urgent,.priority-urgente,.alta) {background:#b64049!important;color:#fff!important;}

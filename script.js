@@ -4469,6 +4469,7 @@ const GA_MEASUREMENT_ID = 'G-6H6L9TF1KE'; // ← PEGA AQUÍ TU ID REAL (ej: G-XX
 
     // ---- Dibujar radar (con tooltips) ----
     function drawRadar(canvasId, data) {
+        if (window.ZackyExecutiveVisuals) { window.ZackyExecutiveVisuals.drawPerformance(canvasId, data); return; }
         const canvas = document.getElementById(canvasId);
         if (!canvas) return;
         if (typeof canvas._tooltipCleanup === 'function') canvas._tooltipCleanup();
@@ -26560,6 +26561,7 @@ function renderDashboard(container) {
       ctx.font = '14px sans-serif';
       ctx.fillText(t.noData, 20, 50);
     }
+    window.ZackyExecutiveVisuals?.refreshCharts();
   };
   updateTimeTracking();
 
@@ -26606,6 +26608,7 @@ function renderDashboard(container) {
           options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display:true, position:'bottom', labels:{color:'#e2e8f0'} } }, scales:{y:{beginAtZero:true, ticks:{color:'#cbd5e1'},grid:{color:'rgba(148,163,184,.15)'},title:{display:true,text:es?'Horas restantes':'Remaining hours',color:'#cbd5e1'}},x:{ticks:{color:'#cbd5e1'},grid:{color:'rgba(148,163,184,.15)'},title:{display:true,text:es?'Semanas':'Weeks',color:'#cbd5e1'}}} }
         });
       }
+      window.ZackyExecutiveVisuals?.refreshCharts();
       console.log('Gráficos creados correctamente');
     } catch (error) {
       console.error('Error al crear gráficos:', error);
@@ -35412,7 +35415,7 @@ function createCompleteGanttForCurrentProject() {
   
   container.innerHTML = `
     <!-- HEADER CON TODOS LOS BOTONES ACTIVOS -->
-    <div style="
+    <div class="zx-gantt-header" style="
       background: linear-gradient(90deg, #0a0a1a, #1a1a3a);
       padding: 25px 35px;
       border-bottom: 1px solid rgba(52, 152, 219, 0.3);
@@ -35580,7 +35583,7 @@ function createCompleteGanttForCurrentProject() {
     <!-- CONTENT CON MENÚ LATERAL COMPLETO Y COLUMNA FIJA -->
     <div style="flex: 1; display: flex; overflow: hidden;">
       <!-- SIDEBAR COMPLETO CON TODAS LAS FUNCIONALIDADES -->
-      <div style="
+      <div class="zx-gantt-side" style="
         width: 320px;
         background: linear-gradient(180deg, #0a0a1a, #121230);
         border-right: 1px solid rgba(255, 255, 255, 0.1);
@@ -35864,7 +35867,7 @@ function createCompleteGanttForCurrentProject() {
       </div>
       
       <!-- MAIN AREA CON SCROLL HORIZONTAL SOLO EN LAS FECHAS -->
-      <div style="
+      <div class="zx-gantt-workspace" style="
         flex: 1;
         display: flex;
         flex-direction: column;
@@ -35872,7 +35875,7 @@ function createCompleteGanttForCurrentProject() {
         background: linear-gradient(180deg, rgba(10, 10, 26, 0.9), rgba(18, 18, 48, 0.95));
       ">
         <!-- TIMELINE HEADER FIJA CON SCROLL HORIZONTAL -->
-        <div style="
+        <div class="zx-gantt-timeline" style="
           display: flex;
           background: rgba(255, 255, 255, 0.05);
           border-radius: 12px 12px 0 0;
@@ -35884,7 +35887,7 @@ function createCompleteGanttForCurrentProject() {
           margin: 0;
         ">
           <!-- COLUMNA FIJA DE TÍTULO -->
-          <div style="
+          <div class="zx-gantt-timeline-label" style="
             width: 480px;
             padding: 10px 20px;
             color: white;
@@ -35920,7 +35923,7 @@ const padding = '10px 4px';
 
               
               return `
-                <div style="
+                <div class="zx-gantt-date" style="
                   flex: 0 0 ${PX_POR_DIA}px;
                   text-align: center;
                   padding: ${padding};
@@ -35976,7 +35979,7 @@ const padding = '10px 4px';
               " onclick="showPremiumTaskDetails('${task.id}')">
                 
                 <!-- COLUMNA FIJA CON INFORMACIÓN DE TAREA -->
-<div style="
+<div class="zx-gantt-task-label" style="
 width: 480px;
   padding: 0 16px;
   position: absolute;
@@ -35990,7 +35993,7 @@ width: 480px;
 ">
   <div style="display: flex; align-items: center; gap: 12px; width: 100%; min-width: 0;">
     <!-- NÚMERO -->
-    <div style="
+    <div class="zx-gantt-number" style="
       width: 36px;
       height: 36px;
       background: ${task.color};
@@ -36029,7 +36032,7 @@ width: 480px;
           ${task.name}
         </div>
         ${task.critical ? `
-          <span style="
+          <span class="zx-gantt-critical" style="
             color: #ff6b6b;
             font-size: 9.5px;
             font-weight: 700;
@@ -36080,14 +36083,14 @@ width: 480px;
 </div>
                 
                 <!-- ÁREA DE BARRAS GANTT CON SCROLL HORIZONTAL -->
-                <div style="
+                <div class="zx-gantt-lane" style="
                   flex: 1;
                   height: 40px;
                   position: relative;
                   min-width: ${ANCHO_TOTAL}px;
                 ">
                   <!-- BACKGROUND -->
-                  <div style="
+                  <div class="zx-gantt-track" style="
                     position: absolute;
                     left: 0;
                     right: 0;
@@ -36097,9 +36100,9 @@ width: 480px;
                   "></div>
                   
                   <!-- MAIN BAR -->
-                  <div style="
+                  <div class="zx-gantt-bar" style="
                     position: absolute;
-                    left: ${(task.startDay + DIAS_PASADO) * PX_POR_DIA}px;  // ✅ +90 días de offset
+                    left: ${(task.startDay + DIAS_PASADO) * PX_POR_DIA}px;
                     width: ${task.duration * PX_POR_DIA}px;
                     height: 100%;
                     background: linear-gradient(90deg, ${task.color}99, ${task.color});
@@ -36436,8 +36439,8 @@ setTimeout(() => {
       
       if (isCurrentlyCritical) {
         // ES CRÍTICA - pintar de rojo
-        row.style.backgroundColor = '#ff0000';
-        row.style.border = '3px solid #ff0000';
+        row.style.backgroundColor = 'var(--zx-status-bad)';
+        row.style.border = '1px solid var(--zx-border)'; row.style.borderLeft = '3px solid var(--zx-red)';
         row.style.position = 'relative';
         
         if (!badge) {
@@ -45596,6 +45599,7 @@ function renderDashboardCharts() {
 }
                 });
 
+                window.ZackyExecutiveVisuals?.refreshCharts();
                 console.log('✅ Burndown del Dashboard renderizado.');
             }
         }
@@ -81225,8 +81229,8 @@ setInterval(function() {
         
         if (tarea && tarea.critical === true) {
             // Pintar de rojo
-            row.style.backgroundColor = '#ff0000';
-            row.style.border = '3px solid #ff0000';
+            row.style.backgroundColor = 'var(--zx-status-bad)';
+            row.style.border = '1px solid var(--zx-border)'; row.style.borderLeft = '3px solid var(--zx-red)';
             row.style.position = 'relative';
             
             // Agregar badge si no tiene
