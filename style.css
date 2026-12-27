@@ -16364,3 +16364,365 @@ aside:has(> ul > #showListView) > .methodology-section > #methodologySelector {
   margin-left: 0 !important;
   margin-right: 0 !important;
 }
+
+
+/* ZACKY DASHBOARD EXECUTIVE VIP R1 — 2026-12-27
+   Presentación exclusivamente del Dashboard básico dinámico.
+   Mantiene IDs, traducciones, gráficos, cálculos, PDF y controles originales.
+   No altera la vista Dashboard 4D ni otras vistas. */
+#dashboardView #dashboardContentForExport {
+  --dv-ink: #0a111d;
+  --dv-panel: #111e30;
+  --dv-line: #2a3a50;
+  --dv-gold: #e6c785;
+  --dv-white: #f2f5fa;
+  --dv-muted: #aab9cc;
+  background: linear-gradient(155deg,#111e30 0%,#0a111d 42%,#0b1422 100%) !important;
+  color: var(--dv-white) !important;
+  padding: clamp(16px,2.4vw,36px) !important;
+  border: 1px solid #29384b;
+  border-radius: 20px;
+  min-height: 100vh;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif !important;
+  font-variant-numeric: tabular-nums;
+}
+#dashboardView #dashboardContentForExport > :is(div,section) {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+#dashboardView #dashboardContentForExport > div:has(> div > #projectHealthStatus) {
+  background: linear-gradient(110deg,#17283c,#132033 72%,#151f2c) !important;
+  border: 1px solid #40506a !important;
+  border-left: 4px solid var(--dv-gold) !important;
+  border-radius: 14px !important;
+  padding: 26px 28px !important;
+  margin-bottom: 14px !important;
+  box-shadow: 0 10px 24px #02071144 !important;
+  gap: 18px !important;
+  backdrop-filter: none !important;
+}
+#dashboardView #dashboardContentForExport > div:has(> div > #projectHealthStatus) > div {
+  min-width: 0;
+}
+#dashboardView #dashboardContentForExport > div:has(> div > #projectHealthStatus) > div:first-child {
+  flex: 1 1 290px;
+}
+#dashboardView #dashboardContentForExport > div:has(> div > #projectHealthStatus) h2 {
+  font-size: clamp(24px, 2.5vw, 36px) !important;
+  color: var(--dv-white) !important;
+  background: none !important;
+  -webkit-text-fill-color: var(--dv-white) !important;
+  font-weight: 720 !important;
+  letter-spacing: -.035em;
+  line-height: 1.18;
+  overflow-wrap: anywhere;
+}
+#dashboardView #dashboardContentForExport > div:has(> div > #projectHealthStatus) p {
+  color: var(--dv-gold) !important;
+  font-size: 13px !important;
+  letter-spacing: .03em;
+  margin-top: 9px !important;
+}
+#dashboardView #dashboardContentForExport > div:has(> div > #projectHealthStatus) > div:has(> #projectHealthStatus) {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 9px !important;
+}
+#dashboardView #dashboardContentForExport :is(#projectHealthStatus,#modeIndicator,#exportDashboardPdfBtn) {
+  border-radius: 8px !important;
+  padding: 9px 13px !important;
+  font-size: 12px !important;
+  line-height: 1.35 !important;
+  min-height: 37px;
+  box-sizing: border-box;
+  letter-spacing: .01em;
+  white-space: normal;
+  box-shadow: none !important;
+}
+#dashboardView #dashboardContentForExport #projectHealthStatus {border-width: 1px !important;}
+#dashboardView #dashboardContentForExport #modeIndicator {
+  background: #243248 !important;
+  border: 1px solid #3c4f68 !important;
+  color: #e3eaf5 !important;
+}
+#dashboardView #dashboardContentForExport #exportDashboardPdfBtn {
+  background: linear-gradient(115deg,#f0d7a2,#d6b571) !important;
+  color: #171d28 !important;
+  border: 1px solid #eed39b !important;
+  font-weight: 750 !important;
+}
+#dashboardView #dashboardContentForExport #exportDashboardPdfBtn:hover {filter: brightness(1.09);}
+#dashboardView #dashboardContentForExport #exportDashboardPdfBtn:focus-visible {outline: 2px solid #fff; outline-offset: 3px;}
+/* Periodo: una banda compacta, sin modificar los selectores de traducción. */
+#dashboardView #dashboardContentForExport > div:has(> div > #projectStartDate) {
+  background: #101b2c !important;
+  border: 1px solid var(--dv-line) !important;
+  border-radius: 10px !important;
+  padding: 14px 20px !important;
+  margin-bottom: 22px !important;
+  gap: 10px 28px !important;
+  flex-wrap: wrap;
+  align-items: center;
+  backdrop-filter: none !important;
+  font-size: 13px;
+}
+#dashboardView #dashboardContentForExport > div:has(> div > #projectStartDate) strong {
+  color: var(--dv-white) !important;
+  font-weight: 650;
+}
+#dashboardView #dashboardContentForExport > div:has(> div > #projectStartDate) span {
+  color: var(--dv-muted) !important;
+}
+/* Indicadores principales: escaneables, sin efecto neón. */
+#dashboardView #dashboardContentForExport > div:has(> div > #totalTasksMetric) {
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,145px),1fr)) !important;
+  gap: 12px !important;
+  margin-bottom: 20px !important;
+}
+#dashboardView #dashboardContentForExport > div:has(> div > #totalTasksMetric) > div {
+  --dv-accent: #8cb8f0;
+  background: linear-gradient(160deg,#17263b,#111e30) !important;
+  border: 1px solid var(--dv-line) !important;
+  border-top: 3px solid var(--dv-accent) !important;
+  border-radius: 12px !important;
+  padding: 18px 17px 16px !important;
+  text-align: left !important;
+  box-shadow: 0 4px 12px #0207112e !important;
+  backdrop-filter: none !important;
+  min-width: 0;
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  gap: 8px;
+}
+#dashboardView #dashboardContentForExport > div:has(> div > #totalTasksMetric) > div:has(> #completedTasksMetric) {--dv-accent:#7ad5aa;}
+#dashboardView #dashboardContentForExport > div:has(> div > #totalTasksMetric) > div:has(> #inProgressTasksMetric) {--dv-accent:#53c8d3;}
+#dashboardView #dashboardContentForExport > div:has(> div > #totalTasksMetric) > div:has(> #pendingTasksMetric) {--dv-accent:#e2bf69;}
+#dashboardView #dashboardContentForExport > div:has(> div > #totalTasksMetric) > div:has(> #overdueTasksMetric) {--dv-accent:#fa8b90;}
+#dashboardView #dashboardContentForExport > div:has(> div > #totalTasksMetric) > div:has(> #budgetConsumption) {
+  --dv-accent:#e6c785;
+  background: linear-gradient(150deg,#2c2a29,#162334) !important;
+}
+#dashboardView #dashboardContentForExport > div:has(> div > #totalTasksMetric) > div > div:last-child {
+  color: var(--dv-muted) !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  line-height: 1.35;
+}
+#dashboardView #dashboardContentForExport > div:has(> div > #totalTasksMetric) > div > div:first-child {
+  font-size: clamp(28px,3vw,40px) !important;
+  line-height: 1.1;
+  letter-spacing: -.04em;
+  font-weight: 720 !important;
+  color: var(--dv-accent) !important;
+  background: transparent !important;
+  border: 0 !important;
+  padding: 0 !important;
+  transform: none !important;
+  box-shadow: none !important;
+}
+/* Doble avance, control de horas y gráficos. */
+#dashboardView #dashboardContentForExport #zackyDashboardDualProgressR1 {
+  gap: 12px !important;
+  margin: 0 0 20px !important;
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,260px),1fr)) !important;
+}
+#dashboardView #dashboardContentForExport #zackyDashboardDualProgressR1 > div,
+#dashboardView #dashboardContentForExport > div:has(> div > #totalProjectTimeDash) > div,
+#dashboardView #dashboardContentForExport #zackyDashboardPerformanceCharts > div,
+#dashboardView #dashboardContentForExport > div:has(#timeTrackingTableBody) {
+  background: linear-gradient(160deg,#142338,#111e30) !important;
+  border: 1px solid var(--dv-line) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 4px 12px #02071126 !important;
+  backdrop-filter: none !important;
+  min-width: 0;
+  box-sizing: border-box;
+}
+#dashboardView #dashboardContentForExport #zackyDashboardDualProgressR1 > div {
+  padding: 20px 22px !important;
+}
+#dashboardView #dashboardContentForExport #zackyDashboardDualProgressR1 > div > div:first-child {
+  color: var(--dv-gold) !important;
+  font-weight: 650 !important;
+  font-size: 13px !important;
+}
+#dashboardView #dashboardContentForExport #zackyDashboardDualProgressR1 strong {
+  font-size: 34px !important;
+  letter-spacing: -.035em;
+  line-height: 1;
+}
+#dashboardView #dashboardContentForExport #zackyDashboardDualProgressR1 > div > div:nth-child(3) {
+  background: #2a3a50 !important;
+  height: 7px !important;
+}
+#dashboardView #dashboardContentForExport > div:has(> div > #totalProjectTimeDash) {
+  grid-template-columns: repeat(3,minmax(0,1fr)) !important;
+  gap: 12px !important;
+  margin-bottom: 20px !important;
+}
+#dashboardView #dashboardContentForExport > div:has(> div > #totalProjectTimeDash) > div {
+  padding: 16px 20px !important;
+}
+#dashboardView #dashboardContentForExport > div:has(> div > #totalProjectTimeDash) > div:has(#remainingTimeDash) {
+  grid-column: 1 / -1 !important;
+}
+#dashboardView #dashboardContentForExport :is(#totalProjectTimeDash,#totalEstimatedDash,#totalLoggedDash,#remainingTimeDash) {
+  color: inherit;
+  font-weight: 720 !important;
+  letter-spacing: -.025em;
+  background: transparent !important;
+  border: 0 !important;
+  transform: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+#dashboardView #dashboardContentForExport :is(#totalProjectTimeDash,#totalEstimatedDash,#totalLoggedDash) {
+  font-size: clamp(23px,2.6vw,32px) !important;
+  line-height: 1.3;
+}
+#dashboardView #dashboardContentForExport #zackyDashboardPerformanceCharts {
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,300px),1fr)) !important;
+  gap: 12px !important;
+  margin: 0 0 20px !important;
+}
+#dashboardView #dashboardContentForExport #zackyDashboardPerformanceCharts > div {padding: 20px !important;}
+#dashboardView #dashboardContentForExport #zackyDashboardPerformanceCharts h3,
+#dashboardView #dashboardContentForExport > div:has(#timeTrackingTableBody) > h3 {
+  color: var(--dv-gold) !important;
+  text-align: left !important;
+  font-size: 15px !important;
+  font-weight: 680 !important;
+  border-bottom: 1px solid var(--dv-line) !important;
+  padding-bottom: 12px !important;
+  margin: 0 0 16px !important;
+}
+#dashboardView #dashboardContentForExport #zackyDashboardPerformanceCharts #tasksDistributionChart {
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+#dashboardView #dashboardContentForExport > div:has(#timeTrackingTableBody) {padding: 22px !important;}
+#dashboardView #dashboardContentForExport > div:has(#timeTrackingTableBody) table {
+  font-size: 13px;
+  min-width: 570px;
+}
+#dashboardView #dashboardContentForExport > div:has(#timeTrackingTableBody) thead {
+  background: #1b2b40;
+}
+#dashboardView #dashboardContentForExport > div:has(#timeTrackingTableBody) th {
+  color: #c4cfdf !important;
+  font-size: 11px !important;
+  letter-spacing: .055em !important;
+  text-align: left;
+}
+#dashboardView #dashboardContentForExport #timeTrackingTableBody tr:nth-child(even) {background:#162338;}
+#dashboardView #dashboardContentForExport #timeTrackingTableBody td {padding: 12px 16px !important;}
+@media (max-width: 680px) {
+  #dashboardView #dashboardContentForExport {padding: 12px !important; border-radius: 12px;}
+  #dashboardView #dashboardContentForExport > div:has(> div > #projectHealthStatus) {padding: 18px !important;}
+  #dashboardView #dashboardContentForExport > div:has(> div > #totalTasksMetric) {
+    grid-template-columns: repeat(2,minmax(0,1fr)) !important;
+  }
+  #dashboardView #dashboardContentForExport > div:has(> div > #totalTasksMetric) > div {padding: 13px !important;}
+  #dashboardView #dashboardContentForExport > div:has(> div > #totalProjectTimeDash) {
+    grid-template-columns: minmax(0,1fr) !important;
+  }
+  #dashboardView #dashboardContentForExport #zackyDashboardPerformanceCharts > div,
+  #dashboardView #dashboardContentForExport > div:has(#timeTrackingTableBody) {padding: 14px !important;}
+}
+@media (prefers-reduced-motion: reduce) {
+  #dashboardView #dashboardContentForExport * {transition: none !important;}
+}
+
+/* Compatibilidad con plantilla estática y actualizaciones parciales del Dashboard.
+   :not(:has(...)) evita aplicar estas reglas a la plantilla dinámica. */
+#dashboardView:not(:has(> #dashboardContentForExport)) {
+  --dv-ink:#0a111d; --dv-panel:#111e30; --dv-line:#2a3a50;
+  --dv-gold:#e6c785; --dv-white:#f2f5fa; --dv-muted:#aab9cc;
+  background: linear-gradient(155deg,#111e30,#0a111d 42%,#0b1422) !important;
+  color:var(--dv-white) !important;
+  padding:clamp(12px,2.4vw,36px) !important;
+  border-radius:20px;
+  min-width:0;
+  box-sizing:border-box;
+  font-variant-numeric:tabular-nums;
+}
+#dashboardView:not(:has(> #dashboardContentForExport)) :is(.dashboard-header,.dashboard-card,.actions-panel) {
+  background:linear-gradient(160deg,#17263b,#111e30) !important;
+  border:1px solid var(--dv-line) !important;
+  border-radius:12px !important;
+  box-shadow:0 4px 12px #02071144 !important;
+  color:var(--dv-white) !important;
+  min-width:0;
+  box-sizing:border-box;
+}
+#dashboardView:not(:has(> #dashboardContentForExport)) .dashboard-header {
+  padding:24px !important;
+  border-left:4px solid var(--dv-gold) !important;
+  gap:16px !important;
+  flex-wrap:wrap;
+}
+#dashboardView:not(:has(> #dashboardContentForExport)) #projectNameDashboard {
+  color:var(--dv-white) !important;
+  background:none !important;
+  -webkit-text-fill-color:var(--dv-white) !important;
+  font-size:clamp(24px,2.5vw,36px) !important;
+  line-height:1.2;
+  overflow-wrap:anywhere;
+}
+#dashboardView:not(:has(> #dashboardContentForExport)) :is(#dashboardTitle,.dashboard-card h3,.actions-header h3) {
+  color:var(--dv-gold) !important;
+  -webkit-text-fill-color:var(--dv-gold) !important;
+  background:none !important;
+  font-size:15px !important;
+  font-weight:680 !important;
+}
+#dashboardView:not(:has(> #dashboardContentForExport)) :is(.dashboard-card,.actions-panel) {padding:20px !important;}
+#dashboardView:not(:has(> #dashboardContentForExport)) :is(.dashboard-grid-row,.dashboard-row,.dashboard-footer) {
+  gap:12px !important;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr)) !important;
+}
+#dashboardView:not(:has(> #dashboardContentForExport)) :is(.progress-metric,.time-metric,.metric-card) {
+  background:#18273b !important;
+  border:1px solid #35465c !important;
+  border-radius:9px !important;
+  box-shadow:none !important;
+  transform:none !important;
+  min-width:0;
+}
+#dashboardView:not(:has(> #dashboardContentForExport)) :is(.metric-value,.time-value) {
+  background:none !important;
+  border:0 !important;
+  box-shadow:none !important;
+  transform:none !important;
+  color:var(--dv-white) !important;
+  -webkit-text-fill-color:var(--dv-white) !important;
+  font-size:clamp(22px,2.5vw,32px) !important;
+  font-weight:720 !important;
+  letter-spacing:-.03em;
+}
+#dashboardView:not(:has(> #dashboardContentForExport)) :is(.metric-label,.time-label,.project-status,.mode-help-text) {
+  color:var(--dv-muted) !important;
+}
+#dashboardView:not(:has(> #dashboardContentForExport)) #tasksDistributionChart {
+  padding:0 !important; border:0 !important; background:transparent !important; box-shadow:none !important; transform:none !important;
+}
+#dashboardView:not(:has(> #dashboardContentForExport)) :is(#applyTimeTrackingFilters,#addRiskBtn,#addActionBtn) {
+  background:#e6c785 !important; color:#192130 !important; border:1px solid #eed39b !important; border-radius:8px !important; font-weight:700 !important;
+}
+#dashboardView:not(:has(> #dashboardContentForExport)) :is(#applyTimeTrackingFilters,#addRiskBtn,#addActionBtn):focus-visible {
+  outline:2px solid #fff; outline-offset:3px;
+}
+@media (max-width:680px) {
+  #dashboardView:not(:has(> #dashboardContentForExport)) :is(.dashboard-grid-row,.dashboard-row,.dashboard-footer) {display:grid !important; grid-template-columns:minmax(0,1fr) !important;}
+  #dashboardView:not(:has(> #dashboardContentForExport)) .dashboard-card {padding:14px !important;}
+  #dashboardView:not(:has(> #dashboardContentForExport)) .time-tracking-table-container {overflow-x:auto;}
+}
+
