@@ -25362,7 +25362,7 @@ abrirVentanaDocumento(html, `Transferencia_${proyecto.name}`);
  * VPI PLATINUM MASTER v21.0 - FINAL EXECUTIVE (VERSIÓN FINAL CORREGIDA)
  */
 function renderScrum(container) {
-  container.setAttribute('style', `background:#020617!important; color:#f8fafc!important; font-family:'Inter',sans-serif!important; width:100%!important; min-height:100%!important; overflow:visible!important; padding:0!important; margin:0!important; display:block!important; position:relative!important;`);
+  container.setAttribute('style', `background:var(--zx-bg,#020617)!important; color:var(--zx-text,#f8fafc)!important; font-family:'Inter',sans-serif!important; width:100%!important; min-height:100%!important; overflow:visible!important; padding:var(--zx-v8-pm-padding,0)!important; margin:0!important; display:block!important; position:relative!important;`);
 
   const storageKey = 'vpi_master_v21_final';
   let scrumData = JSON.parse(localStorage.getItem(storageKey)) || { requirements: [], sprintsHistory: [] };
