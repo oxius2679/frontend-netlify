@@ -16726,3 +16726,198 @@ aside:has(> ul > #showListView) > .methodology-section > #methodologySelector {
   #dashboardView:not(:has(> #dashboardContentForExport)) .time-tracking-table-container {overflow-x:auto;}
 }
 
+
+/* ZACKY DASHBOARD EXECUTIVE VIP R2 — 2026-12-27
+   Scoped to plain #dashboardView. Source metrics, permissions and events preserved. */
+#dashboardView #dashboardContentForExport {
+  --dv-ink:#0c1421; --dv-panel:#152337; --dv-line:#33455d; --dv-gold:#e9cc94;
+  --dv-white:#f4f6fb; --dv-muted:#bdc9d8;
+  width:100%; max-width:1920px !important; margin:0 auto;
+  background:linear-gradient(145deg,#121f30 0%,#0d1624 50%,#0e1828 100%) !important;
+  padding:clamp(18px,2.1vw,36px) !important;
+  font-size:15px !important; line-height:1.45; font-weight:400;
+}
+/* Project identity, concise status, action buttons */
+#dashboardView #dashboardContentForExport > div:has(> div > #projectHealthStatus) {
+  border-radius:15px !important; padding:24px 28px !important;
+  background:linear-gradient(115deg,#203149 0%,#152337 72%,#142030) !important;
+  margin-bottom:12px !important;
+}
+#dashboardView #dashboardContentForExport > div:has(> div > #projectHealthStatus) h2 {
+  font-size:clamp(27px,2.5vw,39px) !important; line-height:1.12; font-weight:750 !important;
+  letter-spacing:-.03em; overflow-wrap:anywhere;
+}
+#dashboardView #dashboardContentForExport > div:has(> div > #projectHealthStatus) p {font-size:15px !important; font-weight:500; margin-top:10px !important;}
+#dashboardView #dashboardContentForExport :is(#projectHealthStatus,#modeIndicator,#exportDashboardPdfBtn) {
+  padding:12px 16px !important; font-size:14px !important; line-height:1.35 !important;
+  min-height:46px; border-radius:9px !important; letter-spacing:0 !important;
+}
+#dashboardView #dashboardContentForExport #projectHealthStatus {
+  display:flex !important; flex-direction:column; gap:3px; align-items:flex-start;
+  box-shadow:none !important; min-width:138px; max-width:270px; margin:0 !important;
+}
+#dashboardView #projectHealthStatus[data-state="critical"] {color:#fa9196 !important; background:#392630 !important; border:1px solid #ac5867 !important;}
+#dashboardView #projectHealthStatus[data-state="warning"] {color:#e8c47e !important; background:#352e25 !important; border:1px solid #8e7646 !important;}
+#dashboardView #projectHealthStatus[data-state="healthy"] {color:#83d9b2 !important; background:#183831 !important; border:1px solid #437967 !important;}
+#dashboardView #projectHealthStatus[data-state="neutral"] {color:#bdc9d8 !important; background:#233248 !important; border:1px solid #51637c !important;}
+#dashboardView #projectHealthStatus[data-state] > .status-badge {
+  color:inherit !important; background:transparent !important; padding:0 !important; border:0 !important;
+  font-weight:750 !important; font-size:15px !important; line-height:1.3 !important; box-shadow:none !important;
+  text-transform:none !important; letter-spacing:0 !important; min-width:0 !important;
+  white-space:normal !important; text-align:left !important;
+}
+#dashboardView #projectHealthStatus .dv2-status-detail {color:inherit; font-size:12px; font-weight:550; line-height:1.35;}
+#dashboardView #dashboardContentForExport > div:has(> div > #projectStartDate) {
+  padding:12px 18px !important; font-size:14px !important; gap:10px 24px !important;
+  margin-bottom:22px !important; border-radius:10px !important;
+}
+#dashboardView #dashboardContentForExport > .dv2-section-heading {
+  color:#e7edf7 !important; font-size:18px !important; font-weight:690 !important;
+  line-height:1.3; letter-spacing:-.01em; margin:0 0 11px !important; padding:0 !important;
+  border:0 !important; background:none !important; -webkit-text-fill-color:#e7edf7 !important;
+}
+/* Visual hierarchy on the main metrics; avoid stretched empty tiles. */
+#dashboardView #dashboardContentForExport > div:has(> div > #totalTasksMetric) {
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr)) !important;
+  gap:14px !important; margin-bottom:25px !important;
+}
+#dashboardView #dashboardContentForExport > div:has(> div > #totalTasksMetric) > div {
+  padding:19px 18px 17px !important; min-height:105px; border-radius:13px !important;
+  gap:9px; justify-content:space-between;
+}
+#dashboardView #dashboardContentForExport > div:has(> div > #totalTasksMetric) > div > div:first-child {
+  font-size:clamp(32px,3vw,44px) !important; font-weight:750 !important; line-height:1.08 !important;
+}
+#dashboardView #dashboardContentForExport > div:has(> div > #totalTasksMetric) > div > div:last-child {
+  font-size:14px !important; line-height:1.35; color:var(--dv-muted) !important;
+}
+#dashboardView #dashboardContentForExport #zackyDashboardDualProgressR1 {gap:14px !important; margin-bottom:25px !important;}
+#dashboardView #dashboardContentForExport #zackyDashboardDualProgressR1 > div {
+  padding:20px 22px !important; min-width:0; border-radius:13px !important;
+}
+#dashboardView #dashboardContentForExport #zackyDashboardDualProgressR1 > div > div:first-child {
+  font-size:15px !important; font-weight:650 !important; color:var(--dv-gold) !important;
+}
+#dashboardView #dashboardContentForExport #zackyDashboardDualProgressR1 strong {font-size:clamp(34px,3vw,44px) !important; color:var(--dv-white) !important;}
+#dashboardView #dashboardContentForExport #zackyDashboardDualProgressR1 > div > div:nth-child(2) span {font-size:15px !important; color:var(--dv-muted) !important;}
+#dashboardView #dashboardContentForExport #zackyDashboardDualProgressR1 > div > div:nth-child(3) {height:9px !important;}
+#dashboardView #dashboardContentForExport #zackyDashboardDualProgressR1 > div > div:last-child {font-size:13px !important; line-height:1.5 !important; color:var(--dv-muted) !important;}
+#dashboardView #dashboardContentForExport > div:has(> div > #totalProjectTimeDash) {
+  gap:14px !important; margin-bottom:28px !important;
+}
+#dashboardView #dashboardContentForExport > div:has(> div > #totalProjectTimeDash) > div {padding:17px 20px !important; min-width:0;}
+#dashboardView #dashboardContentForExport > div:has(> div > #totalProjectTimeDash) > div > div:first-child {font-size:14px !important; color:var(--dv-muted) !important;}
+#dashboardView #dashboardContentForExport :is(#totalProjectTimeDash,#totalEstimatedDash,#totalLoggedDash) {font-size:clamp(27px,2.7vw,36px) !important; line-height:1.3 !important;}
+#dashboardView #dashboardContentForExport #remainingTimeDash {font-size:17px !important;}
+/* EVM: separate from dashboard performance charts. Clear headings, larger metrics,
+   full-width indicator grid, compact forecast and priority section. */
+#dashboardView #zackyDashboardEvmPanel {
+  --dv-line:#34465d; --dv-gold:#e9cc94; --dv-white:#f2f6fc; --dv-muted:#b8c6d8;
+  display:block !important; width:100% !important; min-width:0 !important; box-sizing:border-box;
+  background:linear-gradient(150deg,#142235,#101c2c) !important; border:1px solid var(--dv-line) !important;
+  border-radius:17px !important; padding:22px !important; margin:0 0 25px !important; box-shadow:0 5px 16px #02071125 !important;
+  font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif !important; font-weight:400; line-height:1.4;
+}
+#dashboardView #zackyDashboardEvmPanel .dv2-evm-shell {width:100%; min-width:0;}
+#dashboardView #zackyDashboardEvmPanel .dv2-evm-header {flex-wrap:wrap; gap:12px; margin-bottom:18px !important;}
+#dashboardView #zackyDashboardEvmPanel .dv2-evm-title {color:var(--dv-white) !important; font-size:22px !important; font-weight:720 !important; letter-spacing:-.02em; line-height:1.25; min-width:0; gap:8px !important;}
+#dashboardView #zackyDashboardEvmPanel .dv2-evm-controls {flex-wrap:wrap; gap:9px !important;}
+#dashboardView #zackyDashboardEvmPanel .dv2-evm-controls > span {font-size:13px !important; border-radius:8px !important;}
+#dashboardView #zackyDashboardEvmPanel #execPanelUpdateBtn {
+  background:#24354a !important; border:1px solid #52647e !important; color:#e6edf7 !important;
+  border-radius:8px !important; font-size:13px !important; font-weight:650 !important; padding:9px 14px !important;
+  min-height:36px;
+}
+#dashboardView #zackyDashboardEvmPanel #execPanelUpdateBtn:hover {background:#354a62 !important;}
+#dashboardView #zackyDashboardEvmPanel #execPanelUpdateBtn:focus-visible {outline:2px solid #e9cc94;outline-offset:3px;}
+#dashboardView #zackyDashboardEvmPanel .dv2-evm-primary {
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr)) !important;
+  gap:12px !important; margin-bottom:14px !important;
+}
+#dashboardView #zackyDashboardEvmPanel .dv2-evm-grid {
+  display:grid !important; grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr) !important;
+  grid-template-areas:"radar forecast" "radar critical" "indices indices" "projection projection";
+  grid-template-rows:auto 1fr auto auto; gap:14px !important; align-items:stretch;
+}
+#dashboardView #zackyDashboardEvmPanel .dv2-evm-column {display:contents !important;}
+#dashboardView #zackyDashboardEvmPanel .dv2-evm-radar {grid-area:radar; display:flex; flex-direction:column; justify-content:center;}
+#dashboardView #zackyDashboardEvmPanel .dv2-evm-forecast {grid-area:forecast;}
+#dashboardView #zackyDashboardEvmPanel .dv2-evm-critical {grid-area:critical; flex:none !important;}
+#dashboardView #zackyDashboardEvmPanel .dv2-evm-indices {grid-area:indices; grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr)) !important; gap:12px !important;}
+#dashboardView #zackyDashboardEvmPanel .dv2-evm-projection {grid-area:projection; grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr)) !important; gap:12px !important;}
+#dashboardView #zackyDashboardEvmPanel :is(.dv2-evm-primary,.dv2-evm-indices,.dv2-evm-projection) > div,
+#dashboardView #zackyDashboardEvmPanel :is(.dv2-evm-radar,.dv2-evm-critical,.dv2-evm-forecast) {
+  background:linear-gradient(145deg,#18283c,#132135) !important;
+  border-width:1px !important; border-radius:12px !important; box-shadow:none !important; backdrop-filter:none !important;
+  min-width:0; box-sizing:border-box; color:var(--dv-white); padding:16px 18px !important;
+}
+#dashboardView #zackyDashboardEvmPanel :is(.dv2-evm-primary,.dv2-evm-indices,.dv2-evm-projection) > div {
+  text-align:left !important; border-color:#3a4c65 !important;
+  border-left:3px solid #627e9d !important; min-height:92px;
+}
+#dashboardView #zackyDashboardEvmPanel .dv2-evm-primary > div:nth-child(1) {border-left-color:#8bb4e9 !important;}
+#dashboardView #zackyDashboardEvmPanel .dv2-evm-primary > div:nth-child(2) {border-left-color:#7ed7ab !important;}
+#dashboardView #zackyDashboardEvmPanel .dv2-evm-primary > div:nth-child(3) {border-left-color:#ef9a9e !important;}
+#dashboardView #zackyDashboardEvmPanel .dv2-evm-primary > div:nth-child(4) {border-left-color:#c3a9ed !important;}
+#dashboardView #zackyDashboardEvmPanel :is(.dv2-evm-primary,.dv2-evm-indices,.dv2-evm-projection) > div > div:first-child {
+  font-size:14px !important; line-height:1.35 !important; color:var(--dv-muted) !important; font-weight:600; margin-bottom:6px; overflow-wrap:anywhere;
+}
+#dashboardView #zackyDashboardEvmPanel :is(.dv2-evm-primary,.dv2-evm-indices,.dv2-evm-projection) > div > div:nth-child(2) {
+  font-size:clamp(23px,2.6vw,33px) !important; font-weight:740 !important; letter-spacing:-.035em; line-height:1.15;
+  overflow-wrap:anywhere;
+}
+#dashboardView #zackyDashboardEvmPanel .dv2-evm-primary > div:nth-child(1) > div:nth-child(2) {color:#9bc2f4 !important;}
+#dashboardView #zackyDashboardEvmPanel .dv2-evm-primary > div:nth-child(2) > div:nth-child(2) {color:#83d9b2 !important;}
+#dashboardView #zackyDashboardEvmPanel .dv2-evm-primary > div:nth-child(3) > div:nth-child(2) {color:#ffa3a7 !important;}
+#dashboardView #zackyDashboardEvmPanel .dv2-evm-primary > div:nth-child(4) > div:nth-child(2) {color:#c4b1f1 !important;}
+#dashboardView #zackyDashboardEvmPanel :is(.dv2-evm-indices,.dv2-evm-projection) > div > div:nth-child(2)[style*="#10b981"] {color:#83d9b2 !important;}
+#dashboardView #zackyDashboardEvmPanel :is(.dv2-evm-indices,.dv2-evm-projection) > div > div:nth-child(2)[style*="#ef4444"] {color:#ffa3a7 !important;}
+#dashboardView #zackyDashboardEvmPanel .dv2-evm-projection > div > div:nth-child(2)[style*="#8b5cf6"] {color:#c4b1f1 !important;}
+#dashboardView #zackyDashboardEvmPanel .dv2-evm-indices > div > div:nth-child(3) {font-size:13px !important; margin-top:5px;}
+#dashboardView #zackyDashboardEvmPanel :is(.dv2-evm-radar,.dv2-evm-critical,.dv2-evm-forecast) h4 {font-size:16px !important; font-weight:680 !important; color:var(--dv-gold) !important; line-height:1.3; margin:0 0 12px !important; text-align:left !important;}
+#dashboardView #zackyDashboardEvmPanel .dv2-radar-frame {width:min(100%,350px) !important; max-width:350px !important; margin:0 auto !important; aspect-ratio:1/1;}
+#dashboardView #zackyDashboardEvmPanel #execRadarCanvas {max-width:100% !important; box-shadow:none !important; border:0 !important; background:transparent !important; transform:none !important;}
+#dashboardView #zackyDashboardEvmPanel .dv2-evm-critical {border-color:#3a4c65 !important; min-height:100px;}
+#dashboardView #zackyDashboardEvmPanel .dv2-evm-critical > div:first-child {gap:10px; align-items:flex-start !important;}
+#dashboardView #zackyDashboardEvmPanel .dv2-evm-critical > div:last-child {font-size:14px !important; padding:10px 0 !important; text-align:left !important; max-height:190px !important;}
+#dashboardView #zackyDashboardEvmPanel .dv2-evm-critical > div:last-child div {font-size:13px !important; overflow-wrap:anywhere;}
+#dashboardView #zackyDashboardEvmPanel .dv2-evm-forecast {text-align:left !important; border-color:#3a4c65 !important;}
+#dashboardView #zackyDashboardEvmPanel .dv2-evm-forecast > div:nth-of-type(2) {font-size:clamp(26px,3vw,34px) !important; line-height:1.2 !important; font-weight:740 !important; color:#e9cc94 !important;}
+#dashboardView #zackyDashboardEvmPanel .dv2-evm-forecast > div:nth-of-type(3),
+#dashboardView #zackyDashboardEvmPanel .dv2-evm-forecast > div:nth-of-type(5) {font-size:14px !important; color:var(--dv-muted) !important;}
+#dashboardView #zackyDashboardEvmPanel .dv2-evm-forecast > div:nth-of-type(4) {font-size:13px !important; color:var(--dv-muted) !important; background:transparent !important; border-color:#4b5c72 !important; padding:6px 9px !important; border-radius:7px !important;}
+/* Charts, headers, table: consistent readable labels and whitespace. */
+#dashboardView #dashboardContentForExport #zackyDashboardPerformanceCharts {gap:14px !important; margin-bottom:24px !important;}
+#dashboardView #dashboardContentForExport #zackyDashboardPerformanceCharts > div {padding:22px !important;}
+#dashboardView #dashboardContentForExport #zackyDashboardPerformanceCharts h3,
+#dashboardView #dashboardContentForExport > div:has(#timeTrackingTableBody) > h3 {font-size:18px !important; line-height:1.3; padding-bottom:12px !important;}
+#dashboardView #dashboardContentForExport #zackyDashboardPerformanceCharts > div > div:has(> canvas) {height:clamp(280px,23vw,370px) !important;}
+#dashboardView #dashboardContentForExport #zackyDashboardPerformanceCharts p {font-size:13px !important; line-height:1.4; color:var(--dv-muted) !important; text-align:left !important; margin-top:12px !important;}
+#dashboardView #dashboardContentForExport > div:has(#timeTrackingTableBody) table {font-size:14px !important;}
+#dashboardView #dashboardContentForExport > div:has(#timeTrackingTableBody) th {font-size:12px !important; letter-spacing:.02em !important;}
+#dashboardView #dashboardContentForExport #timeTrackingTableBody td {padding:13px 15px !important; font-size:14px !important;}
+/* Smaller widths: preserve content/order and allow charts, chips and metrics to wrap. */
+@media(max-width:1100px){
+  #dashboardView #dashboardContentForExport > div:has(> div > #totalTasksMetric){grid-template-columns:repeat(3,minmax(0,1fr)) !important;}
+}
+@media(max-width:760px){
+  #dashboardView #dashboardContentForExport {padding:14px !important;}
+  #dashboardView #dashboardContentForExport > div:has(> div > #projectHealthStatus){padding:18px !important;}
+  #dashboardView #dashboardContentForExport > div:has(> div > #totalTasksMetric){grid-template-columns:repeat(2,minmax(0,1fr)) !important;}
+  #dashboardView #dashboardContentForExport > div:has(> div > #totalTasksMetric) > div{padding:14px !important;}
+  #dashboardView #zackyDashboardEvmPanel {padding:16px !important;}
+  #dashboardView #zackyDashboardEvmPanel .dv2-evm-grid {grid-template-columns:minmax(0,1fr) !important;grid-template-areas:"radar" "forecast" "critical" "indices" "projection";grid-template-rows:auto !important;}
+  #dashboardView #zackyDashboardEvmPanel :is(.dv2-evm-primary,.dv2-evm-indices,.dv2-evm-projection){grid-template-columns:repeat(2,minmax(0,1fr)) !important;}
+  #dashboardView #zackyDashboardEvmPanel .dv2-evm-title{font-size:20px !important;}
+  #dashboardView #zackyDashboardEvmPanel :is(.dv2-evm-primary,.dv2-evm-indices,.dv2-evm-projection)>div{padding:12px !important;min-height:84px;}
+  #dashboardView #dashboardContentForExport #zackyDashboardPerformanceCharts > div {padding:16px !important;}
+}
+@media(max-width:400px){
+  #dashboardView #dashboardContentForExport {padding:10px !important;}
+  #dashboardView #dashboardContentForExport #projectHealthStatus{max-width:100%;min-width:0;}
+  #dashboardView #dashboardContentForExport > div:has(> div > #projectHealthStatus)>div:has(> #projectHealthStatus){width:100%;}
+  #dashboardView #zackyDashboardEvmPanel .dv2-evm-controls {align-items:flex-start !important;}
+}
+#dashboardView #zackyDashboardEvmPanel .dv2-evm-forecast[data-forecast="late"] > div:nth-of-type(2) {color:#ffa3a7 !important;}
+#dashboardView #zackyDashboardEvmPanel .dv2-evm-forecast[data-forecast="late"] > div:nth-of-type(4) {color:#ffb5ad !important; border-color:#8f5966 !important; background:#392630 !important;}
+#dashboardView #zackyDashboardEvmPanel .dv2-evm-forecast[data-forecast="unknown"] > div:nth-of-type(2) {color:var(--dv-muted) !important; font-size:clamp(20px,2.4vw,27px) !important;}

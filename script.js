@@ -1,4 +1,46 @@
 if (window.location.origin !== 'https://thejacksonssolutions.netlify.app') throw new Error('Origen frontend no autorizado para esta publicacion');
+// ZACKY DASHBOARD EXECUTIVE VIP R2 — estado de presentación. No cambia persistencia ni EVM.
+window.ZackyDashboardStatusR2 = (() => {
+  const titleName = value => String(value ?? '').trim().replace(/^(?:📊\s*)+/u, '').trim();
+  const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const validDeadline = value => !!value && Number.isFinite(new Date(value).getTime());
+  // Conserva exactamente el criterio de rezago del Dashboard básico.
+  const isOverdue = (task, now = new Date()) => !!task && task.status !== 'completed' &&
+    (['overdue','rezagado','retrasado'].includes(task.status) || (validDeadline(task.deadline) && new Date(task.deadline) < now));
+  function counts(tasks, now = new Date()) {
+    const list = Array.isArray(tasks) ? tasks.filter(Boolean) : [];
+    const result = {total:list.length, completed:0, inProgress:0, pending:0, overdue:0};
+    for (const task of list) {
+      if (task.status === 'completed') result.completed++;
+      else if (isOverdue(task, now)) result.overdue++;
+      else if (task.status === 'inProgress') result.inProgress++;
+      else result.pending++;
+    }
+    return result;
+  }
+  function status(project, es = true, now = new Date()) {
+    const tasks = Array.isArray(project?.tasks) ? project.tasks.filter(Boolean) : [];
+    const c = counts(tasks, now);
+    const open = tasks.filter(task => task.status !== 'completed');
+    const budget = Number(project?.totalProjectTime);
+    const logged = tasks.reduce((sum,t) => {const n = Number(t.timeLogged ?? 0); return sum + (Number.isFinite(n) && n >= 0 ? n : 0);},0);
+    const budgetDefined = Number.isFinite(budget) && budget > 0;
+    const overBudget = budgetDefined && logged > budget;
+    const availableDates = open.filter(t => validDeadline(t.deadline)).length;
+    const result = (kind,color,label,detail) => ({kind,color,label,detail,overdue:c.overdue,overBudget,budgetDefined});
+    if (c.overdue) {
+      const detail = es ? (c.overdue === 1 ? '1 tarea rezagada' : c.overdue+' tareas rezagadas') : (c.overdue === 1 ? '1 overdue task' : c.overdue+' overdue tasks');
+      return result('critical','#fa9196',es?'Con rezagos':'Overdue tasks',detail + (overBudget ? (es?' · horas excedidas':' · hours exceeded') : ''));
+    }
+    if (overBudget) return result('critical','#fa9196',es?'Horas excedidas':'Hours exceeded',new Intl.NumberFormat(es?'es-ES':'en-US',{maximumFractionDigits:2}).format(logged-budget)+(es?' h sobre el presupuesto':' h over budget'));
+    if (!c.total) return result('neutral','#aab9cc',es?'Sin tareas':'No tasks',es?'Sin información de avance':'No progress data');
+    if (!open.length) return result('healthy','#83d9b2',es?'Completado':'Completed',es?'Todas las tareas finalizadas':'All tasks completed');
+    if (!availableDates) return result('warning','#e8c47e',es?'Sin plazos':'No deadlines',es?'Define fechas de vencimiento':'Set task deadlines');
+    if (availableDates < open.length) return result('warning','#e8c47e',es?'Plazos incompletos':'Incomplete deadlines',es?'Hay tareas abiertas sin fecha':'Open tasks without deadlines');
+    return result('healthy','#83d9b2',es?'Sin rezagos':'No overdue tasks',es?'Sin vencimientos detectados':'No overdue deadlines detected');
+  }
+  return Object.freeze({titleName,escape,isOverdue,counts,status});
+})();
 // ZACKY-DASH-DUAL-R1 | Read-only presentation. Independent of EVM.
 window.ZackyDashboardDualProgressR1 = (() => {
   const number = value => { const n = Number(value); return Number.isFinite(n) && n >= 0 ? n : 0; };
@@ -4356,7 +4398,7 @@ const GA_MEASUREMENT_ID = 'G-6H6L9TF1KE'; // ← PEGA AQUÍ TU ID REAL (ej: G-XX
 
         const total = tasks.length;
         const completed = tasks.filter(t => t.status === 'completed').length;
-        const overdue = tasks.filter(t => t.status === 'overdue' || (t.deadline && new Date(t.deadline) < new Date() && t.status !== 'completed')).length;
+        const overdue = window.ZackyDashboardStatusR2.counts(tasks).overdue;
 
         const today = new Date();
         today.setHours(0, 0, 0, 0);
@@ -4389,6 +4431,9 @@ const GA_MEASUREMENT_ID = 'G-6H6L9TF1KE'; // ← PEGA AQUÍ TU ID REAL (ej: G-XX
         const daysRemaining = Math.ceil(weeksRemaining * 7);
         const finishDate = new Date();
         finishDate.setDate(finishDate.getDate() + daysRemaining);
+        const planDates = tasks.map(t => t.deadline ? new Date(t.deadline).getTime() : NaN).filter(Number.isFinite);
+        const plannedEnd = planDates.length ? new Date(Math.max(...planDates)) : null;
+        const endOfPlan = plannedEnd ? new Date(plannedEnd.getFullYear(), plannedEnd.getMonth(), plannedEnd.getDate(), 23, 59, 59, 999) : null;
 
         const radarMetrics = ['Eficiencia', 'SPI', 'CPI', 'Progreso', 'Calidad', 'Velocidad'];
         const radarValues = [
@@ -4415,6 +4460,9 @@ const GA_MEASUREMENT_ID = 'G-6H6L9TF1KE'; // ← PEGA AQUÍ TU ID REAL (ej: G-XX
             daysRemaining,
             radarMetrics,
             radarValues,
+            forecastAvailable: evm.BAC > 0 && remainingValue > 0 && evm.EV > 0 && daysElapsed > 0 && velocity > 0 && Number.isFinite(finishDate.getTime()),
+            forecastAfterPlan: !!endOfPlan && finishDate > endOfPlan,
+            healthAvailable: evm.BAC > 0 && evm.AC > 0,
             projectName: project.name
         };
     }
@@ -4423,14 +4471,15 @@ const GA_MEASUREMENT_ID = 'G-6H6L9TF1KE'; // ← PEGA AQUÍ TU ID REAL (ej: G-XX
     function drawRadar(canvasId, data) {
         const canvas = document.getElementById(canvasId);
         if (!canvas) return;
+        if (typeof canvas._tooltipCleanup === 'function') canvas._tooltipCleanup();
         const ctx = canvas.getContext('2d');
         const rect = canvas.parentElement.getBoundingClientRect();
-        const size = Math.min(rect.width, rect.height) * 0.85;
+        const size = Math.max(120, Math.floor(Math.min(rect.width, rect.height)));
         canvas.width = size;
         canvas.height = size;
-        const cx = canvas.width / 2;
-        const cy = canvas.height / 2;
-        const radius = canvas.width / 2 - 25;
+        const cx = size / 2;
+        const cy = size / 2;
+        const radius = Math.max(20, size / 2 - Math.max(34, size * 0.14));
 
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         ctx.fillStyle = 'rgba(10, 22, 40, 0.5)';
@@ -4474,18 +4523,17 @@ const GA_MEASUREMENT_ID = 'G-6H6L9TF1KE'; // ← PEGA AQUÍ TU ID REAL (ej: G-XX
         const labels = data.radarMetrics.map(m => metricNames[m] || m);
 
         ctx.fillStyle = '#94a3b8';
-        ctx.font = '10px Inter, sans-serif';
+        ctx.font = '600 ' + Math.max(11, Math.min(15, Math.round(size / 25))) + 'px Inter, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         for (let i = 0; i < n; i++) {
             const angle = angles[i];
-            const labelR = radius + 14;
+            const labelR = radius + Math.max(18, size * 0.055);
             let lx = cx + labelR * Math.cos(angle);
             let ly = cy + labelR * Math.sin(angle);
-            if (lx < 10) lx = 10;
-            if (lx > canvas.width - 10) lx = canvas.width - 10;
-            if (ly < 10) ly = 10;
-            if (ly > canvas.height - 10) ly = canvas.height - 10;
+            const halfLabel = ctx.measureText(labels[i]).width / 2 + 3;
+            lx = Math.max(halfLabel, Math.min(canvas.width - halfLabel, lx));
+            ly = Math.max(10, Math.min(canvas.height - 10, ly));
             ctx.fillText(labels[i], lx, ly);
         }
 
@@ -4531,13 +4579,13 @@ const GA_MEASUREMENT_ID = 'G-6H6L9TF1KE'; // ← PEGA AQUÍ TU ID REAL (ej: G-XX
         // Promedio central
         const avg = data.radarValues.reduce((a, b) => a + b, 0) / data.radarValues.length;
         ctx.fillStyle = 'white';
-        ctx.font = 'bold 16px Inter, sans-serif';
+        ctx.font = 'bold ' + Math.max(17, Math.min(27, Math.round(size / 16))) + 'px Inter, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(Math.round(avg) + '%', cx, cy);
         ctx.fillStyle = '#94a3b8';
-        ctx.font = '9px Inter, sans-serif';
-        ctx.fillText(es ? 'PROMEDIO' : 'AVG', cx, cy + 18);
+        ctx.font = '600 11px Inter, sans-serif';
+        ctx.fillText(es ? 'PROMEDIO' : 'AVG', cx, cy + 22);
 
         // ---- TOOLTIP INTERACTIVO ----
         const oldTooltip = document.getElementById('radarTooltip');
@@ -4576,8 +4624,8 @@ const GA_MEASUREMENT_ID = 'G-6H6L9TF1KE'; // ← PEGA AQUÍ TU ID REAL (ej: G-XX
 
         function handleMouseMove(e) {
             const rect = canvas.getBoundingClientRect();
-            const mouseX = e.clientX - rect.left;
-            const mouseY = e.clientY - rect.top;
+            const mouseX = (e.clientX - rect.left) * canvas.width / (rect.width || canvas.width);
+            const mouseY = (e.clientY - rect.top) * canvas.height / (rect.height || canvas.height);
             const data = canvas._tooltipData;
             if (!data) return;
 
@@ -4620,8 +4668,6 @@ const GA_MEASUREMENT_ID = 'G-6H6L9TF1KE'; // ← PEGA AQUÍ TU ID REAL (ej: G-XX
             }
         }
 
-        canvas.removeEventListener('mousemove', handleMouseMove);
-        canvas.removeEventListener('mouseleave', handleMouseLeave);
         canvas.addEventListener('mousemove', handleMouseMove);
         canvas.addEventListener('mouseleave', handleMouseLeave);
 
@@ -4683,8 +4729,8 @@ const GA_MEASUREMENT_ID = 'G-6H6L9TF1KE'; // ← PEGA AQUÍ TU ID REAL (ej: G-XX
             eac: 'EAC',
             etc: 'ETC',
             vac: 'VAC',
-            critical: es ? 'Tareas Críticas' : 'Critical Tasks',
-            noCritical: es ? '✅ No hay tareas críticas' : '✅ No critical tasks',
+            critical: es ? 'Próximas tareas de prioridad alta' : 'Upcoming high-priority tasks',
+            noCritical: es ? 'No hay tareas de prioridad alta próximas.' : 'No upcoming high-priority tasks.',
             prediction: es ? 'Predicción de Finalización' : 'Completion Forecast',
             finishDate: es ? 'Fecha estimada' : 'Estimated date',
             confidence: es ? 'Confianza' : 'Confidence',
@@ -4697,42 +4743,42 @@ const GA_MEASUREMENT_ID = 'G-6H6L9TF1KE'; // ← PEGA AQUÍ TU ID REAL (ej: G-XX
             remainingDays: es ? 'restantes' : 'remaining',
         };
 
-        const healthColor = data.healthScore >= 80 ? '#10b981' : data.healthScore >= 60 ? '#3b82f6' : data.healthScore >= 40 ? '#f59e0b' : '#ef4444';
+        const healthColor = !data.healthAvailable ? '#aab9cc' : data.healthScore >= 80 ? '#10b981' : data.healthScore >= 60 ? '#3b82f6' : data.healthScore >= 40 ? '#f59e0b' : '#ef4444';
 
         const html = `
-           <div style="grid-column: span 2; background: transparent !important; border: none; padding: 0; box-shadow: none; border-radius: 0;">
+           <div class="dv2-evm-shell" style="grid-column: span 2; background: transparent !important; border: none; padding: 0; box-shadow: none; border-radius: 0;">
                 
                 <!-- TÍTULO + BOTÓN ACTUALIZAR -->
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px;">
-                    <h3 style="margin: 0; font-size: 20px; font-weight: 600; color: #e2e8f0; display: flex; align-items: center; gap: 10px;">
-                        <span style="background: linear-gradient(135deg, #8b5cf6, #ec4899); width: 8px; height: 30px; border-radius: 4px; display: inline-block;"></span>
+                <div class="dv2-evm-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px;">
+                    <h3 class="dv2-evm-title" style="margin: 0; font-size: 20px; font-weight: 600; color: #e2e8f0; display: flex; align-items: center; gap: 10px;">
+                        <span class="dv2-evm-accent" aria-hidden="true" style="background: #e6c785; width: 4px; height: 24px; border-radius: 4px; display: inline-block;"></span>
                         ${T.panel}
-                        <span style="font-size: 13px; color: #94a3b8; font-weight: 400; margin-left: 10px;">${data.projectName}</span>
+                        
                     </h3>
-                    <div style="display: flex; gap: 15px; align-items: center;">
+                    <div class="dv2-evm-controls" style="display: flex; gap: 15px; align-items: center;">
                         <button id="execPanelUpdateBtn" style="background: rgba(139,92,246,0.2); border: 1px solid #8b5cf6; color: #a78bfa; padding: 6px 16px; border-radius: 40px; cursor: pointer; font-size: 12px; font-weight: 600; transition: all 0.3s;"
                                 onmouseover="this.style.background='rgba(139,92,246,0.3)'" onmouseout="this.style.background='rgba(139,92,246,0.2)'">
-                            🔄 ${T.update}
+                            ${T.update}
                         </button>
                         <span style="background: ${healthColor}20; color: ${healthColor}; padding: 4px 16px; border-radius: 40px; font-size: 12px; font-weight: 600; border: 1px solid ${healthColor};">
-                            ${T.health}: ${data.healthScore}%
+                            ${T.health} EVM: ${data.healthAvailable ? data.healthScore+'%' : (es ? 'N/D' : 'N/A')}
                         </span>
-                        <span style="color: #94a3b8; font-size: 11px;">🔄 ${new Date().toLocaleTimeString(es ? 'es-ES' : 'en-US')}</span>
+                        <span class="dv2-evm-time" style="color: #94a3b8; font-size: 11px;">${new Date().toLocaleTimeString(es ? 'es-ES' : 'en-US')}</span>
                     </div>
                 </div>
 
                 <!-- FILA DE MÉTRICAS EVM (PV, EV, AC, BAC) -->
-                <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin-bottom: 25px;">
+                <div class="dv2-evm-primary" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin-bottom: 25px;">
                     <div style="background: rgba(10, 22, 40, 0.75); backdrop-filter: blur(8px); border-radius: 12px; padding: 12px; text-align: center; border: 1px solid rgba(59,130,246,0.3);">
-                        <div style="color: #94a3b8; font-size: 10px;">${T.pv}</div>
+                        <div style="color: #94a3b8; font-size: 10px;">${T.pv} (PV)</div>
                         <div style="font-size: 22px; font-weight: 700; color: #3b82f6;">${data.PV.toFixed(2)}h</div>
                     </div>
                     <div style="background: rgba(10, 22, 40, 0.75); backdrop-filter: blur(8px); border-radius: 12px; padding: 12px; text-align: center; border: 1px solid rgba(16,185,129,0.3);">
-                        <div style="color: #94a3b8; font-size: 10px;">${T.ev}</div>
+                        <div style="color: #94a3b8; font-size: 10px;">${T.ev} (EV)</div>
                         <div style="font-size: 22px; font-weight: 700; color: #10b981;">${data.EV.toFixed(2)}h</div>
                     </div>
                     <div style="background: rgba(10, 22, 40, 0.75); backdrop-filter: blur(8px); border-radius: 12px; padding: 12px; text-align: center; border: 1px solid rgba(239,68,68,0.3);">
-                        <div style="color: #94a3b8; font-size: 10px;">${T.ac}</div>
+                        <div style="color: #94a3b8; font-size: 10px;">${T.ac} (AC)</div>
                         <div style="font-size: 22px; font-weight: 700; color: #ef4444;">${data.AC.toFixed(2)}h</div>
                     </div>
                     <div style="background: rgba(10, 22, 40, 0.75); backdrop-filter: blur(8px); border-radius: 12px; padding: 12px; text-align: center; border: 1px solid rgba(139,92,246,0.3);">
@@ -4742,20 +4788,20 @@ const GA_MEASUREMENT_ID = 'G-6H6L9TF1KE'; // ← PEGA AQUÍ TU ID REAL (ej: G-XX
                 </div>
 
                 <!-- CONTENIDO PRINCIPAL: Radar + SPI/CPI + Críticas + Predicción -->
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 30px;">
+                <div class="dv2-evm-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 30px;">
                     
                     <!-- COLUMNA IZQUIERDA: Radar + SPI/CPI + CV/SV -->
-                    <div style="display: flex; flex-direction: column; gap: 20px;">
+                    <div class="dv2-evm-column" style="display: flex; flex-direction: column; gap: 20px;">
                         <!-- Radar -->
-                        <div style="background: rgba(10, 22, 40, 0.75); backdrop-filter: blur(8px); border-radius: 16px; padding: 20px; border: 1px solid rgba(139,92,246,0.2);">
+                        <div class="dv2-evm-radar" style="background: rgba(10, 22, 40, 0.75); backdrop-filter: blur(8px); border-radius: 16px; padding: 20px; border: 1px solid rgba(139,92,246,0.2);">
                             <h4 style="color: #94a3b8; margin: 0 0 10px 0; font-size: 13px; text-align: center;">${T.radar}</h4>
-                            <div style="position: relative; width: 100%; max-width: 340px; margin: 0 auto; aspect-ratio: 1/1;">
+                            <div class="dv2-radar-frame" style="position: relative; width: 100%; max-width: 340px; margin: 0 auto; aspect-ratio: 1/1;">
                                 <canvas id="execRadarCanvas" style="width: 100%; height: 100%; display: block; cursor: default;"></canvas>
                             </div>
                         </div>
 
                         <!-- SPI, CPI, CV, SV -->
-                        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 12px;">
+                        <div class="dv2-evm-indices" style="display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 12px;">
                             <div style="background: rgba(10, 22, 40, 0.75); backdrop-filter: blur(8px); border-radius: 10px; padding: 10px; text-align: center; border: 1px solid ${data.SPI >= 1 ? '#10b981' : '#ef4444'};">
                                 <div style="color: #94a3b8; font-size: 9px;" title="SPI Operativo: mide la conversión de esfuerzo real (EV) frente a las horas planificadas del proyecto. No mide cumplimiento de calendario.">${T.spi} Operativo</div>
 <div style="font-size: 20px; font-weight: 700; color: ${data.SPI >= 1 ? '#10b981' : '#ef4444'};">${data.SPI.toFixed(2)}</div>
@@ -4779,7 +4825,7 @@ const GA_MEASUREMENT_ID = 'G-6H6L9TF1KE'; // ← PEGA AQUÍ TU ID REAL (ej: G-XX
                         </div>
 
                         <!-- EAC, ETC, VAC -->
-                        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px;">
+                        <div class="dv2-evm-projection" style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px;">
                             <div style="background: rgba(10, 22, 40, 0.75); backdrop-filter: blur(8px); border-radius: 10px; padding: 10px; text-align: center; border: 1px solid #8b5cf6;">
                                 <div style="color: #94a3b8; font-size: 9px;">${T.eac}</div>
                                 <div style="font-size: 18px; font-weight: 700; color: #8b5cf6;">${data.EAC.toFixed(2)}h</div>
@@ -4796,9 +4842,9 @@ const GA_MEASUREMENT_ID = 'G-6H6L9TF1KE'; // ← PEGA AQUÍ TU ID REAL (ej: G-XX
                     </div>
 
                     <!-- COLUMNA DERECHA: Críticas + Predicción -->
-                    <div style="display: flex; flex-direction: column; gap: 20px;">
+                    <div class="dv2-evm-column" style="display: flex; flex-direction: column; gap: 20px;">
                         <!-- Tareas Críticas -->
-                        <div style="background: rgba(10, 22, 40, 0.75); backdrop-filter: blur(8px); border-radius: 16px; padding: 20px; border: 1px solid rgba(239,68,68,0.3); flex: 1;">
+                        <div class="dv2-evm-critical" style="background: rgba(10, 22, 40, 0.75); backdrop-filter: blur(8px); border-radius: 16px; padding: 20px; border: 1px solid rgba(239,68,68,0.3); flex: 1;">
                             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
                                 <h4 style="color: #94a3b8; margin: 0; font-size: 13px;">${T.critical}</h4>
                                 <span style="background: rgba(239,68,68,0.2); color: #ef4444; padding: 2px 12px; border-radius: 20px; font-size: 12px;">${data.criticalTasks.length}</span>
@@ -4810,8 +4856,8 @@ const GA_MEASUREMENT_ID = 'G-6H6L9TF1KE'; // ← PEGA AQUÍ TU ID REAL (ej: G-XX
                                         return `
                                             <div style="display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.05);">
                                                 <div>
-                                                    <div style="color: #e2e8f0; font-size: 12px; font-weight: 500;">${t.name}</div>
-                                                    <div style="color: #94a3b8; font-size: 10px;">${t.assignee || 'Sin asignar'}</div>
+                                                    <div style="color: #e2e8f0; font-size: 12px; font-weight: 500;">${window.ZackyDashboardStatusR2.escape(t.name)}</div>
+                                                    <div style="color: #94a3b8; font-size: 10px;">${window.ZackyDashboardStatusR2.escape(t.assignee || (es ? 'Sin asignar' : 'Unassigned'))}</div>
                                                 </div>
                                                 <div style="text-align: right;">
                                                     <div style="color: ${days <= 3 ? '#ef4444' : days <= 7 ? '#f59e0b' : '#10b981'}; font-size: 13px; font-weight: 700;">${days}d</div>
@@ -4827,17 +4873,17 @@ const GA_MEASUREMENT_ID = 'G-6H6L9TF1KE'; // ← PEGA AQUÍ TU ID REAL (ej: G-XX
                         </div>
 
                         <!-- Predicción -->
-                        <div style="background: rgba(10, 22, 40, 0.75); backdrop-filter: blur(8px); border-radius: 16px; padding: 20px; text-align: center; border: 1px solid rgba(16,185,129,0.3); position: relative; overflow: hidden;">
+                        <div class="dv2-evm-forecast" data-forecast="${!data.forecastAvailable ? 'unknown' : data.forecastAfterPlan ? 'late' : 'indicative'}" style="background: rgba(10, 22, 40, 0.75); backdrop-filter: blur(8px); border-radius: 16px; padding: 20px; text-align: center; border: 1px solid rgba(16,185,129,0.3); position: relative; overflow: hidden;">
                             <div style="position: absolute; top: -20px; right: -20px; width: 80px; height: 80px; background: radial-gradient(circle, rgba(16,185,129,0.1), transparent); border-radius: 50%;"></div>
                             <h4 style="color: #94a3b8; margin: 0 0 8px 0; font-size: 13px; position: relative; z-index: 1;">${T.prediction}</h4>
                             <div style="font-size: 28px; font-weight: 700; color: #10b981; position: relative; z-index: 1;">
-                                ${data.finishDate.toLocaleDateString(es ? 'es-ES' : 'en-US')}
+                                ${data.forecastAvailable ? data.finishDate.toLocaleDateString(es ? 'es-ES' : 'en-US') : (es ? 'Sin base suficiente' : 'Insufficient data')}
                             </div>
                             <div style="color: #94a3b8; font-size: 13px; position: relative; z-index: 1;">
-                                ${data.daysRemaining} ${T.days} ${T.remainingDays}
+                                ${data.forecastAvailable ? data.daysRemaining + ' ' + T.days + ' ' + T.remainingDays : (es ? 'Se requiere avance registrado para estimar la fecha.' : 'Recorded progress is required to estimate the date.')}
                             </div>
                             <div style="margin-top: 10px; background: rgba(16,185,129,0.15); border-radius: 40px; padding: 4px 16px; display: inline-block; font-size: 12px; color: #34d399; border: 1px solid rgba(16,185,129,0.3); position: relative; z-index: 1;">
-                                ${T.confidence}: ${Math.min(90, data.healthScore)}%
+                                ${!data.forecastAvailable ? (es ? 'Pronóstico no disponible' : 'Forecast unavailable') : data.forecastAfterPlan ? (es ? 'Estimación posterior al fin planificado' : 'Estimated after planned finish') : (es ? 'Estimación orientativa, no fecha comprometida' : 'Indicative estimate, not a committed date')}
                             </div>
                             <div style="margin-top: 8px; font-size: 11px; color: #64748b; position: relative; z-index: 1;">
                                 📊 ${T.totalLabel}: ${data.total} | ${T.completedLabel}: ${data.completed} | ${T.overdueLabel}: ${data.overdue}
@@ -26507,7 +26553,7 @@ function renderDashboard(container) {
     inProgress: es ? 'En Progreso' : 'In Progress',
     pending: es ? 'Pendientes' : 'Pending',
     overdue: es ? 'Rezagadas' : 'Overdue',
-    budgetTime: es ? 'Presupuesto en tiempo' : 'Time Budget',
+    budgetTime: es ? 'Consumo del presupuesto de horas' : 'Hours budget used',
     estimated: es ? 'Estimado' : 'Estimated',
     logged: es ? 'Registrado' : 'Logged',
     remaining: es ? 'Restante' : 'Remaining',
@@ -26581,9 +26627,9 @@ function renderDashboard(container) {
     ? Math.ceil((new Date(latestDate) - new Date(earliestDate)) / (1000 * 60 * 60 * 24))
     : 0;
 
-  const isOnTime = projectTotalTime >= totalLogged;
-  const statusText = isOnTime ? t.onTime : t.behindSchedule;
-  const statusColor = isOnTime ? '#10b981' : '#ef4444';
+  const dashboardStatus = window.ZackyDashboardStatusR2.status(project, es);
+  const statusText = dashboardStatus.label;
+  const statusColor = dashboardStatus.color;
 
   const currentMode = window.methodologyManager?.getCurrentMode() || 'hybrid';
   const modeNames = { agile: t.agile, traditional: t.traditional, hybrid: t.hybrid };
@@ -26607,13 +26653,14 @@ function renderDashboard(container) {
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; flex-wrap: wrap; gap: 20px; background: rgba(10, 22, 40, 0.75); backdrop-filter: blur(8px); border-radius: 16px; padding: 24px; border: 1px solid rgba(59, 130, 246, 0.2); box-shadow: 0 8px 32px rgba(0,0,0,0.5);">
         <div>
           <h2 style="margin: 0; font-size: 28px; font-weight: 700; background: linear-gradient(135deg, #fff, #a78bfa); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
-            📊 ${escapeHtml(project.name)}
+            📊 ${escapeHtml(window.ZackyDashboardStatusR2.titleName(project.name))}
           </h2>
           <p style="margin: 5px 0 0 0; color: #94a3b8;">${t.fullView}</p>
         </div>
         <div style="display: flex; gap: 15px;">
-          <div id="projectHealthStatus" style="background: ${statusColor}20; border: 2px solid ${statusColor}; border-radius: 30px; padding: 8px 20px;">
-            <span class="status-badge" style="color: ${statusColor}; font-weight: 600;">${statusText}</span>
+          <div id="projectHealthStatus" data-state="${dashboardStatus.kind}" aria-live="polite" title="${window.ZackyDashboardStatusR2.escape(dashboardStatus.detail)}" style="background: ${statusColor}20; border: 2px solid ${statusColor}; border-radius: 30px; padding: 8px 20px;">
+            <span class="status-badge ${dashboardStatus.kind}" style="color: ${statusColor}; font-weight: 600;">${statusText}</span>
+            <small class="dv2-status-detail">${dashboardStatus.detail}</small>
           </div>
           <div id="modeIndicator" style="background: linear-gradient(135deg,#8b5cf6,#6d28d9); border-radius: 30px; padding: 8px 20px; font-weight: 600;">
             <i class="fas fa-sync-alt"></i> ${t.mode}: <span id="currentModeText">${modeText}</span>
@@ -26632,6 +26679,7 @@ function renderDashboard(container) {
       </div>
 
       <!-- KPIs -->
+      <h3 class="dv2-section-heading">${es ? 'Estado de tareas y presupuesto' : 'Task status and budget'}</h3>
       <div style="display: grid; grid-template-columns: repeat(6, 1fr); gap: 20px; margin-bottom: 30px;">
         <div style="background: rgba(10, 22, 40, 0.75); backdrop-filter: blur(8px); border-radius: 16px; padding: 20px; text-align: center; border-top: 6px solid #3b82f6; border: 1px solid rgba(59,130,246,0.2);">
           <div id="totalTasksMetric" style="font-size: 32px; font-weight: bold; color: #f0f4ff;">${totalTasks}</div>
@@ -26654,35 +26702,37 @@ function renderDashboard(container) {
           <div style="color: #94a3b8;">${t.overdue}</div>
         </div>
         <div style="background: #8b5cf6; border-radius: 16px; padding: 20px; text-align: center; border-top: 6px solid #c4b5fd; border: 1px solid rgba(139,92,246,0.3);">
-          <div id="budgetConsumption" style="font-size: 32px; font-weight: bold; color: white;">${budgetUsage}%</div>
+          <div id="budgetConsumption" style="font-size: 32px; font-weight: bold; color: white;">${dashboardStatus.budgetDefined ? budgetUsage+'%' : (es ? 'N/D' : 'N/A')}</div>
           <div style="color: white;">${t.budgetTime}</div>
         </div>
       </div>
 
       <!-- DOBLE AVANCE: tareas y esfuerzo; independiente de EVM -->
+      <h3 class="dv2-section-heading">${es ? 'Avance y esfuerzo' : 'Progress and effort'}</h3>
       ${window.ZackyDashboardDualProgressR1.markup(tasks, es)}
 
       <!-- CONTROL DE TIEMPO -->
+      <h3 class="dv2-section-heading">${es ? 'Control de horas' : 'Hours control'}</h3>
       <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-bottom: 30px;">
         <div style="background: rgba(10, 22, 40, 0.75); backdrop-filter: blur(8px); border-radius: 16px; padding: 20px; border: 1px solid rgba(59,130,246,0.2);">
-          <div style="color: #94a3b8;">${t.total}</div>
+          <div style="color: #94a3b8;">${es ? 'Presupuesto de horas' : 'Hours budget'}</div>
           <div id="totalProjectTimeDash" style="font-size: 28px; font-weight: bold; color: #f0f4ff;">${projectTotalTime}h</div>
         </div>
         <div style="background: rgba(10, 22, 40, 0.75); backdrop-filter: blur(8px); border-radius: 16px; padding: 20px; border: 1px solid rgba(59,130,246,0.2);">
-          <div style="color: #94a3b8;">${t.estimated}</div>
+          <div style="color: #94a3b8;">${es ? 'Horas estimadas' : 'Estimated hours'}</div>
           <div id="totalEstimatedDash" style="font-size: 28px; font-weight: bold; color: #f0f4ff;">${totalEstimated.toFixed(1)}h</div>
         </div>
         <div style="background: rgba(10, 22, 40, 0.75); backdrop-filter: blur(8px); border-radius: 16px; padding: 20px; border: 1px solid rgba(59,130,246,0.2);">
-          <div style="color: #94a3b8;">${t.logged}</div>
+          <div style="color: #94a3b8;">${es ? 'Horas registradas' : 'Logged hours'}</div>
           <div id="totalLoggedDash" style="font-size: 28px; font-weight: bold; color: #f0f4ff;">${totalLogged.toFixed(1)}h</div>
         </div>
         <div style="background: rgba(10, 22, 40, 0.75); backdrop-filter: blur(8px); border-radius: 16px; padding: 20px; grid-column: span 3; border: 1px solid rgba(59,130,246,0.2);">
           <div style="display: flex; justify-content: space-between;">
             <span style="color: #94a3b8;">${t.remaining}</span>
-            <span id="remainingTimeDash" style="font-weight: bold; color: ${remaining < 0 ? '#f87171' : '#34d399'};">${remaining.toFixed(1)}h</span>
+            <span id="remainingTimeDash" style="font-weight: bold; color: ${remaining < 0 ? '#f87171' : '#34d399'};">${dashboardStatus.budgetDefined ? remaining.toFixed(1)+'h' : (es ? 'N/D' : 'N/A')}</span>
           </div>
           <div style="height: 8px; background: rgba(0, 0, 0, 0.6); border-radius: 20px; margin-top: 10px; overflow: hidden;">
-            <div style="width: ${Math.min(100, (totalLogged / (projectTotalTime||1)) * 100)}%; height: 100%; background: linear-gradient(90deg, #f59e0b, #fbbf24); border-radius: 20px; box-shadow: 0 0 15px rgba(245,158,11,0.5);"></div>
+            <div style="width: ${dashboardStatus.budgetDefined ? Math.max(0,Math.min(100, (totalLogged / projectTotalTime) * 100)) : 0}%; height: 100%; background: linear-gradient(90deg, #f59e0b, #fbbf24); border-radius: 20px; box-shadow: 0 0 15px rgba(245,158,11,0.5);"></div>
           </div>
         </div>
       </div>
@@ -26800,9 +26850,9 @@ function renderDashboard(container) {
           type: 'doughnut',
           data: {
             labels: [t.pending, t.inProgress, t.completed, t.overdue],
-            datasets: [{ data: [pending, inProgress, completed, overdue], backgroundColor: ['#f1c40f', '#008090', '#2ecc71', '#e74c3c'], borderWidth: 0 }]
+            datasets: [{ data: [pending, inProgress, completed, overdue], backgroundColor: ['#e5bf69', '#54bfcf', '#72cda1', '#f2818b'], borderWidth: 0 }]
           },
-          options: { responsive: true, maintainAspectRatio: false, cutout: '70%', plugins: { legend: { display:true, position: 'bottom', labels: { color: '#e2e8f0' } } } }
+          options: { responsive: true, maintainAspectRatio: false, cutout: '66%', plugins: { legend: { display:true, position: 'bottom', labels: { color: '#e2e8f0', font:{size:13},padding:18,usePointStyle:true } } } }
         });
       }
       const ctxBurndown = burnCanvas.getContext('2d');
@@ -45862,35 +45912,24 @@ function renderDashboardCharts() {
 
 
 function updateProjectHealthStatus() {
-  // Obtener estadísticas de tiempo
-  const timeStats = getTimeStats();
-  const project = projects[currentProjectIndex]; // ← Asegurar que project esté definido
-  
-  // USAR TIEMPO TOTAL DEL PROYECTO, no la suma de estimaciones de tareas
-  const totalEstimated = project.totalProjectTime || 0;  // CORRECCIÓN
-  const totalLogged = timeStats.totalLogged;
-
-  // Calcular la diferencia: Tiempo Total - Tiempo Registrado
-  const difference = totalEstimated - totalLogged;
-
-  // Obtener el contenedor y el badge del estado
-  const healthStatus = document.getElementById('projectHealthStatus');
-  const badge = healthStatus.querySelector('.status-badge');
-
-  // Limpiar clases de estado anteriores
-  badge.classList.remove('healthy', 'warning', 'critical');
-
-  // Actualizar texto y color según la diferencia
-  if (difference >= 0) {
-    // Dentro del tiempo estimado
-    badge.classList.add('healthy');
-    badge.textContent = 'EN TIEMPO';
-  } else {
-    // Fuera de tiempo
-    badge.classList.add('critical');
-    badge.textContent = 'A destiempo';
-  }
-}function updateMilestones() {
+  const healthStatus = document.querySelector('#dashboardView #projectHealthStatus');
+  const badge = healthStatus?.querySelector('.status-badge');
+  const project = projects[currentProjectIndex];
+  if (!project || !badge) return;
+  const es = (localStorage.getItem('preferredLanguage') || 'es') === 'es';
+  const state = window.ZackyDashboardStatusR2.status(project, es);
+  healthStatus.dataset.state = state.kind;
+  healthStatus.style.borderColor = state.color;
+  healthStatus.style.background = state.color + '20';
+  healthStatus.title = state.detail;
+  badge.classList.remove('healthy', 'warning', 'critical', 'neutral');
+  badge.classList.add(state.kind);
+  badge.style.color = state.color;
+  badge.textContent = state.label;
+  const detail = healthStatus.querySelector('.dv2-status-detail');
+  if (detail) detail.textContent = state.detail;
+}
+function updateMilestones() {
   // Esta función ahora se maneja automáticamente con el sistema de carga/guardado
   // Los hitos se actualizan cuando se agregan/eliminan
 }

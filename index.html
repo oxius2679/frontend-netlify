@@ -42,7 +42,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
 
   <!-- CSS Principal -->
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=dashboard-vip-r2">
   <link rel="stylesheet" href="theme-completo-premium.css">
 
   <link rel="stylesheet" href="list-view-pro.css">
@@ -2382,7 +2382,7 @@
 /* Short viewports retain the existing scrollable header as an accessibility fallback. */
 </style>
 <script src="omega-bridge-rc11.js?v=rc-omega-52"></script>
-<script src="script.js?v=rc-omega-11"></script>
+<script src="script.js?v=dashboard-vip-r2"></script>
    <script src="guardado-versionado.js"></script>
     <script src="colaboracion-tiempo-real.js?v=357C"></script>
     <script src="traducciones-completas.js"></script>
@@ -7758,7 +7758,7 @@ window.setLanguage = function(lang) {
             dash_kpi_progreso: 'En Progreso',
             dash_kpi_pendientes: 'Pendientes',
             dash_kpi_rezagadas: 'Rezagadas',
-            dash_kpi_presupuesto: 'Presupuesto en tiempo',
+            dash_kpi_presupuesto: 'Consumo del presupuesto de horas',
             dash_tiempo_total: 'Total',
             dash_tiempo_estimado: 'Estimado',
             dash_tiempo_registrado: 'Registrado',
@@ -7791,7 +7791,7 @@ window.setLanguage = function(lang) {
             dash_burndown_sem3: 'Sem 3',
             dash_burndown_sem4: 'Sem 4',
             dash_burndown_ideal: 'Línea Ideal',
-            dash_burndown_real: 'Progreso Real',
+            dash_burndown_real: 'Progreso estimado',
             dash_horas_chart_label: 'Horas trabajadas',
             // PDF
             dash_pdf_titulo: 'Dashboard - {nombre}'
@@ -7811,7 +7811,7 @@ window.setLanguage = function(lang) {
             dash_kpi_progreso: 'In Progress',
             dash_kpi_pendientes: 'Pending',
             dash_kpi_rezagadas: 'Overdue',
-            dash_kpi_presupuesto: 'Time Budget',
+            dash_kpi_presupuesto: 'Hours budget used',
             dash_tiempo_total: 'Total',
             dash_tiempo_estimado: 'Estimated',
             dash_tiempo_registrado: 'Logged',
@@ -7843,7 +7843,7 @@ window.setLanguage = function(lang) {
             dash_burndown_sem3: 'Wk 3',
             dash_burndown_sem4: 'Wk 4',
             dash_burndown_ideal: 'Ideal Line',
-            dash_burndown_real: 'Actual Progress',
+            dash_burndown_real: 'Estimated progress',
             dash_horas_chart_label: 'Hours worked',
             dash_pdf_titulo: 'Dashboard - {nombre}'
         }
@@ -7927,10 +7927,11 @@ window.setLanguage = function(lang) {
         });
 
         // 2. Traducir el título del proyecto (h2)
-        const h2 = container.querySelector('h2');
+        const h2 = container.querySelector('#dashboardContentForExport h2');
         if (h2) {
-            const nombre = h2.textContent.replace(/^📊\s*/, '').trim();
-            h2.textContent = _t('dash_titulo').replace('{nombre}', nombre);
+            const nombre = window.ZackyDashboardStatusR2.titleName(h2.textContent);
+            const nextTitle = _t('dash_titulo').replace('{nombre}', nombre);
+            if (h2.textContent !== nextTitle) h2.textContent = nextTitle;
         }
 
         // 3. Traducir el modo (Híbrido, Ágil, Tradicional)
@@ -7965,7 +7966,7 @@ window.setLanguage = function(lang) {
         if (modeBadge) {
             const txt = modeBadge.textContent;
             const modo = modeText ? modeText.textContent : _t('dash_modo_hibrido');
-            modeBadge.innerHTML = `<i class="fas fa-sync-alt"></i> Modo: <span id="currentModeText">${modo}</span>`;
+            modeBadge.innerHTML = `<i class="fas fa-sync-alt"></i> ${lang === 'es' ? 'Modo' : 'Mode'}: <span id="currentModeText">${modo}</span>`;
         }
 
         // 7. Traducir "Fecha Inicio:", "Fecha Fin:" y "días" en el div de fechas
@@ -8122,6 +8123,7 @@ window.setLanguage = function(lang) {
                 if (!project) return;
 
                 const tasks = project.tasks || [];
+                const totalTasks = tasks.length;
                 let completed = 0, inProgress = 0, pending = 0, overdue = 0;
                 tasks.forEach(t => {
                     const esRezagada = (t.status === 'overdue' || t.status === 'rezagado' || t.status === 'retrasado' ||
@@ -8135,9 +8137,9 @@ window.setLanguage = function(lang) {
                 const totalEstimated = tasks.reduce((sum, t) => sum + (t.estimatedTime || 0), 0);
                 const projectTotalTime = project.totalProjectTime || 0;
                 const progressPercent = totalEstimated > 0 ? Math.round((totalLogged / totalEstimated) * 100) : 0;
-                const statusColor = projectTotalTime >= totalLogged ? '#10b981' : '#ef4444';
-                const isOnTime = projectTotalTime >= totalLogged;
-                const statusText = isOnTime ? _t('dash_estado_tiempo') : _t('dash_estado_destiempo');
+                const dashboardStatus = window.ZackyDashboardStatusR2.status(project, (localStorage.getItem('preferredLanguage') || 'es') === 'es');
+                const statusColor = dashboardStatus.color;
+                const statusText = dashboardStatus.label;
 
                 const { earliestDate, latestDate } = (function() {
                     let earliest = null, latest = null;
@@ -8249,10 +8251,10 @@ window.setLanguage = function(lang) {
                         <div id="dashboardContentForExport" style="padding: 30px; background: #0a0a1a; min-height: 100vh; color: #e2e8f0; font-family: 'Inter', system-ui, sans-serif;">
                             <div class="header">
                                 <div>
-                                    <h2>${_t('dash_titulo').replace('{nombre}', project.name)}</h2>
+                                    <h2>${_t('dash_titulo').replace('{nombre}', window.ZackyDashboardStatusR2.escape(window.ZackyDashboardStatusR2.titleName(project.name)))}</h2>
                                     <p style="margin: 5px 0 0 0; color: #94a3b8;">${_t('dash_subtitulo')}</p>
                                 </div>
-                                <div class="status-badge">${statusText}</div>
+                                <div class="status-badge">${statusText}<br><small>${dashboardStatus.detail}</small></div>
                             </div>
                             <div class="fechas">
                                 <div><span style="color: #94a3b8;">${_t('dash_fecha_inicio')}</span> <strong>${startDate}</strong></div>
@@ -8284,7 +8286,7 @@ window.setLanguage = function(lang) {
                             </div>
                             <div class="charts-row">
                                 <div class="chart-card"><h3>${_t('dash_chart_distribucion')}</h3><canvas id="tasksDistributionChart" width="400" height="300"></canvas></div>
-                                <div class="chart-card"><h3>${_t('dash_chart_burndown')}</h3><canvas id="burndownChartDashboard" width="600" height="300"></canvas></div>
+                                <div class="chart-card"><h3>${_t('dash_chart_burndown')}</h3><canvas id="burndownChartDashboard" width="600" height="300"></canvas><p style="font-size:12px;color:#94a3b8;">${(localStorage.getItem('preferredLanguage') || 'es') === 'es' ? 'Puntos semanales estimados; no constituyen un historial semanal verificado.' : 'Estimated weekly points; not verified weekly history.'}</p></div>
                             </div>
                             <div class="page-break"></div>
                             <div class="horas-section">
