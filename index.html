@@ -2384,7 +2384,7 @@
 /* Short viewports retain the existing scrollable header as an accessibility fallback. */
 </style>
 <script src="omega-bridge-rc11.js?v=rc-omega-52"></script>
-<script src="script.js?v=appearance-v10-20261227"></script>
+<script src="script.js?v=appearance-v11-20261227"></script>
    <script src="guardado-versionado.js"></script>
     <script src="colaboracion-tiempo-real.js?v=357C"></script>
     <script src="traducciones-completas.js"></script>
@@ -34877,11 +34877,13 @@ console.log('📌 MutationObserver como respaldo');
 // V10: SVG shares the scroll content with task bars. Geometry changes only on data/layout changes.
 (function executiveGanttNative() {
   let active = null;
-  let queued = false;
+  let frame = 0;
+  const NativeGanttObserver = window.MutationObserver;
   function refresh() {
-    queued = false;
+    frame = 0;
     const state = active;
-    if (!state || !state.root.isConnected) return;
+    if (!state) return;
+    if (!state.root.isConnected || !state.body.isConnected) { unmount(); return; }
     const {root, body, content, layer, header} = state;
     const origin = layer.getBoundingClientRect();
     if (!origin.width || !origin.height) return;
@@ -34929,19 +34931,28 @@ console.log('📌 MutationObserver como respaldo');
       state.key = key;
       layer.innerHTML = '<svg width="100%" height="100%" aria-hidden="true" focusable="false" style="display:block;overflow:hidden;pointer-events:none">' + parts.join('') + '</svg>';
     }
-    if (typeof actualizarProgresoGantt === 'function') actualizarProgresoGantt();
   }
   function schedule() {
-    if (!queued) { queued = true; requestAnimationFrame(refresh); }
+    if (!active) return;
+    if (!active.root.isConnected || !active.body.isConnected) { unmount(); return; }
+    if (!frame) frame = requestAnimationFrame(refresh);
   }
   function unmount() {
     if (!active) return;
-    active.resize?.disconnect();
-    active.mutations?.disconnect();
-    active.body.removeEventListener('scroll', active.syncBody);
-    active.header.removeEventListener('scroll', active.syncHeader);
-    active = null;
+    const state=active;
+    active=null;
+    if(frame) cancelAnimationFrame(frame);
+    frame=0;
+    state.resize?.disconnect();
+    state.mutations?.disconnect();
+    state.body.removeEventListener('scroll', state.syncBody);
+    state.header.removeEventListener('scroll', state.syncHeader);
+    window.removeEventListener('resize',schedule);
+    window.zxStopGanttCritical?.(state.root);
+    const tooltip=document.getElementById('premium-tooltip');
+    if(tooltip) tooltip.style.opacity='0';
   }
+  window.zxUnmountExecutiveGantt = unmount;
   window.zxMountExecutiveGantt = function(root) {
     if (active?.root === root) return schedule();
     unmount();
@@ -34960,25 +34971,26 @@ console.log('📌 MutationObserver como respaldo');
       active.resize.observe(body); active.resize.observe(content);
       content.querySelectorAll('.premium-task,.zx-gantt-bar').forEach(el => active.resize.observe(el));
     }
-    active.mutations = new MutationObserver(records => {
-      if (records.some(r => !layer.contains(r.target) && r.target !== content)) schedule();
-    });
-    active.mutations.observe(content,{subtree:true,childList:true,attributes:true,attributeFilter:['style','class','hidden']});
+    if (typeof NativeGanttObserver === 'function') {
+      // Only direct Gantt changes and its removal. No observer on document.body subtree.
+      active.mutations = new NativeGanttObserver(records => {
+        if (!root.isConnected || !body.isConnected) { unmount(); return; }
+        if (records.some(r => r.target === content)) {
+          content.querySelectorAll('.premium-task,.zx-gantt-bar').forEach(el => active?.resize?.observe(el));
+          schedule();
+        }
+      });
+      active.mutations.observe(content,{childList:true});
+      active.mutations.observe(root,{childList:true});
+      if(root.parentElement) active.mutations.observe(root.parentElement,{childList:true});
+      if(root.parentElement?.parentElement) active.mutations.observe(root.parentElement.parentElement,{childList:true});
+    }
+    window.addEventListener('resize',schedule,{passive:true});
     syncBody();
     refresh();
+    window.zxStartGanttCritical?.(root);
   };
   window.zxRefreshExecutiveGantt = schedule;
-  // Handle all real render paths, including project changes; disconnect on exit.
-  let previousRoot = null;
-  new MutationObserver(() => {
-    const root = document.getElementById('premiumExecutiveGantt');
-    if (root !== previousRoot) {
-      previousRoot = root;
-      if (root) window.zxMountExecutiveGantt(root);
-      else unmount();
-    }
-  }).observe(document.body,{childList:true,subtree:true});
-  window.addEventListener('resize',schedule);
 })();
 </script>
 </body>
@@ -35582,13 +35594,9 @@ console.log('📌 MutationObserver como respaldo');
     }
 
     
-    function pintarCriticas() {
-        const gantt = document.getElementById(
-            'premiumExecutiveGantt'
-        );
-
-        if (!gantt || !gantt.getClientRects().length)
-            return;
+    let ganttActivo=null, timer=null, lastInput='';
+    function pintarCriticas(gantt) {
+        if (!gantt || !gantt.isConnected || !gantt.getClientRects().length) return;
 
         if (document.getElementById('saveCriticalPathBtn') ||
             document.querySelector('.dependency-modal'))
@@ -35600,8 +35608,7 @@ console.log('📌 MutationObserver como respaldo');
 
         const p = projects[currentProjectIndex];
 
-        if (!p || !Array.isArray(p.tasks))
-            return;
+        if (!p || !Array.isArray(p.tasks) || String(currentProjectIndex)!==gantt.dataset.projectIndex) return;
 
         const tasks = window.__premiumTasks || [];
 
@@ -35648,6 +35655,10 @@ console.log('📌 MutationObserver como respaldo');
 
 
 
+        // Cheap value signature: no CPM, DOM queries or DOM writes while data is unchanged.
+        const input = JSON.stringify([p.tasks.map(t=>[String(t.id),t.name,t.status,t.critical,t.priority,t.progress,t.estimatedTime,t.dependencies]),tasks.map(t=>[String(t.id),t.duration])]);
+        if(input === lastInput) return;
+        lastInput=input;
         if (typeof actualizarProgresoGantt === 'function') actualizarProgresoGantt();
         if (!tasks.length || tasks.length !== p.tasks.length) return;
 
@@ -35720,7 +35731,6 @@ console.log('📌 MutationObserver como respaldo');
         });
 
         window.__premiumTasks = visuales;
-        if (typeof actualizarProgresoGantt === 'function') actualizarProgresoGantt();
         const firmaAristas = firmaDependenciasGantt(visuales);
         if (gantt.dataset.zxGanttEdgeSignature !== firmaAristas) {
             gantt.dataset.zxGanttEdgeSignature = firmaAristas;
@@ -35738,10 +35748,10 @@ console.log('📌 MutationObserver como respaldo');
                     String(row.dataset.taskId)
                 );
 
-                row.classList.toggle(
-                    'ruta-critica-v3',
-                    task?.critical === true
-                );
+                const critical = task?.critical === true;
+                if(row.classList.contains('ruta-critica-v3') !== critical) row.classList.toggle('ruta-critica-v3',critical);
+                const badge=row.querySelector('.zx-gantt-critical');
+                if(badge && badge.hidden === critical) badge.hidden=!critical;
 
             });
 
@@ -35820,20 +35830,25 @@ console.log('📌 MutationObserver como respaldo');
     }
 
 
-    pintarCriticas();
-
-    const timer = setInterval(pintarCriticas, 500);
-
+    window.zxStopGanttCritical = function(root) {
+        if(root && root!==ganttActivo)return;
+        if(timer!==null)clearInterval(timer);
+        timer=null;ganttActivo=null;lastInput='';firmaPendienteDeps=null;
+    };
+    window.zxStartGanttCritical=function(root) {
+        if(ganttActivo===root)return;
+        window.zxStopGanttCritical();
+        ganttActivo=root;
+        pintarCriticas(root);
+        timer=setInterval(()=>{
+            if(!root.isConnected || !root.querySelector('.zx-gantt-scroll-content')){window.zxStopGanttCritical(root);return;}
+            pintarCriticas(root);
+        },750);
+    };
     window.__detenerRojoV3 = function() {
-
-        clearInterval(timer);
+        window.zxStopGanttCritical();
         style.remove();
-
-        document.querySelectorAll('.ruta-critica-v3')
-            .forEach(row => {
-                row.classList.remove('ruta-critica-v3');
-            });
-
+        document.querySelectorAll('.ruta-critica-v3').forEach(row=>row.classList.remove('ruta-critica-v3'));
         delete window.__detenerRojoV3;
     };
 
@@ -35996,7 +36011,7 @@ html body .container > aside > #zacky-project-toggle-rc19:focus-visible{outline:
 <script src="zacky-sidebar-rc17.js?v=rc-omega-19"></script>
 <link rel="stylesheet" href="zacky-appearance-v2.css?v=appearance-v2-20261227c">
 <link rel="stylesheet" href="zacky-executive-v3.css?v=20261227">
-<link rel="stylesheet" href="zacky-executive-v4.css?v=20261227-v10">
+<link rel="stylesheet" href="zacky-executive-v4.css?v=20261227-v11">
 </body>
 </html>
  

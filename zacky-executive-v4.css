@@ -98,7 +98,7 @@ html[data-zacky-theme] body #premiumExecutiveGantt :is([style*="color: #95a5a6"]
 html[data-zacky-theme] body #premiumExecutiveGantt .zx-gantt-date {border-color:var(--zx-grid)!important;color:var(--zx-text)!important;}
 html[data-zacky-theme] body #premiumExecutiveGantt .premium-task {background:var(--zx-panel)!important;border-color:var(--zx-border)!important;border-radius:5px!important;box-shadow:none!important;outline:none!important;}
 html[data-zacky-theme] body #premiumExecutiveGantt .premium-task.ruta-critica-v3,
-html[data-zacky-theme] body #premiumExecutiveGantt .premium-task:has(.critica-badge-permanente,.critica-automatica-total,.zx-gantt-critical) {
+html[data-zacky-theme] body #premiumExecutiveGantt .premium-task:has(.critica-badge-permanente,.critica-automatica-total,.zx-gantt-critical:not([hidden])) {
  background:var(--zx-status-bad)!important;border-left:3px solid var(--zx-red)!important;outline:none!important;
 }
 html[data-zacky-theme] body #premiumExecutiveGantt .zx-gantt-task-label {background:var(--zx-panel)!important;box-shadow:2px 0 0 var(--zx-border)!important;border-radius:0!important;}
@@ -535,7 +535,7 @@ html[data-zacky-theme] body #premiumExecutiveGantt .zx-gantt-task-label {
  z-index:20001!important;transform:none!important;transition:none!important;
  background:var(--zx-panel)!important;border-left:3px solid transparent!important;box-shadow:1px 0 0 var(--zx-border)!important;
 }
-html[data-zacky-theme] body #premiumExecutiveGantt .premium-task:has(.zx-gantt-critical,.critica-badge-permanente,.critica-automatica-total) .zx-gantt-task-label,
+html[data-zacky-theme] body #premiumExecutiveGantt .premium-task:has(.zx-gantt-critical:not([hidden]),.critica-badge-permanente,.critica-automatica-total) .zx-gantt-task-label,
 html[data-zacky-theme] body #premiumExecutiveGantt .premium-task.ruta-critica-v3 .zx-gantt-task-label {border-left-color:var(--zx-red)!important;}
 /* Native sticky opaque shield also covers the gaps and empty space between task rows. */
 html[data-zacky-theme] body #premiumExecutiveGantt .zx-gantt-label-mask {
@@ -594,3 +594,38 @@ html[data-zacky-theme="light"] body #modalPlantillasProfesional .plantilla-item>
 html[data-zacky-theme="light"] body #modalPlantillasProfesional :is(div,span,button,input,h2,p) {font-family:"Zacky Executive Symbols",var(--zx-font)!important;font-variant-emoji:text;text-shadow:none!important;}
 html[data-zacky-theme="light"] body #modalPlantillasProfesional * {scrollbar-color:var(--zx-border) var(--zx-bg)!important;}
 html[data-zacky-theme] body #premiumExecutiveGantt .zx-gantt-scroll-content {min-width:max(100%,calc(var(--zx-gantt-label-width) + var(--zx-gantt-days-width,9945px)))!important;}
+
+/* V11 — lightweight Executive Dashboard 3D modal; themed WebGL surfaces are drawn in JS. */
+html[data-zacky-theme] body #premiumExecutiveGantt .zx-gantt-critical[hidden] {display:none!important;}
+html[data-zacky-theme] body #modal3DPremium,
+html[data-zacky-theme] body #modal3DPremium :is(.modal-3d-container,.modal-3d-header,.kpi-card-3d,.card-3d,.tasks-table-3d td,.legend-3d,.status-badge-3d) {backdrop-filter:none!important;}
+html[data-zacky-theme] body #modal3DPremium .modal-3d-container {transform:none!important;transition:none!important;}
+html[data-zacky-theme] body #modal3DPremium :is(.kpi-card-3d,.card-3d,.tasks-table-3d tr,.tasks-table-3d td) {transition:none!important;}
+html[data-zacky-theme] body #modal3DPremium :is(.kpi-card-3d:hover,.card-3d:hover,.tasks-table-3d tr:hover td) {transform:none!important;}
+html[data-zacky-theme] body .tooltip-3d {white-space:pre-line!important;backdrop-filter:none!important;}
+html[data-zacky-theme="light"] body #modal3DPremium {background:rgba(30,46,65,.32)!important;color:var(--zx-text)!important;}
+html[data-zacky-theme="light"] body #modal3DPremium :is(.modal-3d-container,.modal-3d-content) {background:var(--zx-bg)!important;color:var(--zx-text)!important;border-color:var(--zx-border)!important;}
+html[data-zacky-theme="light"] body #modal3DPremium :is(.modal-3d-header,.kpi-card-3d,.card-3d) {background:var(--zx-panel)!important;color:var(--zx-text)!important;border-color:var(--zx-border)!important;box-shadow:none!important;}
+html[data-zacky-theme="light"] body #modal3DPremium :is(h2,.card-title) {background:none!important;color:var(--zx-text)!important;-webkit-text-fill-color:var(--zx-text)!important;border-color:var(--zx-border)!important;text-shadow:none!important;}
+html[data-zacky-theme="light"] body #modal3DPremium .kpi-value-3d {color:var(--zx-text)!important;-webkit-text-fill-color:currentColor!important;}
+html[data-zacky-theme="light"] body #modal3DPremium .kpi-value-3d[style*="#10b981"] {color:var(--zx-green)!important;}
+html[data-zacky-theme="light"] body #modal3DPremium .kpi-value-3d[style*="#3b82f6"] {color:var(--zx-primary)!important;}
+html[data-zacky-theme="light"] body #modal3DPremium .kpi-value-3d[style*="#f59e0b"] {color:var(--zx-amber)!important;}
+html[data-zacky-theme="light"] body #modal3DPremium .kpi-value-3d[style*="#ef4444"] {color:var(--zx-red)!important;}
+html[data-zacky-theme="light"] body #modal3DPremium .kpi-value-3d[style*="#f97316"] {color:#b45309!important;}
+html[data-zacky-theme="light"] body #modal3DPremium :is(.kpi-label-3d,[style*="color: #64748b"],[style*="color: #94a3b8"]) {color:var(--zx-muted)!important;-webkit-text-fill-color:var(--zx-muted)!important;text-shadow:none!important;}
+html[data-zacky-theme="light"] body #modal3DPremium :is(.canvas-3d,.progress-bar-3d) {background:var(--zx-inset)!important;box-shadow:none!important;}
+html[data-zacky-theme="light"] body #modal3DPremium .kpi-badge {background:var(--zx-status-good)!important;color:var(--zx-green)!important;-webkit-text-fill-color:var(--zx-green)!important;}
+html[data-zacky-theme="light"] body #modal3DPremium :is(.legend-3d,div[style*="background: rgba(0,0,0,0.7)"]) {background:var(--zx-panel)!important;color:var(--zx-text)!important;-webkit-text-fill-color:var(--zx-text)!important;border:1px solid var(--zx-border)!important;}
+html[data-zacky-theme="light"] body #modal3DPremium .modal-3d-close {background:var(--zx-panel)!important;color:var(--zx-text)!important;border-color:var(--zx-border)!important;box-shadow:none!important;}
+html[data-zacky-theme="light"] body #modal3DPremium .tasks-table-3d {box-shadow:none!important;color:var(--zx-text)!important;}
+html[data-zacky-theme="light"] body #modal3DPremium .tasks-table-3d th {background:var(--zx-active)!important;color:var(--zx-text)!important;-webkit-text-fill-color:var(--zx-text)!important;}
+html[data-zacky-theme="light"] body #modal3DPremium .tasks-table-3d td {background:var(--zx-panel)!important;border-color:var(--zx-border)!important;color:var(--zx-text)!important;text-shadow:none!important;}
+html[data-zacky-theme="light"] body #modal3DPremium .tasks-table-3d td :is(strong,span:not(.status-badge-3d):not(.priority-badge-3d)) {color:var(--zx-text)!important;text-shadow:none!important;}
+html[data-zacky-theme="light"] body #modal3DPremium .tasks-table-3d tr:hover td {background:var(--zx-hover)!important;box-shadow:none!important;}
+html[data-zacky-theme="light"] body #modal3DPremium .status-completed-3d,html[data-zacky-theme="light"] body #modal3DPremium .priority-badge-3d[style*="#10b981"] {background:var(--zx-status-good)!important;color:var(--zx-green)!important;box-shadow:none!important;}
+html[data-zacky-theme="light"] body #modal3DPremium .status-progress-3d {background:var(--zx-active)!important;color:var(--zx-primary)!important;box-shadow:none!important;}
+html[data-zacky-theme="light"] body #modal3DPremium .status-pending-3d,html[data-zacky-theme="light"] body #modal3DPremium .priority-badge-3d[style*="#f59e0b"] {background:var(--zx-status-warn)!important;color:var(--zx-amber)!important;box-shadow:none!important;}
+html[data-zacky-theme="light"] body #modal3DPremium .status-overdue-3d,html[data-zacky-theme="light"] body #modal3DPremium .priority-badge-3d[style*="#ef4444"] {background:var(--zx-status-bad)!important;color:var(--zx-red)!important;box-shadow:none!important;}
+html[data-zacky-theme="light"] body .tooltip-3d {background:var(--zx-panel)!important;color:var(--zx-text)!important;border-color:var(--zx-border)!important;box-shadow:var(--zx-shadow)!important;}
+html[data-zacky-theme="light"] body #modal3DPremium :is(div,span,button,h2,td,th),html[data-zacky-theme="light"] body .tooltip-3d {font-family:"Zacky Executive Symbols",var(--zx-font)!important;font-variant-emoji:text;}

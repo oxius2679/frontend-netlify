@@ -7612,13 +7612,15 @@ async function safeLoadConFiltro() { return zackyCargar317(); }
 
     // Tooltip global
     let tooltipDiv = null;
+    let tooltipText = null;
+    const NativeModalObserver = window.MutationObserver;
     function mostrarTooltip(texto, x, y) {
         if (!tooltipDiv) {
             tooltipDiv = document.createElement('div');
             tooltipDiv.className = 'tooltip-3d';
             document.body.appendChild(tooltipDiv);
         }
-        tooltipDiv.innerHTML = texto;
+        if (tooltipText !== texto) { tooltipDiv.textContent = texto; tooltipText = texto; }
         tooltipDiv.style.left = (x + 15) + 'px';
         tooltipDiv.style.top = (y + 15) + 'px';
         tooltipDiv.style.opacity = '1';
@@ -7644,7 +7646,7 @@ async function safeLoadConFiltro() { return zackyCargar317(); }
         }
 
         const existing = document.getElementById('modal3DPremium');
-        if (existing) existing.remove();
+        if (existing) { existing.__zxDispose3D?.(); existing.remove(); }
 
         const overlay = document.createElement('div');
         overlay.id = 'modal3DPremium';
@@ -7832,43 +7834,195 @@ async function safeLoadConFiltro() { return zackyCargar317(); }
         `;
         
         document.body.appendChild(overlay);
-        document.getElementById('closeModal3D').onclick = () => {
-            overlay.classList.remove('active');
-            setTimeout(() => overlay.remove(), 500);
+        const session = crearSesion3D(overlay);
+        overlay.querySelector('#closeModal3D').onclick = () => {
+            session.dispose();
+            overlay.remove();
         };
-        setTimeout(() => overlay.classList.add('active'), 10);
-        setTimeout(() => renderizarGraficos3D(datos), 100);
+        overlay.classList.add('active');
+        session.start(() => renderizarGraficos3D(datos, overlay, session));
     };
 
+    // V11: only visible charts are created; draw on demand and free the GPU on exit.
+    function tema3D() {
+        return document.documentElement.dataset.zackyTheme === 'light'
+            ? {background:0xf1f5f9, grid:0xb8c6d4, axis:0x64748b, text:'#1c2b40', light:true}
+            : {background:0x0b1020, grid:0x334155, axis:0x8b5cf6, text:'#ffffff', light:false};
+    }
+    function cuadricula3D(size, divisions) {
+        const t = tema3D();
+        const grid = new THREE.GridHelper(size, divisions, t.axis, t.grid);
+        grid.userData.zxGridSpec = [size,divisions];
+        return grid;
+    }
+    function crearSesion3D(overlay) {
+        const charts = new Map(), pending = new Map(), queue = new Set();
+        let stopped = false, frame = 0, observer, resizer, removal;
+        const live = () => !stopped && overlay.isConnected;
+        function request() {
+            if (!live() || frame || !queue.size) return;
+            frame = requestAnimationFrame(() => {
+                frame = 0;
+                if (!live()) { dispose(); return; }
+                const canvas = queue.values().next().value;
+                if (canvas) {
+                    queue.delete(canvas);
+                    const factory = pending.get(canvas);
+                    pending.delete(canvas);
+                    observer?.unobserve(canvas);
+                    if (factory) {
+                        try { factory(); }
+                        catch(error) {
+                            const entry=charts.get(canvas);
+                            if(entry){release(entry);charts.delete(canvas);}
+                            console.warn('Dashboard 3D: gráfico no disponible', canvas.id, error.message);
+                            canvas.setAttribute('aria-label','Gráfico 3D no disponible');
+                        }
+                    }
+                }
+                if (queue.size) request();
+            });
+        }
+        function render(entry, force=false) {
+            if (!live()) return;
+            const {canvas,scene,camera,renderer} = entry;
+            const w = canvas.clientWidth, h = canvas.clientHeight;
+            if (!w || !h) return;
+            if (!force && entry.w === w && entry.h === h) return;
+            if (entry.w !== w || entry.h !== h) {
+                entry.w=w; entry.h=h;
+                renderer.setSize(w,h,false);
+                camera.aspect=w/h;
+                camera.updateProjectionMatrix();
+            }
+            renderer.render(scene,camera);
+        }
+        function applyTheme(entry) {
+            const t=tema3D();
+            entry.scene.background.setHex(t.background);
+            entry.scene.traverse(obj => {
+                if (obj.userData?.zxGridSpec) {
+                    const [size,divisions] = obj.userData.zxGridSpec;
+                    const fresh = new THREE.GridHelper(size,divisions,t.axis,t.grid);
+                    obj.geometry.attributes.color.array.set(fresh.geometry.attributes.color.array);
+                    obj.geometry.attributes.color.needsUpdate=true;
+                    fresh.geometry.dispose(); fresh.material.dispose();
+                }
+                const label=obj.userData?.zxThemeLabel;
+                if (label) {
+                    const ctx=label.canvas.getContext('2d');
+                    ctx.clearRect(0,0,label.canvas.width,label.canvas.height);
+                    ctx.fillStyle=t.text;
+                    ctx.font='bold 20px "Segoe UI"';
+                    ctx.fillText(label.text,10,30);
+                    label.texture.needsUpdate=true;
+                }
+            });
+            render(entry,true);
+        }
+        const onTheme = () => { if (live()) charts.forEach(applyTheme); };
+        const onResize = () => { if (live()) charts.forEach(entry=>render(entry)); };
+        if (typeof IntersectionObserver === 'function') {
+            observer=new IntersectionObserver(entries=>{
+                if(!live()) return;
+                for(const e of entries) {
+                    if(e.isIntersecting && pending.has(e.target))queue.add(e.target);
+                    else queue.delete(e.target);
+                }
+                request();
+            },{root:overlay.querySelector('.modal-3d-content'),rootMargin:'120px'});
+        }
+        if (typeof ResizeObserver === 'function') {
+            resizer=new ResizeObserver(entries=>{
+                if(!live()) return;
+                for(const e of entries) { const entry=charts.get(e.target); if(entry) render(entry); }
+            });
+        } else window.addEventListener('resize',onResize,{passive:true});
+        if(typeof NativeModalObserver==='function') {
+            removal=new NativeModalObserver(()=>{if(!overlay.isConnected)dispose();});
+            removal.observe(document.body,{childList:true});
+        }
+        document.addEventListener('zackyThemeChanged',onTheme);
+        overlay.addEventListener('pointerleave',ocultarTooltip);
+        function release({scene,renderer,canvas}) {
+                const geometries=new Set(),materials=new Set(),textures=new Set();
+                scene.traverse(obj=>{
+                    if(typeof obj.geometry?.dispose==='function')geometries.add(obj.geometry);
+                    for(const mat of (Array.isArray(obj.material)?obj.material:[obj.material])) if(typeof mat?.dispose==='function') {
+                        materials.add(mat);
+                        Object.values(mat).forEach(v=>{if(v?.isTexture && typeof v.dispose==='function')textures.add(v);});
+                    }
+                });
+                textures.forEach(t=>t.dispose()); materials.forEach(m=>m.dispose()); geometries.forEach(g=>g.dispose());
+                renderer.dispose(); renderer.forceContextLoss?.();
+                canvas.removeEventListener('mouseleave',ocultarTooltip);
+            }
+        function dispose() {
+            if(stopped)return;
+            stopped=true;
+            if(frame)cancelAnimationFrame(frame);
+            frame=0; queue.clear(); pending.clear();
+            observer?.disconnect(); resizer?.disconnect(); removal?.disconnect();
+            document.removeEventListener('zackyThemeChanged',onTheme);
+            window.removeEventListener('resize',onResize);
+            overlay.removeEventListener('pointerleave',ocultarTooltip);
+            charts.forEach(entry=>{try{release(entry);}catch(error){console.warn('Liberación de gráfico 3D:',error.message);}});
+            charts.clear();
+            if(tooltipDiv){tooltipDiv.remove();tooltipDiv=null;tooltipText=null;}
+        }
+        overlay.__zxDispose3D=dispose;
+        return {
+            live,dispose,
+            start(fn){if(live())fn();},
+            add(id,factory){
+                if(!live())return;
+                const canvas=overlay.querySelector('#'+id);
+                if(!canvas)return;
+                pending.set(canvas,factory);
+                if(observer)observer.observe(canvas);
+                else {queue.add(canvas);request();}
+            },
+            track(canvas,scene,camera,renderer){
+                charts.set(canvas,{canvas,scene,camera,renderer,w:0,h:0});
+            },
+            register(canvas,scene,camera,renderer){
+                if(!live()){renderer.dispose();renderer.forceContextLoss?.();return;}
+                const entry=charts.get(canvas);
+                if(!entry)return;
+                canvas.addEventListener('mouseleave',ocultarTooltip);
+                resizer?.observe(canvas);
+                render(entry,true);
+            }
+        };
+    }
+    let cargaThree3D = null;
     // ========== RENDERIZAR GRÁFICOS 3D ==========
-    function renderizarGraficos3D(datos) {
+    function renderizarGraficos3D(datos, overlay, session) {
+        if (!session.live()) return;
         if (typeof THREE === 'undefined') {
-            const script = document.createElement('script');
-            script.src = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
-            script.onload = () => renderizarGraficos3D(datos);
-            document.head.appendChild(script);
+            if(!cargaThree3D) cargaThree3D=new Promise((resolve,reject)=>{
+                const script=document.createElement('script');
+                script.src='https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
+                script.onload=resolve;
+                script.onerror=()=>{cargaThree3D=null;reject(new Error('No se pudo cargar Three.js'));};
+                document.head.appendChild(script);
+            });
+            cargaThree3D.then(()=>{if(session.live())renderizarGraficos3D(datos,overlay,session);}).catch(error=>console.warn(error.message));
             return;
         }
-        
+
         // 1. EVM CHART
-        const evmCanvas = document.getElementById('evmChart3D');
+        session.add('evmChart3D', () => {
+        const evmCanvas = overlay.querySelector('#evmChart3D');
         if (evmCanvas) {
             const scene = new THREE.Scene();
-            scene.background = new THREE.Color(0x0b1020);
+            scene.background = new THREE.Color(tema3D().background);
             const camera = new THREE.PerspectiveCamera(45, evmCanvas.clientWidth / evmCanvas.clientHeight, 0.1, 1000);
             camera.position.set(3, 4, 6);
             camera.lookAt(0, 0, 0);
             const renderer = new THREE.WebGLRenderer({ canvas: evmCanvas, alpha: false, antialias: true });
+            session.track(evmCanvas,scene,camera,renderer);
             
-            const resize = () => {
-                const w = evmCanvas.clientWidth;
-                const h = evmCanvas.clientHeight;
-                renderer.setSize(w, h);
-                camera.aspect = w / h;
-                camera.updateProjectionMatrix();
-            };
-            resize();
-            window.addEventListener('resize', resize);
             
             const ambientLight = new THREE.AmbientLight(0x404060);
             scene.add(ambientLight);
@@ -7896,18 +8050,19 @@ async function safeLoadConFiltro() { return zackyCargar317(); }
                 canvas.width = 128;
                 canvas.height = 64;
                 const ctx = canvas.getContext('2d');
-                ctx.fillStyle = '#ffffff';
+                ctx.fillStyle = tema3D().text;
                 ctx.font = 'bold 20px "Segoe UI"';
                 ctx.fillText(`${textos[i]}: ${val.toFixed(1)}h`, 10, 30);
                 const texture = new THREE.CanvasTexture(canvas);
                 const spriteMat = new THREE.SpriteMaterial({ map: texture });
                 const sprite = new THREE.Sprite(spriteMat);
+                sprite.userData.zxThemeLabel={canvas,texture,text:`${textos[i]}: ${val.toFixed(1)}h`};
                 sprite.scale.set(1, 0.5, 1);
                 sprite.position.set(i - 1, altura + 0.3, 0);
                 scene.add(sprite);
             });
             
-            const gridHelper = new THREE.GridHelper(8, 20, 0x8b5cf6, 0x334155);
+            const gridHelper = cuadricula3D(8, 20);
             gridHelper.position.y = -0.1;
             scene.add(gridHelper);
             
@@ -7928,32 +8083,22 @@ async function safeLoadConFiltro() { return zackyCargar317(); }
                 }
             });
             
-            const animate = () => {
-                requestAnimationFrame(animate);
-                renderer.render(scene, camera);
-            };
-            animate();
+            session.register(evmCanvas,scene,camera,renderer);
         }
+        });
         
         // 2. BURNDOWN en HORAS
-        const burndownCanvas = document.getElementById('burndownChart3D');
+        session.add('burndownChart3D', () => {
+        const burndownCanvas = overlay.querySelector('#burndownChart3D');
         if (burndownCanvas) {
             const scene = new THREE.Scene();
-            scene.background = new THREE.Color(0x0b1020);
+            scene.background = new THREE.Color(tema3D().background);
             const camera = new THREE.PerspectiveCamera(45, burndownCanvas.clientWidth / burndownCanvas.clientHeight, 0.1, 1000);
             camera.position.set(5, 4, 7);
             camera.lookAt(2, 0, 0);
             const renderer = new THREE.WebGLRenderer({ canvas: burndownCanvas, alpha: false, antialias: true });
+            session.track(burndownCanvas,scene,camera,renderer);
             
-            const resize = () => {
-                const w = burndownCanvas.clientWidth;
-                const h = burndownCanvas.clientHeight;
-                renderer.setSize(w, h);
-                camera.aspect = w / h;
-                camera.updateProjectionMatrix();
-            };
-            resize();
-            window.addEventListener('resize', resize);
             
             const ambient = new THREE.AmbientLight(0x404060);
             scene.add(ambient);
@@ -7991,12 +8136,12 @@ async function safeLoadConFiltro() { return zackyCargar317(); }
             
             for (let i = 0; i <= 4; i++) {
                 const lineGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(i, 0, 0), new THREE.Vector3(i, 2, 0)]);
-                const lineMat = new THREE.LineBasicMaterial({ color: 0x334155 });
+                const lineMat = new THREE.LineBasicMaterial({ color: tema3D().grid });
                 const line = new THREE.Line(lineGeo, lineMat);
                 scene.add(line);
             }
             
-            const grid = new THREE.GridHelper(6, 20, 0x8b5cf6, 0x334155);
+            const grid = cuadricula3D(6, 20);
             grid.position.y = -0.1;
             scene.add(grid);
             
@@ -8017,32 +8162,22 @@ async function safeLoadConFiltro() { return zackyCargar317(); }
                 }
             });
             
-            const animate = () => {
-                requestAnimationFrame(animate);
-                renderer.render(scene, camera);
-            };
-            animate();
+            session.register(burndownCanvas,scene,camera,renderer);
         }
+        });
         
         // 3. DISTRIBUCIÓN
-        const distCanvas = document.getElementById('distChart3D');
+        session.add('distChart3D', () => {
+        const distCanvas = overlay.querySelector('#distChart3D');
         if (distCanvas) {
             const scene = new THREE.Scene();
-            scene.background = new THREE.Color(0x0b1020);
+            scene.background = new THREE.Color(tema3D().background);
             const camera = new THREE.PerspectiveCamera(45, distCanvas.clientWidth / distCanvas.clientHeight, 0.1, 1000);
             camera.position.set(0, 1.5, 4);
             camera.lookAt(0, 0, 0);
             const renderer = new THREE.WebGLRenderer({ canvas: distCanvas, alpha: false, antialias: true });
+            session.track(distCanvas,scene,camera,renderer);
             
-            const resize = () => {
-                const w = distCanvas.clientWidth;
-                const h = distCanvas.clientHeight;
-                renderer.setSize(w, h);
-                camera.aspect = w / h;
-                camera.updateProjectionMatrix();
-            };
-            resize();
-            window.addEventListener('resize', resize);
             
             const light = new THREE.AmbientLight(0x404060);
             scene.add(light);
@@ -8092,32 +8227,22 @@ async function safeLoadConFiltro() { return zackyCargar317(); }
                 }
             });
             
-            const animate = () => {
-                requestAnimationFrame(animate);
-                renderer.render(scene, camera);
-            };
-            animate();
+            session.register(distCanvas,scene,camera,renderer);
         }
+        });
         
         // 4. RESOURCE ALLOCATION
-        const resourceCanvas = document.getElementById('resourceChart3D');
+        session.add('resourceChart3D', () => {
+        const resourceCanvas = overlay.querySelector('#resourceChart3D');
         if (resourceCanvas && Object.keys(datos.recursos).length > 0) {
             const scene = new THREE.Scene();
-            scene.background = new THREE.Color(0x0b1020);
+            scene.background = new THREE.Color(tema3D().background);
             const camera = new THREE.PerspectiveCamera(45, resourceCanvas.clientWidth / resourceCanvas.clientHeight, 0.1, 1000);
             camera.position.set(4, 4, 7);
             camera.lookAt(0, 0, 0);
             const renderer = new THREE.WebGLRenderer({ canvas: resourceCanvas, alpha: false, antialias: true });
+            session.track(resourceCanvas,scene,camera,renderer);
             
-            const resize = () => {
-                const w = resourceCanvas.clientWidth;
-                const h = resourceCanvas.clientHeight;
-                renderer.setSize(w, h);
-                camera.aspect = w / h;
-                camera.updateProjectionMatrix();
-            };
-            resize();
-            window.addEventListener('resize', resize);
             
             const ambient = new THREE.AmbientLight(0x404060);
             scene.add(ambient);
@@ -8145,7 +8270,7 @@ async function safeLoadConFiltro() { return zackyCargar317(); }
                 barrasRecursos.push(barra);
             });
             
-            const grid = new THREE.GridHelper(8, 20, 0x8b5cf6, 0x334155);
+            const grid = cuadricula3D(8, 20);
             grid.position.y = -0.8;
             scene.add(grid);
             
@@ -8171,32 +8296,22 @@ async function safeLoadConFiltro() { return zackyCargar317(); }
                 }
             });
             
-            const animate = () => {
-                requestAnimationFrame(animate);
-                renderer.render(scene, camera);
-            };
-            animate();
+            session.register(resourceCanvas,scene,camera,renderer);
         }
+        });
         
         // 5. RISK TERRAIN
-        const riskCanvas = document.getElementById('riskChart3D');
+        session.add('riskChart3D', () => {
+        const riskCanvas = overlay.querySelector('#riskChart3D');
         if (riskCanvas) {
             const scene = new THREE.Scene();
-            scene.background = new THREE.Color(0x0b1020);
+            scene.background = new THREE.Color(tema3D().background);
             const camera = new THREE.PerspectiveCamera(45, riskCanvas.clientWidth / riskCanvas.clientHeight, 0.1, 1000);
             camera.position.set(4, 3, 6);
             camera.lookAt(0, 0, 0);
             const renderer = new THREE.WebGLRenderer({ canvas: riskCanvas, alpha: false, antialias: true });
+            session.track(riskCanvas,scene,camera,renderer);
             
-            const resize = () => {
-                const w = riskCanvas.clientWidth;
-                const h = riskCanvas.clientHeight;
-                renderer.setSize(w, h);
-                camera.aspect = w / h;
-                camera.updateProjectionMatrix();
-            };
-            resize();
-            window.addEventListener('resize', resize);
             
             const ambient = new THREE.AmbientLight(0x404060);
             scene.add(ambient);
@@ -8247,7 +8362,7 @@ async function safeLoadConFiltro() { return zackyCargar317(); }
             const ground = new THREE.Mesh(geometry, groundMat);
             scene.add(ground);
             
-            const gridHelper = new THREE.GridHelper(8, 20, 0x8b5cf6, 0x334155);
+            const gridHelper = cuadricula3D(8, 20);
             gridHelper.position.y = 0.02;
             scene.add(gridHelper);
             
@@ -8326,35 +8441,22 @@ async function safeLoadConFiltro() { return zackyCargar317(); }
                 }
             });
             
-            let angle = 0;
-            const animate = () => {
-                requestAnimationFrame(animate);
-                angle += 0.005;
-                particles.rotation.y = angle;
-                renderer.render(scene, camera);
-            };
-            animate();
+            session.register(riskCanvas,scene,camera,renderer);
         }
+        });
         
         // 6. TEAM MATRIX
-        const teamCanvas = document.getElementById('teamChart3D');
+        session.add('teamChart3D', () => {
+        const teamCanvas = overlay.querySelector('#teamChart3D');
         if (teamCanvas && datos.equipo.length > 0) {
             const scene = new THREE.Scene();
-            scene.background = new THREE.Color(0x0b1020);
+            scene.background = new THREE.Color(tema3D().background);
             const camera = new THREE.PerspectiveCamera(45, teamCanvas.clientWidth / teamCanvas.clientHeight, 0.1, 1000);
             camera.position.set(4, 4, 7);
             camera.lookAt(0, 0, 0);
             const renderer = new THREE.WebGLRenderer({ canvas: teamCanvas, alpha: false, antialias: true });
+            session.track(teamCanvas,scene,camera,renderer);
             
-            const resize = () => {
-                const w = teamCanvas.clientWidth;
-                const h = teamCanvas.clientHeight;
-                renderer.setSize(w, h);
-                camera.aspect = w / h;
-                camera.updateProjectionMatrix();
-            };
-            resize();
-            window.addEventListener('resize', resize);
             
             const ambient = new THREE.AmbientLight(0x404060);
             scene.add(ambient);
@@ -8377,7 +8479,7 @@ async function safeLoadConFiltro() { return zackyCargar317(); }
                 barrasEquipo.push(barra);
             });
             
-            const grid = new THREE.GridHelper(7, 20, 0x8b5cf6, 0x334155);
+            const grid = cuadricula3D(7, 20);
             grid.position.y = -0.15;
             scene.add(grid);
             
@@ -8403,12 +8505,9 @@ async function safeLoadConFiltro() { return zackyCargar317(); }
                 }
             });
             
-            const animate = () => {
-                requestAnimationFrame(animate);
-                renderer.render(scene, camera);
-            };
-            animate();
+            session.register(teamCanvas,scene,camera,renderer);
         }
+        });
         
         console.log('🎨 Todos los gráficos 3D renderizados correctamente');
     }
@@ -34909,7 +35008,9 @@ function enableTaskTooltips() {
     document.body.appendChild(tooltip);
   }
 
-  document.querySelectorAll(".premium-task").forEach(taskEl => {
+  document.querySelectorAll("#premiumExecutiveGantt .premium-task").forEach(taskEl => {
+    if (taskEl.dataset.zxTooltipBound === "1") return;
+    taskEl.dataset.zxTooltipBound = "1";
 
 
     taskEl.addEventListener("mouseenter", e => {
@@ -34938,7 +35039,9 @@ function enableTaskTooltips() {
 }
 
 function addPremiumStyles() {
+  if (document.getElementById('zx-gantt-premium-style')) return;
   const styles = document.createElement('style');
+  styles.id = 'zx-gantt-premium-style';
   styles.textContent = `
     @keyframes premiumFadeIn {
       from {
@@ -34951,22 +35054,22 @@ function addPremiumStyles() {
       }
     }
     
-    .premium-task:hover {
+    #premiumExecutiveGantt .premium-task:hover {
       transform: translateY(-3px) !important;
       box-shadow: 0 15px 30px rgba(0,0,0,0.4) !important;
     }
     
-    .premium-btn:hover {
+    #premiumExecutiveGantt .premium-btn:hover {
       transform: translateY(-2px) !important;
       box-shadow: 0 8px 20px rgba(0,0,0,0.3) !important;
     }
     
-    .kpi-card:hover {
+    #premiumExecutiveGantt .kpi-card:hover {
       transform: translateY(-3px);
       box-shadow: 0 10px 20px rgba(0,0,0,0.3);
     }
     
-    .active-btn {
+    #premiumExecutiveGantt .active-btn {
       opacity: 1 !important;
       cursor: pointer !important;
     }
@@ -34995,7 +35098,7 @@ function addPremiumStyles() {
 
 
 
-function createCompleteGanttForCurrentProject() {
+function createCompleteGanttForCurrentProject(options = {}) {
     const lang = localStorage.getItem('preferredLanguage') || 'es';
     const isEn = lang === 'en';
     
@@ -35172,8 +35275,8 @@ function createCompleteGanttForCurrentProject() {
   // Mantener la ventana habitual, ampliándola si las tareas reales exceden sus límites.
   for (const task of executiveTasks) {
     if (Number.isFinite(task.startDay)) {
-      DIAS_PASADO = Math.max(DIAS_PASADO, -task.startDay);
-      if (Number.isFinite(task.duration)) DIAS_FUTURO = Math.max(DIAS_FUTURO, task.startDay + task.duration - 1);
+      DIAS_PASADO = Math.max(DIAS_PASADO, Math.min(366, -task.startDay));
+      if (Number.isFinite(task.duration)) DIAS_FUTURO = Math.max(DIAS_FUTURO, Math.min(366, task.startDay + task.duration - 1));
     }
   }
   TOTAL_DIAS = DIAS_PASADO + 1 + DIAS_FUTURO;
@@ -35833,8 +35936,7 @@ width: 480px;
           ">
           ${task.name}
         </div>
-        ${task.critical ? `
-          <span class="zx-gantt-critical" style="
+          <span class="zx-gantt-critical" ${task.critical ? '' : 'hidden'} style="
             color: #ff6b6b;
             font-size: 9.5px;
             font-weight: 700;
@@ -35847,7 +35949,6 @@ width: 480px;
             white-space: nowrap;
             text-transform: uppercase;
           ">CRÍTICA</span>
-        ` : ''}
       </div>
 
       <!-- FILA 2: Asignado · Horas · Deps -->
@@ -36074,294 +36175,36 @@ width: 480px;
   container.dataset.tasks = JSON.stringify(executiveTasks);
   container.dataset.projectName = yourProject.name;
 
-  // Inyectar botón de Vista Premium después de crear el Gantt
-  setTimeout(() => {
-    if (typeof addPremiumFullscreenButton === 'function') {
-      addPremiumFullscreenButton();
-    }
-    
-    // Auto-scroll para centrar HOY
-    const tasksContainer = document.getElementById('premiumTasksContainer');
-    if (tasksContainer) {
-      // Centrar HOY en la vista (4050px - mitad del ancho visible)
-      const labelWidth = tasksContainer.querySelector('.zx-gantt-task-label')?.offsetWidth || 480;
-      const scrollLeft = (DIAS_PASADO * PX_POR_DIA) - Math.max(0, tasksContainer.clientWidth - labelWidth) / 2;
-      tasksContainer.scrollLeft = Math.max(0, scrollLeft);
-      console.log(`🎯 Auto-scroll a posición: ${scrollLeft}px (HOY en ${DIAS_PASADO * PX_POR_DIA}px)`);
-    }
-  }, 500);
+  // Renderizar acciones inmediatamente; calcular scroll una sola vez en la misma vista.
+  if (typeof addPremiumFullscreenButton === 'function') addPremiumFullscreenButton();
+  const tasksContainer = container.querySelector('#premiumTasksContainer');
+  if (tasksContainer) {
+    const labelWidth = tasksContainer.querySelector('.zx-gantt-task-label')?.offsetWidth || 480;
+    const center = (DIAS_PASADO * PX_POR_DIA) - Math.max(0, tasksContainer.clientWidth - labelWidth) / 2;
+    tasksContainer.scrollLeft = Math.max(0, options?.preserveGanttScroll === true ? Number(options.x)||0 : center);
+    if(options?.preserveGanttScroll === true) tasksContainer.scrollTop = Math.max(0,Number(options.y)||0);
+  }
 
   console.log('📊 Proyecto cargado:', yourProject.name);
   console.log('📋 Tareas procesadas:', executiveTasks.length);
   console.log(`🎯 Timeline: ${TOTAL_DIAS} días, Ancho: ${ANCHO_TOTAL}px`);
   console.log(`🎯 "HOY" en posición: ${DIAS_PASADO * PX_POR_DIA}px`);
   
- setTimeout(actualizarProgresoGantt, 500);
+ actualizarProgresoGantt();
 
 
 
 // V10: native sticky labels; synchronize only the date header scroll.
   if (typeof window.zxMountExecutiveGantt === 'function') window.zxMountExecutiveGantt(container);
 
-  setTimeout(() => {
-    window.zxRefreshExecutiveGantt?.();
-    enableTaskTooltips();
-  }, 200);
+  if (container.isConnected) enableTaskTooltips();
   
   addPremiumStyles();
 
 
 
-  // ========== PINTAR TAREAS CRÍTICAS (rojo glass, deja ver flechas) ==========
-setTimeout(() => {
-  const criticalTaskIds = yourTasks
-    .filter(t => t.critical === true || t.priority === 'alta')
-    .map(t => String(t.id));
-
-  document.querySelectorAll('.premium-task').forEach(row => {
-    const taskId = row.getAttribute('data-task-id');
-    if (criticalTaskIds.includes(taskId)) {
-      // 🔴 Rojo glass: translúcido + gradiente para look premium
-      row.style.background = 'linear-gradient(90deg, rgba(231, 76, 60, 0.22) 0%, rgba(231, 76, 60, 0.12) 50%, rgba(231, 76, 60, 0.05) 100%)';
-      row.style.border = '1px solid rgba(231, 76, 60, 0.55)';
-      row.style.boxShadow = 'inset 0 0 30px rgba(231, 76, 60, 0.15), 0 0 15px rgba(231, 76, 60, 0.1)';
-      row.style.position = 'relative';
-      // ⚠️ NO definimos z-index en la fila para que las flechas (z-index: 9999) sigan encima
-
-      if (!row.querySelector('.critica-badge-permanente')) {
-        const badge = document.createElement('div');
-        badge.className = 'critica-badge-permanente';
-        badge.textContent = '🔥 CRÍTICA';
-        badge.style.cssText = `
-          position: absolute;
-          top: 8px;
-          right: 12px;
-          background: linear-gradient(135deg, #ef4444, #b91c1c);
-          color: white;
-          padding: 4px 12px;
-          border-radius: 20px;
-          font-size: 11px;
-          font-weight: 700;
-          letter-spacing: 0.5px;
-          z-index: 10000;
-          box-shadow: 0 4px 12px rgba(239, 68, 68, 0.4);
-        `;
-        row.appendChild(badge);
-      }
-    }
-  });
-}, 300);
-
-
-
-
-
-
-
-  // ========== OBSERVADOR PARA ACTUALIZAR TAREAS CRÍTICAS EN TIEMPO REAL ==========
-  // Función para actualizar el pintado de tareas críticas
-  // ========== PINTAR Y DESPINTAR TAREAS CRÍTICAS ==========
-
-  function actualizarPintadoCritico() {
-    console.log('🎨 Actualizando pintado de tareas críticas...');
-    
-    // Obtener IDs de tareas que SON críticas AHORA MISMO
-    const criticalTaskIds = yourProject.tasks
-      .filter(t => t.critical === true || t.priority === 'alta')
-      .map(t => String(t.id));
-    
-    console.log('📋 IDs críticos actuales:', criticalTaskIds);
-    
-    // Recorrer todas las filas del Gantt
-    document.querySelectorAll('.premium-task').forEach(row => {
-      const taskId = row.getAttribute('data-task-id');
-      const isCurrentlyCritical = criticalTaskIds.includes(taskId);
-      
-      // Buscar badge existente
-      let badge = row.querySelector('.critica-badge-permanente');
-      
-      if (isCurrentlyCritical) {
-        // ES CRÍTICA - pintar de rojo
-        row.style.backgroundColor = 'var(--zx-status-bad)';
-        row.style.border = '1px solid var(--zx-border)'; row.style.borderLeft = '3px solid var(--zx-red)';
-        row.style.position = 'relative';
-        
-        if (!badge) {
-          badge = document.createElement('div');
-          badge.className = 'critica-badge-permanente';
-          badge.textContent = '🔥 CRÍTICA';
-          badge.style.cssText = `
-            position: absolute;
-            top: 5px;
-            right: 10px;
-            background: black;
-            color: red;
-            padding: 4px 12px;
-            border-radius: 20px;
-            font-size: 12px;
-            font-weight: bold;
-            z-index: 9999;
-          `;
-          row.appendChild(badge);
-        }
-      } else {
-        // NO ES CRÍTICA - restaurar estilo NORMAL
-        row.style.backgroundColor = '';
-        row.style.border = '';
-        row.style.position = '';
-        if (badge) {
-          badge.remove();
-        }
-      }
-    });
-  }
-
-  // Ejecutar pintado inicial
-  setTimeout(actualizarPintadoCritico, 500);
-
-  // ========== INTERCEPTAR GUARDADO PARA ACTUALIZAR ==========
-  const guardarSafeSaveOriginal = window.safeSave;
-  if (typeof guardarSafeSaveOriginal === 'function') {
-    window.safeSave = async function(clienteId) {
-      const result = await guardarSafeSaveOriginal(clienteId);
-      setTimeout(actualizarPintadoCritico, 200);
-      return result;
-    };
-  }
-
-  // ========== INTERCEPTAR SAVE CRITICAL PATH ==========
-  const guardarCriticalPathOriginal = window.saveCriticalPath;
-  if (typeof guardarCriticalPathOriginal === 'function') {
-    window.saveCriticalPath = function(projectIndex) {
-      const result = guardarCriticalPathOriginal(projectIndex);
-      setTimeout(actualizarPintadoCritico, 300);
-      return result;
-    };
-  }
-
-  // ========== ESCUCHAR EVENTOS DE WEBSOCKET ==========
-  if (window.tiempoRealSocket) {
-    window.tiempoRealSocket.on('task-changed', () => {
-      setTimeout(actualizarPintadoCritico, 300);
-    });
-    window.tiempoRealSocket.on('project-updated', () => {
-      setTimeout(actualizarPintadoCritico, 300);
-    });
-  }
-
-  // ========== ESCUCHAR CAMBIOS EN LOCALSTORAGE (otras pestañas) ==========
-  window.addEventListener('storage', (e) => {
-    if (e.key === 'projects') {
-      // Recargar datos del proyecto
-      try {
-        const updatedProjects = JSON.parse(e.newValue);
-        const updatedProject = updatedProjects[currentProjectIndex];
-        if (updatedProject) {
-          yourProject.tasks = updatedProject.tasks;
-          setTimeout(actualizarPintadoCritico, 200);
-        }
-      } catch(err) {
-        console.warn('Error actualizando desde storage:', err);
-      }
-    }
-  });
-
-
-
-
-
-
-  // ========== DIAGNÓSTICO - VER QUÉ PASA AL GUARDAR ==========
-  // Esta función se ejecutará cuando guardes cambios
-  function diagnosticarGuardado() {
-    console.log('🔍 === DIAGNÓSTICO POST-GUARDADO ===');
-    const projectActual = projects[currentProjectIndex];
-    console.log('Tareas después de guardar:');
-    projectActual?.tasks.forEach(t => {
-      console.log(`  - "${t.name}": critical=${t.critical}, priority=${t.priority}`);
-    });
-  }
-
-  // Interceptar saveCriticalPath para diagnosticar
-  const diagnosticarCriticalPathOriginal = window.saveCriticalPath;
-  if (typeof diagnosticarCriticalPathOriginal === 'function') {
-    window.saveCriticalPath = function(projectIndex) {
-      console.log('💾 saveCriticalPath ejecutándose...');
-      const antes = projects[projectIndex]?.tasks.map(t => ({ name: t.name, critical: t.critical }));
-      console.log('ANTES de guardar:', antes);
-      
-      const result = diagnosticarCriticalPathOriginal(projectIndex);
-      
-      setTimeout(() => {
-        const despues = projects[projectIndex]?.tasks.map(t => ({ name: t.name, critical: t.critical }));
-        console.log('DESPUÉS de guardar:', despues);
-        diagnosticarGuardado();
-        actualizarPintadoCritico();
-      }, 500);
-      
-      return result;
-    };
-  }
-
-
-
-
-
-
-
-
-
-
-  // Ejecutar cada vez que se guardan cambios (después de safeSave)
-  const originalSafeSave = window.safeSave;
-  if (typeof originalSafeSave === 'function') {
-    window.safeSave = async function(clienteId) {
-      const result = await originalSafeSave(clienteId);
-      setTimeout(actualizarPintadoCritico, 100);
-      return result;
-    };
-  }
-
-  // También actualizar cuando se recibe un evento de WebSocket
-  if (window.tiempoRealSocket) {
-    window.tiempoRealSocket.on('task-changed', () => {
-      setTimeout(actualizarPintadoCritico, 200);
-    });
-    window.tiempoRealSocket.on('project-updated', () => {
-      setTimeout(actualizarPintadoCritico, 200);
-    });
-  }
-  
-  // Actualizar también cuando cambia la vista (por si acaso)
-  const originalShowView = window.showView;
-  if (typeof originalShowView === 'function') {
-    window.showView = function(view) {
-    if (window.ZackyLicenciasNavegacion?.modo !== 'nuevo' || window.ZackyLicenciasNavegacion?.puedeVista?.(view) !== true) {
-        if (navigator.userActivation?.isActive) { const aviso=window.ZackyMensajeLicenciaV2?.(view,true) || 'No se ha podido verificar el acceso a esta vista.'; if(typeof showNotification==='function')showNotification(aviso,'error'); else window.alert(aviso); }
-        return;
-    }
-      originalShowView(view);
-      if (view === 'ganttPro' || view === 'gantt') {
-        setTimeout(actualizarPintadoCritico, 300);
-      }
-    };
-  }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+  // El resumen y las marcas críticas se actualizan por el controlador activo.
+  // No envolver safeSave/saveCriticalPath/showView ni registrar sockets por cada apertura.
 }
 
 
@@ -66133,56 +65976,16 @@ window.__ganttDependencies = [
 
 // Función para refrescar la vista Gantt
 function refreshGanttView() {
-  console.log('🔄 Refrescando Gantt SIN flash (modo enterprise)...');
-
-  const ganttContainer = document.getElementById('premiumExecutiveGantt');
-  if (!ganttContainer) {
-    console.log('ℹ️ No hay Gantt activo para refrescar');
-    return;
-  }
-
-  const projectIndex = parseInt(ganttContainer.dataset.projectIndex) || currentProjectIndex;
+  const gantt = document.getElementById('premiumExecutiveGantt');
+  if (!gantt) return;
+  const projectIndex = Number(gantt.dataset.projectIndex);
+  if (!Number.isInteger(projectIndex) || !projects[projectIndex]) return;
+  const scroll = gantt.querySelector('#premiumTasksContainer');
+  const options = {preserveGanttScroll:true,x:scroll?.scrollLeft||0,y:scroll?.scrollTop||0};
   currentProjectIndex = projectIndex;
-
-  // ✅ Mostrar loader elegante (evita flash visual)
-  ganttContainer.innerHTML = `
-    <div style="
-      position: absolute; top: 0; left: 0; width: 100%; height: 100%;
-      background: rgba(10, 10, 26, 0.94);
-      backdrop-filter: blur(4px);
-      display: flex; align-items: center; justify-content: center;
-      color: #a78bfa; font-size: 16px; z-index: 999999;
-      font-family: sans-serif;
-    ">🔄 Actualizando diagrama...</div>
-  `;
-
-  // ✅ Reconstruir contenido DENTRO del mismo contenedor (sin eliminarlo)
-  setTimeout(() => {
-    try {
-      // Limpiar loader
-      ganttContainer.innerHTML = '';
-
-      // Forzar estilos de vista completa
-      ganttContainer.style.position = 'fixed';
-      ganttContainer.style.top = '0';
-      ganttContainer.style.left = '0';
-      ganttContainer.style.width = '100vw';
-      ganttContainer.style.height = '100vh';
-      ganttContainer.style.zIndex = '999998';
-
-      // Crear contenido del Gantt DENTRO del contenedor existente
-      createCompleteGanttForCurrentProject();
-
-      console.log('✅ Gantt refrescado sin flash');
-      
-      // 👇👇👇 AGREGAR ESTA LÍNEA AQUÍ 👇👇👇
-      setTimeout(actualizarProgresoGantt, 200);
-      
-    } catch (error) {
-      console.error('❌ Error al refrescar Gantt:', error);
-      ganttContainer.innerHTML = '<div style="padding:20px;color:#ef4444;">Error al cargar el Gantt. Recargue la página.</div>';
-    }
-  }, 120);
+  // Atomic replacement: no 120 ms loader or second redundant summary update.
+  try { createCompleteGanttForCurrentProject(options); }
+  catch(error) { console.error('Error al refrescar Gantt:',error); }
 }
 
 
@@ -69839,6 +69642,7 @@ function addViewToggleButton() {
 // ========== FUNCIÓN PARA VOLVER AL DASHBOARD ==========
 window.goBackToDashboard = function() {
     console.log('🔙 Volviendo al dashboard...');
+    window.zxUnmountExecutiveGantt?.();
     
     // 1. Eliminar el Gantt ejecutivo si existe
     const gantt = document.getElementById('premiumExecutiveGantt');
@@ -80906,7 +80710,7 @@ window.addEventListener('storage', function(e) {
 // ===== ESTO PINTA LAS CRÍTICAS CADA SEGUNDO - SIEMPRE =====
 setInterval(function() {
     const gantt = document.getElementById('premiumExecutiveGantt');
-    if (!gantt) return;
+    if (!gantt || gantt.querySelector(".zx-gantt-scroll-content")) return;
     
     const tasks = projects[currentProjectIndex]?.tasks || [];
     const filas = gantt.querySelectorAll('.premium-task');
