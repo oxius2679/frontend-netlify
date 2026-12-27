@@ -461,169 +461,9 @@ function escapeFinancialHtml(value) {
 }
 
 
-// ============================================================================
-// 🛡️ FIX DEFINITIVO: FORMATO DE TABLA EN "SEGUIMIENTO DE HORAS"
-// Convierte el texto plano desordenado en una tabla HTML real.
-// Utiliza un MutationObserver para sobrevivir al Polling de la app.
-// ============================================================================
-(function blindarTablaSeguimientoHoras() {
-    console.log('%c🛡️ Instalando FIX DEFINITIVO para "Seguimiento de Horas"...', 'color: #8b5cf6; font-weight: bold; font-size: 14px;');
-
-    // Función que hace la magia
-    function procesarTabla() {
-        // 1. Buscar el título de la sección
-        const titulos = Array.from(document.querySelectorAll('h1, h2, h3, h4, h5, div, span')).filter(el => 
-            el.textContent.trim() === 'Seguimiento de Horas' || 
-            (el.textContent.includes('Seguimiento de Horas') && el.children.length === 0)
-        );
-
-        if (titulos.length === 0) return; // La sección no está en pantalla (quizás estamos en otra vista)
-
-        const titulo = titulos[0];
-        
-        // 2. Encontrar el contenedor principal (la tarjeta oscura)
-        let contenedor = titulo.parentElement;
-        let intentos = 0;
-        while (contenedor && intentos < 6) {
-            const bg = window.getComputedStyle(contenedor).backgroundColor;
-            if (bg.includes('rgb') && !bg.includes('255, 255, 255')) {
-                const rgb = bg.match(/\d+/g);
-                if (rgb && parseInt(rgb[0]) < 50 && parseInt(rgb[1]) < 50 && parseInt(rgb[2]) < 50) {
-                    break; // Es el fondo oscuro de la tarjeta
-                }
-            }
-            contenedor = contenedor.parentElement;
-            intentos++;
-        }
-
-        if (!contenedor) return;
-
-        // 3. ¿Ya está arreglada esta instancia? Evitar duplicados
-        if (contenedor.querySelector('.fix-tabla-seguimiento-aplicado')) return;
-
-        // 4. Buscar el bloque de texto plano (Lucas, María Laura, etc.)
-        const elementosTexto = Array.from(contenedor.querySelectorAll('*')).filter(el => {
-            const txt = el.textContent || '';
-            return (txt.includes('Lucas') || txt.includes('María Laura')) && 
-                   (txt.includes('5.00') || txt.includes('8.00')) &&
-                   el.children.length < 3;
-        });
-
-        if (elementosTexto.length === 0) return; // Aún no ha cargado los datos
-
-        const textoSucio = elementosTexto[0];
-        console.log('✅ [FIX TABLA] Sección detectada. Transformando a formato tabla...');
-
-        // 5. Extraer los datos del texto plano
-        const rawText = textoSucio.textContent.replace(/\s+/g, ' ').trim();
-        const partes = rawText.split(/(\d{2}\/\d{2}\/\d{4})/);
-        
-        const filas = [];
-        for (let i = 0; i < partes.length - 1; i += 2) {
-            let bloque = partes[i].trim();
-            const fecha = partes[i+1];
-            if (!bloque) continue;
-
-            const matchNumeros = bloque.match(/([\d\.]+)\s+([\d\.]+)\s*$/);
-            let horas = '-', promedio = '-';
-            if (matchNumeros) {
-                horas = matchNumeros[1];
-                promedio = matchNumeros[2];
-                bloque = bloque.replace(matchNumeros[0], '').trim();
-            }
-
-            let nombre = '', proyecto = '';
-            if (bloque.startsWith('Sin asignar')) {
-                nombre = 'Sin asignar';
-                proyecto = bloque.replace('Sin asignar', '').trim();
-            } else if (bloque.includes('María Laura')) {
-                nombre = 'María Laura';
-                proyecto = bloque.replace('María Laura', '').trim();
-            } else if (bloque.includes('Lucas')) {
-                nombre = 'Lucas';
-                proyecto = bloque.replace('Lucas', '').trim();
-            } else {
-                const p = bloque.split(' ');
-                nombre = p[0];
-                proyecto = p.slice(1).join(' ');
-            }
-            filas.push({ nombre, proyecto, horas, promedio, fecha });
-        }
-
-        if (filas.length === 0) return;
-
-        // 6. Crear el HTML de la tabla
-        const tablaHTML = `
-            <div class="fix-tabla-seguimiento-aplicado" style="margin-top: 15px; background: rgba(255,255,255,0.02); border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); overflow: hidden; width: 100%;">
-                <table style="width: 100%; border-collapse: collapse; font-family: 'Inter', system-ui, sans-serif; font-size: 13px; color: #e2e8f0;">
-                    <thead>
-                        <tr style="background: #2563eb; border-bottom: 1px solid rgba(255,255,255,0.2);">
-                            <th style="padding: 12px 15px; text-align: left; color: white; font-weight: 600;">ASIGNADO</th>
-                            <th style="padding: 12px 15px; text-align: left; color: white; font-weight: 600;">PROYECTO</th>
-                            <th style="padding: 12px 15px; text-align: center; color: white; font-weight: 600;">HORAS</th>
-                            <th style="padding: 12px 15px; text-align: center; color: white; font-weight: 600;">PROMEDIO/DÍA</th>
-                            <th style="padding: 12px 15px; text-align: center; color: white; font-weight: 600;">ÚLTIMO REGISTRO</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        ${filas.map((f, i) => `
-                            <tr style="border-bottom: 1px solid rgba(255,255,255,0.05); background: ${i % 2 === 0 ? 'transparent' : 'rgba(255,255,255,0.03)'};">
-                                <td style="padding: 12px 15px; font-weight: 500; color: #f8fafc;">${f.nombre}</td>
-                                <td style="padding: 12px 15px; color: #94a3b8;">${f.proyecto}</td>
-                                <td style="padding: 12px 15px; text-align: center; font-weight: bold; color: #10b981;">${f.horas}</td>
-                                <td style="padding: 12px 15px; text-align: center; color: #f59e0b;">${f.promedio}</td>
-                                <td style="padding: 12px 15px; text-align: center; color: #cbd5e1;">${f.fecha}</td>
-                            </tr>
-                        `).join('')}
-                    </tbody>
-                </table>
-            </div>
-        `;
-
-        // 7. Reemplazar visualmente el texto sucio y la cabecera vieja
-        const cabecerasAzules = Array.from(contenedor.querySelectorAll('div')).filter(el => 
-            el.textContent.includes('ASIGNADO') && el.textContent.includes('PROYECTO')
-        );
-        if (cabecerasAzules.length > 0) cabecerasAzules[0].style.display = 'none';
-        
-        textoSucio.style.display = 'none';
-        
-        const wrapper = document.createElement('div');
-        wrapper.innerHTML = tablaHTML;
-        textoSucio.parentNode.insertBefore(wrapper.firstElementChild, textoSucio.nextSibling);
-
-        console.log('%c✅ [FIX TABLA] Tabla generada correctamente.', 'color: #10b981; font-weight: bold;');
-    }
-
-    // 8. EL OBSERVADOR (MutationObserver)
-    // En lugar de un setInterval que corre siempre, esto solo se activa cuando el DOM cambia
-    const observer = new MutationObserver((mutations) => {
-        // Solo ejecutar si hay cambios en el DOM (inserciones de nodos)
-        let hayCambios = false;
-        for (let m of mutations) {
-            if (m.addedNodes.length > 0) {
-                hayCambios = true;
-                break;
-            }
-        }
-        if (hayCambios) {
-            // Usamos setTimeout para esperar a que el renderizado termine
-            setTimeout(procesarTabla, 100);
-        }
-    });
-
-    // Observar todo el body en busca de cambios
-    observer.observe(document.body, { childList: true, subtree: true });
-
-    // Ejecución inicial por si la sección ya está en pantalla
-    setTimeout(procesarTabla, 1000);
-
-    console.log('%c✅ FIX DEFINITIVO instalado. La tabla se arreglará automáticamente.', 'color: #10b981; font-weight: bold; background: #064e3b; padding: 6px; border-radius: 4px;');
-})();
-
-
-
-
+// ZACKY V5: retired the legacy page-wide text scraper. The native Dashboard
+// renders timeTrackingTableBody from calculateTimeTrackingData(tasks, project.name).
+// Never infer time records from unrelated DOM text or hide ancestor containers.
 
 // ============================================================================
 // 🔥 FIX PERMANENTE: DRAG & DROP KANBAN ROBUSTO (Versión Producción)
@@ -3591,7 +3431,7 @@ window.addEventListener('load', function () {
 
         const wrapper = document.createElement('div');
         wrapper.style.cssText = 'display:flex;align-items:center;gap:8px;background:rgba(59,130,246,0.15);border:1px solid rgba(59,130,246,0.4);border-radius:10px;padding:4px 12px;margin-right:15px;';
-        wrapper.innerHTML = '<span style="font-size:16px;">📁</span><span style="color:#94a3b8;font-size:12px;font-weight:500;">Proyecto:</span>';
+        wrapper.innerHTML = '<i class="fas fa-folder-open zx-ui-icon" aria-hidden="true"></i><span style="color:#94a3b8;font-size:12px;font-weight:500;">Proyecto:</span>';
         // 359K3B1: label follows actual rendered navigation, not stored preference.
         const heading359K3B1 = header.querySelector('.zacky359k-family');
         if (heading359K3B1 && heading359K3B1.textContent.trim() === 'Direction') wrapper.lastElementChild.textContent = 'Project:';
@@ -3633,7 +3473,7 @@ window.addEventListener('load', function () {
                 document.querySelectorAll('.pm-tab-btn').forEach(b => {
                     const c = b.style.color || '';
                     if (c.includes('59, 130, 246') || c.includes('rgb(59')) {
-                        tabActivo = b.textContent.trim();
+                        tabActivo = (b.dataset.zackyPmLegacyLabel || b.textContent).trim();
                     }
                 });
 
@@ -6672,7 +6512,7 @@ console.log('✅ Código de reporte ejecutivo cargado correctamente');
                 margin: 0 auto;
             ">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; width: 100%;">
-                    <h2 style="margin: 0; color: #3b82f6; font-size: 26px;">🔍 OPTIMIZACIÓN DETECTADA</h2>
+                    <h2 style="margin: 0; color: #3b82f6; font-size: 26px;"><i class="fas fa-magnifying-glass zx-ui-icon" aria-hidden="true"></i> OPTIMIZACIÓN DETECTADA</h2>
                     <button id="cerrar-modal-opt" style="background: none; border: none; color: #ef4444; font-size: 30px; cursor: pointer; padding: 0 15px;">✕</button>
                 </div>
                 
@@ -6685,13 +6525,13 @@ console.log('✅ Código de reporte ejecutivo cargado correctamente');
                 <div style="margin-bottom: 22px; border-left: 4px solid #10b981; padding-left: 18px; width: 100%; box-sizing: border-box;">
                     <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 12px; width: 100%;">
                         <input type="checkbox" id="select-all-asignar" style="width: 20px; height: 20px; cursor: pointer; flex-shrink: 0;">
-                        <strong style="color: #10b981; font-size: 17px; flex: 1;">👤 ASIGNAR TAREAS SIN DUEÑO (${acciones.asignar.length})</strong>
+                        <strong style="color: #10b981; font-size: 17px; flex: 1;"><i class="fas fa-user zx-ui-icon" aria-hidden="true"></i> ASIGNAR TAREAS SIN DUEÑO (${acciones.asignar.length})</strong>
                     </div>
                     <div style="width: 100%; padding-left: 32px; box-sizing: border-box;">
                         ${acciones.asignar.map((a, idx) => `
                             <div style="display: flex; align-items: flex-start; gap: 10px; margin: 7px 0; width: 100%;">
                                 <input type="checkbox" class="accion-asignar" data-idx="${idx}" style="width: 18px; height: 18px; cursor: pointer; flex-shrink: 0; margin-top: 2px;">
-                                <span style="font-size: 15px; flex: 1;">📌 "${a.nombre}" → <strong style="color: #10b981;">${a.asignadoA}</strong></span>
+                                <span style="font-size: 15px; flex: 1;">"${a.nombre}" → <strong style="color: #10b981;">${a.asignadoA}</strong></span>
                             </div>
                         `).join('')}
                     </div>
@@ -6705,13 +6545,13 @@ console.log('✅ Código de reporte ejecutivo cargado correctamente');
                 <div style="margin-bottom: 22px; border-left: 4px solid #3b82f6; padding-left: 18px; width: 100%; box-sizing: border-box;">
                     <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 12px; width: 100%;">
                         <input type="checkbox" id="select-all-progreso" style="width: 20px; height: 20px; cursor: pointer; flex-shrink: 0;">
-                        <strong style="color: #3b82f6; font-size: 17px; flex: 1;">🚀 MOVER A EN PROGRESO (${acciones.moverAProgreso.length})</strong>
+                        <strong style="color: #3b82f6; font-size: 17px; flex: 1;"><i class="fas fa-arrow-trend-up zx-ui-icon" aria-hidden="true"></i> MOVER A EN PROGRESO (${acciones.moverAProgreso.length})</strong>
                     </div>
                     <div style="width: 100%; padding-left: 32px; box-sizing: border-box;">
                         ${acciones.moverAProgreso.map((a, idx) => `
                             <div style="display: flex; align-items: flex-start; gap: 10px; margin: 7px 0; width: 100%;">
                                 <input type="checkbox" class="accion-progreso" data-idx="${idx}" style="width: 18px; height: 18px; cursor: pointer; flex-shrink: 0; margin-top: 2px;">
-                                <span style="font-size: 15px; flex: 1;">📌 "${a.nombre}" → <span style="color: #3b82f6;">${a.razon}</span></span>
+                                <span style="font-size: 15px; flex: 1;">"${a.nombre}" → <span style="color: #3b82f6;">${a.razon}</span></span>
                             </div>
                         `).join('')}
                     </div>
@@ -6725,13 +6565,13 @@ console.log('✅ Código de reporte ejecutivo cargado correctamente');
                 <div style="margin-bottom: 22px; border-left: 4px solid #f59e0b; padding-left: 18px; width: 100%; box-sizing: border-box;">
                     <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 12px; width: 100%;">
                         <input type="checkbox" id="select-all-prioridad" style="width: 20px; height: 20px; cursor: pointer; flex-shrink: 0;">
-                        <strong style="color: #f59e0b; font-size: 17px; flex: 1;">🔥 SUBIR PRIORIDAD A ALTA (${acciones.subirPrioridad.length})</strong>
+                        <strong style="color: #f59e0b; font-size: 17px; flex: 1;"><i class="fas fa-flag zx-ui-icon" aria-hidden="true"></i> SUBIR PRIORIDAD A ALTA (${acciones.subirPrioridad.length})</strong>
                     </div>
                     <div style="width: 100%; padding-left: 32px; box-sizing: border-box;">
                         ${acciones.subirPrioridad.map((a, idx) => `
                             <div style="display: flex; align-items: flex-start; gap: 10px; margin: 7px 0; width: 100%;">
                                 <input type="checkbox" class="accion-prioridad" data-idx="${idx}" style="width: 18px; height: 18px; cursor: pointer; flex-shrink: 0; margin-top: 2px;">
-                                <span style="font-size: 15px; flex: 1;">📌 "${a.nombre}" → <span style="color: #f59e0b;">${a.prioridadActual} → ALTA (vence en ${a.dias} días)</span></span>
+                                <span style="font-size: 15px; flex: 1;">"${a.nombre}" → <span style="color: #f59e0b;">${a.prioridadActual} → ALTA (vence en ${a.dias} días)</span></span>
                             </div>
                         `).join('')}
                     </div>
@@ -6745,13 +6585,13 @@ console.log('✅ Código de reporte ejecutivo cargado correctamente');
                 <div style="margin-bottom: 22px; border-left: 4px solid #10b981; padding-left: 18px; width: 100%; box-sizing: border-box;">
                     <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 12px; width: 100%;">
                         <input type="checkbox" id="select-all-completar" style="width: 20px; height: 20px; cursor: pointer; flex-shrink: 0;">
-                        <strong style="color: #10b981; font-size: 17px; flex: 1;">✅ COMPLETAR TAREAS (${acciones.completar.length})</strong>
+                        <strong style="color: #10b981; font-size: 17px; flex: 1;"><i class="fas fa-check zx-ui-icon" aria-hidden="true"></i> COMPLETAR TAREAS (${acciones.completar.length})</strong>
                     </div>
                     <div style="width: 100%; padding-left: 32px; box-sizing: border-box;">
                         ${acciones.completar.map((a, idx) => `
                             <div style="display: flex; align-items: flex-start; gap: 10px; margin: 7px 0; width: 100%;">
                                 <input type="checkbox" class="accion-completar" data-idx="${idx}" style="width: 18px; height: 18px; cursor: pointer; flex-shrink: 0; margin-top: 2px;">
-                                <span style="font-size: 15px; flex: 1;">📌 "${a.nombre}" → <span style="color: #10b981;">${a.razon}</span></span>
+                                <span style="font-size: 15px; flex: 1;">"${a.nombre}" → <span style="color: #10b981;">${a.razon}</span></span>
                             </div>
                         `).join('')}
                     </div>
@@ -6765,13 +6605,13 @@ console.log('✅ Código de reporte ejecutivo cargado correctamente');
                 <div style="margin-bottom: 22px; border-left: 4px solid #ef4444; padding-left: 18px; width: 100%; box-sizing: border-box;">
                     <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 12px; width: 100%;">
                         <input type="checkbox" id="select-all-rezagada" style="width: 20px; height: 20px; cursor: pointer; flex-shrink: 0;">
-                        <strong style="color: #ef4444; font-size: 17px; flex: 1;">⚠️ MARCAR COMO REZAGADAS (${acciones.marcarRezagada.length})</strong>
+                        <strong style="color: #ef4444; font-size: 17px; flex: 1;"><i class="fas fa-triangle-exclamation zx-ui-icon" aria-hidden="true"></i> MARCAR COMO REZAGADAS (${acciones.marcarRezagada.length})</strong>
                     </div>
                     <div style="width: 100%; padding-left: 32px; box-sizing: border-box;">
                         ${acciones.marcarRezagada.map((a, idx) => `
                             <div style="display: flex; align-items: flex-start; gap: 10px; margin: 7px 0; width: 100%;">
                                 <input type="checkbox" class="accion-rezagada" data-idx="${idx}" style="width: 18px; height: 18px; cursor: pointer; flex-shrink: 0; margin-top: 2px;">
-                                <span style="font-size: 15px; flex: 1;">📌 "${a.nombre}" → <span style="color: #ef4444;">${a.razon || (a.dias ? `${a.dias} días y solo ${a.progreso}%` : '')}</span></span>
+                                <span style="font-size: 15px; flex: 1;">"${a.nombre}" → <span style="color: #ef4444;">${a.razon || (a.dias ? `${a.dias} días y solo ${a.progreso}%` : '')}</span></span>
                             </div>
                         `).join('')}
                     </div>
@@ -6781,7 +6621,7 @@ console.log('✅ Código de reporte ejecutivo cargado correctamente');
         
         html += `
                 <div style="display: flex; gap: 15px; justify-content: center; margin-top: 30px; padding-top: 20px; border-top: 1px solid #334155; width: 100%;">
-                    <button id="aplicar-seleccion" style="background: #10b981; border: none; color: white; padding: 14px 40px; border-radius: 40px; cursor: pointer; font-weight: bold; font-size: 17px;">✅ APLICAR SELECCIÓN</button>
+                    <button id="aplicar-seleccion" style="background: #10b981; border: none; color: white; padding: 14px 40px; border-radius: 40px; cursor: pointer; font-weight: bold; font-size: 17px;"><i class="fas fa-check zx-ui-icon" aria-hidden="true"></i> APLICAR SELECCIÓN</button>
                     <button id="cancelar-seleccion" style="background: #475569; border: none; color: white; padding: 14px 40px; border-radius: 40px; cursor: pointer; font-weight: bold; font-size: 17px;">CANCELAR</button>
                 </div>
             </div>
@@ -8732,7 +8572,7 @@ async function safeLoadConFiltro() { return zackyCargar317(); }
         
         const btn = document.createElement('div');
         btn.id = 'btnAdminPremium';
-        btn.innerHTML = '👑';
+        btn.innerHTML = '<i class="fas fa-user-shield" aria-hidden="true"></i>';
         btn.title = 'Panel Premium Admin';
         btn.style.cssText = `
             position: fixed;
@@ -9195,7 +9035,7 @@ if (originalSaveTaskChanges) {
     const observer = new MutationObserver(function(mutations, obs) {
         const boton = document.querySelector('#showInicioView');
         if (boton && boton.textContent === 'Inicio') {
-            boton.textContent = '🏠 Centro Comando 4D IA';
+            boton.textContent = 'Centro Comando 4D IA';
             console.log('✅ Botón renombrado permanentemente a: Centro Comando 4D IA');
             obs.disconnect(); // Dejar de observar una vez cambiado
         }
@@ -9207,7 +9047,7 @@ if (originalSaveTaskChanges) {
     // Intentar inmediatamente también
     const boton = document.querySelector('#showInicioView');
     if (boton && boton.textContent === 'Inicio') {
-        boton.textContent = '🏠 Centro Comando 4D IA';
+        boton.textContent = 'Centro Comando 4D IA';
     }
 })();
 
@@ -10400,7 +10240,7 @@ async function imprimirReporteRH() {
         
         const btnContainer = document.createElement('div');
         btnContainer.id = 'nexusRealSidebarBtn';
-        btnContainer.innerHTML = `<div style="margin:15px 12px;padding:14px;background:linear-gradient(135deg,#3b82f6,#8b5cf6);border-radius:12px;cursor:pointer;transition:all 0.3s;box-shadow:0 4px 15px rgba(59,130,246,0.3)"><div style="display:flex;align-items:center;gap:12px;color:white"><span style="font-size:22px">🎯</span><div><strong style="font-size:14px">CONTROL DE RECURSOS HUMANOS</strong><br><small style="font-size:9px;opacity:0.9">Métricas ejecutivas</small></div></div></div>`;
+        btnContainer.innerHTML = `<div style="margin:15px 12px;padding:14px;background:linear-gradient(135deg,#3b82f6,#8b5cf6);border-radius:12px;cursor:pointer;transition:all 0.3s;box-shadow:0 4px 15px rgba(59,130,246,0.3)"><div style="display:flex;align-items:center;gap:12px;color:white"><i class="fas fa-users" aria-hidden="true"></i><div><strong style="font-size:14px">CONTROL DE RECURSOS HUMANOS</strong><br><small style="font-size:9px;opacity:0.9">Métricas ejecutivas</small></div></div></div>`;
         const btn = btnContainer.firstElementChild;
         btn.onclick = () => showRealDashboard();
         btn.onmouseenter = () => { btn.style.transform = 'translateX(5px)'; btn.style.boxShadow = '0 6px 20px rgba(59,130,246,0.5)'; };
@@ -10725,12 +10565,11 @@ function updateConnectionIndicator(status) {
     h2:has(#projectName) {
       font-size: 2.8rem !important;
       font-weight: 800 !important;
-      background: linear-gradient(135deg, #FFFFFF, #3B82F6, #06B6D4) !important;
-      background-size: 200% auto !important;
-      -webkit-background-clip: text !important;
-      -webkit-text-fill-color: transparent !important;
-      background-clip: text !important;
-      color: transparent !important;
+      background: transparent !important;
+      -webkit-background-clip: border-box !important;
+      -webkit-text-fill-color: var(--zx-text) !important;
+      background-clip: border-box !important;
+      color: var(--zx-text) !important;
       text-shadow: 0 2px 10px rgba(59, 130, 246, 0.3) !important;
       letter-spacing: -0.02em !important;
       margin: 0 auto !important;
@@ -10738,16 +10577,15 @@ function updateConnectionIndicator(status) {
       width: 100% !important;
       text-align: center !important;
       transition: all 0.3s ease !important;
-      animation: titleGlow 3s ease-in-out infinite !important;
+      animation: none !important;
     }
 
     #projectName {
-      background: linear-gradient(135deg, #FFFFFF, #3B82F6, #06B6D4) !important;
-      background-size: 200% auto !important;
-      -webkit-background-clip: text !important;
-      -webkit-text-fill-color: transparent !important;
-      background-clip: text !important;
-      color: transparent !important;
+      background: transparent !important;
+      -webkit-background-clip: border-box !important;
+      -webkit-text-fill-color: var(--zx-text) !important;
+      background-clip: border-box !important;
+      color: var(--zx-text) !important;
       display: inline-block !important;
       text-align: center !important;
     }
@@ -11066,15 +10904,14 @@ function updateConnectionIndicator(status) {
 
     /* ===== NOMBRE DEL PROYECTO EN VISTA LISTA ===== */
     #projectNameList {
-      background: linear-gradient(135deg, #FFFFFF, #3B82F6, #06B6D4) !important;
-      background-size: 200% auto !important;
-      -webkit-background-clip: text !important;
-      -webkit-text-fill-color: transparent !important;
-      background-clip: text !important;
-      color: transparent !important;
+      background: transparent !important;
+      -webkit-background-clip: border-box !important;
+      -webkit-text-fill-color: var(--zx-text) !important;
+      background-clip: border-box !important;
+      color: var(--zx-text) !important;
       font-weight: 800 !important;
       display: inline-block !important;
-      animation: titleGlow 3s ease-in-out infinite !important;
+      animation: none !important;
     }
 
     /* ===== CONTENEDOR DEL PROYECTO (H2) EN VISTA LISTA ===== */
@@ -11200,76 +11037,26 @@ function updateConnectionIndicator(status) {
   function forceLogoWhite() {
     console.log('🔥 Forzando logo blanco con JavaScript...');
     
-    const logoSelectors = [
-      '.logo',
-      'header .logo',
-      'div.logo',
-      'header div.logo',
-      '.logo-text',
-      '[class*="logo"]'
-    ];
-    
-    logoSelectors.forEach(selector => {
-      const logos = document.querySelectorAll(selector);
-      logos.forEach(logo => {
-        logo.style.cssText = `
-          color: #ffffff !important;
-          fill: #ffffff !important;
-          stroke: #ffffff !important;
-          background: transparent !important;
-          text-shadow: none !important;
-          -webkit-text-fill-color: #ffffff !important;
-
-        `;
-        
-        logo.querySelectorAll('*').forEach(child => {
-          child.style.color = '#ffffff';
-          child.style.setProperty('color', '#ffffff', 'important');
-        });
-        
-        console.log('✅ Logo forzado a blanco:', logo.textContent);
-      });
-    });
+    // A real logo is not a theme overlay. Theme only the main header wordmark.
+    const logo = document.querySelector('header:has(>.header-actions) > .logo');
+    if (logo) {
+      logo.style.setProperty('color', 'var(--zx-text)', 'important');
+      logo.style.setProperty('-webkit-text-fill-color', 'var(--zx-text)', 'important');
+      const label = logo.querySelector('span[data-i18n="appName"]');
+      if (label) {
+        label.style.setProperty('color', 'var(--zx-text)', 'important');
+        label.style.setProperty('-webkit-text-fill-color', 'var(--zx-text)', 'important');
+      }
+    }
   }
 
   // ==================== 3. FORZAR NOMBRE DEL PROYECTO ====================
   function forceProjectName() {
     console.log('🔥 Verificando nombre del proyecto...');
     
-    let projectH2 = document.querySelector('h2');
-    
-    if (!projectH2) {
-      projectH2 = document.createElement('h2');
-      projectH2.id = 'projectTitle';
-      
-      let mainContainer = document.querySelector('#appViews') || 
-                          document.querySelector('main') || 
-                          document.querySelector('.container') || 
-                          document.querySelector('.app-container') ||
-                          document.body;
-      
-      mainContainer.appendChild(projectH2);
-      console.log('✅ H2 creado');
-    }
-
-    let projectNameSpan = document.getElementById('projectName');
-    let projectNameText = 'revision';
-    
-    if (window.currentProjectName) {
-      projectNameText = window.currentProjectName;
-    } else if (window.projectName) {
-      projectNameText = window.projectName;
-    }
-
-    if (!projectNameSpan) {
-      projectNameSpan = document.createElement('span');
-      projectNameSpan.id = 'projectName';
-      projectNameSpan.textContent = projectNameText;
-      
-      projectH2.innerHTML = 'Proyecto: ';
-      projectH2.appendChild(projectNameSpan);
-      console.log('✅ Span #projectName creado:', projectNameText);
-    }
+    const projectNameSpan = document.querySelector('#boardView #projectName');
+    const projectH2 = projectNameSpan?.closest('h2');
+    if (!projectH2) return { projectH2:null, wrapper:null };
 
     // === CREAR WRAPPER PARA CENTRAR ===
     let wrapper = document.getElementById('projectTitleWrapper');
@@ -11293,29 +11080,27 @@ function updateConnectionIndicator(status) {
     projectH2.style.cssText = `
       font-size: 2.8rem !important;
       font-weight: 800 !important;
-      background: linear-gradient(135deg, #FFFFFF, #3B82F6, #06B6D4) !important;
-      background-size: 200% auto !important;
-      -webkit-background-clip: text !important;
-      -webkit-text-fill-color: transparent !important;
-      background-clip: text !important;
-      color: transparent !important;
+      background: transparent !important;
+      -webkit-background-clip: border-box !important;
+      -webkit-text-fill-color: var(--zx-text) !important;
+      background-clip: border-box !important;
+      color: var(--zx-text) !important;
       text-shadow: 0 2px 10px rgba(59, 130, 246, 0.3) !important;
       letter-spacing: -0.02em !important;
       margin: 0 auto !important;
       display: block !important;
       width: 100% !important;
       text-align: center !important;
-      animation: titleGlow 3s ease-in-out infinite !important;
+      animation: none !important;
     `;
 
     // === APLICAR ESTILOS EN LÍNEA AL SPAN ===
     projectNameSpan.style.cssText = `
-      background: linear-gradient(135deg, #FFFFFF, #3B82F6, #06B6D4) !important;
-      background-size: 200% auto !important;
-      -webkit-background-clip: text !important;
-      -webkit-text-fill-color: transparent !important;
-      background-clip: text !important;
-      color: transparent !important;
+      background: transparent !important;
+      -webkit-background-clip: border-box !important;
+      -webkit-text-fill-color: var(--zx-text) !important;
+      background-clip: border-box !important;
+      color: var(--zx-text) !important;
       display: inline-block !important;
     `;
 
@@ -11363,10 +11148,10 @@ function updateConnectionIndicator(status) {
     // === 1. FORZAR HEADER CON GRADIENTE AZUL ===
     let header = document.querySelector('header');
     if (header) {
-      header.style.background = 'linear-gradient(135deg, #0F172A 0%, #1E293B 100%)';
-      header.style.backgroundColor = '#0F172A';
-      header.style.setProperty('background', 'linear-gradient(135deg, #0F172A 0%, #1E293B 100%)', 'important');
-      header.style.setProperty('background-color', '#0F172A', 'important');
+      header.style.background = 'var(--zx-shell)';
+      header.style.backgroundColor = 'var(--zx-shell)';
+      header.style.setProperty('background', 'var(--zx-shell)', 'important');
+      header.style.setProperty('background-color', 'var(--zx-shell)', 'important');
       console.log('✅ Header color: gradiente azul');
     }
 
@@ -11413,8 +11198,8 @@ function updateConnectionIndicator(status) {
     
     const header = document.querySelector('header');
     if (header) {
-      header.style.background = 'linear-gradient(135deg, #0F172A 0%, #1E293B 100%)';
-      header.style.setProperty('background', 'linear-gradient(135deg, #0F172A 0%, #1E293B 100%)', 'important');
+      header.style.background = 'var(--zx-shell)';
+      header.style.setProperty('background', 'var(--zx-shell)', 'important');
     }
     
     // Re-forzar logo blanco en cada reintento
@@ -26280,7 +26065,7 @@ function renderDashboard(container) {
     onTime: es ? 'En tiempo' : 'On time',
     behindSchedule: es ? 'A destiempo' : 'Behind schedule',
     mode: es ? 'Modo' : 'Mode',
-    exportPDF: es ? '📄 Exportar PDF' : '📄 Export PDF',
+    exportPDF: es ? 'Exportar PDF' : 'Export PDF',
     startDate: es ? 'Fecha Inicio' : 'Start Date',
     endDate: es ? 'Fecha Fin' : 'End Date',
     days: es ? 'días' : 'days',
@@ -26294,9 +26079,9 @@ function renderDashboard(container) {
     estimated: es ? 'Estimado' : 'Estimated',
     logged: es ? 'Registrado' : 'Logged',
     remaining: es ? 'Restante' : 'Remaining',
-    taskDistribution: es ? '📊 Distribución de Tareas' : '📊 Task Distribution',
-    burndown: es ? '📉 Burndown en Horas' : '📉 Burndown in Hours',
-    hoursTracking: es ? '⏱️ Seguimiento de Horas' : '⏱️ Hours Tracking',
+    taskDistribution: es ? 'Distribución de Tareas' : 'Task Distribution',
+    burndown: es ? 'Burndown en Horas' : 'Burndown in Hours',
+    hoursTracking: es ? 'Seguimiento de Horas' : 'Hours Tracking',
     assignee: es ? 'Asignado' : 'Assignee',
     projectLabel: es ? 'Proyecto' : 'Project',
     hours: es ? 'Horas' : 'Hours',
@@ -26390,7 +26175,7 @@ function renderDashboard(container) {
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; flex-wrap: wrap; gap: 20px; background: rgba(10, 22, 40, 0.75); backdrop-filter: blur(8px); border-radius: 16px; padding: 24px; border: 1px solid rgba(59, 130, 246, 0.2); box-shadow: 0 8px 32px rgba(0,0,0,0.5);">
         <div>
           <h2 style="margin: 0; font-size: 28px; font-weight: 700; background: linear-gradient(135deg, #fff, #a78bfa); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
-            📊 ${escapeHtml(window.ZackyDashboardStatusR2.titleName(project.name))}
+            ${escapeHtml(window.ZackyDashboardStatusR2.titleName(project.name))}
           </h2>
           <p style="margin: 5px 0 0 0; color: #94a3b8;">${t.fullView}</p>
         </div>
@@ -26477,11 +26262,11 @@ function renderDashboard(container) {
       <!-- GRÁFICOS: independientes del panel EVM -->
       <section id="zackyDashboardPerformanceCharts" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr)); gap:20px; margin:20px 0; width:100%;">
         <div style="background:rgba(10,22,40,.75); border:1px solid rgba(212,175,55,.35); border-radius:14px; padding:20px; min-width:0;">
-          <h3 style="color:#d4af37; text-align:center; margin:0 0 18px; font-size:16px;">${t.taskDistribution}</h3>
+          <h3 data-zacky-dashboard-icon="chart-pie" style="color:#d4af37; text-align:center; margin:0 0 18px; font-size:16px;">${t.taskDistribution}</h3>
           <div style="position:relative; height:280px; width:100%;"><canvas id="tasksDistributionChart"></canvas></div>
         </div>
         <div style="background:rgba(10,22,40,.75); border:1px solid rgba(212,175,55,.35); border-radius:14px; padding:20px; min-width:0;">
-          <h3 style="color:#d4af37; text-align:center; margin:0 0 18px; font-size:16px;">${t.burndown}</h3>
+          <h3 data-zacky-dashboard-icon="chart-line" style="color:#d4af37; text-align:center; margin:0 0 18px; font-size:16px;">${t.burndown}</h3>
           <div style="position:relative; height:280px; width:100%;"><canvas id="burndownChartDashboard"></canvas></div>
           <p style="color:#94a3b8; font-size:11px; text-align:center; margin:8px 0 0;">${es ? 'Puntos semanales estimados; no constituyen un historial semanal verificado.' : 'Estimated weekly points; not verified weekly history.'}</p>
         </div>
@@ -26492,7 +26277,7 @@ function renderDashboard(container) {
 
       <!-- SEGUIMIENTO DE HORAS (CON ESTILOS BONITOS) -->
       <div style="background: rgba(10, 22, 40, 0.75); backdrop-filter: blur(8px); border-radius: 16px; padding: 24px; margin-bottom: 30px; border: 1px solid rgba(59,130,246,0.2); border-top: 6px solid #60a5fa;">
-        <h3 style="color: #d4af37; border-bottom: 2px solid rgba(212,175,55,0.3); padding-bottom: 12px; margin-bottom: 20px;">${t.hoursTracking}</h3>
+        <h3 data-zacky-dashboard-icon="clock" style="color: #d4af37; border-bottom: 2px solid rgba(212,175,55,0.3); padding-bottom: 12px; margin-bottom: 20px;">${t.hoursTracking}</h3>
         <div style="overflow-x: auto;">
           <table style="width: 100%; border-collapse: collapse; color: #e8edf5;">
             <thead>
@@ -26522,7 +26307,7 @@ function renderDashboard(container) {
 
   // ========== TABLA Y GRÁFICA DE HORAS ==========
   const updateTimeTracking = () => {
-    const tbody = document.getElementById('timeTrackingTableBody');
+    const tbody = container.querySelector('#dashboardContentForExport #timeTrackingTableBody');
     if (tbody) {
       if (timeTrackingData.length) {
         tbody.innerHTML = timeTrackingData.map(item => `
@@ -26806,8 +26591,8 @@ function renderPmVirtualStats(container) {
   const statusText = isOnTime ? 'En tiempo' : 'A destiempo';
 
   const html = `
-    <div style="padding: 20px; background: #1e1e2f; color: #e2e8f0; border-radius: 16px;">
-      <h2 style="margin: 0 0 20px 0;">📊 Estadísticas del Proyecto (PM Virtual)</h2>
+    <div class="zx-pm-stats" style="padding: 20px; background: #1e1e2f; color: #e2e8f0; border-radius: 16px;">
+      <h2 class="zx-pm-stat-title" style="margin: 0 0 20px 0;"><i class="fas fa-chart-column zx-ui-icon" aria-hidden="true"></i> Estadísticas del Proyecto (PM Virtual)</h2>
       <p><strong>Proyecto:</strong> ${escapeHtml(project.name)}</p>
       <hr style="border-color: #334155;">
       <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin: 20px 0;">
@@ -26838,7 +26623,7 @@ function renderPmVirtualStats(container) {
         </div>
       </div>
       <div style="background: #2d2d5f; border-radius: 12px; padding: 15px; margin: 20px 0;">
-        <h3 style="margin: 0 0 10px 0;">⏱️ Control de tiempo</h3>
+        <h3 style="margin: 0 0 10px 0;"><i class="fas fa-clock zx-ui-icon" aria-hidden="true"></i> Control de tiempo</h3>
         <p><strong>Estimado:</strong> ${totalEstimated.toFixed(1)} h</p>
         <p><strong>Registrado:</strong> ${totalLogged.toFixed(1)} h</p>
         <p><strong>Presupuesto:</strong> ${projectBudget} h</p>
@@ -27074,7 +26859,8 @@ tabsContainer.style.flexWrap = 'wrap';
 tabsContainer.style.gap = '10px';
 tabs.forEach(tab => {
 const btn = document.createElement('button');
-btn.textContent = tab.label;
+btn.dataset.zackyPmLegacyLabel = String(tab.label || '');
+btn.textContent = btn.dataset.zackyPmLegacyLabel.replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, '');
 btn.style.cssText = `background:none; border:none; color:${activeTab===tab.id?'#3b82f6':'#94a3b8'}; font-size:12px; font-weight:bold; cursor:pointer; padding:6px 12px; border-radius:8px; transition:0.2s;`;
 btn.onclick = () => {
 activeTab = tab.id;
@@ -52754,7 +52540,7 @@ function filterTimeTrackingData(data, filters) {
  */
 function updateTimeTrackingTable(data) {
     console.log("📋 Actualizando tabla de seguimiento con", data.length, "elementos.");
-    const tbody = document.getElementById('timeTrackingTableBody');
+    const tbody = document.querySelector('#dashboardView #timeTrackingTableBody');
     if (!tbody) {
         console.error("❌ Elemento 'timeTrackingTableBody' no encontrado.");
         return;
@@ -52762,8 +52548,8 @@ function updateTimeTrackingTable(data) {
 
     tbody.innerHTML = data.length > 0 ? data.map(item => `
       <tr>
-        <td>${item.assignee || 'N/A'}</td>
-        <td>${item.projectName || 'N/A'}</td>
+        <td>${escapeFinancialHtml(item.assignee || 'N/A')}</td>
+        <td>${escapeFinancialHtml(item.projectName || 'N/A')}</td>
         <td>${(typeof item.hours === 'number') ? item.hours.toFixed(2) : '0.00'}</td>
         <td>${(item.hours && typeof item.hours === 'number') ? (item.hours / 20).toFixed(2) : '0.00'}</td>
         <td>${formatDateForTracking(item.lastRegister)}</td>
@@ -62509,7 +62295,8 @@ function replaceMenuButtonCode() {
     const newMenuBtn = document.createElement('button');
     newMenuBtn.id = 'toggleSidebarBtn';
     newMenuBtn.className = 'blue-btn';
-    newMenuBtn.innerHTML = '☰ Menú';
+    newMenuBtn.textContent = localStorage.getItem('preferredLanguage') === 'en' ? 'Menu' : 'Menú';
+    newMenuBtn.setAttribute('data-i18n', 'menu');
     newMenuBtn.title = 'Mostrar/Ocultar menú lateral';
     
     // Reemplazar en el DOM
@@ -63836,11 +63623,12 @@ function addGanttToSidebarMenu() {
          // Crear elemento del menú para Gantt
             // GANTT-02E: Unificar diseño con las vistas del proyecto.
       const menuItem = document.createElement('li');
+      menuItem.dataset.zackyGanttNav = '1';
       menuItem.style.cssText = `
         margin: 8px 12px !important;
         list-style: none;
         padding: 0 !important;
-        background: linear-gradient(45deg, #1d4ed8, #6366f1) !important;
+        background: transparent !important;
         border: none !important;
         border-radius: 12px !important;
         box-sizing: border-box;
@@ -63911,25 +63699,8 @@ function addGanttToSidebarMenu() {
           createPremiumGanttWithYourData();
         }
         
-        // Efecto visual de confirmación
-        menuLink.style.background = 'rgba(46, 204, 113, 0.2)';
-        menuLink.style.borderLeftColor = '#2ecc71';
-        setTimeout(() => {
-          menuLink.style.background = 'rgba(52, 152, 219, 0.1)';
-          menuLink.style.borderLeftColor = '#3498db';
-        }, 1000);
       });
-      
-      // Efectos hover
-      menuLink.addEventListener('mouseenter', function() {
-        this.style.background = 'rgba(52, 152, 219, 0.25)';
-        this.style.transform = 'translateX(5px)';
-      });
-      
-      menuLink.addEventListener('mouseleave', function() {
-        this.style.background = 'rgba(52, 152, 219, 0.1)';
-        this.style.transform = 'translateX(0)';
-      });
+      // Hover and selected appearance follow the actual Gantt overlay via CSS.
       
       menuItem.appendChild(menuLink);
       
