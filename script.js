@@ -800,7 +800,7 @@ tooltip.innerHTML = `
     const layer = document.getElementById('dependencyLayer');
     const container = document.getElementById('premiumTasksContainer');
 
-    if (!layer || !container) return;
+    if (!layer || !container || container.closest('#premiumExecutiveGantt')?.querySelector('.zx-gantt-task-label')) return;
 
     // ─────────────────────────────────────────────
     // 1. FORZAR PADDING CORRECTO EN CADA FILA
@@ -4819,6 +4819,7 @@ const GA_MEASUREMENT_ID = 'G-6H6L9TF1KE'; // ← PEGA AQUÍ TU ID REAL (ej: G-XX
     if (!gantt) return;
 
     clearInterval(intervalo); // Dejar de intentar una vez encontrado
+    if (gantt.querySelector('.zx-gantt-task-label')) return; // Geometría nativa V10, no mezclar 650/480 px.
 
     // ===== CONFIGURACIÓN: CAMBIA ESTE VALOR SI QUIERES OTRO ANCHO =====
     const ANCHO_COLUMNA = 650; // ← Ajusta aquí el ancho que prefieras
@@ -34179,7 +34180,8 @@ function generateDependenciesList(tasks) {
   
   tasks.forEach(task => {
     if (task.dependencies && task.dependencies.length > 0) {
-      task.dependencies.forEach(depId => {
+      new Set(task.dependencies.map(String)).forEach(depId => {
+        if (depId === String(task.id)) return;
         const depTask = tasks.find(t => t.id.toString() === depId.toString());
         if (depTask) {
           dependenciesList.push({
@@ -34830,6 +34832,10 @@ window.closeTeamMembersModal = function() {
 
 
 function drawPremiumDependenciesComplete(tasks) {
+  if (document.querySelector('#premiumExecutiveGantt .zx-gantt-scroll-content')) {
+    window.zxRefreshExecutiveGantt?.();
+    return;
+  }
   const layer = document.getElementById("dependencyLayer");
   if (!layer) return;
 
@@ -35038,11 +35044,11 @@ function createCompleteGanttForCurrentProject() {
   console.log('📋 Tareas del proyecto:', yourTasks);
 
   // ========== CONFIGURACIÓN DE TIMELINE ==========
-  const DIAS_PASADO = 130;     // Días hacia atrás
-  const DIAS_FUTURO = 90;     // Días hacia adelante
-  const TOTAL_DIAS = DIAS_PASADO + 1 + DIAS_FUTURO; // 181 días
-  const PX_POR_DIA = 45;      // Ancho por día en píxeles
-  const ANCHO_TOTAL = TOTAL_DIAS * PX_POR_DIA; // 8145px
+  let DIAS_PASADO = 130;
+  let DIAS_FUTURO = 90;
+  const PX_POR_DIA = 45;
+  let TOTAL_DIAS = DIAS_PASADO + 1 + DIAS_FUTURO;
+  let ANCHO_TOTAL = TOTAL_DIAS * PX_POR_DIA;
   
   console.log(`📅 Timeline: ${DIAS_PASADO} días pasado + HOY + ${DIAS_FUTURO} días futuro = ${TOTAL_DIAS} días`);
   console.log(`📏 Ancho total: ${ANCHO_TOTAL}px (${TOTAL_DIAS} × ${PX_POR_DIA}px)`);
@@ -35147,8 +35153,8 @@ function createCompleteGanttForCurrentProject() {
     return t.startDay;
   });
 
-  const earliestStartDay = Math.min(...taskStartDays, 0);
-  const latestStartDay = Math.max(...taskStartDays, 0);
+  const earliestStartDay = Math.min(...taskStartDays.filter(Number.isFinite), 0);
+  const latestStartDay = Math.max(...taskStartDays.filter(Number.isFinite), 0);
   
   console.log('📅 Día más temprano (más negativo):', earliestStartDay);
   console.log('📅 Día más tardío (más positivo):', latestStartDay);
@@ -35163,13 +35169,22 @@ function createCompleteGanttForCurrentProject() {
     console.warn(`⚠️  ALERTA: Tarea termina ${latestStartDay} días adelante, pero timeline solo muestra ${DIAS_FUTURO} días`);
   }
 
+  // Mantener la ventana habitual, ampliándola si las tareas reales exceden sus límites.
+  for (const task of executiveTasks) {
+    if (Number.isFinite(task.startDay)) {
+      DIAS_PASADO = Math.max(DIAS_PASADO, -task.startDay);
+      if (Number.isFinite(task.duration)) DIAS_FUTURO = Math.max(DIAS_FUTURO, task.startDay + task.duration - 1);
+    }
+  }
+  TOTAL_DIAS = DIAS_PASADO + 1 + DIAS_FUTURO;
+  ANCHO_TOTAL = TOTAL_DIAS * PX_POR_DIA;
+
   // CALCULAR KPIs
   const totalTasks = yourTasks.length;
   const completedTasks = executiveTasks.filter(t => t.status === 'completed').length;
   const criticalTasks = executiveTasks.filter(t => t.critical).length;
-  const tasksWithDeps = executiveTasks.filter(t => t.dependencies.length > 0).length;
-  const evm = calculateEVMRealFromTasks(yourTasks);
-  const avgProgress = evm && evm.BAC > 0 ? Math.round((evm.EV / evm.BAC) * 100) : 0;
+  const avgProgress = calcularProgresoEjecutivoGantt(yourTasks);
+  const totalDependencias = contarDependenciasEjecutivasGantt(executiveTasks);
   
   // FECHA ACTUAL REAL
   const today = new Date();
@@ -35416,8 +35431,8 @@ function createCompleteGanttForCurrentProject() {
               <span style="color: #9b59b6; font-size: 18px;">🔗</span>
               <span style="color: white; font-weight: bold;">Dependencias</span>
             </div>
-            <div style="color: #9b59b6; font-size: 12px; margin-bottom: 10px;">
-              ${tasksWithDeps} tareas con dependencias
+            <div id="zxGanttDependencyCount" style="color: #9b59b6; font-size: 12px; margin-bottom: 10px;">
+              ${totalDependencias} dependencias entre tareas
             </div>
             ${generateDependenciesList(executiveTasks)}
           </div>
@@ -35743,7 +35758,8 @@ const padding = '10px 4px';
           overflow-y: auto;
           padding-right: 0;
         ">
-          <div style="position: relative; min-width: max-content; min-height: 100%;">
+          <div class="zx-gantt-scroll-content" style="position: relative; min-width: max-content; min-height: 100%;">
+            <div class="zx-gantt-label-mask" aria-hidden="true"><div></div></div>
             ${executiveTasks.map((task, index) => `
               <!-- TAREA CON COLUMNA FIJA Y BARRAS CON SCROLL -->
               <div class="premium-task" data-task-id="${task.id}" style="
@@ -35922,7 +35938,7 @@ width: 480px;
                   <!-- TODAY MARKER -->
                   <div style="
                     position: absolute;
-                    left: ${DIAS_PASADO * PX_POR_DIA}px;  // 90 * 45 = 4050px
+                    left: ${DIAS_PASADO * PX_POR_DIA}px;
                     top: -10px;
                     bottom: -10px;
                     width: 2px;
@@ -35981,12 +35997,11 @@ width: 480px;
   position: absolute;
   top: 0;
   left: 480px;
-  right: 80px;
+  right: 0;
   bottom: 0;
   pointer-events: none;
-  overflow: visible;
-  z-index: 9999;
-  filter: drop-shadow(0 0 4px rgba(139, 92, 246, 0.6));
+  overflow: hidden;
+  z-index: 100;
 "></div>
           </div>
         </div>
@@ -36007,27 +36022,27 @@ width: 480px;
       <div style="display: flex; gap: 30px;">
         <div style="display: flex; align-items: center; gap: 8px;">
           <div style="width: 12px; height: 12px; background: #e74c3c; border-radius: 50%;"></div>
-          <span>Ruta Crítica (${criticalTasks})</span>
+          <span id="zxGanttFooterCritical">Ruta Crítica (${criticalTasks})</span>
         </div>
         <div style="display: flex; align-items: center; gap: 8px;">
           <div style="width: 12px; height: 12px; background: #9b59b6; border-radius: 50%;"></div>
-          <span>Dependencias (${tasksWithDeps})</span>
+          <span id="zxGanttFooterDependencies">Dependencias (${totalDependencias})</span>
         </div>
         <div style="display: flex; align-items: center; gap: 8px;">
           <div style="width: 12px; height: 12px; background: #2ecc71; border-radius: 50%;"></div>
-          <span>Progreso: ${avgProgress}%</span>
+          <span id="zxGanttFooterProgress">Progreso: ${avgProgress}%</span>
         </div>
         <div style="display: flex; align-items: center; gap: 8px;">
           <div style="width: 12px; height: 12px; background: #3498db; border-radius: 50%;"></div>
-          <span>Tareas: ${totalTasks}</span>
+          <span id="zxGanttFooterTasks">Tareas: ${totalTasks}</span>
         </div>
         <div style="display: flex; align-items: center; gap: 8px;">
           <div style="width: 12px; height: 12px; background: #f39c12; border-radius: 50%;"></div>
-          <span>Timeline: ${DIAS_PASADO}d←HOY→${DIAS_FUTURO}d</span>
+          <span id="zxGanttFooterTimeline" title="Rango completo del calendario desplazable">Timeline: ${formatearVentanaGantt(today, DIAS_PASADO, DIAS_FUTURO)}</span>
         </div>
       </div>
       <div>
-        <span>🔄 Actualizado: ${new Date().toLocaleTimeString()}</span>
+        <span id="zxGanttFooterUpdated">🔄 Actualizado: ${new Date().toLocaleTimeString()}</span>
       </div>
     </div>
   `;
@@ -36053,6 +36068,9 @@ width: 480px;
   window.__premiumTasks = executiveTasks;
 
   container.dataset.projectIndex = currentProjectIndex;
+  container.dataset.ganttPastDays = DIAS_PASADO;
+  container.dataset.ganttFutureDays = DIAS_FUTURO;
+  container.style.setProperty('--zx-gantt-days-width', ANCHO_TOTAL + 'px');
   container.dataset.tasks = JSON.stringify(executiveTasks);
   container.dataset.projectName = yourProject.name;
 
@@ -36066,7 +36084,8 @@ width: 480px;
     const tasksContainer = document.getElementById('premiumTasksContainer');
     if (tasksContainer) {
       // Centrar HOY en la vista (4050px - mitad del ancho visible)
-      const scrollLeft = (DIAS_PASADO * PX_POR_DIA) - (tasksContainer.clientWidth / 2);
+      const labelWidth = tasksContainer.querySelector('.zx-gantt-task-label')?.offsetWidth || 480;
+      const scrollLeft = (DIAS_PASADO * PX_POR_DIA) - Math.max(0, tasksContainer.clientWidth - labelWidth) / 2;
       tasksContainer.scrollLeft = Math.max(0, scrollLeft);
       console.log(`🎯 Auto-scroll a posición: ${scrollLeft}px (HOY en ${DIAS_PASADO * PX_POR_DIA}px)`);
     }
@@ -36081,73 +36100,11 @@ width: 480px;
 
 
 
-// =====================================================
-// 🧱 FIX DEFINITIVO: TIMELINE + DESCRIPCIÓN OPACOS (JIRA)
-// =====================================================
-(() => {
-  const gantt = document.getElementById('premiumExecutiveGantt');
-  const body = document.getElementById('premiumTasksContainer');
-
-  if (!gantt || !body) {
-    console.warn('❌ FIX GANTT: contenedores no encontrados');
-    return;
-  }
-
-  // 📅 Caja del título TIMELINE
-  const timelineTitle = Array.from(gantt.querySelectorAll('div')).find(el =>
-    el.innerText?.includes('TIMELINE') &&
-    el.style.width === '480px'
-  );
-
-  // 📋 Columnas izquierdas (descripción de tareas)
-  const taskLeftColumns = () =>
-    document.querySelectorAll('[data-task-id] > div[style*="width: 480px"]');
-
-  let lastX = 0;
-
-  body.addEventListener('scroll', () => {
-    const x = body.scrollLeft;
-    if (x === lastX) return;
-    lastX = x;
-
-    // 🔹 Descripción de tareas: pared sólida
-    taskLeftColumns().forEach(col => {
-      col.style.transform = `translateX(${x}px)`;
-      col.style.zIndex = '40';
-      col.style.background = `
-        linear-gradient(
-          180deg,
-          rgba(18,18,48,1) 0%,
-          rgba(18,18,48,1) 90%,
-          rgba(18,18,48,0.98) 100%
-        )
-      `;
-      col.style.boxShadow = '6px 0 14px rgba(0,0,0,0.45)';
-    });
-
-    // 🔹 TÍTULO TIMELINE: totalmente fijo y opaco
-    if (timelineTitle) {
-      timelineTitle.style.transform = 'translateX(0px)';
-      timelineTitle.style.zIndex = '60';
-      timelineTitle.style.background = `
-        linear-gradient(
-          90deg,
-          rgba(18,18,48,1) 0%,
-          rgba(18,18,48,1) 85%,
-          rgba(18,18,48,0.95) 92%,
-          rgba(18,18,48,0) 100%
-        )
-      `;
-      timelineTitle.style.boxShadow = '4px 0 12px rgba(0,0,0,0.45)';
-    }
-  });
-
-  console.log('🏆 FIX DEFINITIVO GANTT aplicado (estilo Jira)');
-})();
-
+// V10: native sticky labels; synchronize only the date header scroll.
+  if (typeof window.zxMountExecutiveGantt === 'function') window.zxMountExecutiveGantt(container);
 
   setTimeout(() => {
-    drawPremiumDependenciesComplete(executiveTasks);
+    window.zxRefreshExecutiveGantt?.();
     enableTaskTooltips();
   }, 200);
   
@@ -36402,61 +36359,7 @@ setTimeout(() => {
 
 
 
-// =====================================================
-// 🔒 FIX FINAL SEGURO — GANTT TIPO JIRA
-// =====================================================
-(() => {
-  const body = document.getElementById('premiumTasksContainer');
-  const gantt = document.getElementById('premiumExecutiveGantt');
 
-  if (!body || !gantt) return;
-
-  // Columna izquierda de tareas (320px)
-  const taskLeftColumns = () =>
-    document.querySelectorAll('[data-task-id] > div[style*="width: 320px"]');
-
-  // Título TIMELINE
-  const timelineTitle = Array.from(
-    gantt.querySelectorAll('div')
-  ).find(el =>
-    el.innerText?.includes('TIMELINE') &&
-    el.style.width === '320px'
-  );
-
-  if (!timelineTitle) return;
-
-  const timelineHeader = timelineTitle.parentElement;
-
-  // Quitar scroll duplicado del header
-  timelineHeader.style.overflowX = 'hidden';
-
-  let lastX = -1;
-
-  body.addEventListener('scroll', () => {
-    const x = body.scrollLeft;
-    if (x === lastX) return;
-    lastX = x;
-
-    // Descripción fija
-    taskLeftColumns().forEach(col => {
-      col.style.transform = `translateX(${x}px)`;
-      col.style.zIndex = '30';
-    });
-
-    // Título TIMELINE totalmente fijo
-    timelineTitle.style.transform = 'translateX(0px)';
-    timelineTitle.style.zIndex = '50';
-
-    // Fechas se mueven con el scroll
-    Array.from(timelineHeader.children).forEach(child => {
-      if (child !== timelineTitle) {
-        child.style.transform = `translateX(${-x}px)`;
-      }
-    });
-  });
-
-  console.log('✅ FIX SEGURO APLICADO — sin romper render');
-})();
 
 
 }
@@ -81260,43 +81163,60 @@ console.log('✅ Fix completo aplicado - Todas las funciones faltantes agregadas
 // ACTUALIZAR PROGRESO EN EL GANTT EJECUTIVO
 // ============================================
 
+function calcularProgresoEjecutivoGantt(tasks) {
+    let totalEstimated = 0, earnedValue = 0, sum = 0;
+    for (const task of tasks) {
+        const estimado = Math.max(0, Number(task.estimatedTime) || 0);
+        const progress = Math.max(0, Math.min(100, Number(task.progress) || 0));
+        const status = task.status || 'pending';
+        const ratio = progress === 100 || status === 'completed' ? 1 :
+            progress > 0 ? progress / 100 : status === 'inProgress' ? 0.5 : 0;
+        totalEstimated += estimado;
+        earnedValue += estimado * ratio;
+        sum += ratio;
+    }
+    return Math.round(100 * (totalEstimated > 0 ? earnedValue / totalEstimated : tasks.length ? sum / tasks.length : 0));
+}
+
+function contarDependenciasEjecutivasGantt(tasks) {
+    const ids = new Set(tasks.map(task => String(task.id)));
+    return tasks.reduce((count, task) => count + new Set(
+        (Array.isArray(task.dependencies) ? task.dependencies : []).map(String)
+            .filter(id => id !== String(task.id) && ids.has(id))
+    ).size, 0);
+}
+
+function formatearVentanaGantt(today, past, future) {
+    const start = new Date(today), end = new Date(today);
+    start.setDate(start.getDate() - past);
+    end.setDate(end.getDate() + future);
+    const fmt = date => date.toLocaleDateString('es-ES', {day:'2-digit', month:'2-digit', year:'numeric'});
+    return fmt(start) + ' – ' + fmt(end);
+}
+
 function actualizarProgresoGantt() {
+    const gantt = document.getElementById('premiumExecutiveGantt');
+    if (!gantt || String(currentProjectIndex) !== gantt.dataset.projectIndex) return;
     const project = projects[currentProjectIndex];
     if (!project) return;
-    
     const tasks = project.tasks || [];
-    let totalEstimated = 0;
-    let earnedValue = 0;
-    
-    tasks.forEach(task => {
-        const estimado = Number(task.estimatedTime) || 0;
-        const progress = Number(task.progress) || 0;
-        const status = task.status || 'pending';
-        
-        totalEstimated += estimado;
-        
-        let evProgreso = 0;
-        if (progress === 100 || status === 'completed') {
-            evProgreso = 1;
-        } else if (progress > 0) {
-            evProgreso = progress / 100;
-        } else if (status === 'inProgress') {
-            evProgreso = 0.5;
-        }
-        
-        earnedValue += estimado * evProgreso;
-    });
-    
-    const percent = totalEstimated > 0 ? Math.round((earnedValue / totalEstimated) * 100) : 0;
-    
-    const valorEl = document.getElementById('ganttProgressValue');
-    const barraEl = document.getElementById('ganttProgressBar');
-    
-    if (valorEl) valorEl.textContent = `${percent}%`;
-    if (barraEl) barraEl.style.width = `${percent}%`;
-    
-    console.log(`📊 Progreso Gantt actualizado: ${percent}%`);
+    const percent = calcularProgresoEjecutivoGantt(tasks);
+    let changed = false;
+    const set = (id, value) => {
+        const el = gantt.querySelector('#' + id);
+        if (el && el.textContent !== value) { el.textContent = value; changed = true; }
+    };
+    set('ganttProgressValue', percent + '%');
+    set('zxGanttFooterProgress', 'Progreso: ' + percent + '%');
+    set('zxGanttFooterTasks', 'Tareas: ' + tasks.length);
+    const dependencies = contarDependenciasEjecutivasGantt(tasks);
+    set('zxGanttFooterDependencies', 'Dependencias (' + dependencies + ')');
+    set('zxGanttDependencyCount', dependencies + ' dependencias entre tareas');
+    const bar = gantt.querySelector('#ganttProgressBar');
+    if (bar && bar.style.width !== percent + '%') bar.style.width = percent + '%';
+    if (changed) set('zxGanttFooterUpdated', '🔄 Actualizado: ' + new Date().toLocaleTimeString());
 }
+
 
 
 
