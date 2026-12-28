@@ -37,6 +37,57 @@ html[data-zacky-theme] body #appViews :is(.task-name-content,.assignee-content,.
 }
 html[data-zacky-theme] body #appViews .filter-group {border-color:transparent!important;}
 html[data-zacky-theme] body #appViews :is(.filter-group label,.filter-bar label) {color:var(--zx-muted)!important;-webkit-text-fill-color:var(--zx-muted)!important;}
+/* List View: use existing theme tokens, not the legacy nested glass panels.
+   Scoped to the actual List markup; no data, navigation, or filtering changes. */
+html[data-zacky-theme] body #appViews #listView .list-view-header h2 {
+ border-left-color:var(--zx-accent)!important;
+}
+html[data-zacky-theme] body #appViews #listView #projectNameList {
+ border-left:0!important;padding-left:0!important;margin-bottom:0!important;
+}
+html[data-zacky-theme] body #appViews #listView .list-filters {
+ display:flex!important;flex-wrap:wrap!important;gap:12px!important;align-items:flex-end!important;
+ padding:14px 16px!important;margin-bottom:18px!important;backdrop-filter:none!important;
+ background:var(--zx-panel)!important;border:1px solid var(--zx-border)!important;box-shadow:none!important;
+}
+html[data-zacky-theme] body #appViews #listView .list-filters > .filter-group {
+ display:block!important;box-sizing:border-box!important;flex:1 1 124px!important;min-width:124px!important;max-width:190px!important;
+ padding:0!important;margin:0!important;border:0!important;border-radius:0!important;
+ background:transparent!important;box-shadow:none!important;backdrop-filter:none!important;
+}
+html[data-zacky-theme] body #appViews #listView .list-filters > .filter-group > label {
+ display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:6px!important;
+ width:100%!important;padding:0!important;margin:0!important;border:0!important;
+ background:none!important;box-shadow:none!important;color:var(--zx-muted)!important;text-align:left!important;
+}
+html[data-zacky-theme] body #appViews #listView .list-filters .label-colon:empty {display:none!important;}
+html[data-zacky-theme] body #appViews #listView .list-filters :is(select,input) {
+ box-sizing:border-box!important;width:100%!important;min-width:0!important;max-width:none!important;
+ height:36px!important;min-height:36px!important;max-height:36px!important;padding:7px 10px!important;
+ background:var(--zx-inset)!important;color:var(--zx-text)!important;-webkit-text-fill-color:var(--zx-text)!important;
+ border:1px solid var(--zx-border)!important;border-radius:6px!important;box-shadow:none!important;text-shadow:none!important;transition:none!important;
+}
+html[data-zacky-theme] body #appViews #listView .list-filters select {appearance:auto!important;}
+html[data-zacky-theme] body #appViews #listView .list-filters input[type="date"]::-webkit-calendar-picker-indicator {filter:none!important;opacity:.85!important;}
+html[data-zacky-theme] body #appViews #listView .list-filters :is(select,input,button):focus-visible {
+ outline:2px solid var(--zx-blue)!important;outline-offset:2px!important;
+}
+html[data-zacky-theme] body #appViews #listView #clearFiltersBtnList {
+ flex:0 0 auto!important;align-self:flex-end!important;min-height:36px!important;height:36px!important;margin:0!important;
+ background:var(--zx-primary)!important;color:var(--zx-primary-ink)!important;-webkit-text-fill-color:var(--zx-primary-ink)!important;
+ border:1px solid var(--zx-primary)!important;box-shadow:none!important;transition:none!important;
+}
+html[data-zacky-theme] body #appViews #listView > .table-container {
+ background:var(--zx-panel)!important;border:1px solid var(--zx-border)!important;border-radius:12px!important;
+ box-shadow:var(--zx-shadow)!important;backdrop-filter:none!important;overflow-x:auto!important;
+}
+html[data-zacky-theme] body #appViews #listView #taskTable :is(thead,thead tr,thead th) {
+ backdrop-filter:none!important;background:var(--zx-elevated)!important;border-color:var(--zx-border)!important;
+}
+html[data-zacky-theme] body #appViews #listView #taskTable tbody .task-data-row {
+ animation:none!important;opacity:1!important;transition:background-color .12s ease!important;
+}
+
 /* Original semantic meanings: amber / teal / green / red; low / medium / high. */
 html[data-zacky-theme] body #appViews :is(.status-pill,.status-badge,.status-flag,.priority-pill,.priority-badge) {
  background-image:none!important;box-shadow:none!important;text-shadow:none!important;border:1px solid currentColor!important;
@@ -170,7 +221,7 @@ html[data-zacky-theme] body #zackySidebarRoot [data-zacky-gantt-nav="1"] {
 html[data-zacky-theme] body #zackySidebarRoot [data-zacky-gantt-nav="1"] > a {
  background:transparent!important;color:var(--zx-text)!important;-webkit-text-fill-color:var(--zx-text)!important;box-shadow:none!important;
  border:0!important;border-radius:6px!important;padding:9px 10px!important;min-height:40px!important;min-width:0!important;transform:none!important;
- gap:10px!important;font:600 13px/1.35 var(--zx-font)!important;
+ gap:10px!important;font:600 13px/1.35 var(--zx-font)!important;text-decoration:none!important;
 }
 html[data-zacky-theme] body #zackySidebarRoot [data-zacky-gantt-nav="1"]:hover,
 html[data-zacky-theme] body:has(:is(#premiumExecutiveGantt,#basicGanttContainer)) #zackySidebarRoot [data-zacky-gantt-nav="1"] {
