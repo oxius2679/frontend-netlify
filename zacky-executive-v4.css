@@ -738,3 +738,72 @@ html[data-zacky-theme] body :is(#costConfigOverlay,#evmPreviewOverlay,#dashboard
 #premiumExecutiveGantt .zx-date-first-month .zx-date-day {font-size:14px;font-weight:bold;letter-spacing:.5px}
 #premiumExecutiveGantt .zx-date-weekend .zx-date-day {color:var(--zx-muted,#7f8c8d)}
 #premiumExecutiveGantt .zx-date-today .zx-date-day {color:#2ecc71}
+
+/* R9 — task dialogs: visual tokens only; preserve fields, permissions and events. */
+html[data-zacky-theme="light"] body :is(#createTaskModal,#taskDetailsModal) {
+  background:rgba(28,43,64,.38)!important;backdrop-filter:none!important;color-scheme:light;
+}
+html[data-zacky-theme="light"] body :is(#createTaskModal,#taskDetailsModal) .modal-content,
+html[data-zacky-theme="light"] body #taskDetailsModal .task-details-executive {
+  background:var(--zx-bg)!important;color:var(--zx-text)!important;border-color:var(--zx-border)!important;
+  box-shadow:0 12px 36px #152b4326!important;
+}
+html[data-zacky-theme="light"] body #taskDetailsModal :is(.exec-header,.exec-footer,.exec-time-grid,.exec-subtasks,.exec-time-tracking,.exec-file-section) {
+  background:var(--zx-panel)!important;border-color:var(--zx-border)!important;color:var(--zx-text)!important;
+}
+html[data-zacky-theme="light"] body :is(#createTaskModal,#taskDetailsModal) :is(h3,.exec-task-title,.exec-file-name,.exec-subtask-text,.exec-time-history-header,.exec-subtasks-header) {
+  background:none!important;color:var(--zx-text)!important;-webkit-text-fill-color:currentColor!important;text-shadow:none!important;
+}
+html[data-zacky-theme="light"] body :is(#createTaskModal,#taskDetailsModal) :is(label,small,.exec-time-label,.exec-no-file,.exec-no-subtasks,.exec-no-history,.exec-file-size,.exec-subtask-text.completed) {
+  color:var(--zx-muted)!important;-webkit-text-fill-color:currentColor!important;text-shadow:none!important;
+}
+html[data-zacky-theme="light"] body :is(#createTaskModal,#taskDetailsModal) :is(input:not([type=checkbox],[type=radio],[type=file],[type=range],[type=hidden]),textarea,select) {
+  background:var(--zx-panel)!important;color:var(--zx-text)!important;-webkit-text-fill-color:currentColor!important;
+  border:1px solid var(--zx-border)!important;box-shadow:none!important;color-scheme:light;
+}
+html[data-zacky-theme="light"] body :is(#createTaskModal,#taskDetailsModal) :is(input,textarea)::placeholder {
+  color:var(--zx-muted)!important;-webkit-text-fill-color:currentColor!important;opacity:1;
+}
+html[data-zacky-theme="light"] body :is(#createTaskModal,#taskDetailsModal) button,
+html[data-zacky-theme="light"] body #createTaskModal input[type=file]::file-selector-button {
+  background:var(--zx-panel)!important;color:var(--zx-text)!important;-webkit-text-fill-color:currentColor!important;
+  border:1px solid var(--zx-border)!important;box-shadow:none!important;text-shadow:none!important;
+}
+html[data-zacky-theme="light"] body :is(#createTaskModal,#taskDetailsModal) :is(.btn-save,.exec-save-btn,.exec-register-btn,#estimateWithAI,.exec-ar-btn) {
+  background:var(--zx-primary)!important;color:var(--zx-primary-ink)!important;-webkit-text-fill-color:currentColor!important;
+}
+html[data-zacky-theme="light"] body :is(#createTaskModal,#taskDetailsModal) :is(.close,.close-detail,.exec-close-btn) {color:var(--zx-muted)!important}
+html[data-zacky-theme="light"] body #taskDetailsModal .exec-subtasks-bar {background:var(--zx-border)!important}
+html[data-zacky-theme="light"] body #taskDetailsModal :is(.exec-subtasks-progress,.exec-history-total) {background:var(--zx-active)!important;color:var(--zx-blue)!important}
+html[data-zacky-theme="light"] body #taskDetailsModal .exec-time-item:not(:last-child) .exec-time-value {color:var(--zx-text)!important}
+html[data-zacky-theme="light"] body #taskDetailsModal .exec-time-item:last-child .exec-time-value[style*="#2ecc71"] {color:var(--zx-green)!important}
+html[data-zacky-theme="light"] body #taskDetailsModal .exec-time-item:last-child .exec-time-value[style*="#ef4444"] {color:var(--zx-red)!important}
+html[data-zacky-theme="light"] body #taskDetailsModal .exec-badges .badge {color:#fff!important;-webkit-text-fill-color:currentColor!important;text-shadow:none!important}
+html[data-zacky-theme="light"] body #taskDetailsModal .exec-badges .status-pending {color:#1c2b40!important}
+html[data-zacky-theme="light"] body :is(#createTaskModal,#taskDetailsModal) :is(input,select,textarea,button):focus-visible {
+  outline:2px solid var(--zx-blue)!important;outline-offset:2px!important;
+}
+/* R9 — edge-to-edge hours and cost EVM, without interfering with print/export. */
+@media screen {
+  html[data-zacky-theme] body #dashboard-evm-premium {
+    inset:0!important;padding:0!important;align-items:stretch!important;justify-content:stretch!important;
+    background:var(--zx-bg)!important;box-sizing:border-box!important;backdrop-filter:none!important;
+  }
+  html[data-zacky-theme] body #dashboard-evm-premium > div {
+    width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;
+    min-width:0!important;min-height:0!important;border-radius:0!important;border:0!important;box-shadow:none!important;
+  }
+  html[data-zacky-theme] body .vip-blue-overlay {
+    padding:0!important;background:var(--zx-bg)!important;animation:none!important;
+  }
+  html[data-zacky-theme] body .vip-blue-overlay > .vip-blue-shell {
+    width:100%!important;max-width:none!important;min-height:100%!important;margin:0!important;
+    border-radius:0!important;border:0!important;box-shadow:none!important;
+  }
+  /* Opaque EVM covers Gantt. Preserve its DOM, flex layout and scroll state, but skip painting its background. */
+  #premiumExecutiveGantt:has(> :is(#dashboard-evm-premium,.vip-blue-overlay)) > :is(.zx-gantt-header, div:has(> .zx-gantt-side), div:has(#zxGanttFooterProgress)) {
+    visibility:hidden;
+  }
+  html[data-zacky-theme] body .vip-blue-overlay::before {display:none!important}
+  html[data-zacky-theme] body .vip-blue-overlay :is(.vip-blue-shell,.vip-blue-bar) {transition:none!important}
+}
