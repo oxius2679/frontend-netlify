@@ -10,8 +10,8 @@
     
     // ========== 1. FUNCIÓN PARA CREAR/ACTUALIZAR GRÁFICO ==========
     function actualizarGraficoEVMDashboard() {
-        if (!autorizado()) return;
-        const canvas = document.getElementById('evmChartCanvas');
+        if (!autorizado() || window.__EVM_MODE__==='costs') return;
+        const canvas = document.getElementById('dashboard-evm-premium')?.querySelector('#evmChartCanvas');
         if (!canvas) return;
         
         // Obtener valores actuales
@@ -25,12 +25,16 @@
         const maxVal = Math.max(PV, EV, AC, 100);
         
         // Si el gráfico ya existe, solo actualizar datos
-        if (window.evmChartInstance && graficoInicializado) {
-            window.evmChartInstance.data.datasets[0].data = [PV, EV, AC];
-            window.evmChartInstance.options.scales.y.max = maxVal;
-            window.evmChartInstance.update();
+        if (window.evmChartInstance?.canvas===canvas && graficoInicializado) {
+            const chart=window.evmChartInstance;
+            const prev=chart.data.datasets[0].data;
+            if(prev[0]===PV&&prev[1]===EV&&prev[2]===AC&&chart.options.scales.y.max===maxVal)return;
+            chart.data.datasets[0].data = [PV, EV, AC];
+            chart.options.scales.y.max = maxVal;
+            chart.update('none');
             return;
         }
+        graficoInicializado=false;
         
         // Configurar canvas SOLO UNA VEZ
         if (!graficoInicializado) {
@@ -65,6 +69,7 @@
             options: {
                 responsive: false,
                 maintainAspectRatio: true,
+                animation: false,
                 plugins: { legend: { position: 'top', labels: { font: { size: 11 } } } },
                 scales: {
                     y: { beginAtZero: true, max: maxVal, ticks: { stepSize: Math.ceil(maxVal/5), callback: v => v + 'h' } }
@@ -78,7 +83,9 @@
     
     // ========== 2. FUNCIÓN PRINCIPAL DE ACTUALIZACIÓN ==========
     window.actualizarDashboardEVMCompleto = function() {
-        if (!autorizado()) return;
+        if (!autorizado() || window.__EVM_MODE__==='costs') return;
+        const dashboard=document.getElementById('dashboard-evm-premium');
+        if(!dashboard)return;
         const project = projects[currentProjectIndex];
         if (!project) return;
         
@@ -114,41 +121,42 @@
         const VAC = BAC - EAC;
         
         // Actualizar elementos del DOM
+        const setText=(el,value)=>{if(el&&el.textContent!==value)el.textContent=value;};
         const elementos = {
-            pv: document.getElementById('pvValue'),
-            ev: document.getElementById('evValue'),
-            ac: document.getElementById('acValue'),
-            bac: document.getElementById('bacValue'),
-            cpi: document.getElementById('cpiValue'),
-            spi: document.getElementById('spiValue'),
-            cv: document.getElementById('cvValue'),
-            sv: document.getElementById('svValue'),
-            eac: document.getElementById('eacValue') || document.getElementById('eacForecastValue'),
-            etc: document.getElementById('etcValue') || document.getElementById('etcForecastValue'),
-            vac: document.getElementById('vacValue') || document.getElementById('vacForecastValue'),
-            narrative: document.getElementById('forecastNarrative')
+            pv: dashboard.querySelector('#pvValue'),
+            ev: dashboard.querySelector('#evValue'),
+            ac: dashboard.querySelector('#acValue'),
+            bac: dashboard.querySelector('#bacValue'),
+            cpi: dashboard.querySelector('#cpiValue'),
+            spi: dashboard.querySelector('#spiValue'),
+            cv: dashboard.querySelector('#cvValue'),
+            sv: dashboard.querySelector('#svValue'),
+            eac: dashboard.querySelector('#eacValue') || dashboard.querySelector('#eacForecastValue'),
+            etc: dashboard.querySelector('#etcValue') || dashboard.querySelector('#etcForecastValue'),
+            vac: dashboard.querySelector('#vacValue') || dashboard.querySelector('#vacForecastValue'),
+            narrative: dashboard.querySelector('#forecastNarrative')
         };
         
-        if (elementos.pv) elementos.pv.textContent = `${PV.toFixed(2)} h`;
-        if (elementos.ev) elementos.ev.textContent = `${EV.toFixed(2)} h`;
-        if (elementos.ac) elementos.ac.textContent = `${AC.toFixed(2)} h`;
-        if (elementos.bac) elementos.bac.textContent = `${BAC.toFixed(2)} h`;
-        if (elementos.cpi) elementos.cpi.textContent = CPI.toFixed(2);
-        if (elementos.spi) elementos.spi.textContent = SPI.toFixed(2);
-        if (elementos.cv) elementos.cv.textContent = `${CV >= 0 ? '+' : ''}${CV.toFixed(2)} h`;
-        if (elementos.sv) elementos.sv.textContent = `${SV >= 0 ? '+' : ''}${SV.toFixed(2)} h`;
-        if (elementos.eac) elementos.eac.textContent = `${EAC.toFixed(2)} h`;
-        if (elementos.etc) elementos.etc.textContent = `${ETC.toFixed(2)} h`;
-        if (elementos.vac) elementos.vac.textContent = `${VAC >= 0 ? '+' : ''}${VAC.toFixed(2)} h`;
+        setText(elementos.pv, `${PV.toFixed(2)} h`);
+        setText(elementos.ev, `${EV.toFixed(2)} h`);
+        setText(elementos.ac, `${AC.toFixed(2)} h`);
+        setText(elementos.bac, `${BAC.toFixed(2)} h`);
+        setText(elementos.cpi, CPI.toFixed(2));
+        setText(elementos.spi, SPI.toFixed(2));
+        setText(elementos.cv, `${CV >= 0 ? '+' : ''}${CV.toFixed(2)} h`);
+        setText(elementos.sv, `${SV >= 0 ? '+' : ''}${SV.toFixed(2)} h`);
+        setText(elementos.eac, `${EAC.toFixed(2)} h`);
+        setText(elementos.etc, `${ETC.toFixed(2)} h`);
+        setText(elementos.vac, `${VAC >= 0 ? '+' : ''}${VAC.toFixed(2)} h`);
         if (elementos.narrative) {
-            elementos.narrative.textContent = VAC < 0 ? '⚠️ El proyecto presenta riesgo de sobreconsumo de horas.' : '✅ El proyecto se mantiene dentro del plan de horas.';
+            setText(elementos.narrative,VAC < 0 ? '⚠️ El proyecto presenta riesgo de sobreconsumo de horas.' : '✅ El proyecto se mantiene dentro del plan de horas.');
         }
         
         // Actualizar elementos con "—"
-        document.querySelectorAll('*').forEach(el => {
-            if (el.textContent === '—') {
+        dashboard.querySelectorAll('div,span,p,strong,b').forEach(el => {
+            if (!el.children.length && el.textContent === '—') {
                 const parent = el.parentElement;
-                const txt = parent ? parent.innerText : '';
+                const txt = parent ? parent.textContent : '';
                 if (txt.includes('EAC')) el.textContent = `${EAC.toFixed(2)} h`;
                 else if (txt.includes('ETC')) el.textContent = `${ETC.toFixed(2)} h`;
                 else if (txt.includes('VAC')) el.textContent = `${VAC >= 0 ? '+' : ''}${VAC.toFixed(2)} h`;
@@ -159,43 +167,49 @@
         });
         
         // Semáforo
-        const banner = document.getElementById('evmStatusBanner');
+        const banner = dashboard.querySelector('#evmStatusBanner');
         if (banner) {
             const color = SPI < 1 ? '#ef4444' : (CPI < 1 ? '#f59e0b' : '#10b981');
             banner.style.border = `2px solid ${color}`;
             banner.style.background = `${color}20`;
-            banner.textContent = SPI < 1 ? '🔴 PROYECTO EN RIESGO · Requiere acción inmediata' : (CPI < 1 ? '🟡 PROYECTO CON OBSERVACIONES' : '🟢 PROYECTO SALUDABLE');
+            setText(banner,SPI < 1 ? '🔴 PROYECTO EN RIESGO · Requiere acción inmediata' : (CPI < 1 ? '🟡 PROYECTO CON OBSERVACIONES' : '🟢 PROYECTO SALUDABLE'));
         }
         
         // Recomendaciones
-        const recommendationsDiv = document.getElementById('evmRecommendations');
+        const recommendationsDiv = dashboard.querySelector('#evmRecommendations');
         if (recommendationsDiv) {
             recommendationsDiv.innerHTML = `<ul style="margin:0; padding-left:20px;"><li>📊 CPI: ${CPI.toFixed(2)} ${CPI >= 1 ? '✅ Eficiente' : '⚠️ Sobre costo'}</li><li>📈 SPI: ${SPI.toFixed(2)} ${SPI >= 1 ? '✅ Adelantado' : '⚠️ Retrasado'}</li><li>💡 Recomendación: ${SPI >= 1 && CPI >= 1 ? 'Mantener ritmo' : 'Priorizar tareas críticas'}</li></ul>`;
         }
         
         // Actualizar gráfico
-        setTimeout(actualizarGraficoEVMDashboard, 50);
+        setTimeout(()=>{if(dashboard.isConnected && document.getElementById('dashboard-evm-premium')===dashboard)actualizarGraficoEVMDashboard();},50);
     };
     
-    // ========== 3. CONECTAR CON EL BOTÓN ==========
+    // Only schedule the compatibility update once per newly inserted hours dashboard.
+    const queued=new WeakSet();
+    function scheduleDashboard(dashboard){
+        if(!dashboard||queued.has(dashboard))return;
+        queued.add(dashboard);
+        setTimeout(()=>{
+            if(dashboard.isConnected && document.getElementById('dashboard-evm-premium')===dashboard && autorizado() && window.__EVM_MODE__!=='costs')
+                window.actualizarDashboardEVMCompleto();
+        },300);
+    }
     const originalOpenEVM = window.openEVMDashboard;
     if (originalOpenEVM) {
         window.openEVMDashboard = function() {
             if (!autorizado()) return;
             const result = originalOpenEVM.apply(this, arguments);
-            setTimeout(() => window.actualizarDashboardEVMCompleto(), 500);
-            setTimeout(() => window.actualizarDashboardEVMCompleto(), 1000);
+            scheduleDashboard(document.getElementById('dashboard-evm-premium'));
             return result;
         };
     }
-    
-    // ========== 4. OBSERVADOR ==========
-    const observer = new MutationObserver(mutations => {
-        if (!autorizado()) return;
-        // Ignorar las mutaciones de texto producidas por la propia actualizacion.
-        if (mutations.some(m => Array.from(m.addedNodes).some(n => n.nodeType === 1 && (n.matches?.('#eacValue, [class*="EAC"]') || n.querySelector?.('#eacValue, [class*="EAC"]')))) &&
-            document.querySelector('#eacValue, [class*="EAC"]')) {
-            setTimeout(() => window.actualizarDashboardEVMCompleto(), 300);
+
+    const observer = new MutationObserver(records => {
+        for(const record of records)for(const node of record.addedNodes){
+            if(node.nodeType!==1)continue;
+            const dashboard=node.matches?.('#dashboard-evm-premium')?node:node.querySelector?.('#dashboard-evm-premium');
+            if(dashboard&&autorizado())scheduleDashboard(dashboard);
         }
     });
     const observar = () => observer.observe(document.body, { childList: true, subtree: true });

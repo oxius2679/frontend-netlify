@@ -700,13 +700,16 @@
 
     // MutationObserver para detectar cambios en el DOM
     let timeoutObserver;
-    const observer = new MutationObserver(() => {
+    const affectsTasks=records=>records.some(r=>{
+        if(r.target.closest?.('.task-card,#completedList,#boardView'))return true;
+        return [...r.addedNodes,...r.removedNodes].some(n=>n.nodeType===1&&(n.matches?.('.task-card,#completedList,#boardView')||n.querySelector?.('.task-card,#completedList,#boardView')));
+    });
+    const observer = new MutationObserver(records => {
+        if(!affectsTasks(records))return;
         if (timeoutObserver) clearTimeout(timeoutObserver);
         timeoutObserver = setTimeout(() => {
-            detectarTareaCompletada();
-            detectarAltaPrioridad();
-            detectarCEO();
-            detectarRiesgo();
+            timeoutObserver=null;
+            detectarTareaCompletada(); detectarAltaPrioridad(); detectarCEO(); detectarRiesgo();
         }, 500);
     });
     observer.observe(document.body, { childList: true, subtree: true, attributes: true });
