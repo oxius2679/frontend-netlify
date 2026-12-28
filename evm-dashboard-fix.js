@@ -9,6 +9,7 @@
     const autorizado = () => window.ZackyLicenciasNavegacion?.puede?.('dashboardBasico') === true;
     const hoursDashboard = () => window.__EVM_MODE__ === 'costs' ? null : document.getElementById('dashboard-evm-premium');
     let chartTimer = null;
+    const write = (node,value) => { if(node && node.textContent !== value) node.textContent = value; };
     
     // ========== 1. FUNCIÓN PARA CREAR/ACTUALIZAR GRÁFICO ==========
     function actualizarGraficoEVMDashboard() {
@@ -144,19 +145,19 @@
             narrative: dashboard.querySelector('#forecastNarrative')
         };
         
-        if (elementos.pv) elementos.pv.textContent = `${PV.toFixed(2)} h`;
-        if (elementos.ev) elementos.ev.textContent = `${EV.toFixed(2)} h`;
-        if (elementos.ac) elementos.ac.textContent = `${AC.toFixed(2)} h`;
-        if (elementos.bac) elementos.bac.textContent = `${BAC.toFixed(2)} h`;
-        if (elementos.cpi) elementos.cpi.textContent = CPI.toFixed(2);
-        if (elementos.spi) elementos.spi.textContent = SPI.toFixed(2);
-        if (elementos.cv) elementos.cv.textContent = `${CV >= 0 ? '+' : ''}${CV.toFixed(2)} h`;
-        if (elementos.sv) elementos.sv.textContent = `${SV >= 0 ? '+' : ''}${SV.toFixed(2)} h`;
-        if (elementos.eac) elementos.eac.textContent = `${EAC.toFixed(2)} h`;
-        if (elementos.etc) elementos.etc.textContent = `${ETC.toFixed(2)} h`;
-        if (elementos.vac) elementos.vac.textContent = `${VAC >= 0 ? '+' : ''}${VAC.toFixed(2)} h`;
+        write(elementos.pv, `${PV.toFixed(2)} h`);
+        write(elementos.ev, `${EV.toFixed(2)} h`);
+        write(elementos.ac, `${AC.toFixed(2)} h`);
+        write(elementos.bac, `${BAC.toFixed(2)} h`);
+        write(elementos.cpi, CPI.toFixed(2));
+        write(elementos.spi, SPI.toFixed(2));
+        write(elementos.cv, `${CV >= 0 ? '+' : ''}${CV.toFixed(2)} h`);
+        write(elementos.sv, `${SV >= 0 ? '+' : ''}${SV.toFixed(2)} h`);
+        write(elementos.eac, `${EAC.toFixed(2)} h`);
+        write(elementos.etc, `${ETC.toFixed(2)} h`);
+        write(elementos.vac, `${VAC >= 0 ? '+' : ''}${VAC.toFixed(2)} h`);
         if (elementos.narrative) {
-            elementos.narrative.textContent = VAC < 0 ? '⚠️ El proyecto presenta riesgo de sobreconsumo de horas.' : '✅ El proyecto se mantiene dentro del plan de horas.';
+            write(elementos.narrative, VAC < 0 ? '⚠️ El proyecto presenta riesgo de sobreconsumo de horas.' : '✅ El proyecto se mantiene dentro del plan de horas.');
         }
         
         // Actualizar elementos con "—"
@@ -179,13 +180,14 @@
             const color = SPI < 1 ? '#ef4444' : (CPI < 1 ? '#f59e0b' : '#10b981');
             banner.style.border = `2px solid ${color}`;
             banner.style.background = `${color}20`;
-            banner.textContent = SPI < 1 ? '🔴 PROYECTO EN RIESGO · Requiere acción inmediata' : (CPI < 1 ? '🟡 PROYECTO CON OBSERVACIONES' : '🟢 PROYECTO SALUDABLE');
+            write(banner, SPI < 1 ? '🔴 PROYECTO EN RIESGO · Requiere acción inmediata' : (CPI < 1 ? '🟡 PROYECTO CON OBSERVACIONES' : '🟢 PROYECTO SALUDABLE'));
         }
         
         // Recomendaciones
         const recommendationsDiv = dashboard.querySelector('#evmRecommendations');
         if (recommendationsDiv) {
-            recommendationsDiv.innerHTML = `<ul style="margin:0; padding-left:20px;"><li>📊 CPI: ${CPI.toFixed(2)} ${CPI >= 1 ? '✅ Eficiente' : '⚠️ Sobre costo'}</li><li>📈 SPI: ${SPI.toFixed(2)} ${SPI >= 1 ? '✅ Adelantado' : '⚠️ Retrasado'}</li><li>💡 Recomendación: ${SPI >= 1 && CPI >= 1 ? 'Mantener ritmo' : 'Priorizar tareas críticas'}</li></ul>`;
+            const markup = `<ul style="margin:0; padding-left:20px;"><li>📊 CPI: ${CPI.toFixed(2)} ${CPI >= 1 ? '✅ Eficiente' : '⚠️ Sobre costo'}</li><li>📈 SPI: ${SPI.toFixed(2)} ${SPI >= 1 ? '✅ Adelantado' : '⚠️ Retrasado'}</li><li>💡 Recomendación: ${SPI >= 1 && CPI >= 1 ? 'Mantener ritmo' : 'Priorizar tareas críticas'}</li></ul>`;
+            if (recommendationsDiv.innerHTML !== markup) recommendationsDiv.innerHTML = markup;
         }
         
         // Actualizar gráfico
