@@ -6526,28 +6526,23 @@ function crearBotonSidebar() {
 
 /* 🎨 Aplica el estado visual (premium vs bloqueado) */
 function aplicarEstadoBotonSidebar(btnContainer, premium) {
-  const btn    = btnContainer.querySelector('.exec-sb-inner');
-  const icon   = btnContainer.querySelector('.exec-sb-icon-end');
-  const sub    = btnContainer.querySelector('.exec-sb-sub');
+  const btn = btnContainer.querySelector('.exec-sb-inner');
+  const icon = btnContainer.querySelector('.exec-sb-icon-end');
+  const sub = btnContainer.querySelector('.exec-sb-sub');
   if (!btn) return;
-
-  if (premium) {
-    // ✅ PREMIUM → azul brillante + flecha →
-    btnContainer.style.opacity = '1';
-    btnContainer.style.filter  = 'none';
-    btn.style.cursor = 'pointer';
-    if (icon) icon.textContent = '→';
-    if (sub)  sub.textContent  = 'DECISION INTELLIGENCE';
-    btnContainer.dataset.locked = 'false';
-  } else {
-    // 🔒 NO PREMIUM → apagado + candado 🔒
-    btnContainer.style.opacity = '0.7';
-    btnContainer.style.filter  = 'grayscale(0.35)';
-    btn.style.cursor = 'not-allowed';
-    if (icon) icon.textContent = '🔒';
-    if (sub)  sub.textContent  = 'SOLO PREMIUM';
-    btnContainer.dataset.locked = 'true';
-  }
+  // Do not generate further mutations while responding to an existing mutation.
+  const opacity = premium ? '1' : '0.7';
+  const filter = premium ? 'none' : 'grayscale(0.35)';
+  const cursor = premium ? 'pointer' : 'not-allowed';
+  const glyph = premium ? '→' : '🔒';
+  const subtitle = premium ? 'DECISION INTELLIGENCE' : 'SOLO PREMIUM';
+  const locked = premium ? 'false' : 'true';
+  if (btnContainer.style.opacity !== opacity) btnContainer.style.opacity = opacity;
+  if (btnContainer.style.filter !== filter) btnContainer.style.filter = filter;
+  if (btn.style.cursor !== cursor) btn.style.cursor = cursor;
+  if (icon && icon.textContent !== glyph) icon.textContent = glyph;
+  if (sub && sub.textContent !== subtitle) sub.textContent = subtitle;
+  if (btnContainer.dataset.locked !== locked) btnContainer.dataset.locked = locked;
 }
 
 /* 💉 Inyección + reposicionamiento (idempotente) */

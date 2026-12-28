@@ -35112,20 +35112,20 @@ function createCompleteGanttForCurrentProject(options = {}) {
     const T = {
         dashboard: isEn ? 'Executive Dashboard' : 'Dashboard Ejecutivo',
         dependencies: isEn ? 'Dependencies' : 'Dependencias',
-        tasksWithDeps: isEn ? 'tasks with dependencies' : 'tasks con dependencies',
-        noDepsDefined: isEn ? 'No dependencies defined' : 'No hay dependencies definidas',
-        criticalPath: isEn ? 'Critical Path' : 'Critical Path',
-        criticalTasks: isEn ? 'critical tasks identified' : 'tasks críticas identificadas',
-        noCritical: isEn ? 'No critical tasks' : 'No hay tasks críticas',
+        tasksWithDeps: isEn ? 'tasks with dependencies' : 'tareas con dependencias',
+        noDepsDefined: isEn ? 'No dependencies defined' : 'No hay dependencias definidas',
+        criticalPath: isEn ? 'Critical Path' : 'Ruta Crítica',
+        criticalTasks: isEn ? 'critical tasks identified' : 'tareas críticas identificadas',
+        noCritical: isEn ? 'No critical tasks' : 'No hay tareas críticas',
         aiPredictor: isEn ? 'AI Predictor' : 'IA Predictor',
         predictionBased: isEn ? 'Prediction based on' : 'Predicción basada en',
         estimatedCompletion: isEn ? 'Estimated completion date' : 'Fecha estimada finalización',
         runAnalysis: isEn ? 'Run Predictive Analysis' : 'Ejecutar Análisis Predictivo',
-        teamDist: isEn ? 'Team Distribution' : 'Team Distribution',
-        membersAssigned: isEn ? 'members assigned' : 'members asignados',
-        taskAssigned: isEn ? 'task assigned' : 'task asignada',
-        tasksAssigned: isEn ? 'tasks assigned' : 'tasks asignadas',
-        tasksPerMember: isEn ? 'tasks per member' : 'tasks por miembro',
+        teamDist: isEn ? 'Team Distribution' : 'Distribución de Equipo',
+        membersAssigned: isEn ? 'members assigned' : 'miembros asignados',
+        taskAssigned: isEn ? 'task assigned' : 'tarea asignada',
+        tasksAssigned: isEn ? 'tasks assigned' : 'tareas asignadas',
+        tasksPerMember: isEn ? 'tasks per member' : 'tareas por miembro',
         viewStats: isEn ? 'View complete statistics' : 'Ver estadísticas completas',
         execFilters: isEn ? 'Executive Filters' : 'Filtros Ejecutivos',
         depsManagement: isEn ? 'Dependencies Management' : 'Gestión de Dependencias',
@@ -35304,6 +35304,10 @@ function createCompleteGanttForCurrentProject(options = {}) {
     day: 'numeric'
   });
   
+  // Reuse Intl formatters for the entire calendar (same es-ES labels).
+  const weekdayShortFormatter = new Intl.DateTimeFormat('es-ES', { weekday: 'short' });
+  const weekdayNarrowFormatter = new Intl.DateTimeFormat('es-ES', { weekday: 'narrow' });
+  const monthShortFormatter = new Intl.DateTimeFormat('es-ES', { month: 'short' });
   const container = document.createElement('div');
   container.id = 'premiumExecutiveGantt';
   container.style.cssText = `
@@ -35847,12 +35851,12 @@ const padding = '10px 4px';
                   ${isWeekStart ? `<div style="position: absolute; top: -18px; left: 0; right: 0; color: #3498db; font-size: 11px;">Sem ${Math.floor((i+DIAS_PASADO)/7) + 1}</div>` : ''}
                   ${isToday ? `<div style="position: absolute; top: -25px; left: 0; right: 0; background: #2ecc71; color: white; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: bold; z-index: 100;">HOY</div>` : ''}
                   <div style="font-size: 11px; color: ${isWeekend ? '#7f8c8d' : '#95a5a6'}; margin-bottom: 5px;">
-                    ${date.toLocaleDateString('es-ES', { weekday: isWeekStart ? 'short' : 'narrow' })}
+                    ${(isWeekStart ? weekdayShortFormatter : weekdayNarrowFormatter).format(date)}
                   </div>
                   <div style="font-size: ${isFirstOfMonth ? '14px' : tamanoFuente}; color: ${isToday ? '#2ecc71' : (isWeekend ? '#7f8c8d' : 'white')}; font-weight: ${isFirstOfMonth ? 'bold' : 'normal'};">
                     ${date.getDate()}
                   </div>
-                  ${isFirstOfMonth ? `<div style="position: absolute; top: -18px; left: 0; right: 0; color: #3498db; font-size: 11px;">${date.toLocaleDateString('es-ES', { month: 'short' })}</div>` : ''}
+                  ${isFirstOfMonth ? `<div style="position: absolute; top: -18px; left: 0; right: 0; color: #3498db; font-size: 11px;">${monthShortFormatter.format(date)}</div>` : ''}
                 </div>
               `;
             }).join('')}
@@ -35954,7 +35958,7 @@ width: 480px;
             flex-shrink: 0;
             white-space: nowrap;
             text-transform: uppercase;
-          ">CRÍTICA</span>
+          ">${isEn ? 'CRITICAL' : 'CRÍTICA'}</span>
       </div>
 
       <!-- FILA 2: Asignado · Horas · Deps -->
@@ -35971,7 +35975,7 @@ width: 480px;
       ">
         <span style="display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0;">
           <span style="opacity: 0.65;">👤</span>
-          <span style="color: #cbd5e1;">${task.team[0]}</span>
+          <span style="color: #cbd5e1;">${task.team[0] === 'Sin asignar' ? T.unassigned : task.team[0]}</span>
         </span>
         <span style="color: #475569; opacity: 0.6;">·</span>
         <span style="display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0;">
@@ -36092,7 +36096,7 @@ width: 480px;
                     justify-content: center;
                     transition: all 0.3s;
                     font-size: 16px;
-                  " title="Actualizar progreso">
+                  " title="${isEn ? 'Update progress' : 'Actualizar progreso'}">
                     📈
                   </button>
                 </div>
@@ -36203,7 +36207,7 @@ width: 480px;
 // V10: native sticky labels; synchronize only the date header scroll.
   if (typeof window.zxMountExecutiveGantt === 'function') window.zxMountExecutiveGantt(container);
 
-  if (container.isConnected) enableTaskTooltips();
+  if (container.isConnected && !container.classList.contains('zx-gantt-native-v13')) enableTaskTooltips();
   
   addPremiumStyles();
 
@@ -49477,6 +49481,16 @@ function calculateCriticalPath(tasks) {
     });
   });
 
+  const successors = new Map();
+  nodes.forEach((n) => successors.set(n.id, []));
+  nodes.forEach(n => {
+    (n.deps || []).forEach(dep => {
+      if (nodes.has(dep)) {
+        successors.get(dep).push(n.id);
+      }
+    });
+  });
+
   // Topological order (Kahn)
   const inDegree = new Map();
   nodes.forEach((node) => inDegree.set(node.id, 0));
@@ -49492,16 +49506,13 @@ function calculateCriticalPath(tasks) {
   inDegree.forEach((deg, id) => { if (deg === 0) queue.push(id); });
 
   const topo = [];
-  while (queue.length) {
-    const id = queue.shift();
+  for (let cursor = 0; cursor < queue.length; cursor++) {
+    const id = queue[cursor];
     topo.push(id);
-    // reduce in-degree of successors
-    nodes.forEach(node => {
-      if (node.deps.includes(id)) {
-        inDegree.set(node.id, inDegree.get(node.id) - 1);
-        if (inDegree.get(node.id) === 0) queue.push(node.id);
-      }
-    });
+    for (const successor of new Set(successors.get(id))) {
+      inDegree.set(successor, inDegree.get(successor) - 1);
+      if (inDegree.get(successor) === 0) queue.push(successor);
+    }
   }
 
   if (topo.length !== nodes.size) {
@@ -49530,15 +49541,7 @@ function calculateCriticalPath(tasks) {
 
   // Backward pass: init tasks with no successors
   // Build successors map
-  const successors = new Map();
-  nodes.forEach((n) => successors.set(n.id, []));
-  nodes.forEach(n => {
-    (n.deps || []).forEach(dep => {
-      if (nodes.has(dep)) {
-        successors.get(dep).push(n.id);
-      }
-    });
-  });
+  // Reuse the successors map built for topological traversal.
 
   // Initialize latestFinish for terminal nodes
   nodes.forEach(n => {
