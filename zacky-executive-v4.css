@@ -1165,3 +1165,88 @@ html[data-zacky-theme="light"] body :is(#createTaskModal,#taskDetailsModal) :is(
   /* Preserve semantic violet for P50 and comparison scores. */
   html[data-zacky-theme="light"] body :is(#ds-ia-overlay,#ds-comparison-panel) :is(strong,.ds-col-value,.ds-comparison-card [style*="font-size:36px"])[style*="color:#a78bfa" i] {color:var(--zx-exec-violet)!important;}
 }
+
+
+/* R9.4 — repair the Compare KPI cells directly, not just their outer card.
+   Scoped to the Analytics comparison panel in light mode. */
+@media screen {
+  html[data-zacky-theme="light"] body #ds-comparison-panel .ds-comparison-body > .ds-comparison-empty {
+    padding:0 0 12px!important;margin:0!important;text-align:left!important;
+    color:var(--zx-muted,#50647a)!important;font-size:13px!important;letter-spacing:0.2px!important;
+    background:transparent!important;box-shadow:none!important;
+  }
+  html[data-zacky-theme="light"] body #ds-comparison-panel #ds-comparison-content .ds-comparison-card-metrics {
+    display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important;
+    padding:0!important;margin:14px 0 0!important;background:transparent!important;background-color:transparent!important;
+    border:0!important;border-radius:0!important;box-shadow:none!important;filter:none!important;backdrop-filter:none!important;
+  }
+  html[data-zacky-theme="light"] body #ds-comparison-panel #ds-comparison-content .ds-comparison-card-metrics > .ds-comparison-metric {
+    display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:center!important;gap:6px!important;
+    min-width:0!important;min-height:76px!important;margin:0!important;padding:12px 14px!important;
+    background:#f5f8fc!important;background-color:#f5f8fc!important;border:1px solid #dce5ef!important;border-radius:10px!important;
+    box-shadow:none!important;filter:none!important;backdrop-filter:none!important;transform:none!important;transition:none!important;
+  }
+  html[data-zacky-theme="light"] body #ds-comparison-panel #ds-comparison-content .ds-comparison-metric > :is(.ds-comparison-metric-label,.ds-comparison-metric-value) {
+    display:block!important;width:100%!important;min-width:0!important;min-height:0!important;
+    background:transparent!important;background-color:transparent!important;border:0!important;border-radius:0!important;
+    box-shadow:none!important;text-shadow:none!important;filter:none!important;backdrop-filter:none!important;
+    margin:0!important;padding:0!important;-webkit-text-fill-color:currentColor!important;
+  }
+  html[data-zacky-theme="light"] body #ds-comparison-panel #ds-comparison-content .ds-comparison-metric-label {
+    color:#50647a!important;font-size:11px!important;font-weight:650!important;letter-spacing:.65px!important;
+    text-transform:uppercase!important;line-height:1.35!important;
+  }
+  html[data-zacky-theme="light"] body #ds-comparison-panel #ds-comparison-content .ds-comparison-metric-value {
+    color:#1c2b40!important;font-size:20px!important;font-weight:800!important;line-height:1.2!important;
+    font-variant-numeric:tabular-nums!important;overflow-wrap:anywhere!important;
+  }
+  /* Use the existing CPI/SPI thresholds; only the ink changes, not their data. */
+  html[data-zacky-theme="light"] body #ds-comparison-panel #ds-comparison-content .ds-comparison-metric-value[style*="color:#22c55e" i] {color:#136546!important;}
+  html[data-zacky-theme="light"] body #ds-comparison-panel #ds-comparison-content .ds-comparison-metric-value[style*="color:#f59e0b" i] {color:#795300!important;}
+  html[data-zacky-theme="light"] body #ds-comparison-panel #ds-comparison-content .ds-comparison-metric-value[style*="color:#ef4444" i] {color:#9e2939!important;}
+  html[data-zacky-theme="light"] body #ds-comparison-panel #ds-comparison-content :is(.ds-comparison-card-metrics,.ds-comparison-metric,.ds-comparison-metric-label,.ds-comparison-metric-value)::before,
+  html[data-zacky-theme="light"] body #ds-comparison-panel #ds-comparison-content :is(.ds-comparison-card-metrics,.ds-comparison-metric,.ds-comparison-metric-label,.ds-comparison-metric-value)::after {display:none!important;}
+  html[data-zacky-theme="light"] body #ds-comparison-panel #ds-comparison-content .ds-comparison-table {
+    background:#fff!important;border:1px solid #c9d5e1!important;box-shadow:none!important;
+  }
+  html[data-zacky-theme="light"] body #ds-comparison-panel #ds-comparison-content .ds-comparison-table th {
+    background:#edf2f7!important;color:#374d65!important;box-shadow:none!important;
+  }
+  html[data-zacky-theme="light"] body #ds-comparison-panel #ds-comparison-content .ds-comparison-table td {
+    border-bottom:1px solid #e1e8f0!important;box-shadow:none!important;
+  }
+  html[data-zacky-theme="light"] body #ds-comparison-panel #ds-comparison-content .ds-comparison-table tr:hover td {background:#f5f8fc!important;}
+}
+
+/* Native EVM cost report: readable ink, printable charts, and no UI controls.
+   Applies exclusively to the VIP Blue print session, not the live screen. */
+@media print {
+  html:has(> body.vip-blue-printing) {background:#fff!important;background-color:#fff!important;}
+  html body.vip-blue-printing {background:#fff!important;color:#1c2b40!important;min-height:0!important;}
+  html body.vip-blue-printing > .vip-blue-overlay {
+    color:#1c2b40!important;background:#fff!important;box-shadow:none!important;
+  }
+  html body.vip-blue-printing > .vip-blue-overlay :is(.vip-blue-btn,.ds-btn-ia) {display:none!important;}
+  html body.vip-blue-printing > .vip-blue-overlay .vip-blue-bar {
+    background:linear-gradient(180deg,var(--c1),var(--c2))!important;
+    border:1px solid var(--c2)!important;box-shadow:none!important;
+  }
+  html body.vip-blue-printing > .vip-blue-overlay .vip-blue-card :is(div,span,strong)[style*="text-shadow"] {text-shadow:none!important;}
+  html body.vip-blue-printing > .vip-blue-overlay .vip-blue-card :is(div,span,strong):is([style*=";color:#fff;" i],[style^="color:#fff;" i],[style*=";color:#dbeafe;" i],[style^="color:#dbeafe;" i]){
+    color:#1c2b40!important;-webkit-text-fill-color:#1c2b40!important;
+  }
+  html body.vip-blue-printing > .vip-blue-overlay .vip-blue-card :is(div,span,strong):is([style*=";color:#93c5fd;" i],[style^="color:#93c5fd;" i],[style*=";color:#7ea7d6;" i],[style^="color:#7ea7d6;" i],[style^="color:#60a5fa;" i]){
+    color:#374d65!important;-webkit-text-fill-color:#374d65!important;
+  }
+  html body.vip-blue-printing > .vip-blue-overlay .vip-blue-card :is(div,span,strong):is([style*=";color:#34d399;" i],[style^="color:#34d399;" i],[style^="color:#86efac;" i],[style^="color:#2dd4bf;" i]){
+    color:#136546!important;-webkit-text-fill-color:#136546!important;
+  }
+  html body.vip-blue-printing > .vip-blue-overlay .vip-blue-card :is(div,span,strong,td):is([style*=";color:#ef4444;" i],[style^="color:#ef4444;" i],[style*=";color:#f87171;" i],[style^="color:#f87171;" i]){
+    color:#9e2939!important;-webkit-text-fill-color:#9e2939!important;
+  }
+  html body.vip-blue-printing > .vip-blue-overlay .vip-blue-card :is(span,td)[style^="color:#facc15;" i] {color:#795300!important;-webkit-text-fill-color:#795300!important;}
+  html body.vip-blue-printing > .vip-blue-overlay .vip-blue-card [style*="background:linear-gradient(135deg,rgba(30,58,138,0.5),rgba(15,25,60,0.8))"] {
+    background:#f1f5f9!important;border-color:#cbd5e1!important;
+  }
+  html body.vip-blue-printing > .vip-blue-overlay .vip-blue-table [style*="box-shadow"] {box-shadow:none!important;}
+}
