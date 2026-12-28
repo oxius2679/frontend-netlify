@@ -77,7 +77,7 @@
         border: 1px solid rgba(167,139,250,0.35);
         border-radius: 28px;
         box-shadow: 0 30px 90px rgba(0,0,0,0.85), 0 0 130px rgba(139,92,246,0.25), inset 0 1px 0 rgba(196,181,253,0.2);
-        overflow: hidden; backdrop-filter: blur(20px);
+        overflow: hidden; backdrop-filter: none;
       }
            .ds-header {
         padding: 22px 34px;
@@ -100,7 +100,7 @@
         width: 62px; height: 62px; border-radius: 18px;
         background: linear-gradient(135deg, #a78bfa, #7c3aed, #4c1d95, #0ea5e9);
         background-size: 300% 300%;
-        animation: dsShine 5s linear infinite, dsGlow 3s ease-in-out infinite;
+        animation: none; /* R8: static executive styling */
         display: flex; align-items: center; justify-content: center;
         font-size: 30px;
         box-shadow: 0 10px 30px rgba(139,92,246,0.65), inset 0 2px 4px rgba(255,255,255,0.5);
@@ -110,7 +110,7 @@
         background: linear-gradient(135deg, #ffffff 0%, #ddd6fe 45%, #ffffff 100%);
         background-size: 200% auto;
         -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-        background-clip: text; animation: dsShine 6s linear infinite;
+        background-clip: text; animation: none; /* R8: static executive styling */
       }
       .ds-subtitle { color: #a78bfa; font-size: 11px; margin-top: 5px; letter-spacing: 3px; text-transform: uppercase; }
           .ds-header-actions {

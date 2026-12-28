@@ -9087,10 +9087,15 @@ if (originalSaveTaskChanges) {
 (function() {
     console.log('🔮 Inicializando sistema de pronósticos EVM (posición inicial)...');
     
+    // R8 — this legacy update is only for the open hours dashboard.
+    const hoursRoot = () => window.__EVM_MODE__ === 'costs' ? null : document.getElementById('dashboard-evm-premium');
+    const write = (node,value) => { if(node && node.textContent !== value) node.textContent = value; };
+    let updateTimer = null, scheduledRoot = null;
     // Función que calcula y actualiza los pronósticos
     window.actualizarEVMCompleto = function() {
     if (window.ZackyLicenciasNavegacion?.puede?.('dashboardBasico') !== true) return;
-        console.log('🔮 Actualizando EVM completo...');
+        const root = hoursRoot();
+        if (!root || !root.isConnected) return;
         
         const tasks = projects[currentProjectIndex]?.tasks || [];
         if (tasks.length === 0) return;
@@ -9110,21 +9115,21 @@ if (originalSaveTaskChanges) {
         const VAC = BAC - EAC;
         
         // Actualizar elementos
-        const eacEl = document.querySelector('#eacValue, [class*="EAC"]');
-        const etcEl = document.querySelector('#etcValue, [class*="ETC"]');
-        const vacEl = document.querySelector('#vacValue, [class*="VAC"]');
-        const narrative = document.querySelector('#forecastNarrative');
+        const eacEl = root.querySelector('#eacValue, [class*="EAC"]');
+        const etcEl = root.querySelector('#etcValue, [class*="ETC"]');
+        const vacEl = root.querySelector('#vacValue, [class*="VAC"]');
+        const narrative = root.querySelector('#forecastNarrative');
         
-        if (eacEl) eacEl.textContent = `${EAC.toFixed(2)} h`;
-        if (etcEl) etcEl.textContent = `${ETC.toFixed(2)} h`;
-        if (vacEl) vacEl.textContent = `${VAC >= 0 ? '+' : ''}${VAC.toFixed(2)} h`;
-        if (narrative) narrative.textContent = VAC < 0 ? '⚠️ El proyecto presenta riesgo de sobreconsumo de horas.' : '✅ El proyecto se mantiene dentro del plan de horas.';
+        write(eacEl, `${EAC.toFixed(2)} h`);
+        write(etcEl, `${ETC.toFixed(2)} h`);
+        write(vacEl, `${VAC >= 0 ? '+' : ''}${VAC.toFixed(2)} h`);
+        write(narrative, VAC < 0 ? '⚠️ El proyecto presenta riesgo de sobreconsumo de horas.' : '✅ El proyecto se mantiene dentro del plan de horas.');
         
         // Actualizar elementos con '—'
-        document.querySelectorAll('*').forEach(el => {
-            if (el.textContent === '—') {
+        root.querySelectorAll('*').forEach(el => {
+            if (!el.firstElementChild && el.textContent === '—') {
                 const parent = el.parentElement;
-                const txt = parent ? parent.innerText : '';
+                const txt = parent ? parent.textContent : '';
                 if (txt.includes('EAC')) el.textContent = `${EAC.toFixed(2)} h`;
                 else if (txt.includes('ETC')) el.textContent = `${ETC.toFixed(2)} h`;
                 else if (txt.includes('VAC')) el.textContent = `${VAC >= 0 ? '+' : ''}${VAC.toFixed(2)} h`;
@@ -9137,36 +9142,54 @@ if (originalSaveTaskChanges) {
     // Función para el botón
     window.mostrarPronosticoEAC = function() {
         window.actualizarEVMCompleto();
-        const eac = document.querySelector('#eacValue, [class*="EAC"]');
+        const eac = hoursRoot()?.querySelector('#eacValue, [class*="EAC"]');
         alert(`📊 PRONÓSTICO EAC\n\nEstimado al finalizar: ${eac ? eac.textContent : 'N/A'}`);
     };
     
-    // Conectar el botón cuando exista
-    const conectarBoton = setInterval(() => {
-        const botones = document.querySelectorAll('button');
-        for (let btn of botones) {
-            if (btn.textContent.includes('Pronóstico') || btn.textContent.includes('EAC')) {
-                const nuevo = btn.cloneNode(true);
-                btn.parentNode.replaceChild(nuevo, btn);
-                nuevo.onclick = (e) => {
-                    e.preventDefault();
-                    window.mostrarPronosticoEAC();
-                };
-                console.log('✅ Botón Pronóstico EAC conectado');
-                clearInterval(conectarBoton);
-                break;
-            }
+    const boundButtons = new WeakSet();
+    function prepare(root) {
+        if (!root || !root.isConnected || hoursRoot() !== root) return;
+        for (const btn of root.querySelectorAll('button')) {
+            if (!(btn.textContent.includes('Pronóstico') || btn.textContent.includes('EAC'))) continue;
+            if (boundButtons.has(btn)) break;
+            const nuevo = btn.cloneNode(true);
+            boundButtons.add(nuevo);
+            btn.parentNode.replaceChild(nuevo, btn);
+            nuevo.onclick = (event) => {
+                event.preventDefault();
+                window.mostrarPronosticoEAC();
+            };
+            break;
         }
-    }, 1000);
-    
-    // También ejecutar cuando se abra el dashboard EVM
-    const observer = new MutationObserver(() => {
-        if (document.querySelector('#eacValue, [class*="EAC"]')) {
-            setTimeout(window.actualizarEVMCompleto, 100);
+    }
+    function schedule(root) {
+        if (!root || scheduledRoot === root) return;
+        if (updateTimer !== null) clearTimeout(updateTimer);
+        scheduledRoot = root;
+        updateTimer = setTimeout(() => {
+            updateTimer = null; scheduledRoot = null;
+            if (!root.isConnected || hoursRoot() !== root) return;
+            prepare(root);
+            window.actualizarEVMCompleto();
+        },100);
+    }
+    // Own text writes must not schedule another forecast.
+    const observer = new MutationObserver(records => {
+        const root = hoursRoot(); if(!root) return;
+        for (const rec of records) {
+            for (const node of rec.addedNodes) {
+                if (node.nodeType !== 1 || boundButtons.has(node)) continue;
+                if (node === root || (node.contains?.(root)) ||
+                    (root.contains(node) && (node.matches?.('#eacValue,#etcValue,#vacValue,#eacForecastValue,#etcForecastValue,#vacForecastValue,button') ||
+                    node.querySelector?.('#eacValue,#etcValue,#vacValue,#eacForecastValue,#etcForecastValue,#vacForecastValue,button')))) {
+                    schedule(root); return;
+                }
+            }
         }
     });
     observer.observe(document.body, { childList: true, subtree: true });
-    
+    schedule(hoursRoot());
+
     console.log('✅ Sistema de pronósticos EVM inicializado (posición inicial)');
 })();
 
@@ -11893,6 +11916,7 @@ function generarActaConstitutiva() {
 
     // Modal de selección de método (igual que antes, no lo modifico)
     const modal = document.createElement('div');
+        modal.dataset.zxPmForm = '1';
     modal.style.cssText = `position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.9); z-index:100002; display:flex; align-items:center; justify-content:center;`;
 
     const content = document.createElement('div');
@@ -12286,6 +12310,7 @@ const fechaEmision = new Date().toLocaleDateString('es-ES', { year:'numeric', mo
 
 // ✅ Modal elegante para ingreso de stakeholders
 const modal = document.createElement('div');
+        modal.dataset.zxPmForm = '1';
 modal.style.cssText = `position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.9); z-index:100002; display:flex; align-items:center; justify-content:center;`;
 
 const content = document.createElement('div');
@@ -13475,6 +13500,7 @@ function generarMatrizRACI() {
 
         // ========== CREAR MODAL DE EDICIÓN (igual que tu código original) ==========
         const modal = document.createElement('div');
+        modal.dataset.zxPmForm = '1';
         modal.style.cssText = `position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.85); z-index:100002; display:flex; align-items:center; justify-content:center;`;
 
         const content = document.createElement('div');
@@ -14538,6 +14564,7 @@ const estrategias = [
 
 // ✅ Crear modal elegante
 const modal = document.createElement('div');
+        modal.dataset.zxPmForm = '1';
 modal.style.cssText = `position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.9); z-index:100002; display:flex; align-items:center; justify-content:center;`;
 
 const content = document.createElement('div');
@@ -16946,6 +16973,7 @@ const fechaEmision = new Date().toLocaleDateString('es-ES', { year:'numeric', mo
 
 // ✅ Modal elegante para gestión de comunicaciones
 const modal = document.createElement('div');
+        modal.dataset.zxPmForm = '1';
 modal.style.cssText = `position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.9); z-index:100002; display:flex; align-items:center; justify-content:center;`;
 
 const content = document.createElement('div');
@@ -17431,6 +17459,7 @@ const tipos = [
 
 // ✅ Crear modal elegante
 const modal = document.createElement('div');
+        modal.dataset.zxPmForm = '1';
 modal.style.cssText = `position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.9); z-index:100002; display:flex; align-items:center; justify-content:center;`;
 
 const content = document.createElement('div');
@@ -17774,6 +17803,7 @@ const horasReg = tasks.reduce((s,t) => s + (Number(t.timeLogged)||0), 0);
 
 // ✅ Crear modal elegante
 const modal = document.createElement('div');
+        modal.dataset.zxPmForm = '1';
 modal.style.cssText = `position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.9); z-index:100002; display:flex; align-items:center; justify-content:center;`;
 
 const content = document.createElement('div');
@@ -35751,32 +35781,15 @@ function createCompleteGanttForCurrentProject(options = {}) {
               const isWeekStart = (i + DIAS_PASADO) % 7 === 0;
               const isFirstOfMonth = date.getDate() === 1;
               
-              // Solo mostrar días importantes para no saturar
-              const tamanoFuente = isFirstOfMonth ? '14px' : '12px';
-const padding = '10px 4px';
-
-              
+              // R8 — shared CSS classes keep the same dates, labels and geometry
+              // without hundreds of inline style strings in the scroll surface.
               return `
-                <div class="zx-gantt-date" style="
-                  flex: 0 0 ${PX_POR_DIA}px;
-                  text-align: center;
-                  padding: ${padding};
-                  border-right: 1px solid rgba(255,255,255,0.1);
-                  color: ${isWeekend ? '#7f8c8d' : 'white'};
-                  font-weight: ${isWeekStart ? 'bold' : 'normal'};
-                  position: relative;
-                  min-width: ${PX_POR_DIA}px;
-                  background: ${isToday ? 'rgba(46, 204, 113, 0.1)' : 'transparent'};
-                ">
-                  ${isWeekStart ? `<div style="position: absolute; top: -18px; left: 0; right: 0; color: #3498db; font-size: 11px;">Sem ${Math.floor((i+DIAS_PASADO)/7) + 1}</div>` : ''}
-                  ${isToday ? `<div style="position: absolute; top: -25px; left: 0; right: 0; background: #2ecc71; color: white; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: bold; z-index: 100;">HOY</div>` : ''}
-                  <div style="font-size: 11px; color: ${isWeekend ? '#7f8c8d' : '#95a5a6'}; margin-bottom: 5px;">
-                    ${(isWeekStart ? weekdayShortFormatter : weekdayNarrowFormatter).format(date)}
-                  </div>
-                  <div style="font-size: ${isFirstOfMonth ? '14px' : tamanoFuente}; color: ${isToday ? '#2ecc71' : (isWeekend ? '#7f8c8d' : 'white')}; font-weight: ${isFirstOfMonth ? 'bold' : 'normal'};">
-                    ${date.getDate()}
-                  </div>
-                  ${isFirstOfMonth ? `<div style="position: absolute; top: -18px; left: 0; right: 0; color: #3498db; font-size: 11px;">${monthShortFormatter.format(date)}</div>` : ''}
+                <div class="zx-gantt-date${isWeekend?' zx-date-weekend':''}${isWeekStart?' zx-date-week-start':''}${isToday?' zx-date-today':''}${isFirstOfMonth?' zx-date-first-month':''}">
+                  ${isWeekStart ? `<div class="zx-date-week-marker">Sem ${Math.floor((i+DIAS_PASADO)/7) + 1}</div>` : ''}
+                  ${isToday ? `<div class="zx-date-today-marker">HOY</div>` : ''}
+                  <div class="zx-date-weekday">${(isWeekStart ? weekdayShortFormatter : weekdayNarrowFormatter).format(date)}</div>
+                  <div class="zx-date-day">${date.getDate()}</div>
+                  ${isFirstOfMonth ? `<div class="zx-date-month-marker">${monthShortFormatter.format(date)}</div>` : ''}
                 </div>
               `;
             }).join('')}
@@ -36104,6 +36117,7 @@ width: 480px;
   container.dataset.projectName = yourProject.name;
   addPremiumStyles();
   window.zxPrepareExecutiveGantt?.(container);
+  delete mainContainer.dataset.zxModule;
   mainContainer.replaceChildren(container);
   if (typeof applyFullViewStyles === 'function') applyFullViewStyles();
   if (typeof addPremiumFullscreenButton === 'function') addPremiumFullscreenButton();
@@ -72799,6 +72813,7 @@ window.showDashboard4DView = function () {
 
         const container = document.createElement('div');
         container.id = 'mainAppContainer';
+        container.dataset.zxModule = 'dashboard4d';
         container.style.cssText = `
             position: fixed;
             top: 0;

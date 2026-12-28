@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<script id="zx-performance-diagnostics-r7">
+<script id="zx-performance-diagnostics-r8">
 (function(){
   'use strict';
   if(new URLSearchParams(location.search).get('zxdiag')!=='1')return;
@@ -137,12 +137,14 @@
     const action=actionType(e),view=mode();
     const rec={atMs:round(at-started),view,action,inputDelayMs:round(Math.max(0,at-(stamp>at+1e6?stamp-P.timeOrigin:stamp)))};
     bounded(clicks,rec,180);
-    native.raf.call(window,()=>native.raf.call(window,()=>{if(active){rec.afterTwoFramesMs=round(P.now()-at);rec.nextView=mode();}}));
+    native.raf.call(window,()=>native.raf.call(window,()=>{if(active){rec.afterTwoFramesMs=round(P.now()-at);rec.nextView=mode();rec.domElements=document.getElementsByTagName('*').length;}}));
   },{capture:true,passive:true});
   if(typeof native.PO==='function'){
     try{const observer=new native.PO(list=>{
       if(!active)return;
-      for(const e of list.getEntries())if(e.startTime>=started)bounded(longTasks,{atMs:round(e.startTime-started),durationMs:round(e.duration)},250);
+      for(const e of list.getEntries())if(e.startTime>=started)bounded(longTasks,{atMs:round(e.startTime-started),durationMs:round(e.duration),
+        attributionName:/^(self|same-origin-ancestor|same-origin-descendant|same-origin|cross-origin-ancestor|cross-origin-descendant|cross-origin-unreachable|multiple-contexts|unknown)$/.test(e.name||'')?e.name:'other',
+        containers:Array.from(e.attribution||[]).slice(0,4).map(v=>({type:/^(iframe|embed|object|window)$/.test(v.containerType||'')?v.containerType:'other',sameOriginFrame:(()=>{try{return new URL(v.containerSrc||'',location.origin).origin===location.origin&&!!v.containerSrc}catch(_){return false}})()}))},250);
     });observer.observe({type:'longtask',buffered:true});}catch(_){}
     try{const observer=new native.PO(list=>{
       if(!active)return;
@@ -233,9 +235,9 @@
     if(!active)return;
     ended=P.now();active=false;if(rafId)native.caf.call(window,rafId);
     const summary=[...stats.values()].map(v=>({...v,totalMs:round(v.totalMs),maxMs:round(v.maxMs)})).sort((a,b)=>b.totalMs-a.totalMs);
-    const report={version:'R7',durationMs:round(ended-started),notes:'Tiempos de ejecución locales. Totales de callbacks pueden solaparse con acciones anidadas. No se incluyen nombres, datos, credenciales ni contenido de proyectos.',counts:{longTasks:longTasks.length,clicks:clicks.length,events:events.length,frameGaps:frameGaps.length,longFrames:longFrames.length},longFramesSupported,summary,slowCallbacks:slow,longTasks,events,frameGaps,clicks,popups,longFrames};
+    const report={version:'R8',durationMs:round(ended-started),notes:'Tiempos de ejecución locales. Totales de callbacks pueden solaparse con acciones anidadas. No se incluyen nombres, datos, credenciales ni contenido de proyectos.',counts:{longTasks:longTasks.length,clicks:clicks.length,events:events.length,frameGaps:frameGaps.length,longFrames:longFrames.length},longFramesSupported,summary,slowCallbacks:slow,longTasks,events,frameGaps,clicks,popups,longFrames};
     const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));
-    const a=document.createElement('a');a.href=url;a.download='zacky-perfil-r7.json';a.click();native.timeout.call(window,()=>URL.revokeObjectURL(url),2000);
+    const a=document.createElement('a');a.href=url;a.download='zacky-perfil-r8.json';a.click();native.timeout.call(window,()=>URL.revokeObjectURL(url),2000);
     monitor.textContent='Medición guardada: '+clicks.length+' acciones, '+longTasks.length+' bloqueos largos.';
     startButton.disabled=false;stopButton.disabled=true;
   }
@@ -2591,7 +2593,7 @@
 
 
     <script src="slack-notifier.js"></script>
-    <script src="evm-dashboard-fix.js?v=20261228-r7-tooltip-evm"></script>
+    <script src="evm-dashboard-fix.js?v=20261228-r8-render-scope"></script>
     <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
   <script src="security-hardening.js?v=357A"></script>
     <script src="financial-sync.js"></script>
@@ -2638,7 +2640,7 @@
 /* Short viewports retain the existing scrollable header as an accessibility fallback. */
 </style>
 <script src="omega-bridge-rc11.js?v=rc-omega-52"></script>
-<script src="script.js?v=20261228-r7-tooltip-evm"></script>
+<script src="script.js?v=20261228-r8-render-scope"></script>
    <script src="guardado-versionado.js"></script>
     <script src="colaboracion-tiempo-real.js?v=357C"></script>
     <script src="traducciones-completas.js"></script>
@@ -2675,7 +2677,7 @@
     <script src="executive-views.js?v=rc-pmo-08"></script>
     <script src="cabildo-advanced-module.js?v=appearance-v2-20261227c"></script>
     <script src="executive-dashboard.js"></script>
-    <script src="data-science-evm.js?v=20261228-r4-restored"></script>
+    <script src="data-science-evm.js?v=20261228-r8-render-scope"></script>
     <script src="executive-suite.js?v=359K6-QN-ESEN-R2-gantt-r2"></script>
    
 
@@ -2689,7 +2691,7 @@
     <script src="hermes-x-completo.js?v=20261228-r5-board-layout"></script>
  
     <script src="ia-avanzada.js?v=appearance-v2-20261227c"></script>
-    <script src="evm-costos-fix.js?v=20261228-r7-tooltip-evm"></script>
+    <script src="evm-costos-fix.js?v=20261228-r8-render-scope"></script>
     <script src="infinity-evm-panel.js?v=359K6-QN-ESEN-R2" defer></script>
     <script src="reporte-gantt.js"></script>
 
@@ -36337,7 +36339,7 @@ html body .container > aside > #zacky-project-toggle-rc19:focus-visible{outline:
 <script src="zacky-sidebar-rc17.js?v=rc-omega-19"></script>
 <link rel="stylesheet" href="zacky-appearance-v2.css?v=appearance-v2-20261227c">
 <link rel="stylesheet" href="zacky-executive-v3.css?v=20261227">
-<link rel="stylesheet" href="zacky-executive-v4.css?v=20261228-v13-list-r2">
+<link rel="stylesheet" href="zacky-executive-v4.css?v=20261228-r8-render-scope">
 </body>
 </html>
  

@@ -62,7 +62,7 @@
       0 0 130px rgba(37,99,235,0.22),
       inset 0 1px 0 rgba(147,197,253,0.15);
     overflow: hidden;
-    backdrop-filter: blur(18px);
+    backdrop-filter: none; /* R8: stable background tint */
 }
 .vip-blue-shell::before {
     content:''; position:absolute; top:0; left:0; right:0; height:1px;
