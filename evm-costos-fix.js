@@ -36,10 +36,10 @@
       radial-gradient(circle at 88% 92%, rgba(14,165,233,0.35) 0%, transparent 45%),
       radial-gradient(circle at 50% 50%, #0a1535 0%, #030818 100%);
     z-index: 2147483647;
-    padding: 22px;
+    padding: 0;
     overflow-y: auto;
     font-family: 'Inter','Segoe UI',system-ui,-apple-system,sans-serif;
-    animation: vipBlueFadeIn 0.6s cubic-bezier(0.34,1.56,0.64,1);
+    animation: none; /* R9: immediate first paint */
 }
 .vip-blue-overlay::before {
     content:''; position:fixed; inset:0; pointer-events:none; opacity:0.35;
@@ -52,10 +52,10 @@
 }
 .vip-blue-shell {
     position: relative; z-index: 1;
-    max-width: 1380px; margin: 0 auto;
+    width: 100%; max-width: none; min-height: 100%; margin: 0;
     background: linear-gradient(145deg, rgba(15,25,60,0.92), rgba(6,12,32,0.98));
     border: 1px solid rgba(96,165,250,0.35);
-    border-radius: 28px;
+    border-radius: 0;
     box-shadow:
       0 0 0 1px rgba(96,165,250,0.1),
       0 30px 80px rgba(0,0,0,0.8),
@@ -1001,7 +1001,7 @@ const eficiencia = (CPI * 100).toFixed(1);
 
         // R7: final KPI and bar values are included in the initial markup.
         // --- Doughnut Chart ---
-        ensureChart(() => requestAnimationFrame(() => requestAnimationFrame(() => {
+        ensureChart(() => requestAnimationFrame(() => {
             if (!rendered?.isConnected || modoActual !== 'costs') return;
             const cv = rendered.querySelector('#vipBlue-doughnut');
             if (!cv) return;
@@ -1029,7 +1029,7 @@ const eficiencia = (CPI * 100).toFixed(1);
                     plugins: { legend: { display: false }, tooltip: { enabled: false } }
                 }
             });
-        })));
+        }));
 
         console.log('✅ VIP BLUE Dashboard de COSTOS cargado');
     }
