@@ -2384,7 +2384,7 @@
 /* Short viewports retain the existing scrollable header as an accessibility fallback. */
 </style>
 <script src="omega-bridge-rc11.js?v=rc-omega-52"></script>
-<script src="script.js?v=appearance-v11-20261227"></script>
+<script src="script.js?v=appearance-v6-20261227"></script>
    <script src="guardado-versionado.js"></script>
     <script src="colaboracion-tiempo-real.js?v=357C"></script>
     <script src="traducciones-completas.js"></script>
@@ -12338,65 +12338,6 @@ console.log('📌 Solo observa ventanas abiertas y las traduce');
 </script>
 
 <!-- 🚀 TRADUCCIÓN PREMIUM VIEW EVM -->
-<script id="zxLegacyEnglishObserverV12">
-(function(){
-  'use strict';
-  const NativeObserver=window.MutationObserver;
-  const registrations=new Set(), pending=new Map();
-  let active=false, observer=null, timer=null;
-  const isEnglish=()=>{try{return localStorage.getItem('preferredLanguage')==='en';}catch(_){return false;}};
-  function flush(){
-    timer=null;
-    if(!active||!isEnglish()){pending.clear();return;}
-    const start=performance.now();
-    for(const [entry,records] of pending){
-      pending.delete(entry);
-      if(registrations.has(entry)){
-        try{entry.cb(records,entry.api);}catch(error){console.error('[ZACKY translation]',error);}
-      }
-      if(performance.now()-start>=6)break;
-    }
-    if(pending.size)timer=setTimeout(flush,0);
-  }
-  function collect(records){
-    if(!active)return;
-    for(const entry of registrations){
-      if(!entry.target)continue;
-      const matches=records.filter(r=>(r.type==='childList'&&entry.options.childList||r.type==='characterData'&&entry.options.characterData)
-        &&(r.target===entry.target||entry.options.subtree&&entry.target.contains(r.target)));
-      if(!matches.length)continue;
-      const list=pending.get(entry);
-      if(list){for(const r of matches)list.push(r);}else pending.set(entry,matches);
-    }
-    if(pending.size&&timer===null)timer=setTimeout(flush,0);
-  }
-  function sync(){
-    const next=isEnglish()&&registrations.size>0;
-    if(next===active)return;
-    active=next;
-    if(active){
-      observer=new NativeObserver(collect);
-      observer.observe(document.body,{childList:true,subtree:true,characterData:true});
-    }else{
-      observer?.disconnect();observer=null;pending.clear();
-      if(timer!==null){clearTimeout(timer);timer=null;}
-    }
-  }
-  window.zxLegacyEnglishObserver=function(cb){
-    const entry={cb,target:null,options:null,api:null};
-    const api={
-      observe(target,options){entry.target=target;entry.options=options;registrations.add(entry);sync();},
-      disconnect(){registrations.delete(entry);pending.delete(entry);sync();},
-      takeRecords(){const records=pending.get(entry)||[];pending.delete(entry);return records;}
-    };
-    entry.api=api;
-    return api;
-  };
-  document.addEventListener('languageChanged',sync);
-  window.addEventListener('languageChanged',sync);
-  window.addEventListener('storage',e=>{if(e.key==='preferredLanguage'||e.key===null)sync();});
-})();
-</script>
 <script>
 (function() {
 'use strict';
@@ -12548,7 +12489,7 @@ setInterval(() => {
 // ============================================================
 // 3. MutationObserver para el DOM principal (modal inline)
 // ============================================================
-const observer = window.zxLegacyEnglishObserver(function(mutations) {
+const observer = new MutationObserver(function(mutations) {
     const lang = getLang();
     if (lang === 'es') return;
     
@@ -13197,7 +13138,7 @@ function traducirModalProyecto(container) {
 }
 
 // MutationObserver para detectar el modal
-const observer = window.zxLegacyEnglishObserver(function(mutations) {
+const observer = new MutationObserver(function(mutations) {
     const lang = getLang();
     if (lang === 'es') return;
     
@@ -13305,7 +13246,7 @@ const intervalo = setInterval(() => {
 fijarExecutiveReport();
 
 // MutationObserver
-const observer = window.zxLegacyEnglishObserver(() => {
+const observer = new MutationObserver(() => {
     setTimeout(fijarExecutiveReport, 100);
 });
 observer.observe(document.body, { childList: true, subtree: true });
@@ -13796,7 +13737,7 @@ function traducirGraficasEVM() {
 // ============================================================
 // MutationObserver para detectar cuando aparecen los modales
 // ============================================================
-const observer = window.zxLegacyEnglishObserver(function(mutations) {
+const observer = new MutationObserver(function(mutations) {
     const lang = getLang();
     if (lang === 'es') return;
     
@@ -14012,8 +13953,10 @@ function aplicarFixBurndown() {
 }
 
 // MutationObserver para detectar cambios
-const observer = window.zxLegacyEnglishObserver(function() {
-    if(document.getElementById('burndownChartCanvasPremium')) aplicarFixBurndown();
+const observer = new MutationObserver(function() {
+    setTimeout(aplicarFixBurndown, 100);
+    setTimeout(aplicarFixBurndown, 500);
+    setTimeout(aplicarFixBurndown, 1500);
 });
 
 observer.observe(document.body, { childList: true, subtree: true });
@@ -14387,7 +14330,7 @@ function traducirGraficasEVM() {
 }
 
 // MutationObserver para detectar el dashboard
-const observer = window.zxLegacyEnglishObserver(function(mutations) {
+const observer = new MutationObserver(function(mutations) {
     if (getLang() === 'es') return;
     
     let encontrado = false;
@@ -14568,7 +14511,7 @@ function traducirDashboardEVM() {
 }
 
 // MutationObserver para detectar cambios INMEDIATAMENTE
-const observer = window.zxLegacyEnglishObserver(function(mutations) {
+const observer = new MutationObserver(function(mutations) {
     if (getLang() === 'es') return;
     
     let hayCambio = false;
@@ -14762,7 +14705,7 @@ Node.prototype.appendChild = function(node) {
 // ============================================================
 // MutationObserver como respaldo
 // ============================================================
-const observer = window.zxLegacyEnglishObserver(function(mutations) {
+const observer = new MutationObserver(function(mutations) {
     if (getLang() === 'es') return;
     
     mutations.forEach(function(mutation) {
@@ -15045,7 +14988,7 @@ funcionesDibujo.forEach(nombre => {
 // ============================================================
 // 4. MutationObserver ligero (solo para textos dinámicos)
 // ============================================================
-const observer = window.zxLegacyEnglishObserver(function(mutations) {
+const observer = new MutationObserver(function(mutations) {
     if (getLang() === 'es') return;
     
     let hayCambioPremium = false;
@@ -15415,7 +15358,7 @@ funcionesCostos.forEach(nombre => {
 // ============================================================
 // 4. MutationObserver ligero como respaldo
 // ============================================================
-const observer = window.zxLegacyEnglishObserver(function(mutations) {
+const observer = new MutationObserver(function(mutations) {
     if (getLang() === 'es') return;
     
     let hayCambio = false;
@@ -15715,7 +15658,7 @@ if (typeof window.calcularSPI === 'function' && !window.__calcularSPIFijado) {
 // ============================================================
 // 4. MutationObserver ligero como respaldo
 // ============================================================
-const observer = window.zxLegacyEnglishObserver(function(mutations) {
+const observer = new MutationObserver(function(mutations) {
     if (getLang() === 'es') return;
     
     let hayCambio = false;
@@ -15909,7 +15852,7 @@ function fijarBotonDashboard() {
 }
 
 // MutationObserver para detectar cuando aparece el botón
-const observer = window.zxLegacyEnglishObserver(function() {
+const observer = new MutationObserver(function() {
     fijarBotonDashboard();
 });
 
@@ -16092,7 +16035,7 @@ function traducirDashboardCostos() {
 }
 
 // MutationObserver para detectar cambios INMEDIATAMENTE
-const observer = window.zxLegacyEnglishObserver(function() {
+const observer = new MutationObserver(function() {
     const cambios = traducirDashboardCostos();
     if (cambios > 0) {
         console.log(`✅ Fix final: ${cambios} textos traducidos`);
@@ -16668,7 +16611,7 @@ if (typeof window.showNotification === 'function' && !window.__notificationFijad
 // ============================================================
 // 4. MutationObserver ligero como respaldo
 // ============================================================
-const observer = window.zxLegacyEnglishObserver(function(mutations) {
+const observer = new MutationObserver(function(mutations) {
     if (getLang() === 'es') return;
     
     let hayCambio = false;
@@ -17170,7 +17113,7 @@ function corregirMenuLateral() {
 }
 
 // MutationObserver para detectar cambios INMEDIATAMENTE
-const observer = window.zxLegacyEnglishObserver(function() {
+const observer = new MutationObserver(function() {
     const cambios = corregirMenuLateral();
     if (cambios > 0) {
         console.log(`✅ Menú lateral: ${cambios} correcciones aplicadas`);
@@ -17372,7 +17315,7 @@ if (typeof window.runAIAnalysisPremium === 'function' && !window.__runAIAnalysis
 // ============================================================
 // 3. MutationObserver como respaldo
 // ============================================================
-const observer = window.zxLegacyEnglishObserver(function(mutations) {
+const observer = new MutationObserver(function(mutations) {
     if (getLang() === 'es') return;
     
     let hayCambio = false;
@@ -17551,7 +17494,7 @@ if (typeof window.runAIAnalysisPremium === 'function' && !window.__runAIAnalysis
 // ============================================================
 // MutationObserver
 // ============================================================
-const observer = window.zxLegacyEnglishObserver(function(mutations) {
+const observer = new MutationObserver(function(mutations) {
     if (getLang() === 'es') return;
     
     let hayCambio = false;
@@ -17763,7 +17706,7 @@ function fijarBotonStats() {
 // ============================================================
 // 4. MutationObserver como respaldo
 // ============================================================
-const observer = window.zxLegacyEnglishObserver(function(mutations) {
+const observer = new MutationObserver(function(mutations) {
     if (getLang() === 'es') return;
     
     let hayCambio = false;
@@ -18031,7 +17974,7 @@ Object.defineProperty(Element.prototype, 'innerHTML', {
 // ============================================================
 // 4. MutationObserver como respaldo
 // ============================================================
-const observer = window.zxLegacyEnglishObserver(function(mutations) {
+const observer = new MutationObserver(function(mutations) {
     if (getLang() === 'es') return;
     
     let hayCambio = false;
@@ -18181,7 +18124,7 @@ if (typeof window.filterDelayedTasksPremium === 'function' && !window.__overdueF
 // ============================================================
 // 2. MutationObserver (solo para detectar ATRASADAS)
 // ============================================================
-const observer = window.zxLegacyEnglishObserver(function(mutations) {
+const observer = new MutationObserver(function(mutations) {
     if (getLang() === 'es') return;
     
     let hayCambio = false;
@@ -18335,7 +18278,7 @@ if (typeof window.filterByTeamPremium === 'function' && !window.__byTeamFijado) 
 // ============================================================
 // 2. MutationObserver específico para este modal
 // ============================================================
-const observer = window.zxLegacyEnglishObserver(function(mutations) {
+const observer = new MutationObserver(function(mutations) {
     if (getLang() === 'es') return;
     
     let hayCambio = false;
@@ -18502,7 +18445,7 @@ if (typeof window.filterByBudgetPremium === 'function' && !window.__budgetFijado
 // ============================================================
 // 2. MutationObserver específico para este modal
 // ============================================================
-const observer = window.zxLegacyEnglishObserver(function(mutations) {
+const observer = new MutationObserver(function(mutations) {
     if (getLang() === 'es') return;
     
     let hayCambio = false;
@@ -18748,7 +18691,7 @@ if (typeof window.showNotification === 'function' && !window.__notifDepsFijado) 
 // ============================================================
 // 5. MutationObserver
 // ============================================================
-const observer = window.zxLegacyEnglishObserver(function(mutations) {
+const observer = new MutationObserver(function(mutations) {
     if (getLang() === 'es') return;
     
     let hayCambio = false;
@@ -18991,7 +18934,7 @@ if (typeof window.showNotification === 'function' && !window.__notifCriticalPath
 // ============================================================
 // 5. MutationObserver
 // ============================================================
-const observer = window.zxLegacyEnglishObserver(function(mutations) {
+const observer = new MutationObserver(function(mutations) {
     if (getLang() === 'es') return;
     
     let hayCambio = false;
@@ -19215,7 +19158,7 @@ if (typeof window.showNotification === 'function' && !window.__notifClearAllFija
 // ============================================================
 // 6. MutationObserver
 // ============================================================
-const observer = window.zxLegacyEnglishObserver(function(mutations) {
+const observer = new MutationObserver(function(mutations) {
     if (getLang() === 'es') return;
     
     let hayCambio = false;
@@ -19375,7 +19318,7 @@ if (typeof window.runAIAnalysisPremium === 'function' && !window.__aiPredictiveF
 // ============================================================
 // 2. MutationObserver
 // ============================================================
-const observer = window.zxLegacyEnglishObserver(function(mutations) {
+const observer = new MutationObserver(function(mutations) {
     if (getLang() === 'es') return;
     
     let hayCambio = false;
@@ -19618,7 +19561,7 @@ if (typeof window.switchProjectPremium === 'function' && !window.__switchProject
 // ============================================================
 // 6. MutationObserver
 // ============================================================
-const observer = window.zxLegacyEnglishObserver(function(mutations) {
+const observer = new MutationObserver(function(mutations) {
     if (getLang() === 'es') return;
     
     let hayCambio = false;
@@ -19891,7 +19834,7 @@ function traducirBotonCentroComando() {
 // ============================================================
 // 1. MutationObserver para detectar el botón
 // ============================================================
-const observer = window.zxLegacyEnglishObserver(function(mutations) {
+const observer = new MutationObserver(function(mutations) {
     if (getLang() === 'es') return;
     
     let hayCambio = false;
@@ -20186,7 +20129,7 @@ window.alert = function(mensaje) {
 // ============================================================
 // 4. MutationObserver
 // ============================================================
-const observer = window.zxLegacyEnglishObserver(function(mutations) {
+const observer = new MutationObserver(function(mutations) {
     if (getLang() === 'es') return;
     
     let hayCambio = false;
@@ -20430,7 +20373,7 @@ funcionesAnalista.forEach(nombre => {
 // ============================================================
 // 3. MutationObserver
 // ============================================================
-const observer = window.zxLegacyEnglishObserver(function(mutations) {
+const observer = new MutationObserver(function(mutations) {
     if (getLang() === 'es') return;
     
     let hayCambio = false;
@@ -20805,7 +20748,7 @@ window.confirm = function(mensaje) {
 // ============================================================
 // 4. MutationObserver
 // ============================================================
-const observer = window.zxLegacyEnglishObserver(function(mutations) {
+const observer = new MutationObserver(function(mutations) {
     if (getLang() === 'es') return;
     
     let hayCambio = false;
@@ -21046,7 +20989,7 @@ funcionesColab.forEach(nombre => {
 // ============================================================
 // 5. MutationObserver
 // ============================================================
-const observer = window.zxLegacyEnglishObserver(function(mutations) {
+const observer = new MutationObserver(function(mutations) {
     if (getLang() === 'es') return;
     
     let hayCambio = false;
@@ -21318,7 +21261,7 @@ if (typeof window.showDeepAnalysisResults === 'function' && !window.__deepAnalys
 // ============================================================
 // MutationObserver LIGERO (solo para detectar overlays nuevos)
 // ============================================================
-const observer = window.zxLegacyEnglishObserver(function(mutations) {
+const observer = new MutationObserver(function(mutations) {
     if (getLang() === 'es') return;
     
     let hayOverlayNuevo = false;
@@ -21527,7 +21470,7 @@ if (typeof window.runDeepAnalysisEnhanced === 'function' && !window.__runDeepFij
 // ============================================================
 // MutationObserver SIMPLE (SIN characterData para evitar loops)
 // ============================================================
-const observer = window.zxLegacyEnglishObserver(function(mutations) {
+const observer = new MutationObserver(function(mutations) {
     if (getLang() === 'es') return;
     
     let hayOverlayNuevo = false;
@@ -21787,7 +21730,7 @@ funcionesCostos.forEach(nombre => {
 // ============================================================
 // 3. MutationObserver para detectar el modal cuando aparece
 // ============================================================
-const observer = window.zxLegacyEnglishObserver(function(mutations) {
+const observer = new MutationObserver(function(mutations) {
     if (getLang() === 'es') return;
     
     let hayCambio = false;
@@ -21915,7 +21858,7 @@ function traducirDeepAnalysis() {
 }
 
 // MutationObserver para detectar cambios INMEDIATAMENTE
-const observer = window.zxLegacyEnglishObserver(function() {
+const observer = new MutationObserver(function() {
     const cambios = traducirDeepAnalysis();
     if (cambios > 0) {
         console.log(`✅ Deep Analysis fix: ${cambios} textos traducidos`);
@@ -22065,7 +22008,7 @@ function corregirErrores() {
 }
 
 // MutationObserver ligero
-const observer = window.zxLegacyEnglishObserver(function() {
+const observer = new MutationObserver(function() {
     const cambios = corregirErrores();
     if (cambios > 0) {
         console.log(`✅ Run Predictive Analysis: ${cambios} correcciones`);
@@ -22151,7 +22094,7 @@ function traducirBudgetMixto() {
 }
 
 // MutationObserver ligero
-const observer = window.zxLegacyEnglishObserver(function() {
+const observer = new MutationObserver(function() {
     const cambios = traducirBudgetMixto();
     if (cambios > 0) {
         console.log(`✅ Budget fix: ${cambios} cambios`);
@@ -22240,7 +22183,7 @@ function corregirPalabrasRotas() {
 }
 
 // MutationObserver ligero
-const observer = window.zxLegacyEnglishObserver(function() {
+const observer = new MutationObserver(function() {
     const cambios = corregirPalabrasRotas();
     if (cambios > 0) {
         console.log(`✅ Palabras rotas corregidas: ${cambios}`);
@@ -22478,7 +22421,7 @@ if (typeof window.showNotification === 'function' && !window.__notifCriticalFija
 // ============================================================
 // 4. MutationObserver ligero (solo para detectar el modal)
 // ============================================================
-const observer = window.zxLegacyEnglishObserver(function(mutations) {
+const observer = new MutationObserver(function(mutations) {
     if (getLang() === 'es') return;
     
     let hayCambio = false;
@@ -22802,7 +22745,7 @@ funcionesModal.forEach(nombre => {
 // ============================================================
 // MutationObserver para detectar cuando aparece el modal
 // ============================================================
-const observer = window.zxLegacyEnglishObserver(function(mutations) {
+const observer = new MutationObserver(function(mutations) {
     if (getLang() === 'es') return;
     
     let hayCambio = false;
@@ -23170,7 +23113,7 @@ function traducirDashboard() {
 }
 
 // MutationObserver para detectar cambios en el Dashboard
-const observer = window.zxLegacyEnglishObserver(function() {
+const observer = new MutationObserver(function() {
     const cambios = traducirDashboard();
     if (cambios > 0) {
         console.log(`✅ Dashboard traducido: ${cambios} cambios`);
@@ -23253,7 +23196,7 @@ function fixEjeYHoras() {
 // ============================================================
 // MutationObserver para detectar cuando aparece el gráfico
 // ============================================================
-const observer = window.zxLegacyEnglishObserver(function() {
+const observer = new MutationObserver(function() {
     setTimeout(fixEjeYHoras, 500);
 });
 
@@ -23484,7 +23427,7 @@ if (typeof window.loadTimeAllocationData === 'function' && !window.__timeLoadFij
 // ============================================================
 // 4. MutationObserver como respaldo
 // ============================================================
-const observer = window.zxLegacyEnglishObserver(function(mutations) {
+const observer = new MutationObserver(function(mutations) {
     if (getLang() === 'es') return;
     
     let hayCambio = false;
@@ -25081,7 +25024,7 @@ ${analysis.criticalTasksList.length > 0 ? analysis.criticalTasksList.map((task, 
 // ============================================================
 // MUTATION OBSERVER SELECTIVO (SOLO PARA OVERLAYS NUEVOS)
 // ============================================================
-const observer = window.zxLegacyEnglishObserver(function(mutations) {
+const observer = new MutationObserver(function(mutations) {
     if (getLang() === 'es') return;
     
     mutations.forEach(function(mutation) {
@@ -25957,7 +25900,7 @@ window.alert = function(mensaje) {
 // ============================================================
 // 5. MutationObserver
 // ============================================================
-const observer = window.zxLegacyEnglishObserver(function(mutations) {
+const observer = new MutationObserver(function(mutations) {
     if (getLang() === 'es') return;
     
     let hayCambio = false;
@@ -28624,7 +28567,7 @@ if (typeof window.showNotification === 'function' && !window.__notifTransFijado)
 // ============================================================
 // 5. MutationObserver
 // ============================================================
-const observer = window.zxLegacyEnglishObserver(function(mutations) {
+const observer = new MutationObserver(function(mutations) {
     if (getLang() === 'es') return;
     
     let hayCambio = false;
@@ -32531,7 +32474,8 @@ console.log('📌 MutationObserver como respaldo');
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', marcarBotonGantt352, { once: true });
     } else marcarBotonGantt352();
-    window.zxMarkGanttReport352 = marcarBotonGantt352;
+    const observer = new MutationObserver(marcarBotonGantt352);
+    observer.observe(document.body, { childList: true, subtree: true });
     document.addEventListener('languageChanged', marcarBotonGantt352);
     // 352 fin: no modificar handlers de Board, ni funciones globales.
 
@@ -32711,26 +32655,32 @@ console.log('📌 MutationObserver como respaldo');
     // ----------------------------------------------------------------
     // 2. FUNCIÓN PRINCIPAL: APLICAR CORRECCIONES Y TRADUCCIONES
     // ----------------------------------------------------------------
-    const compiledTranslations = Object.keys(traducciones).sort((a,b)=>b.length-a.length).map(clave=>{
-        const regex = new RegExp('(^|\\s|[.,;:!?])' + clave.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?=\\s|$|[.,;:!?])', 'g');
-        return [clave,regex];
-    });
     function aplicarCorreccionesYTraducciones() {
         const lang = localStorage.getItem('preferredLanguage') || 'es';
         if (lang === 'es') return; // No hacer nada en español
 
-        const contenedor = document.getElementById('premiumExecutiveGantt')
-            || document.getElementById('basicGanttContainer')
-            || document.getElementById('ganttContainer')
-            || document.getElementById('ganttView');
-        if (!contenedor || !contenedor.getClientRects().length) return;
+        // Buscar el contenedor del Gantt
+        let contenedor = document.getElementById('premiumExecutiveGantt') || document.getElementById('ganttContainer');
+        if (!contenedor) {
+            const todos = document.querySelectorAll('div, section, main');
+            for (let el of todos) {
+                if (el.textContent.includes('GANTT EXECUTIVE') || el.textContent.includes('Executive Gantt')) {
+                    contenedor = el;
+                    break;
+                }
+            }
+        }
+        if (!contenedor) {
+            contenedor = document.body;
+        }
+
         // Recorrer todos los nodos de texto
         const walker = document.createTreeWalker(
             contenedor,
             NodeFilter.SHOW_TEXT,
             {
                 acceptNode: function(node) {
-                    if (!node.parentElement || node.parentElement.closest('.zx-gantt-task-label')) return NodeFilter.FILTER_REJECT;
+                    if (!node.parentElement) return NodeFilter.FILTER_REJECT;
                     const tag = node.parentElement.tagName.toLowerCase();
                     if (tag === 'script' || tag === 'style' || tag === 'input' || tag === 'textarea') {
                         return NodeFilter.FILTER_REJECT;
@@ -32754,8 +32704,9 @@ console.log('📌 MutationObserver como respaldo');
             }
 
             // 2) Traducciones (con límites de palabra)
-            for (const [clave, regex] of compiledTranslations) {
-                regex.lastIndex=0;
+            const claves = Object.keys(traducciones).sort((a, b) => b.length - a.length);
+            for (let clave of claves) {
+                const regex = new RegExp('(^|\\s|[.,;:!?])' + clave.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?=\\s|$|[.,;:!?])', 'g');
                 texto = texto.replace(regex, (match, prefix) => prefix + traducciones[clave]);
             }
 
@@ -32789,14 +32740,60 @@ console.log('📌 MutationObserver como respaldo');
     // 3. EJECUTAR AUTOMÁTICAMENTE CON MÚLTIPLES ESTRATEGIAS
     // ----------------------------------------------------------------
 
-    // No global MutationObserver, no repeated startup polling.
-    let translationTimer=null;
     function ejecutarConRetraso(ms) {
-        if (localStorage.getItem('preferredLanguage') !== 'en') return;
-        if(translationTimer!==null)clearTimeout(translationTimer);
-        translationTimer=setTimeout(()=>{translationTimer=null;aplicarCorreccionesYTraducciones();},Math.min(ms||0,30));
+        setTimeout(aplicarCorreccionesYTraducciones, ms || 300);
     }
-    window.zxScheduleGanttTranslations = ejecutarConRetraso;
+
+    if (document.readyState === 'complete') {
+        ejecutarConRetraso(200);
+        ejecutarConRetraso(800);
+        ejecutarConRetraso(1500);
+    } else {
+        document.addEventListener('DOMContentLoaded', function() {
+            ejecutarConRetraso(200);
+            ejecutarConRetraso(800);
+            ejecutarConRetraso(1500);
+        });
+    }
+
+    let intentos = 0;
+    const maxIntentos = 5;
+    const intervalo = setInterval(function() {
+        intentos++;
+        aplicarCorreccionesYTraducciones();
+        if (intentos >= maxIntentos) {
+            clearInterval(intervalo);
+            console.log('⏹️ Intervalo de vigilancia del Gantt finalizado.');
+        }
+    }, 2000);
+
+    const observer = new MutationObserver(function(mutations) {
+        let debeAplicar = false;
+        for (let mut of mutations) {
+            if (mut.addedNodes.length > 0) {
+                for (let node of mut.addedNodes) {
+                    if (node.nodeType === 1) {
+                        if (node.id === 'premiumExecutiveGantt' || node.id === 'ganttContainer') {
+                            debeAplicar = true;
+                            break;
+                        }
+                        if (node.textContent && (node.textContent.includes('GANTT EXECUTIVE') || node.textContent.includes('Executive Gantt'))) {
+                            debeAplicar = true;
+                            break;
+                        }
+                    }
+                }
+            }
+            if (debeAplicar) break;
+        }
+        if (debeAplicar) {
+            ejecutarConRetraso(300);
+            ejecutarConRetraso(800);
+        }
+    });
+
+    observer.observe(document.body, { childList: true, subtree: true });
+
     const funcionesGantt = [
         'createCompleteGanttForCurrentProject',
         'renderGanttView',
@@ -34877,143 +34874,152 @@ console.log('📌 MutationObserver como respaldo');
 </script>
 <script>
 
-// V13 — one native scrollport; compact dependency paths; no work per scroll frame.
-(function executiveGanttNative() {
-  let active=null, frame=0;
-  const NativeGanttObserver=window.MutationObserver;
-  function refresh(){
-    frame=0;
-    const state=active;
-    if(!state)return;
-    const {root,body,content,layer}=state;
-    if(!root.isConnected||!body.isConnected){unmount();return;}
-    const origin=layer.getBoundingClientRect();
-    if(!origin.width||!origin.height)return;
-    const scaleX=origin.width/(layer.offsetWidth||origin.width);
-    const scaleY=origin.height/(layer.offsetHeight||origin.height);
-    const bars=new Map();
-    for(const row of content.querySelectorAll('.premium-task[data-task-id]')){
-      const bar=row.querySelector('.zx-gantt-bar');
-      if(!bar||!bar.getClientRects().length)continue;
-      const r=bar.getBoundingClientRect();
-      if(r.width>0&&r.height>0)bars.set(String(row.dataset.taskId),r);
+// ═══════════════════════════════════════════════════════════════
+// ✨ OVERLAY DE DEPENDENCIAS v2 — Dentro del Gantt (auto-oculta con modales)
+// ═══════════════════════════════════════════════════════════════
+(function overlayDepsV2() {
+  if (window.__overlayDepsV2) return;
+  window.__overlayDepsV2 = true;
+
+  // 🔑 Eliminar cualquier overlay viejo en el body
+  document.querySelectorAll('#deps-overlay-fijo').forEach(o => o.remove());
+
+  let ultimoHash = '';
+
+  function asegurarOverlay() {
+    const gantt = document.getElementById('premiumExecutiveGantt');
+    if (!gantt) return null;
+
+    // Buscar dentro del gantt
+    let ov = gantt.querySelector(':scope > #deps-overlay-fijo');
+    if (!ov) {
+      // Borrar si estaba en otro lado
+      document.querySelectorAll('#deps-overlay-fijo').forEach(o => o.remove());
+      
+      ov = document.createElement('div');
+      ov.id = 'deps-overlay-fijo';
+      // 🔑 absoluto DENTRO del gantt (que ya es fixed)
+      ov.style.cssText = 'position:absolute; top:0; left:0; width:100%; height:100%; pointer-events:none; z-index:99999; overflow:visible;';
+      gantt.appendChild(ov);
     }
-    const parts=[],signature=[];
-    const tasks=Array.isArray(window.__premiumTasks)?window.__premiumTasks:[];
-    for(const task of tasks){
-      const to=bars.get(String(task.id));
-      if(!to)continue;
-      for(const dep of new Set((Array.isArray(task.dependencies)?task.dependencies:[]).map(String))){
-        const from=bars.get(dep);
-        if(!from||dep===String(task.id))continue;
-        const x1=(from.right-origin.left)/scaleX-Math.min(45,from.width/scaleX/2);
-        const y1=(from.top+from.height/2-origin.top)/scaleY;
-        const x2=(to.left-origin.left)/scaleX+Math.min(45,to.width/scaleX/2);
-        const y2=(to.top+to.height/2-origin.top)/scaleY;
-        const coords=[x1,y1,x2,y2].map(n=>Math.round(n*100)/100);
-        if(!coords.every(Number.isFinite))continue;
-        signature.push(...coords);
-        const [a,b,x,y]=coords;
-        // Bound each SVG to its actual path, instead of allocating a calendar-sized SVG.
-        const left=Math.floor(Math.min(a,x))-8, top=Math.floor(Math.min(b,y))-8;
-        const width=Math.ceil(Math.max(a,x))-left+8, height=Math.ceil(Math.max(b,y))-top+8;
-        const cx=(a+x)/2, d='M '+a+' '+b+' C '+cx+' '+b+', '+cx+' '+y+', '+x+' '+y;
-        parts.push('<svg class="zx-dependency-edge" width="'+width+'" height="'+height+'" viewBox="'+left+' '+top+' '+width+' '+height+'" aria-hidden="true" focusable="false" style="position:absolute;left:'+left+'px;top:'+top+'px;pointer-events:none"><path d="'+d+'" class="zx-dependency-outline"/><path d="'+d+'" class="zx-dependency-stroke"/><path d="'+d+'" class="zx-dependency-highlight"/><circle cx="'+a+'" cy="'+b+'" r="6" class="zx-dependency-end"/><circle cx="'+x+'" cy="'+y+'" r="6" class="zx-dependency-end"/><circle cx="'+x+'" cy="'+y+'" r="2" class="zx-dependency-dot"/></svg>');
-      }
+    return ov;
+  }
+
+  function dibujar() {
+    const gantt = document.getElementById('premiumExecutiveGantt');
+    if (!gantt) return;
+
+    const overlay = asegurarOverlay();
+    if (!overlay) return;
+
+
+
+// GANTT: ocultar dependencias detrás de la columna fija
+const columna = gantt.querySelector('.premium-task')
+    ?.firstElementChild;
+
+if (columna) {
+    const o = overlay.getBoundingClientRect();
+    const c = columna.getBoundingClientRect();
+
+    const limite = Math.max(
+        0,
+        Math.min(o.width, c.right - o.left)
+    );
+
+    const recorte = `inset(0px 0px 0px ${limite}px)`;
+
+    if (overlay.style.clipPath !== recorte) {
+        overlay.style.clipPath = recorte;
     }
-    const key=signature.join(',');
-    if(state.key!==key){state.key=key;layer.innerHTML=parts.join('');}
-    // Shield is only as tall as the task content; no geometry writes during scrolling.
-    const maskHeight=content.offsetHeight+'px';
-    if(content.style.getPropertyValue('--zx-gantt-mask-height')!==maskHeight)
-      content.style.setProperty('--zx-gantt-mask-height',maskHeight);
-  }
-  function schedule(){
-    if(!active)return;
-    if(!active.root.isConnected||!active.body.isConnected){unmount();return;}
-    if(!frame)frame=requestAnimationFrame(refresh);
-  }
-  function bindTooltip(state){
-    let tip=document.getElementById('premium-tooltip');
-    if(!tip){tip=document.createElement('div');tip.id='premium-tooltip';document.body.appendChild(tip);}
-    tip.style.cssText='position:fixed;display:none;pointer-events:none;z-index:1000001;max-width:320px;padding:8px 12px;border-radius:6px;background:var(--zx-panel,#172235);color:var(--zx-text,#fff);border:1px solid var(--zx-border,#64748b);font-size:12px;white-space:normal;box-shadow:none;';
-    let current=null;
-    const hide=()=>{if(current){current=null;tip.style.display='none';}};
-    const over=e=>{
-      const row=e.target.closest?.('.premium-task[data-task-id]');
-      if(!row||!state.content.contains(row)){hide();return;}
-      if(current===row)return;
-      // Enter only: do not modify DOM or measure layout on every mousemove.
-      current=row;
-      const task=(window.__premiumTasks||[]).find(t=>String(t.id)===row.dataset.taskId);
-      tip.textContent=task?task.name+' · '+task.duration+'d · '+task.progress+'%':'';
-      tip.style.left=Math.max(0,Math.min(e.clientX+12,window.innerWidth-335))+'px';
-      tip.style.top=Math.max(0,Math.min(e.clientY+12,window.innerHeight-80))+'px';
-      tip.style.display='block';
-    };
-    state.content.querySelectorAll('.premium-task').forEach(row=>row.dataset.zxTooltipBound='1');
-    state.body.addEventListener('pointerover',over,{passive:true});
-    state.body.addEventListener('pointerleave',hide,{passive:true});
-    state.body.addEventListener('scroll',hide,{passive:true});
-    state.tooltipCleanup=()=>{
-      hide();
-      state.body.removeEventListener('pointerover',over);
-      state.body.removeEventListener('pointerleave',hide);
-      state.body.removeEventListener('scroll',hide);
-    };
-  }
-  function unmount(){
-    if(!active)return;
-    const state=active;active=null;
-    if(frame)cancelAnimationFrame(frame);frame=0;
-    state.resize?.disconnect();state.mutations?.disconnect();
-    state.tooltipCleanup?.();
-    window.removeEventListener('resize',schedule);
-    window.zxStopGanttCritical?.(state.root);
-  }
-  window.zxUnmountExecutiveGantt=unmount;
-  window.zxMountExecutiveGantt=function(root){
-    if(active?.root===root)return schedule();
-    unmount();
-    const body=root.querySelector('#premiumTasksContainer');
-    const content=root.querySelector('.zx-gantt-scroll-content');
-    const layer=root.querySelector('#dependencyLayer');
-    const header=root.querySelector('.zx-gantt-timeline');
-    if(!body||!content||!layer||!header)return;
-    const x=body.scrollLeft,y=body.scrollTop;
-    // The date header, task names, bars and dependency paths now share ONE scrollport.
-    root.classList.add('zx-gantt-native-v13');
-    body.prepend(header);
-    body.scrollLeft=x;body.scrollTop=y;
-    active={root,body,content,layer,header,key:null};
-    bindTooltip(active);
-    if(typeof ResizeObserver==='function'){
-      active.resize=new ResizeObserver(schedule);
-      active.resize.observe(body);active.resize.observe(content);
-      content.querySelectorAll('.premium-task,.zx-gantt-bar').forEach(el=>active.resize.observe(el));
+} else {
+    overlay.style.clipPath = '';
+}
+
+
+
+
+    const ganttRect = gantt.getBoundingClientRect();
+    if (ganttRect.width === 0 || ganttRect.height === 0) {
+      if (overlay.innerHTML) overlay.innerHTML = '';
+      ultimoHash = '';
+      return;
     }
-    if(typeof NativeGanttObserver==='function'){
-      active.mutations=new NativeGanttObserver(records=>{
-        if(!root.isConnected||!body.isConnected){unmount();return;}
-        if(records.some(r=>r.target===content)){
-          content.querySelectorAll('.premium-task,.zx-gantt-bar').forEach(el=>active?.resize?.observe(el));
-          schedule();
-        }
+
+    const tasks = window.__premiumTasks || [];
+    if (!tasks.length) { overlay.innerHTML = ''; return; }
+
+    let svg = '';
+    let n = 0;
+    let hash = '';
+
+    tasks.forEach(function(task) {
+      if (!task.dependencies || !task.dependencies.length) return;
+      task.dependencies.forEach(function(depId) {
+        const fromTask = document.querySelector('.premium-task[data-task-id="' + depId + '"]');
+        const toTask   = document.querySelector('.premium-task[data-task-id="' + task.id + '"]');
+        if (!fromTask || !toTask) return;
+
+        const barA = fromTask.children[1] && fromTask.children[1].children[1];
+        const barB = toTask.children[1]   && toTask.children[1].children[1];
+        if (!barA || !barB) return;
+
+        const rectA = barA.getBoundingClientRect();
+        const rectB = barB.getBoundingClientRect();
+
+        // 🔑 Coordenadas relativas al GANTT (que es el padre del overlay)
+        const sx = rectA.right - ganttRect.left - 45;
+        const sy = rectA.top + rectA.height / 2 - ganttRect.top;
+        const ex = rectB.left - ganttRect.left + 45;
+        const ey = rectB.top + rectB.height / 2 - ganttRect.top;
+
+        hash += Math.round(sx) + ',' + Math.round(sy) + ';' + Math.round(ex) + ',' + Math.round(ey) + '|';
+
+        const cx = (sx + ex) / 2;
+        const d = 'M ' + sx + ' ' + sy + ' C ' + cx + ' ' + sy + ', ' + cx + ' ' + ey + ', ' + ex + ' ' + ey;
+
+        svg += '<path d="' + d + '" stroke="#000" stroke-opacity="0.75" stroke-width="11" fill="none" stroke-linecap="round"/>';
+        svg += '<path d="' + d + '" stroke="#c084fc" stroke-width="4.5" fill="none" stroke-linecap="round"/>';
+        svg += '<path d="' + d + '" stroke="#fff" stroke-opacity="0.9" stroke-width="1.8" fill="none" stroke-linecap="round"/>';
+        svg += '<circle cx="' + ex + '" cy="' + ey + '" r="8" fill="#000" opacity="0.75"/>';
+        svg += '<circle cx="' + ex + '" cy="' + ey + '" r="6" fill="#c084fc"/>';
+        svg += '<circle cx="' + ex + '" cy="' + ey + '" r="2.5" fill="#fff"/>';
+        svg += '<circle cx="' + sx + '" cy="' + sy + '" r="7" fill="#000" opacity="0.75"/>';
+        svg += '<circle cx="' + sx + '" cy="' + sy + '" r="5" fill="#a855f7"/>';
+        n++;
       });
-      active.mutations.observe(content,{childList:true});
-      active.mutations.observe(root,{childList:true});
-      if(root.parentElement)active.mutations.observe(root.parentElement,{childList:true});
-      if(root.parentElement?.parentElement)active.mutations.observe(root.parentElement.parentElement,{childList:true});
+    });
+
+    
+    if (hash === ultimoHash &&
+        overlay.querySelectorAll('path').length === n * 3 &&
+        overlay.querySelectorAll('circle').length === n * 5) return;
+
+    ultimoHash = hash;
+  
+    if (svg) {
+      overlay.innerHTML = '<svg width="100%" height="100%" style="position:absolute;top:0;left:0;overflow:visible;pointer-events:none;">' + svg + '</svg>';
+    } else {
+      overlay.innerHTML = '';
     }
-    window.addEventListener('resize',schedule,{passive:true});
-    window.zxStartGanttCritical?.(root);
-    refresh();
-    window.zxMarkGanttReport352?.();
-    window.zxScheduleGanttTranslations?.(0);
-  };
-  window.zxRefreshExecutiveGantt=schedule;
-})();
-</script>
+  }
+
+  function loop() {
+    dibujar();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+
+  document.addEventListener('scroll', dibujar, true);
+  window.addEventListener('resize', dibujar);
+
+  console.log('%c✨ Overlay de dependencias v2 (dentro del Gantt)', 'color:#c084fc;font-weight:bold');
+})();</script>
+<style>
+  #dependencyLayer {
+    display: none !important;
+  }
+</style>
 </body>
 <!-- ✅ FIX LIMPIO — Solo bloquea re-renders redundantes. NO toca datos. -->
 <script>
@@ -35601,7 +35607,6 @@ console.log('📌 MutationObserver como respaldo');
     // Control de actualización visual de dependencias
     let ultimaActualizacionDeps = 0;
     let firmaPendienteDeps = null;
-    let firmaUltimoRefrescoDeps = null;
 
     function firmaDependenciasGantt(tareas) {
 
@@ -35616,9 +35621,13 @@ console.log('📌 MutationObserver como respaldo');
     }
 
     
-    let ganttActivo=null, timer=null, lastInput='';
-    function pintarCriticas(gantt) {
-        if (!gantt || !gantt.isConnected || !gantt.getClientRects().length) return;
+    function pintarCriticas() {
+        const gantt = document.getElementById(
+            'premiumExecutiveGantt'
+        );
+
+        if (!gantt || !gantt.getClientRects().length)
+            return;
 
         if (document.getElementById('saveCriticalPathBtn') ||
             document.querySelector('.dependency-modal'))
@@ -35630,7 +35639,8 @@ console.log('📌 MutationObserver como respaldo');
 
         const p = projects[currentProjectIndex];
 
-        if (!p || !Array.isArray(p.tasks) || String(currentProjectIndex)!==gantt.dataset.projectIndex) return;
+        if (!p || !Array.isArray(p.tasks))
+            return;
 
         const tasks = window.__premiumTasks || [];
 
@@ -35652,11 +35662,10 @@ console.log('📌 MutationObserver como respaldo');
                 return;
             }
 
-            if (firmaUltimoRefrescoDeps !== firmaActual && Date.now() - ultimaActualizacionDeps >= 10000 &&
+            if (Date.now() - ultimaActualizacionDeps >= 10000 &&
                 typeof refreshGanttView === 'function') {
 
                 ultimaActualizacionDeps = Date.now();
-                firmaUltimoRefrescoDeps = firmaActual;
 
                 console.log(
                     'GANTT: actualización visual de dependencias'
@@ -35664,7 +35673,9 @@ console.log('📌 MutationObserver como respaldo');
 
                 refreshGanttView();
 
-
+                setTimeout(() => {
+                    window.dispatchEvent(new Event('resize'));
+                }, 500);
 
             }
 
@@ -35673,14 +35684,12 @@ console.log('📌 MutationObserver como respaldo');
         }
 
         firmaPendienteDeps = null;
-        firmaUltimoRefrescoDeps = null;
 
-        // Cheap value signature: no CPM, DOM queries or DOM writes while data is unchanged.
-        const input = JSON.stringify([p.tasks.map(t=>[String(t.id),t.name,t.status,t.critical,t.priority,t.progress,t.estimatedTime,t.dependencies]),tasks.map(t=>[String(t.id),t.duration])]);
-        if(input === lastInput) return;
-        lastInput=input;
-        if (typeof actualizarProgresoGantt === 'function') actualizarProgresoGantt();
-        if (!tasks.length || tasks.length !== p.tasks.length) return;
+
+
+        if (!tasks.length ||
+            tasks.length !== p.tasks.length)
+            return;
 
         const mapa = new Map(
             p.tasks.map(t => [String(t.id), t])
@@ -35751,11 +35760,6 @@ console.log('📌 MutationObserver como respaldo');
         });
 
         window.__premiumTasks = visuales;
-        const firmaAristas = firmaDependenciasGantt(visuales);
-        if (gantt.dataset.zxGanttEdgeSignature !== firmaAristas) {
-            gantt.dataset.zxGanttEdgeSignature = firmaAristas;
-            window.zxRefreshExecutiveGantt?.();
-        }
 
         const mapaVisual = new Map(
             visuales.map(t => [String(t.id), t])
@@ -35768,10 +35772,10 @@ console.log('📌 MutationObserver como respaldo');
                     String(row.dataset.taskId)
                 );
 
-                const critical = task?.critical === true;
-                if(row.classList.contains('ruta-critica-v3') !== critical) row.classList.toggle('ruta-critica-v3',critical);
-                const badge=row.querySelector('.zx-gantt-critical');
-                if(badge && badge.hidden === critical) badge.hidden=!critical;
+                row.classList.toggle(
+                    'ruta-critica-v3',
+                    task?.critical === true
+                );
 
             });
 
@@ -35783,19 +35787,17 @@ console.log('📌 MutationObserver como respaldo');
             .find(el => [...el.querySelectorAll('span')]
                 .some(s => s.textContent.trim() === 'Ruta Crítica'));
 
-        const contador = gantt.querySelector('#zxGanttFooterCritical') ||
-            [...gantt.querySelectorAll('span')].find(el => /^Ruta Crítica\s*\(\d+\)$/.test(el.textContent.trim()));
+        const contador = [...gantt.querySelectorAll('span')]
+            .find(el => /^Ruta Crítica\s*\(\d+\)$/
+                .test(el.textContent.trim()));
 
         const titulo =
             `${criticas.length} tareas críticas identificadas`;
 
         const pie = `Ruta Crítica (${criticas.length})`;
 
-        if (contador && contador.textContent !== pie) {
+        if (contador && contador.textContent !== pie)
             contador.textContent = pie;
-            const updated = gantt.querySelector('#zxGanttFooterUpdated');
-            if (updated) updated.textContent = '🔄 Actualizado: ' + new Date().toLocaleTimeString();
-        }
 
         if (!panel || panel.children.length !== 3)
             return;
@@ -35850,25 +35852,20 @@ console.log('📌 MutationObserver como respaldo');
     }
 
 
-    window.zxStopGanttCritical = function(root) {
-        if(root && root!==ganttActivo)return;
-        if(timer!==null)clearInterval(timer);
-        timer=null;ganttActivo=null;lastInput='';firmaPendienteDeps=null;
-    };
-    window.zxStartGanttCritical=function(root) {
-        if(ganttActivo===root)return;
-        window.zxStopGanttCritical();
-        ganttActivo=root;
-        pintarCriticas(root);
-        timer=setInterval(()=>{
-            if(!root.isConnected || !root.querySelector('.zx-gantt-scroll-content')){window.zxStopGanttCritical(root);return;}
-            pintarCriticas(root);
-        },750);
-    };
+    pintarCriticas();
+
+    const timer = setInterval(pintarCriticas, 500);
+
     window.__detenerRojoV3 = function() {
-        window.zxStopGanttCritical();
+
+        clearInterval(timer);
         style.remove();
-        document.querySelectorAll('.ruta-critica-v3').forEach(row=>row.classList.remove('ruta-critica-v3'));
+
+        document.querySelectorAll('.ruta-critica-v3')
+            .forEach(row => {
+                row.classList.remove('ruta-critica-v3');
+            });
+
         delete window.__detenerRojoV3;
     };
 
@@ -36031,7 +36028,7 @@ html body .container > aside > #zacky-project-toggle-rc19:focus-visible{outline:
 <script src="zacky-sidebar-rc17.js?v=rc-omega-19"></script>
 <link rel="stylesheet" href="zacky-appearance-v2.css?v=appearance-v2-20261227c">
 <link rel="stylesheet" href="zacky-executive-v3.css?v=20261227">
-<link rel="stylesheet" href="zacky-executive-v4.css?v=20261228-v13">
+<link rel="stylesheet" href="zacky-executive-v4.css?v=20261227-v9">
 </body>
 </html>
  
