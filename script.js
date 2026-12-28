@@ -640,139 +640,80 @@ function escapeFinancialHtml(value) {
 (function tooltipGanttLimpio() {
   if (window.__tooltipGanttLimpio) return;
   window.__tooltipGanttLimpio = true;
-
-  // 🔑 Crear el tooltip UNA sola vez
-  let tooltip = document.getElementById('premium-tooltip');
-  if (tooltip) tooltip.remove();   // borrar el viejo si existe
-
-  tooltip = document.createElement('div');
-  tooltip.id = 'premium-tooltip';
-  tooltip.style.cssText = `
-    position: fixed;
-    background: rgba(15, 23, 42, 0.95);
-    border: 1px solid rgba(139, 92, 246, 0.4);
-    color: white;
-    padding: 12px 16px;
-    border-radius: 10px;
-    font-size: 12px;
-    pointer-events: none;
-    z-index: 999999;
-    opacity: 0;
-    transition: opacity .15s ease;
-    box-shadow: 0 10px 30px rgba(0,0,0,.6);
-    line-height: 1.6;
-    max-width: 320px;
-  `;
-  document.body.appendChild(tooltip);
-
-  // 🛑 Bloquear enableTaskTooltips original (evita duplicados)
-  window.enableTaskTooltips = function() {
-    // Bypass silencioso — el sistema puede llamarlo sin efectos
+  // R7: one tooltip renderer, no geometry reads and no document mousemove.
+  const getTip = () => {
+    let t = document.getElementById('premium-tooltip');
+    if (!t) {
+      t = document.createElement('div'); t.id = 'premium-tooltip';
+      t.style.cssText = 'position:fixed;display:none;pointer-events:none;z-index:1000001;max-width:320px;max-height:calc(100vh - 16px);overflow:hidden;box-sizing:border-box;padding:8px 12px;border-radius:6px;background:var(--zx-panel,#172235);color:var(--zx-text,#fff);border:1px solid var(--zx-border,#64748b);font-size:12px;white-space:normal;overflow-wrap:anywhere;box-shadow:none;opacity:1;';
+      document.body.appendChild(t);
+    }
+    return t;
   };
-
-  // 🔑 Event delegation: UN listener en document, no en cada tarea
-  // (sobrevive a los re-renders del polling porque no depende de los nodos)
-  document.addEventListener('mouseover', function(e) {
-    const taskEl = e.target.closest && e.target.closest('.premium-task');
-    if (!taskEl) return;
-
-    const id = taskEl.getAttribute('data-task-id');
-    const tasks = window.__premiumTasks || [];
-    const task = tasks.find(function(t) { return String(t.id) === String(id); });
-
-    if (!task) {
-      tooltip.style.opacity = '0';
-      return;
-    }
-
-    const depsCount = (task.dependencies || []).length;
-    const assignee = (task.team && task.team[0]) || task.assignee || 'Sin asignar';
-    const estimated = task.estimatedTime || 0;
-    const logged = task.timeLogged || 0;
-    const status = task.status || 'pending';
-
-    // 📅 Leer deadline desde donde esté (task.deadline o task.originalTask.deadline)
-const deadlineRaw = task.deadline || (task.originalTask && task.originalTask.deadline);
-let deadlineHTML = '';
-
-if (deadlineRaw) {
-  try {
-    const dl = new Date(deadlineRaw);
-    if (!isNaN(dl.getTime())) {
-      const hoy = new Date();
-      hoy.setHours(0, 0, 0, 0);
-      const diffDias = Math.ceil((dl - hoy) / (1000 * 60 * 60 * 24));
-
-      const fechaFormateada = dl.toLocaleDateString('es-ES', {
-        day: '2-digit', month: 'short', year: 'numeric'
-      });
-
-      let colorFecha = '#94a3b8';   // gris por defecto
-      let iconoFecha = '📅';
-      let textoDias = '';
-
-      if (task.status === 'completed') {
-        colorFecha = '#10b981';
-        iconoFecha = '✅';
-      } else if (task.status === 'overdue' || diffDias < 0) {
-        colorFecha = '#ef4444';
-        iconoFecha = '🚨';
-        textoDias = ` <span style="opacity:0.75;font-size:10px;">(${Math.abs(diffDias)}d vencida)</span>`;
-      } else if (diffDias === 0) {
-        colorFecha = '#f59e0b';
-        iconoFecha = '⚠️';
-        textoDias = ` <span style="opacity:0.75;font-size:10px;">(hoy)</span>`;
-      } else if (diffDias <= 3) {
-        colorFecha = '#f59e0b';
-        iconoFecha = '⏰';
-        textoDias = ` <span style="opacity:0.75;font-size:10px;">(en ${diffDias}d)</span>`;
-      } else if (diffDias <= 7) {
-        colorFecha = '#f59e0b';
-        iconoFecha = '📅';
-        textoDias = ` <span style="opacity:0.75;font-size:10px;">(en ${diffDias}d)</span>`;
+  window.enableTaskTooltips = function() {};
+  window.zxPopulateGanttTooltip = function(t,task) {
+    t.replaceChildren();
+    if (!task) return;
+    const add=(value,style)=>{
+      const line=document.createElement('div');
+      if(style)line.style.cssText=style;
+      line.textContent=String(value);t.appendChild(line);
+    };
+    add(task.name || '', 'font-weight:700;font-size:13px;margin-bottom:6px;');
+    add('👤 '+((task.team && task.team[0]) || task.assignee || 'Sin asignar'));
+    add('⏱️ Estimado: '+(task.estimatedTime || 0)+'h · Registrado: '+(task.timeLogged || 0)+'h');
+    add('📌 Estado: '+(task.status || 'pending'));
+    if(task.duration!=null || task.progress!=null)
+      add([task.duration!=null?task.duration+'d':'',task.progress!=null?task.progress+'%':''].filter(Boolean).join(' · '));
+    const deadline=task.deadline || task.originalTask?.deadline;
+    if(deadline){
+      const dl=new Date(deadline);
+      if(!isNaN(dl.getTime())){
+        const hoy=new Date();hoy.setHours(0,0,0,0);
+        const days=Math.ceil((dl-hoy)/86400000);
+        let color='',icon='📅',suffix='';
+        if(task.status==='completed'){color='#10b981';icon='✅';}
+        else if(task.status==='overdue'||days<0){color='#ef4444';icon='🚨';suffix=' ('+Math.abs(days)+'d vencida)';}
+        else if(days===0){color='#b77905';icon='⚠️';suffix=' (hoy)';}
+        else if(days<=7){color='#b77905';icon=days<=3?'⏰':'📅';suffix=' (en '+days+'d)';}
+        add(icon+' Límite: '+dl.toLocaleDateString('es-ES',{day:'2-digit',month:'short',year:'numeric'})+suffix,color?'color:'+color+';':'');
       }
-
-      deadlineHTML = `<div style="color:${colorFecha};">${iconoFecha} Límite: ${fechaFormateada}${textoDias}</div>`;
     }
-  } catch (e) {
-    deadlineHTML = '';
-  }
-}
-
-tooltip.innerHTML = `
-  <div style="font-weight:700;font-size:13px;color:#e2e8f0;margin-bottom:6px;">${task.name}</div>
-  <div style="color:#94a3b8;">👤 ${assignee}</div>
-  <div style="color:#94a3b8;">⏱️ Estimado: ${estimated}h · Registrado: ${logged}h</div>
-  <div style="color:#94a3b8;">📌 Estado: ${status}</div>
-  ${deadlineHTML}
-  ${depsCount > 0 ? `<div style="color:#c084fc;margin-top:4px;">🔗 ${depsCount} dependencia${depsCount !== 1 ? 's' : ''}</div>` : ''}
-`;
-    tooltip.style.opacity = '1';
-  });
-
-  document.addEventListener('mousemove', function(e) {
-    if (tooltip.style.opacity !== '1') return;
-    // Ajustar posición para que no se salga de la pantalla
-    let left = e.clientX + 15;
-    let top = e.clientY + 15;
-    const tw = tooltip.offsetWidth || 300;
-    const th = tooltip.offsetHeight || 100;
-    if (left + tw > window.innerWidth - 10) left = e.clientX - tw - 15;
-    if (top + th > window.innerHeight - 10) top = e.clientY - th - 15;
-    tooltip.style.left = left + 'px';
-    tooltip.style.top  = top + 'px';
-  });
-
-  document.addEventListener('mouseout', function(e) {
-    const taskEl = e.target.closest && e.target.closest('.premium-task');
-    if (!taskEl) return;
-    // Solo ocultar si salimos a un elemento fuera del .premium-task
-    const related = e.relatedTarget;
-    if (related && taskEl.contains(related)) return;
-    tooltip.style.opacity = '0';
-  });
-
-  console.log('%c💬 Tooltip limpio del Gantt activo (event delegation)', 'color:#c084fc;font-weight:bold');
+    const deps=(task.dependencies||[]).length;
+    if(deps>0)add('🔗 '+deps+' dependencia'+(deps===1?'':'s'),'margin-top:4px;');
+  };
+  window.zxPlaceGanttTooltip=function(t,event){
+    const vw=window.innerWidth,vh=window.innerHeight;
+    t.style.maxWidth=Math.max(0,Math.min(320,vw-16))+'px';
+    t.style.left=Math.max(8,Math.min(event.clientX+12,vw-328))+'px';
+    // Anchor above the cursor near the bottom, without measuring the tooltip.
+    const above=vh-event.clientY<220 && event.clientY>vh-event.clientY;
+    const available=above?event.clientY-20:vh-event.clientY-20;
+    t.style.maxHeight=Math.max(0,available)+'px';
+    t.style.top=(above?Math.max(8,event.clientY-12):Math.max(8,event.clientY+12))+'px';
+    t.style.transform=above?'translateY(-100%)':'none';
+    t.style.opacity='1';t.style.display='block';
+  };
+  let current=null;
+  const legacyRow=e=>{
+    const row=e.target.closest?.('.premium-task');
+    return row&&!row.closest('.zx-gantt-native-v13')&&row.dataset.zxTooltipBound!=='1'?row:null;
+  };
+  document.addEventListener('mouseover',function(e){
+    const row=legacyRow(e);
+    if(!row||row===current)return;
+    const id=row.getAttribute('data-task-id');
+    const task=(window.__premiumTasks||[]).find(t=>String(t.id)===String(id));
+    if(!task)return;
+    current=row;
+    const t=getTip();window.zxPopulateGanttTooltip(t,task);window.zxPlaceGanttTooltip(t,e);
+  },{passive:true});
+  document.addEventListener('mouseout',function(e){
+    const row=legacyRow(e);
+    if(!row||row!==current||e.relatedTarget&&row.contains(e.relatedTarget))return;
+    current=null;
+    const t=document.getElementById('premium-tooltip');if(t)t.style.display='none';
+  },{passive:true});
 })();
 
 
@@ -2322,6 +2263,21 @@ function loadConfig(pk) {
      SYNC AGRESIVO: fuerza el proyecto activo en TODAS las fuentes
      ═══════════════════════════════════════════════════════════ */
   function forceProjectSync(newIdx, newProj) {
+    // R7: an already-selected project does not need a project switch or a page rebuild.
+    const canonical = typeof projects !== 'undefined' && projects[newIdx];
+    const root = document.getElementById('premiumExecutiveGantt');
+    if (Number.isInteger(newIdx) && newIdx >= 0 && newProj && canonical &&
+        (canonical === newProj || (canonical.id != null && newProj.id != null && String(canonical.id) === String(newProj.id))) &&
+        typeof currentProjectIndex !== 'undefined' && currentProjectIndex === newIdx &&
+        window.currentProjectIndex === newIdx &&
+        (!root || root.dataset.projectIndex === String(newIdx)) &&
+        (!root?.dataset.projectId || String(root.dataset.projectId) === String(newProj.id))) {
+      ['lastEVMPreviewData','__lastPreview','evmPreviewCache','__evmCache','lastEVMData']
+        .forEach(k => { try { window[k] = null; } catch(e){} });
+      window.__forcedProjectIndex = newIdx;
+      window.__forcedProject = canonical;
+      return;
+    }
     console.log('%c🔄 SYNC AGRESIVO → índice ' + newIdx + ' (' + (newProj?.name || '?') + ')', 'color:#22d3ee;font-weight:bold');
 
     // ── 1) Variables globales (todas las plausibles) ──

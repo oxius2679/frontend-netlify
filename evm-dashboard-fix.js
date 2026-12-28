@@ -7,17 +7,21 @@
     
     let graficoInicializado = false;
     const autorizado = () => window.ZackyLicenciasNavegacion?.puede?.('dashboardBasico') === true;
+    const hoursDashboard = () => window.__EVM_MODE__ === 'costs' ? null : document.getElementById('dashboard-evm-premium');
+    let chartTimer = null;
     
     // ========== 1. FUNCIÓN PARA CREAR/ACTUALIZAR GRÁFICO ==========
     function actualizarGraficoEVMDashboard() {
         if (!autorizado()) return;
-        const canvas = document.getElementById('evmChartCanvas');
+        const dashboard = hoursDashboard();
+        if (!dashboard) return;
+        const canvas = dashboard.querySelector('#evmChartCanvas');
         if (!canvas) return;
         
         // Obtener valores actuales
-        const pvEl = document.getElementById('pvValue');
-        const evEl = document.getElementById('evValue');
-        const acEl = document.getElementById('acValue');
+        const pvEl = dashboard.querySelector('#pvValue');
+        const evEl = dashboard.querySelector('#evValue');
+        const acEl = dashboard.querySelector('#acValue');
         
         const PV = parseFloat(pvEl?.textContent), EV = parseFloat(evEl?.textContent), AC = parseFloat(acEl?.textContent);
         if (![PV, EV, AC].every(Number.isFinite)) return;
@@ -25,6 +29,15 @@
         const maxVal = Math.max(PV, EV, AC, 100);
         
         // Si el gráfico ya existe, solo actualizar datos
+        if (window.evmChartInstance && graficoInicializado) {
+            if (window.evmChartInstance.canvas !== canvas) {
+                graficoInicializado = false;
+            } else if (window.evmChartInstance.data.datasets[0].data.length === 3 &&
+                window.evmChartInstance.data.datasets[0].data.every((v,i)=>v === [PV,EV,AC][i]) &&
+                window.evmChartInstance.options.scales.y.max === maxVal) {
+                return;
+            }
+        }
         if (window.evmChartInstance && graficoInicializado) {
             window.evmChartInstance.data.datasets[0].data = [PV, EV, AC];
             window.evmChartInstance.options.scales.y.max = maxVal;
@@ -79,6 +92,8 @@
     // ========== 2. FUNCIÓN PRINCIPAL DE ACTUALIZACIÓN ==========
     window.actualizarDashboardEVMCompleto = function() {
         if (!autorizado()) return;
+        const dashboard = hoursDashboard();
+        if (!dashboard) return;
         const project = projects[currentProjectIndex];
         if (!project) return;
         
@@ -115,18 +130,18 @@
         
         // Actualizar elementos del DOM
         const elementos = {
-            pv: document.getElementById('pvValue'),
-            ev: document.getElementById('evValue'),
-            ac: document.getElementById('acValue'),
-            bac: document.getElementById('bacValue'),
-            cpi: document.getElementById('cpiValue'),
-            spi: document.getElementById('spiValue'),
-            cv: document.getElementById('cvValue'),
-            sv: document.getElementById('svValue'),
-            eac: document.getElementById('eacValue') || document.getElementById('eacForecastValue'),
-            etc: document.getElementById('etcValue') || document.getElementById('etcForecastValue'),
-            vac: document.getElementById('vacValue') || document.getElementById('vacForecastValue'),
-            narrative: document.getElementById('forecastNarrative')
+            pv: dashboard.querySelector('#pvValue'),
+            ev: dashboard.querySelector('#evValue'),
+            ac: dashboard.querySelector('#acValue'),
+            bac: dashboard.querySelector('#bacValue'),
+            cpi: dashboard.querySelector('#cpiValue'),
+            spi: dashboard.querySelector('#spiValue'),
+            cv: dashboard.querySelector('#cvValue'),
+            sv: dashboard.querySelector('#svValue'),
+            eac: dashboard.querySelector('#eacValue') || dashboard.querySelector('#eacForecastValue'),
+            etc: dashboard.querySelector('#etcValue') || dashboard.querySelector('#etcForecastValue'),
+            vac: dashboard.querySelector('#vacValue') || dashboard.querySelector('#vacForecastValue'),
+            narrative: dashboard.querySelector('#forecastNarrative')
         };
         
         if (elementos.pv) elementos.pv.textContent = `${PV.toFixed(2)} h`;
@@ -145,10 +160,10 @@
         }
         
         // Actualizar elementos con "—"
-        document.querySelectorAll('*').forEach(el => {
-            if (el.textContent === '—') {
+        dashboard.querySelectorAll('*').forEach(el => {
+            if (!el.firstElementChild && el.textContent === '—') {
                 const parent = el.parentElement;
-                const txt = parent ? parent.innerText : '';
+                const txt = parent ? parent.textContent : '';
                 if (txt.includes('EAC')) el.textContent = `${EAC.toFixed(2)} h`;
                 else if (txt.includes('ETC')) el.textContent = `${ETC.toFixed(2)} h`;
                 else if (txt.includes('VAC')) el.textContent = `${VAC >= 0 ? '+' : ''}${VAC.toFixed(2)} h`;
@@ -159,7 +174,7 @@
         });
         
         // Semáforo
-        const banner = document.getElementById('evmStatusBanner');
+        const banner = dashboard.querySelector('#evmStatusBanner');
         if (banner) {
             const color = SPI < 1 ? '#ef4444' : (CPI < 1 ? '#f59e0b' : '#10b981');
             banner.style.border = `2px solid ${color}`;
@@ -168,13 +183,16 @@
         }
         
         // Recomendaciones
-        const recommendationsDiv = document.getElementById('evmRecommendations');
+        const recommendationsDiv = dashboard.querySelector('#evmRecommendations');
         if (recommendationsDiv) {
             recommendationsDiv.innerHTML = `<ul style="margin:0; padding-left:20px;"><li>📊 CPI: ${CPI.toFixed(2)} ${CPI >= 1 ? '✅ Eficiente' : '⚠️ Sobre costo'}</li><li>📈 SPI: ${SPI.toFixed(2)} ${SPI >= 1 ? '✅ Adelantado' : '⚠️ Retrasado'}</li><li>💡 Recomendación: ${SPI >= 1 && CPI >= 1 ? 'Mantener ritmo' : 'Priorizar tareas críticas'}</li></ul>`;
         }
         
         // Actualizar gráfico
-        setTimeout(actualizarGraficoEVMDashboard, 50);
+        clearTimeout(chartTimer);
+        chartTimer = setTimeout(() => {
+            if (hoursDashboard() === dashboard && dashboard.isConnected) actualizarGraficoEVMDashboard();
+        }, 50);
     };
     
     // ========== 3. CONECTAR CON EL BOTÓN ==========
@@ -191,10 +209,10 @@
     
     // ========== 4. OBSERVADOR ==========
     const observer = new MutationObserver(mutations => {
-        if (!autorizado()) return;
+        if (!autorizado() || !hoursDashboard()) return;
         // Ignorar las mutaciones de texto producidas por la propia actualizacion.
         if (mutations.some(m => Array.from(m.addedNodes).some(n => n.nodeType === 1 && (n.matches?.('#eacValue, [class*="EAC"]') || n.querySelector?.('#eacValue, [class*="EAC"]')))) &&
-            document.querySelector('#eacValue, [class*="EAC"]')) {
+            hoursDashboard()?.querySelector('#eacValue, [class*="EAC"]')) {
             setTimeout(() => window.actualizarDashboardEVMCompleto(), 300);
         }
     });
