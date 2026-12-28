@@ -2385,6 +2385,7 @@ function loadConfig(pk) {
   /* ═══════════════════════════════════════════════════════════
      OVERRIDE del preview: fuerza el proyecto seleccionado
      ═══════════════════════════════════════════════════════════ */
+  let previewProjectAlreadySynced = false;
   function installPreviewOverride() {
     if (window.__previewOverrideInstalled) return;
     const originalPreview = window.calculateAndShowEVMPreview;
@@ -2397,7 +2398,7 @@ function loadConfig(pk) {
     window.calculateAndShowEVMPreview = function() {
     if (window.ZackyLicenciasNavegacion?.puede?.('dashboardBasico') !== true) return;
       // Si hay un override guardado, aplicarlo ANTES de llamar al original
-      if (typeof window.__forcedProjectIndex === 'number') {
+      if (!previewProjectAlreadySynced && typeof window.__forcedProjectIndex === 'number') {
         const idx = window.__forcedProjectIndex;
         const proj = window.__forcedProject || (window.projects || [])[idx];
         console.log('%c🎯 Preview override → forzando índice ' + idx + ' (' + (proj?.name || '?') + ')', 'color:#f59e0b;font-weight:bold;background:#000;padding:2px 6px');
@@ -2820,13 +2821,18 @@ $('saveConfigBtn').onclick = async () => {
         const idx = parseInt(sel.value, 10);
         if (!isNaN(idx) && idx >= 0 && idx < projectsList.length) {
           forceProjectSync(idx, projectsList[idx]);
+          previewProjectAlreadySynced = true;
         }
       }
 
-      if (typeof window.calculateAndShowEVMPreview === 'function') {
-        window.calculateAndShowEVMPreview();
-      } else {
-        console.warn('calculateAndShowEVMPreview no disponible');
+      try {
+        if (typeof window.calculateAndShowEVMPreview === 'function') {
+          window.calculateAndShowEVMPreview();
+        } else {
+          console.warn('calculateAndShowEVMPreview no disponible');
+        }
+      } finally {
+        previewProjectAlreadySynced = false;
       }
     };
 
@@ -69212,39 +69218,14 @@ window.exportGanttData = function () {
 
 window.openEVMDashboardCosts = function () {
     if (window.ZackyLicenciasNavegacion?.puede?.('dashboardBasico') !== true) return;
-    console.log('💰 Abriendo Dashboard EVM de COSTOS');
-
-    // Forzar modo costos
+    if (typeof window.crearDashboardEVMCompleto !== 'function') {
+        console.error('❌ crearDashboardEVMCompleto no existe');
+        return;
+    }
     window.__EVM_MODE__ = 'costs';
-
-    // 🔒 CERRAR PREVISUALIZACIÓN EVM (si existe)
-    const preview = document.getElementById('evmPreviewOverlay');
-    if (preview) {
-        console.log('🔒 Cerrando previsualización EVM');
-        preview.remove();
-    }
-
-    // 🔒 CERRAR CONFIGURACIÓN DE COSTOS EVM
-    const costModal = [...document.querySelectorAll('div')].find(el =>
-        el.innerText && el.innerText.includes('CONFIGURACIÓN') && el.innerText.includes('Costos')
-    );
-    if (costModal) {
-        console.log('🔒 Cerrando modal de configuración de costos EVM');
-        costModal.remove();
-    }
-
-    // ⏱️ Esperar a que el DOM quede limpio
-    setTimeout(() => {
-        // Verificar que el modo siga siendo costos
-        console.log('📌 Modo antes de abrir:', window.__EVM_MODE__);
-        
-        if (typeof window.crearDashboardEVMCompleto === 'function') {
-            console.log('🚀 Creando Dashboard EVM de COSTOS');
-            window.crearDashboardEVMCompleto();
-        } else {
-            console.error('❌ crearDashboardEVMCompleto no existe');
-        }
-    }, 100);
+    document.getElementById('evmPreviewOverlay')?.remove();
+    document.getElementById('costConfigOverlay')?.remove();
+    return window.crearDashboardEVMCompleto();
 };
 
 

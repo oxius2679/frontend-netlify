@@ -2384,7 +2384,7 @@
 /* Short viewports retain the existing scrollable header as an accessibility fallback. */
 </style>
 <script src="omega-bridge-rc11.js?v=rc-omega-52"></script>
-<script src="script.js?v=appearance-v11-20261227"></script>
+<script src="script.js?v=appearance-v13-perf-cost-r1-20261228"></script>
    <script src="guardado-versionado.js"></script>
     <script src="colaboracion-tiempo-real.js?v=357C"></script>
     <script src="traducciones-completas.js"></script>
@@ -12360,13 +12360,21 @@ console.log('📌 Solo observa ventanas abiertas y las traduce');
   }
   function collect(records){
     if(!active)return;
+    // Cache the identical mutation selection for registrations sharing target/options.
+    const groups=new Map();
     for(const entry of registrations){
       if(!entry.target)continue;
-      const matches=records.filter(r=>(r.type==='childList'&&entry.options.childList||r.type==='characterData'&&entry.options.characterData)
-        &&(r.target===entry.target||entry.options.subtree&&entry.target.contains(r.target)));
+      let byOptions=groups.get(entry.target);
+      if(!byOptions){byOptions=new Map();groups.set(entry.target,byOptions);}
+      const key=(entry.options.childList?1:0)|(entry.options.characterData?2:0)|(entry.options.subtree?4:0);
+      if(!byOptions.has(key)){
+        byOptions.set(key,records.filter(r=>(r.type==='childList'&&entry.options.childList||r.type==='characterData'&&entry.options.characterData)
+          &&(r.target===entry.target||entry.options.subtree&&entry.target.contains(r.target))));
+      }
+      const matches=byOptions.get(key);
       if(!matches.length)continue;
       const list=pending.get(entry);
-      if(list){for(const r of matches)list.push(r);}else pending.set(entry,matches);
+      if(list){for(const r of matches)list.push(r);}else pending.set(entry,matches.slice());
     }
     if(pending.size&&timer===null)timer=setTimeout(flush,0);
   }
@@ -12382,6 +12390,27 @@ console.log('📌 Solo observa ventanas abiertas y las traduce');
       if(timer!==null){clearTimeout(timer);timer=null;}
     }
   }
+  // For text-only corrections, inspect changed nodes rather than traversing all of body.
+  window.zxLegacyChangedTextNodes=function*(records,filter){
+    const roots=new Set();
+    if(!records){roots.add(document.body);}
+    else for(const record of records){
+      if(record.type==='characterData')roots.add(record.target);
+      else if(record.type==='childList')for(const node of record.addedNodes)roots.add(node);
+    }
+    for(const root of roots){
+      if(!root || !document.body.contains(root))continue;
+      let ancestor=root.parentNode,covered=false;
+      while(ancestor){if(roots.has(ancestor)){covered=true;break;}ancestor=ancestor.parentNode;}
+      if(covered)continue;
+      if(root.nodeType===Node.TEXT_NODE){
+        if(!filter||filter.acceptNode(root)===NodeFilter.FILTER_ACCEPT)yield root;
+      }else if(root.nodeType===Node.ELEMENT_NODE){
+        const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,filter||null);
+        let node;while(node=walker.nextNode())yield node;
+      }
+    }
+  };
   window.zxLegacyEnglishObserver=function(cb){
     const entry={cb,target:null,options:null,api:null};
     const api={
@@ -15868,8 +15897,10 @@ if (typeof window.addNewFixedCost === 'function' && !window.__addNewFixedCostFij
 function fijarBotonDashboard() {
     if (getLang() === 'es') return;
     
-    // Buscar el botón que abre el dashboard completo
-    const botones = document.querySelectorAll('button');
+    // El botón pertenece exclusivamente a la previsualización EVM.
+    const preview = document.getElementById('evmPreviewOverlay');
+    if (!preview) return;
+    const botones = preview.querySelectorAll('button');
     botones.forEach(btn => {
         const texto = btn.textContent || '';
         if (texto.includes('Abrir Dashboard EVM Completo') || 
@@ -15910,7 +15941,7 @@ function fijarBotonDashboard() {
 
 // MutationObserver para detectar cuando aparece el botón
 const observer = window.zxLegacyEnglishObserver(function() {
-    fijarBotonDashboard();
+    if (document.getElementById('evmPreviewOverlay')) fijarBotonDashboard();
 });
 
 observer.observe(document.body, { childList: true, subtree: true });
@@ -15934,8 +15965,10 @@ if (typeof window.calculateAndShowEVMPreview === 'function' && !window.__preview
         
         if (getLang() === 'en') {
             setTimeout(() => {
-                // Traducir el botón "Abrir Dashboard EVM Completo"
-                const botones = document.querySelectorAll('button');
+                // Traducir únicamente el botón del panel que acaba de abrirse.
+                const preview = document.getElementById('evmPreviewOverlay');
+                if (!preview) return;
+                const botones = preview.querySelectorAll('button');
                 botones.forEach(btn => {
                     if (btn.textContent.includes('Abrir Dashboard EVM Completo')) {
                         btn.textContent = '📈 Open Full EVM Dashboard';
@@ -15965,8 +15998,10 @@ if (typeof window.showCostConfigurationPanel === 'function' && !window.__configF
         
         if (getLang() === 'en') {
             setTimeout(() => {
-                // Traducir botones del panel de configuración
-                const botones = document.querySelectorAll('button');
+                // El panel de configuración ya tiene un identificador estable.
+                const config = document.getElementById('costConfigOverlay');
+                if (!config) return;
+                const botones = config.querySelectorAll('button');
                 botones.forEach(btn => {
                     const texto = btn.textContent || '';
                     
@@ -15988,7 +16023,7 @@ if (typeof window.showCostConfigurationPanel === 'function' && !window.__configF
                 });
                 
                 // Traducir placeholders de inputs
-                const inputs = document.querySelectorAll('input[placeholder]');
+                const inputs = config.querySelectorAll('input[placeholder]');
                 inputs.forEach(input => {
                     if (input.placeholder === 'Nombre del rol') {
                         input.placeholder = 'Role name';
@@ -21995,29 +22030,18 @@ const TRAD_FIX = {
     'a las': 'at'
 };
 
-function corregirErrores() {
+function corregirErrores(records) {
     if (getLang() === 'es') return 0;
     
     let cambios = 0;
     
     // Buscar en todo el body
-    const walker = document.createTreeWalker(
-        document.body,
-        NodeFilter.SHOW_TEXT,
-        {
-            acceptNode: function(node) {
-                if (!node.parentElement) return NodeFilter.FILTER_REJECT;
-                const tag = node.parentElement.tagName.toLowerCase();
-                if (tag === 'script' || tag === 'style') return NodeFilter.FILTER_REJECT;
-                if (node.textContent.trim().length === 0) return NodeFilter.FILTER_REJECT;
-                return NodeFilter.FILTER_ACCEPT;
-            }
-        },
-        false
-    );
-    
-    let node;
-    while (node = walker.nextNode()) {
+    for (const node of window.zxLegacyChangedTextNodes(records, {acceptNode: function(node) {
+        if (!node.parentElement) return NodeFilter.FILTER_REJECT;
+        const tag = node.parentElement.tagName.toLowerCase();
+        if (tag === 'script' || tag === 'style') return NodeFilter.FILTER_REJECT;
+        return node.textContent.trim().length ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+    }})) {
         let texto = node.textContent;
         let original = texto;
         
@@ -22065,8 +22089,8 @@ function corregirErrores() {
 }
 
 // MutationObserver ligero
-const observer = window.zxLegacyEnglishObserver(function() {
-    const cambios = corregirErrores();
+const observer = window.zxLegacyEnglishObserver(function(records) {
+    const cambios = corregirErrores(records);
     if (cambios > 0) {
         console.log(`✅ Run Predictive Analysis: ${cambios} correcciones`);
     }
@@ -22079,12 +22103,7 @@ observer.observe(document.body, {
 });
 
 // Verificación periódica (solo 10 segundos)
-let intentos = 0;
-const intervalo = setInterval(() => {
-    intentos++;
-    corregirErrores();
-    if (intentos >= 10) clearInterval(intervalo);
-}, 500);
+setTimeout(() => corregirErrores(), 1500);
 
 // Aplicar inmediatamente
 corregirErrores();
@@ -22113,20 +22132,12 @@ function getLang() {
     return localStorage.getItem('preferredLanguage') || 'es';
 }
 
-function traducirBudgetMixto() {
+function traducirBudgetMixto(records) {
     if (getLang() === 'es') return 0;
     
     let cambios = 0;
     
-    const walker = document.createTreeWalker(
-        document.body,
-        NodeFilter.SHOW_TEXT,
-        null,
-        false
-    );
-    
-    let node;
-    while (node = walker.nextNode()) {
+    for (const node of window.zxLegacyChangedTextNodes(records, null)) {
         let texto = node.textContent;
         let original = texto;
         
@@ -22151,8 +22162,8 @@ function traducirBudgetMixto() {
 }
 
 // MutationObserver ligero
-const observer = window.zxLegacyEnglishObserver(function() {
-    const cambios = traducirBudgetMixto();
+const observer = window.zxLegacyEnglishObserver(function(records) {
+    const cambios = traducirBudgetMixto(records);
     if (cambios > 0) {
         console.log(`✅ Budget fix: ${cambios} cambios`);
     }
@@ -22168,13 +22179,9 @@ observer.observe(document.body, {
 traducirBudgetMixto();
 
 // Verificación periódica (10 segundos)
-let intentos = 0;
-const intervalo = setInterval(() => {
-    intentos++;
-    traducirBudgetMixto();
-    if (intentos >= 20) clearInterval(intervalo);
-}, 500);
+setTimeout(() => traducirBudgetMixto(), 1500);
 
+document.addEventListener('languageChanged', () => setTimeout(() => traducirBudgetMixto(),100));
 console.log('✅ Fix budget mixto instalado');
 console.log('📌 Traduce "budget alto" → "High budget"');
 console.log('📌 Traduce "budget medio" → "Medium budget"');
@@ -22206,20 +22213,12 @@ const CORRECCIONES = {
     'DEPENOFNCIES': 'DEPENDENCIES'
 };
 
-function corregirPalabrasRotas() {
+function corregirPalabrasRotas(records) {
     if (getLang() === 'es') return 0;
     
     let cambios = 0;
     
-    const walker = document.createTreeWalker(
-        document.body,
-        NodeFilter.SHOW_TEXT,
-        null,
-        false
-    );
-    
-    let node;
-    while (node = walker.nextNode()) {
+    for (const node of window.zxLegacyChangedTextNodes(records, null)) {
         let texto = node.textContent;
         let original = texto;
         
@@ -22240,8 +22239,8 @@ function corregirPalabrasRotas() {
 }
 
 // MutationObserver ligero
-const observer = window.zxLegacyEnglishObserver(function() {
-    const cambios = corregirPalabrasRotas();
+const observer = window.zxLegacyEnglishObserver(function(records) {
+    const cambios = corregirPalabrasRotas(records);
     if (cambios > 0) {
         console.log(`✅ Palabras rotas corregidas: ${cambios}`);
     }
@@ -22253,12 +22252,7 @@ observer.observe(document.body, { childList: true, subtree: true });
 corregirPalabrasRotas();
 
 // Verificación periódica (10 segundos)
-let intentos = 0;
-const intervalo = setInterval(() => {
-    intentos++;
-    corregirPalabrasRotas();
-    if (intentos >= 20) clearInterval(intervalo);
-}, 500);
+setTimeout(() => corregirPalabrasRotas(), 1500);
 
 // Cambio de idioma
 document.addEventListener('languageChanged', function() {
@@ -23253,8 +23247,13 @@ function fixEjeYHoras() {
 // ============================================================
 // MutationObserver para detectar cuando aparece el gráfico
 // ============================================================
+let hoursAxisTimer = null;
 const observer = window.zxLegacyEnglishObserver(function() {
-    setTimeout(fixEjeYHoras, 500);
+    if (hoursAxisTimer !== null || !document.getElementById('timeTrackingChart')) return;
+    hoursAxisTimer = setTimeout(() => {
+        hoursAxisTimer = null;
+        fixEjeYHoras();
+    }, 500);
 });
 
 observer.observe(document.body, {
