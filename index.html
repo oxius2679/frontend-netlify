@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<script id="zx-performance-diagnostics-r6">
+<script id="zx-performance-diagnostics-r7">
 (function(){
   'use strict';
   if(new URLSearchParams(location.search).get('zxdiag')!=='1')return;
@@ -233,9 +233,9 @@
     if(!active)return;
     ended=P.now();active=false;if(rafId)native.caf.call(window,rafId);
     const summary=[...stats.values()].map(v=>({...v,totalMs:round(v.totalMs),maxMs:round(v.maxMs)})).sort((a,b)=>b.totalMs-a.totalMs);
-    const report={version:'R6',durationMs:round(ended-started),notes:'Tiempos de ejecución locales. Totales de callbacks pueden solaparse con acciones anidadas. No se incluyen nombres, datos, credenciales ni contenido de proyectos.',counts:{longTasks:longTasks.length,clicks:clicks.length,events:events.length,frameGaps:frameGaps.length,longFrames:longFrames.length},longFramesSupported,summary,slowCallbacks:slow,longTasks,events,frameGaps,clicks,popups,longFrames};
+    const report={version:'R7',durationMs:round(ended-started),notes:'Tiempos de ejecución locales. Totales de callbacks pueden solaparse con acciones anidadas. No se incluyen nombres, datos, credenciales ni contenido de proyectos.',counts:{longTasks:longTasks.length,clicks:clicks.length,events:events.length,frameGaps:frameGaps.length,longFrames:longFrames.length},longFramesSupported,summary,slowCallbacks:slow,longTasks,events,frameGaps,clicks,popups,longFrames};
     const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));
-    const a=document.createElement('a');a.href=url;a.download='zacky-perfil-r6.json';a.click();native.timeout.call(window,()=>URL.revokeObjectURL(url),2000);
+    const a=document.createElement('a');a.href=url;a.download='zacky-perfil-r7.json';a.click();native.timeout.call(window,()=>URL.revokeObjectURL(url),2000);
     monitor.textContent='Medición guardada: '+clicks.length+' acciones, '+longTasks.length+' bloqueos largos.';
     startButton.disabled=false;stopButton.disabled=true;
   }
@@ -2591,7 +2591,7 @@
 
 
     <script src="slack-notifier.js"></script>
-    <script src="evm-dashboard-fix.js?v=20261228-r4-restored"></script>
+    <script src="evm-dashboard-fix.js?v=20261228-r7-tooltip-evm"></script>
     <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
   <script src="security-hardening.js?v=357A"></script>
     <script src="financial-sync.js"></script>
@@ -2638,7 +2638,7 @@
 /* Short viewports retain the existing scrollable header as an accessibility fallback. */
 </style>
 <script src="omega-bridge-rc11.js?v=rc-omega-52"></script>
-<script src="script.js?v=20261228-r6-gantt-layout"></script>
+<script src="script.js?v=20261228-r7-tooltip-evm"></script>
    <script src="guardado-versionado.js"></script>
     <script src="colaboracion-tiempo-real.js?v=357C"></script>
     <script src="traducciones-completas.js"></script>
@@ -2689,7 +2689,7 @@
     <script src="hermes-x-completo.js?v=20261228-r5-board-layout"></script>
  
     <script src="ia-avanzada.js?v=appearance-v2-20261227c"></script>
-    <script src="evm-costos-fix.js?v=20261228-r4-restored"></script>
+    <script src="evm-costos-fix.js?v=20261228-r7-tooltip-evm"></script>
     <script src="infinity-evm-panel.js?v=359K6-QN-ESEN-R2" defer></script>
     <script src="reporte-gantt.js"></script>
 
@@ -35230,7 +35230,7 @@ console.log('📌 MutationObserver como respaldo');
   function bindTooltip(state){
     let tip=document.getElementById('premium-tooltip');
     if(!tip){tip=document.createElement('div');tip.id='premium-tooltip';document.body.appendChild(tip);}
-    tip.style.cssText='position:fixed;display:none;pointer-events:none;z-index:1000001;max-width:320px;padding:8px 12px;border-radius:6px;background:var(--zx-panel,#172235);color:var(--zx-text,#fff);border:1px solid var(--zx-border,#64748b);font-size:12px;white-space:normal;box-shadow:none;';
+    tip.style.cssText='position:fixed;display:none;pointer-events:none;z-index:1000001;max-width:320px;padding:8px 12px;border-radius:6px;background:var(--zx-panel,#172235);color:var(--zx-text,#fff);border:1px solid var(--zx-border,#64748b);font-size:12px;white-space:normal;box-shadow:none;box-sizing:border-box;overflow-wrap:anywhere;max-height:calc(100vh - 16px);overflow:hidden;opacity:1;';
     let current=null;
     const hide=()=>{if(current){current=null;tip.style.display='none';}};
     const over=e=>{
@@ -35240,10 +35240,15 @@ console.log('📌 MutationObserver como respaldo');
       // Enter only: do not modify DOM or measure layout on every mousemove.
       current=row;
       const task=(window.__premiumTasks||[]).find(t=>String(t.id)===row.dataset.taskId);
-      tip.textContent=task?task.name+' · '+task.duration+'d · '+task.progress+'%':'';
-      tip.style.left=Math.max(0,Math.min(e.clientX+12,window.innerWidth-335))+'px';
-      tip.style.top=Math.max(0,Math.min(e.clientY+12,window.innerHeight-80))+'px';
-      tip.style.display='block';
+      if(!task){hide();return;}
+      if(typeof window.zxPopulateGanttTooltip==='function')window.zxPopulateGanttTooltip(tip,task);
+      else tip.textContent=task.name+' · '+task.duration+'d · '+task.progress+'%';
+      if(typeof window.zxPlaceGanttTooltip==='function')window.zxPlaceGanttTooltip(tip,e);
+      else {
+        tip.style.left=Math.max(0,Math.min(e.clientX+12,window.innerWidth-335))+'px';
+        tip.style.top=Math.max(0,Math.min(e.clientY+12,window.innerHeight-80))+'px';
+        tip.style.display='block';
+      }
     };
     state.content.querySelectorAll('.premium-task').forEach(row=>row.dataset.zxTooltipBound='1');
     state.body.addEventListener('pointerover',over,{passive:true});

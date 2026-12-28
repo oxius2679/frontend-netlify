@@ -47,7 +47,7 @@
       linear-gradient(rgba(59,130,246,0.08) 1px, transparent 1px),
       linear-gradient(90deg, rgba(59,130,246,0.08) 1px, transparent 1px);
     background-size: 60px 60px;
-    animation: vipBlueGrid 22s linear infinite;
+    animation: none; /* R7: retain appearance without continuous repaint */
     z-index: 0;
 }
 .vip-blue-shell {
@@ -85,7 +85,7 @@
     width: 60px; height: 60px; border-radius: 18px;
     background: linear-gradient(135deg, #60a5fa, #2563eb, #1e3a8a, #0ea5e9);
     background-size: 300% 300%;
-    animation: vipBlueShine 5s linear infinite;
+    animation: none; /* R7: retain appearance without continuous repaint */
     display:flex; align-items:center; justify-content:center;
     font-size: 28px;
     box-shadow:
@@ -99,7 +99,7 @@
     background: linear-gradient(135deg, #ffffff 0%, #93c5fd 45%, #ffffff 100%);
     background-size: 200% auto;
     -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-    background-clip: text; animation: vipBlueShine 6s linear infinite;
+    background-clip: text; animation: none; /* R7: retain appearance without continuous repaint */
     text-shadow: 0 0 40px rgba(96,165,250,0.35);
 }
 .vip-blue-subtitle {
@@ -155,7 +155,7 @@
     content:''; position: absolute; top: -60%; right: -60%; width: 120%; height: 120%;
     background: radial-gradient(circle, var(--c) 0%, transparent 65%);
     opacity: 0.22; pointer-events: none;
-    animation: vipBlueFloat 6s ease-in-out infinite;
+    animation: none; /* R7: retain appearance without continuous repaint */
 }
 .vip-blue-status-icon { font-size: 34px; margin-bottom: 6px; filter: drop-shadow(0 0 14px var(--c)); }
 .vip-blue-status-label {
@@ -176,7 +176,7 @@
     display: flex; align-items: center; gap: 14px;
     box-shadow: inset 0 1px 0 rgba(147,197,253,0.15), 0 12px 32px rgba(0,0,0,0.4);
 }
-.vip-blue-analysis-icon { font-size: 26px; animation: vipBlueFloat 3s ease-in-out infinite; }
+.vip-blue-analysis-icon { font-size: 26px; animation: none; /* R7: retain appearance without continuous repaint */ }
 .vip-blue-analysis-text { color:#e0f2fe; font-size: 14px; font-weight: 500; letter-spacing: 0.3px; }
 
 /* KPIs */
@@ -644,7 +644,7 @@ if (PV === 0) return {
         return `
           <div class="vip-blue-bar-col">
             <div class="vip-blue-bar-value" style="--c:${c1}">${fmtMoney(value)}</div>
-            <div class="vip-blue-bar" data-h="${h}" style="--c1:${c1};--c2:${c2};--c3:${c3};height:0;"></div>
+            <div class="vip-blue-bar" data-h="${h}" style="--c1:${c1};--c2:${c2};--c3:${c3};height:${h}px;"></div>
             <div class="vip-blue-bar-label">${label}</div>
           </div>`;
     }
@@ -826,22 +826,22 @@ const eficiencia = (CPI * 100).toFixed(1);
               <div class="vip-blue-kpi-grid">
                 <div class="vip-blue-kpi" style="--c:#60a5fa">
                   <div class="vip-blue-kpi-label">${tr356B("BAC · Presupuesto","BAC · Budget")}</div>
-                  <div class="vip-blue-kpi-value" data-count="${BAC}">€0</div>
+                  <div class="vip-blue-kpi-value" data-count="${BAC}">${fmtMoney(BAC)}</div>
                   <div class="vip-blue-kpi-sub">${tr356B("Presupuesto total autorizado","Total authorised budget")}</div>
                 </div>
                 <div class="vip-blue-kpi" style="--c:#22d3ee">
                   <div class="vip-blue-kpi-label">${tr356B("PV · Valor Planificado","PV · Planned Value")}</div>
-                  <div class="vip-blue-kpi-value" data-count="${PV}">€0</div>
+                  <div class="vip-blue-kpi-value" data-count="${PV}">${fmtMoney(PV)}</div>
                   <div class="vip-blue-kpi-sub">${tr356B("Trabajo programado a la fecha","Work scheduled to date")}</div>
                 </div>
                 <div class="vip-blue-kpi" style="--c:#34d399">
                   <div class="vip-blue-kpi-label">${tr356B("EV · Valor Ganado","EV · Earned Value")}</div>
-                  <div class="vip-blue-kpi-value" data-count="${EV}">€0</div>
+                  <div class="vip-blue-kpi-value" data-count="${EV}">${fmtMoney(EV)}</div>
                   <div class="vip-blue-kpi-sub">${tr356B("Trabajo realmente completado","Work actually completed")}</div>
                 </div>
                 <div class="vip-blue-kpi" style="--c:#f87171">
                   <div class="vip-blue-kpi-label">${tr356B("AC · Costo Real","AC · Actual Cost")}</div>
-                  <div class="vip-blue-kpi-value" data-count="${AC}">€0</div>
+                  <div class="vip-blue-kpi-value" data-count="${AC}">${fmtMoney(AC)}</div>
                   <div class="vip-blue-kpi-sub">${tr356B("Costo incurrido real","Actual cost incurred")}</div>
                 </div>
               </div>
@@ -999,30 +999,11 @@ const eficiencia = (CPI * 100).toFixed(1);
         const rendered = document.querySelector('.vip-blue-overlay');
         if (rendered) rendered.dataset.zackyProjectId = String(projectId);
 
-        // --- Animaciones KPI ---
-        setTimeout(() => {
-            document.querySelectorAll('.vip-blue-overlay [data-count]').forEach(el => {
-                const target = parseFloat(el.dataset.count) || 0;
-                const dur = 1400, start = performance.now();
-                (function tick(now){
-                    const p = Math.min(1, (now - start) / dur);
-                    const e = 1 - Math.pow(1 - p, 3);
-                    el.textContent = fmtMoney(target * e);
-                    if (p < 1) requestAnimationFrame(tick);
-                })(performance.now());
-            });
-        }, 200);
-
-        // --- Animación barras 3D ---
-        setTimeout(() => {
-            document.querySelectorAll('.vip-blue-overlay .vip-blue-bar').forEach((bar, i) => {
-                setTimeout(() => { bar.style.height = bar.dataset.h + 'px'; }, i * 120);
-            });
-        }, 300);
-
+        // R7: final KPI and bar values are included in the initial markup.
         // --- Doughnut Chart ---
-        ensureChart(() => {
-            const cv = document.getElementById('vipBlue-doughnut');
+        ensureChart(() => requestAnimationFrame(() => requestAnimationFrame(() => {
+            if (!rendered?.isConnected || modoActual !== 'costs') return;
+            const cv = rendered.querySelector('#vipBlue-doughnut');
             if (!cv) return;
             const ctx = cv.getContext('2d');
             const gBlue = ctx.createLinearGradient(0, 0, 0, 220);
@@ -1044,11 +1025,11 @@ const eficiencia = (CPI * 100).toFixed(1);
                     responsive: true,
                     maintainAspectRatio: true,
                     cutout: '74%',
-                    animation: { animateRotate: true, duration: 1600, easing: 'easeOutQuart' },
+                    animation: false,
                     plugins: { legend: { display: false }, tooltip: { enabled: false } }
                 }
             });
-        });
+        })));
 
         console.log('✅ VIP BLUE Dashboard de COSTOS cargado');
     }
