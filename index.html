@@ -1,6 +1,223 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+<script id="zx-performance-diagnostics-r4">
+(function(){
+  'use strict';
+  if(new URLSearchParams(location.search).get('zxdiag')!=='1')return;
+  const P=window.performance;
+  if(!P||!P.now)return;
+  const native={timeout:window.setTimeout,interval:window.setInterval,raf:window.requestAnimationFrame,caf:window.cancelAnimationFrame,MO:window.MutationObserver,PO:window.PerformanceObserver,open:window.open};
+  const sourceCache=new Map(),functionSites=new WeakMap(),wrappedGlobals=new WeakSet();
+  const stats=new Map(),slow=[],events=[],longTasks=[],frameGaps=[],clicks=[],popups=[];
+  let active=false,started=0,ended=0,lastFrame=0,rafId=0,host,monitor,output,startButton,stopButton;
+  const bounded=(arr,item,max)=>{if(arr.length>=max)arr.shift();arr.push(item)};
+  const round=n=>Math.round(n*10)/10;
+  const safeName=fn=>/^[A-Za-z_$][\w$]{0,80}$/.test(fn.name||'')?fn.name:'anonymous';
+  function sourceSite(){
+    try{
+      const lines=(new Error().stack||'').split('\n').slice(2);
+      for(const line of lines){
+        if(/sourceSite|siteFor|makeCallback|zxDiag|diagnosticTimer|diagnosticRAF|diagnosticMO/.test(line))continue;
+        const m=line.match(/(https?:\/\/[^\s)]+):(\d+):(\d+)/);
+        if(!m)continue;
+        const u=new URL(m[1]);
+        if(u.origin!==location.origin){
+          if(/^(cdn\.jsdelivr\.net|cdnjs\.cloudflare\.com|unpkg\.com|www\.gstatic\.com|html2canvas\.hertzen\.com)$/.test(u.hostname))
+            return 'CDN/'+u.pathname.split('/').pop()+':'+m[2];
+          continue;
+        }
+        // Only local static code path and source line. Never record query strings or page data.
+        const path=u.pathname==='/'?'index.html':u.pathname.split('/').pop();
+        if(!/^[A-Za-z0-9._-]{1,100}$/.test(path))continue;
+        return path+':'+m[2];
+      }
+    }catch(_){}
+    return 'unknown';
+  }
+  function siteFor(fn,kind){
+    let per=functionSites.get(fn);
+    if(!per){per={};functionSites.set(fn,per);}
+    if(per[kind])return per[kind];
+    const name=safeName(fn);
+    let key=kind+':'+name;
+    try{
+      const body=Function.prototype.toString.call(fn);
+      let h=2166136261;
+      for(let i=0;i<Math.min(body.length,280);i++)h=Math.imul(h^body.charCodeAt(i),16777619);
+      key+=':'+body.length+':'+(h>>>0);
+    }catch(_){}
+    let label=sourceCache.get(key);
+    if(!label){
+      label=kind+' '+name+' @ '+sourceSite();
+      if(sourceCache.size<900)sourceCache.set(key,label);
+    }
+    per[kind]=label;
+    return label;
+  }
+  function record(label,ms,at,extra){
+    if(!active)return;
+    let item=stats.get(label);
+    if(!item){
+      if(stats.size>=600)return;
+      item={source:label,calls:0,totalMs:0,maxMs:0,over50ms:0};stats.set(label,item);
+    }
+    item.calls++;item.totalMs+=ms;item.maxMs=Math.max(item.maxMs,ms);if(ms>=50)item.over50ms++;
+    if(ms>=16)bounded(slow,{atMs:round(at-started),source:label,durationMs:round(ms),...(extra||{})},450);
+  }
+  function makeCallback(fn,kind){
+    const label=siteFor(fn,kind);
+    return function zxDiagCallback(...args){
+      if(!active)return Reflect.apply(fn,this,args);
+      const at=P.now();
+      try{return Reflect.apply(fn,this,args);}
+      finally{record(label,P.now()-at,at,kind==='MutationObserver'?{records:Array.isArray(args[0])?args[0].length:0}:null);}
+    };
+  }
+  window.setTimeout=function diagnosticTimer(fn,delay,...args){
+    return Reflect.apply(native.timeout,this,[typeof fn==='function'?makeCallback(fn,'setTimeout'):fn,delay,...args]);
+  };
+  window.setInterval=function diagnosticTimer(fn,delay,...args){
+    return Reflect.apply(native.interval,this,[typeof fn==='function'?makeCallback(fn,'setInterval'):fn,delay,...args]);
+  };
+  window.requestAnimationFrame=function diagnosticRAF(fn){
+    return Reflect.apply(native.raf,this,[typeof fn==='function'?makeCallback(fn,'RAF'):fn]);
+  };
+  if(typeof native.MO==='function'){
+    window.MutationObserver=function diagnosticMO(fn){
+      if(!new.target)throw TypeError("MutationObserver requires new");
+      return new native.MO(typeof fn==='function'?makeCallback(fn,'MutationObserver'):fn);
+    };
+    Object.setPrototypeOf(window.MutationObserver,native.MO);
+    window.MutationObserver.prototype=native.MO.prototype;
+  }
+  // Instrument actual public Gantt/EVM action functions only inside this diagnostic page.
+  function wrapGlobal(owner,name,prefix){
+    try{
+      const fn=owner?.[name];if(typeof fn!=='function'||wrappedGlobals.has(fn))return;
+      const label='action '+(prefix||'')+name;
+      const wrapped=function zxDiagAction(...args){
+        if(!active)return Reflect.apply(fn,this,args);
+        const at=P.now();
+        try{return Reflect.apply(fn,this,args);}
+        finally{record(label,P.now()-at,at);}
+      };
+      for(const prop of Object.keys(fn))try{wrapped[prop]=fn[prop];}catch(_){}
+      wrappedGlobals.add(wrapped);owner[name]=wrapped;
+    }catch(_){}
+  }
+  function prepareActions(){
+    ['showView','createCompleteGanttForCurrentProject','zxMountExecutiveGantt','zxRefreshExecutiveGantt','refreshGanttView','showCostConfigurationPanel','openEVMDashboard','openEVMDashboardCosts','crearDashboardEVMCompleto','actualizarEVMCompleto','actualizarDashboardEVMCompleto','showBurndownChart','showBurndownChartPremium','showPremiumView','abrirBurndownVentana','abrirVentanaFinal','calculateBurndownInHours','getEVMMetricsFromSystem','calcularEVMOperativo','calculateRealTaskDistribution','showAIPredictorPremium','renderKanbanTasks','renderProjectList','updateStatistics'].forEach(name=>wrapGlobal(window,name,''));
+    wrapGlobal(window.EVMAI,'open','EVMAI.');
+    wrapGlobal(window.EVMAI,'openComparison','EVMAI.');
+  }
+  function mode(){
+    if(document.getElementById('ds-ia-overlay'))return 'analytics';
+    if(document.querySelector('.vip-blue-overlay'))return 'evm-costs';
+    if(document.getElementById('evmPreviewOverlay'))return 'evm-preview';
+    if(document.getElementById('costConfigOverlay'))return 'costs';
+    if(document.getElementById('dashboard-evm-premium'))return 'evm-hours';
+    if(document.getElementById('premiumExecutiveGantt'))return 'gantt';
+    return 'other';
+  }
+  const actionNames=/^(?:show|open|create|render|update|close|goBack|toggle|filter|switch|calculate|calcular|mostrar|cerrar|generar|EVMAI\.)[A-Za-z0-9_.]{1,64}$/;
+  function actionType(e){
+    const el=e.target?.closest?.('button,a,[role=button],[onclick]');
+    if(!el)return 'other';
+    const raw=(el.getAttribute('onclick')||'').match(/(?:^|;\s*)([A-Za-z_$][\w$.]*)\s*\(/);
+    if(raw&&actionNames.test(raw[1]))return raw[1];
+    if(/^(showGanttProView|showGanttView|showBoardView|ganttCloseBtn|showListView|burndownVentanaBtn|premiumFullscreenBtn)$/.test(el.id||''))return el.id;
+    if(el.classList.contains('ds-btn-ia'))return 'EVMAI.open';
+    return 'button';
+  }
+  document.addEventListener('click',e=>{
+    if(!active||e.composedPath().includes(host))return;
+    const at=P.now(),stamp=e.timeStamp;
+    const action=actionType(e),view=mode();
+    const rec={atMs:round(at-started),view,action,inputDelayMs:round(Math.max(0,at-(stamp>at+1e6?stamp-P.timeOrigin:stamp)))};
+    bounded(clicks,rec,180);
+    native.raf.call(window,()=>native.raf.call(window,()=>{if(active){rec.afterTwoFramesMs=round(P.now()-at);rec.nextView=mode();}}));
+  },{capture:true,passive:true});
+  if(typeof native.PO==='function'){
+    try{const observer=new native.PO(list=>{
+      if(!active)return;
+      for(const e of list.getEntries())if(e.startTime>=started)bounded(longTasks,{atMs:round(e.startTime-started),durationMs:round(e.duration)},250);
+    });observer.observe({type:'longtask',buffered:true});}catch(_){}
+    try{const observer=new native.PO(list=>{
+      if(!active)return;
+      for(const e of list.getEntries())if(e.startTime>=started&&['click','pointerdown','pointerup','mousedown','mouseup','keydown'].includes(e.name)){
+        bounded(events,{atMs:round(e.startTime-started),type:e.name,durationMs:round(e.duration),inputDelayMs:round(e.processingStart-e.startTime),handlerMs:round(e.processingEnd-e.processingStart),presentationMs:round(Math.max(0,e.startTime+e.duration-e.processingEnd)),interactionId:e.interactionId||0},250);
+      }
+    });observer.observe({type:'event',buffered:true,durationThreshold:16});}catch(_){}
+  }
+  // Report only timing and counts for same-origin chart windows. No page contents.
+  window.open=function zxDiagOpen(...args){
+    const at=P.now();
+    const child=Reflect.apply(native.open,this,args);
+    if(!active||!child)return child;
+    const run=started;
+    const record={atMs:round(at-started),opened:round(P.now()-at),view:mode()};
+    bounded(popups,record,30);
+    function inspect(){
+      if(!active||started!==run)return;
+      try{
+        if(child.closed){record.closedMs=round(P.now()-at);return;}
+        if(child.location.origin!==location.origin&&child.location.href!=='about:blank')return;
+        const doc=child.document;
+        if(doc.readyState==='complete'&&doc.body?.children.length){
+          record.completeMs=round(P.now()-at);
+          record.canvasCount=doc.querySelectorAll('canvas').length;
+          record.resources=child.performance.getEntriesByType('resource').slice(0,40).map(e=>{
+            const u=new URL(e.name);
+            if(u.origin!==location.origin&&!/^(cdn\.jsdelivr\.net|cdnjs\.cloudflare\.com|unpkg\.com|www\.gstatic\.com)$/.test(u.hostname))return null;
+            return {file:u.pathname.split('/').pop().slice(0,100),durationMs:round(e.duration),transferBytes:e.transferSize||0};
+          }).filter(Boolean);
+          return;
+        }
+        if(P.now()-at<30000)native.timeout.call(window,inspect,150);
+      }catch(_){}
+    }
+    native.timeout.call(window,inspect,0);
+    return child;
+  };
+  function trackFrames(time){
+    if(!active)return;
+    if(lastFrame&&time-lastFrame>=40)bounded(frameGaps,{atMs:round(time-started),gapMs:round(time-lastFrame)},300);
+    lastFrame=time;rafId=native.raf.call(window,trackFrames);
+  }
+  function start(){
+    prepareActions();stats.clear();slow.length=events.length=longTasks.length=frameGaps.length=clicks.length=popups.length=0;
+    started=P.now();ended=0;lastFrame=0;active=true;
+    monitor.textContent='Grabando. Abre Gantt y reproduce el retraso.';
+    startButton.disabled=true;stopButton.disabled=false;
+    rafId=native.raf.call(window,trackFrames);
+  }
+  function finish(){
+    if(!active)return;
+    ended=P.now();active=false;if(rafId)native.caf.call(window,rafId);
+    const summary=[...stats.values()].map(v=>({...v,totalMs:round(v.totalMs),maxMs:round(v.maxMs)})).sort((a,b)=>b.totalMs-a.totalMs);
+    const report={version:'R4',durationMs:round(ended-started),notes:'Tiempos de ejecución locales. Totales de callbacks pueden solaparse con acciones anidadas. No se incluyen nombres, datos, credenciales ni contenido de proyectos.',counts:{longTasks:longTasks.length,clicks:clicks.length,events:events.length,frameGaps:frameGaps.length},summary,slowCallbacks:slow,longTasks,events,frameGaps,clicks,popups};
+    const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));
+    const a=document.createElement('a');a.href=url;a.download='zacky-perfil-r4.json';a.click();native.timeout.call(window,()=>URL.revokeObjectURL(url),2000);
+    monitor.textContent='Medición guardada: '+clicks.length+' acciones, '+longTasks.length+' bloqueos largos.';
+    startButton.disabled=false;stopButton.disabled=true;
+  }
+  function mount(){
+    if(host)return;
+    host=document.createElement('div');host.style.cssText='all:initial;position:fixed;left:12px;bottom:12px;z-index:2147483647;display:block;';
+    const shadow=host.attachShadow({mode:'closed'});
+    const style=document.createElement('style');style.textContent=':host{font-family:system-ui,sans-serif} .box{font:13px system-ui;background:#112235;color:#fff;border:1px solid #6b90b3;border-radius:10px;padding:12px;width:272px;box-shadow:0 6px 20px #0005} strong{font-size:14px} p{margin:8px 0;line-height:1.35} button{font:600 12px system-ui;background:#d6e8fa;color:#12243a;border:0;border-radius:6px;padding:8px 10px;cursor:pointer;margin-right:5px} button:disabled{opacity:.45;cursor:default}';
+    const box=document.createElement('section');box.className='box';
+    const title=document.createElement('strong');title.textContent='Diagnóstico ZACKY';
+    monitor=document.createElement('p');monitor.textContent='Inicia la medición, reproduce las pausas y descarga el informe.';
+    startButton=document.createElement('button');startButton.type='button';startButton.textContent='Iniciar';
+    stopButton=document.createElement('button');stopButton.type='button';stopButton.textContent='Finalizar y descargar';stopButton.disabled=true;
+    startButton.addEventListener('click',start);stopButton.addEventListener('click',finish);
+    box.append(title,monitor,startButton,stopButton);shadow.append(style,box);document.documentElement.appendChild(host);
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
+})();
+</script>
 <script src="zacky-appearance-v2.js?v=appearance-v4-20261227"></script>
 <script src="zacky-executive-visuals-v4.js?v=20261228-v13-r2"></script>
 <script>
@@ -2337,7 +2554,7 @@
 
 
     <script src="slack-notifier.js"></script>
-    <script src="evm-dashboard-fix.js?v=20261228-r3"></script>
+    <script src="evm-dashboard-fix.js?v=20261228-r4-restored"></script>
     <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
   <script src="security-hardening.js?v=357A"></script>
     <script src="financial-sync.js"></script>
@@ -2384,7 +2601,7 @@
 /* Short viewports retain the existing scrollable header as an accessibility fallback. */
 </style>
 <script src="omega-bridge-rc11.js?v=rc-omega-52"></script>
-<script src="script.js?v=appearance-v13-perf-response-r3-20261228"></script>
+<script src="script.js?v=appearance-v13-r4-restored-20261228"></script>
    <script src="guardado-versionado.js"></script>
     <script src="colaboracion-tiempo-real.js?v=357C"></script>
     <script src="traducciones-completas.js"></script>
@@ -2421,21 +2638,21 @@
     <script src="executive-views.js?v=rc-pmo-08"></script>
     <script src="cabildo-advanced-module.js?v=appearance-v2-20261227c"></script>
     <script src="executive-dashboard.js"></script>
-    <script src="data-science-evm.js?v=20261228-r3"></script>
+    <script src="data-science-evm.js?v=20261228-r4-restored"></script>
     <script src="executive-suite.js?v=359K6-QN-ESEN-R2-gantt-r2"></script>
    
 
 
 
     <!-- 328: evm.js contiene un documento HTML, no un modulo JS. Se conserva el archivo original. -->
-  <script src="automations.js?v=20261228-r3"></script>
+  <script src="automations.js?v=20261228-r4-restored"></script>
     <script src="reportes-ejecutivos.js"></script>
   <script src="health-predictive.js"></script>
      
     <script src="hermes-x-completo.js?v=appearance-v2-20261227c"></script>
  
     <script src="ia-avanzada.js?v=appearance-v2-20261227c"></script>
-    <script src="evm-costos-fix.js?v=20261228-r3"></script>
+    <script src="evm-costos-fix.js?v=20261228-r4-restored"></script>
     <script src="infinity-evm-panel.js?v=359K6-QN-ESEN-R2" defer></script>
     <script src="reporte-gantt.js"></script>
 
@@ -19746,10 +19963,6 @@ function traducirBotonGantt() {
     const botones = document.querySelectorAll('button, a, [onclick], [role="button"]');
     
     botones.forEach(btn => {
-        const title=btn.getAttribute('title')||'';
-        // Do not write attributes for unrelated buttons or traverse the native diagram's rows.
-        if(btn.closest('#premiumExecutiveGantt.zx-gantt-native-v13'))return;
-        if(!/gantt/i.test(btn.textContent||'')&&!/gantt/i.test(title))return;
         const walker = document.createTreeWalker(btn, NodeFilter.SHOW_TEXT, null, false);
         let node;
         while (node = walker.nextNode()) {
@@ -19780,15 +19993,15 @@ function traducirBotonGantt() {
         }
         
         // También traducir atributos title
-        const titleOriginal = btn.getAttribute('title');
-        if (titleOriginal) {
-            let nuevo = titleOriginal;
+        const title = btn.getAttribute('title');
+        if (title) {
+            let nuevo = title;
             if (lang === 'en') {
                 nuevo = nuevo.replace(/Gantt Ejecutivo/g, 'Executive Gantt');
             } else {
                 nuevo = nuevo.replace(/Executive Gantt/g, 'Gantt Ejecutivo');
             }
-            if (nuevo !== titleOriginal) {
+            if (nuevo !== title) {
                 btn.setAttribute('title', nuevo);
                 cambios++;
             }
@@ -31351,15 +31564,9 @@ console.log('📌 MutationObserver como respaldo');
     });
 
     let timeoutObserver;
-    const affectsTasks=records=>records.some(r=>{
-        if(r.target.closest?.('.task-card,#completedList,#boardView'))return true;
-        return [...r.addedNodes,...r.removedNodes].some(n=>n.nodeType===1&&(n.matches?.('.task-card,#completedList,#boardView')||n.querySelector?.('.task-card,#completedList,#boardView')));
-    });
-    const observer = new MutationObserver(records => {
-        if(!affectsTasks(records))return;
+    const observer = new MutationObserver(() => {
         if (timeoutObserver) clearTimeout(timeoutObserver);
         timeoutObserver = setTimeout(() => {
-            timeoutObserver=null;
             detectarTareaCompletada(); detectarAltaPrioridad(); detectarCEO(); detectarRiesgo();
         }, 500);
     });
@@ -35018,10 +35225,7 @@ console.log('📌 MutationObserver como respaldo');
     body.prepend(header);
     body.scrollLeft=x;body.scrollTop=y;
     active={root,body,content,layer,header,key:null};
-    if(typeof window.zxHideRichGanttTooltip==='function'){
-      window.zxHideRichGanttTooltip();
-      active.tooltipCleanup=window.zxHideRichGanttTooltip;
-    }else bindTooltip(active);
+    bindTooltip(active);
     if(typeof ResizeObserver==='function'){
       active.resize=new ResizeObserver(schedule);
       active.resize.observe(body);active.resize.observe(content);
@@ -36066,11 +36270,6 @@ html body .container > aside > #zacky-project-toggle-rc19:focus-visible{outline:
 <link rel="stylesheet" href="zacky-appearance-v2.css?v=appearance-v2-20261227c">
 <link rel="stylesheet" href="zacky-executive-v3.css?v=20261227">
 <link rel="stylesheet" href="zacky-executive-v4.css?v=20261228-v13-list-r2">
-<style id="zx-evm-response-r3">
-html[data-zacky-theme] body :is(#costConfigOverlay,#evmPreviewOverlay,#dashboard-evm-premium) {
-  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
-}
-</style>
 </body>
 </html>
  
