@@ -807,3 +807,361 @@ html[data-zacky-theme="light"] body :is(#createTaskModal,#taskDetailsModal) :is(
   html[data-zacky-theme] body .vip-blue-overlay::before {display:none!important}
   html[data-zacky-theme] body .vip-blue-overlay :is(.vip-blue-shell,.vip-blue-bar) {transition:none!important}
 }
+
+
+/* R9.3 — light theme only. EVM costs + AI Analytics (including its own child panels).
+   Keep calculations, markup structure, print styles and dark theme independent. */
+@media screen {
+  html[data-zacky-theme="light"] body :is(.vip-blue-overlay,#ds-ia-overlay,#ds-comparison-panel,#ds-history-panel) {
+    --zx-exec-accent:#215a96;
+    --zx-exec-accent-soft:#eaf1f9;
+    --zx-exec-surface:#fff;
+    --zx-exec-wash:#f5f8fc;
+    --zx-exec-red:#9e2939;
+    --zx-exec-green:#136546;
+    --zx-exec-amber:#795300;
+    --zx-exec-orange:#93460d;
+    --zx-exec-teal:#0b6370;
+    --zx-exec-violet:#61439c;
+    background:var(--zx-bg,#edf2f7)!important;
+    color:var(--zx-text,#1c2b40)!important;
+    color-scheme:light;
+    scrollbar-color:var(--zx-border,#c9d5e1) var(--zx-bg,#edf2f7);
+    animation:none!important;
+    box-shadow:none!important;
+  }
+  html[data-zacky-theme="light"] body :is(#ds-ia-overlay,#ds-comparison-panel,#ds-history-panel) {
+    --zx-exec-accent:var(--zx-exec-violet);
+    --zx-exec-accent-soft:#f0edf8;
+  }
+  /* Explicit panel surfaces, not generic DOM mutations. */
+  html[data-zacky-theme="light"] body :is(.vip-blue-overlay,#ds-ia-overlay) :is(.vip-blue-shell,.ds-shell) {
+    background:var(--zx-exec-wash)!important;color:var(--zx-text)!important;
+    border-color:var(--zx-border)!important;box-shadow:none!important;backdrop-filter:none!important;
+  }
+  html[data-zacky-theme="light"] body :is(#ds-comparison-panel,#ds-history-panel) {
+    background:var(--zx-exec-surface)!important;border-color:var(--zx-border)!important;
+    box-shadow:0 6px 24px #17283d18!important;
+  }
+  html[data-zacky-theme="light"] body :is(.vip-blue-overlay,#ds-ia-overlay,#ds-comparison-panel,#ds-history-panel) :is(.vip-blue-header,.ds-header,.ds-comparison-header,.ds-history-header,.ds-history-search) {
+    background:var(--zx-exec-surface)!important;border-color:var(--zx-border)!important;
+    color:var(--zx-text)!important;box-shadow:none!important;
+  }
+  html[data-zacky-theme="light"] body #ds-ia-overlay .ds-header-bottom {border-color:var(--zx-border)!important;}
+  html[data-zacky-theme="light"] body :is(.vip-blue-overlay,#ds-ia-overlay,#ds-comparison-panel,#ds-history-panel) :is(h1,h2,h3,h4,p,div,span,strong,b,em,td,th,small,button,input,label,a,li) {
+    text-shadow:none!important;-webkit-text-fill-color:currentColor!important;
+  }
+  html[data-zacky-theme="light"] body :is(.vip-blue-overlay,#ds-ia-overlay) :is(.vip-blue-title,.ds-title) {
+    background:none!important;color:var(--zx-text)!important;-webkit-text-fill-color:var(--zx-text)!important;
+    text-shadow:none!important;
+  }
+  html[data-zacky-theme="light"] body :is(.vip-blue-overlay,#ds-ia-overlay) :is(.vip-blue-logo,.ds-logo) {
+    background:var(--zx-exec-accent-soft)!important;color:var(--zx-exec-accent)!important;
+    border:1px solid var(--zx-border)!important;box-shadow:none!important;filter:none!important;
+  }
+  html[data-zacky-theme="light"] body :is(.vip-blue-overlay,#ds-ia-overlay,#ds-comparison-panel,#ds-history-panel) :is(
+    .vip-blue-subtitle,.vip-blue-kpi-label,.vip-blue-kpi-sub,.vip-blue-status-label,.vip-blue-status-desc,
+    .vip-blue-forecast-label,.vip-blue-forecast-sub,.vip-blue-bar-label,.vip-blue-footer,
+    .ds-subtitle,.ds-kpi-label,.ds-kpi-sub,.ds-rec-detail,.ds-cluster-item span,.ds-image-preview-size,
+    .ds-comparison-metric-label,.ds-comparison-empty,.ds-history-item-meta,.ds-history-item-answer,
+    .ds-history-empty,.ds-history-loading,.ds-footer
+  ) {color:var(--zx-muted)!important;text-shadow:none!important;}
+  html[data-zacky-theme="light"] body :is(.vip-blue-overlay,#ds-ia-overlay,#ds-comparison-panel,#ds-history-panel) :is(
+    .vip-blue-kpi-value,.vip-blue-card-title,.vip-blue-analysis-text,.vip-blue-rec-item,.vip-blue-detail-item,
+    .ds-kpi-value,.ds-card-title,.ds-rec-title,.ds-rec-text,.ds-image-preview-info,
+    .ds-comparison-title,.ds-comparison-card-name,.ds-comparison-metric-value,.ds-history-title,.ds-history-item-question
+  ) {color:var(--zx-text)!important;}
+  /* White cards and quiet semantic accent lines. */
+  html[data-zacky-theme="light"] body :is(.vip-blue-overlay,#ds-ia-overlay,#ds-comparison-panel,#ds-history-panel) :is(
+    .vip-blue-status-card,.vip-blue-kpi,.vip-blue-card,.vip-blue-forecast,.ds-card,.ds-kpi,.ds-comparison-card
+  ) {
+    background:var(--zx-exec-surface)!important;border:1px solid var(--zx-border)!important;
+    box-shadow:0 1px 3px #17283d0a!important;transform:none!important;transition:none!important;
+  }
+  html[data-zacky-theme="light"] body :is(.vip-blue-overlay,#ds-ia-overlay,#ds-comparison-panel) :is(.vip-blue-status-card,.vip-blue-kpi,.vip-blue-forecast,.ds-kpi,.ds-comparison-card) {
+    border-top:3px solid color-mix(in srgb,var(--c,var(--zx-exec-accent)) 70%,#1c2b40)!important;
+  }
+  html[data-zacky-theme="light"] body :is(.vip-blue-overlay,#ds-ia-overlay,#ds-comparison-panel) :is(
+    .vip-blue-shell,.vip-blue-kpi,.vip-blue-card,.ds-kpi,.ds-card,.ds-comparison-card
+  )::before,
+  html[data-zacky-theme="light"] body .vip-blue-overlay :is(.vip-blue-header,.vip-blue-status-card,.vip-blue-kpi,.vip-blue-bar)::after {display:none!important;}
+  html[data-zacky-theme="light"] body :is(.vip-blue-overlay,#ds-ia-overlay) :is(.vip-blue-card-title,.ds-card-title)::before {
+    background:var(--zx-exec-accent)!important;box-shadow:none!important;
+  }
+  html[data-zacky-theme="light"] body .vip-blue-overlay .vip-blue-kpi-label::before {
+    background:color-mix(in srgb,var(--c) 72%,#1c2b40)!important;box-shadow:none!important;
+  }
+  html[data-zacky-theme="light"] body .vip-blue-overlay :is(.vip-blue-status-value,.vip-blue-forecast-value,.vip-blue-bar-value) {
+    color:color-mix(in srgb,var(--c) 40%,#142b43)!important;text-shadow:none!important;
+  }
+  html[data-zacky-theme="light"] body .vip-blue-overlay .vip-blue-status-icon {filter:none!important;}
+  html[data-zacky-theme="light"] body .vip-blue-overlay .vip-blue-analysis {
+    background:var(--zx-exec-accent-soft)!important;border-left-color:var(--zx-exec-accent)!important;box-shadow:none!important;
+  }
+  html[data-zacky-theme="light"] body .vip-blue-overlay :is(.vip-blue-detail-item,.vip-blue-rec-icon) {
+    background:var(--zx-exec-wash)!important;box-shadow:none!important;transition:none!important;transform:none!important;
+  }
+  html[data-zacky-theme="light"] body .vip-blue-overlay :is(.vip-blue-detail-item strong,.vip-blue-rec-icon) {color:var(--zx-exec-accent)!important;}
+  html[data-zacky-theme="light"] body .vip-blue-overlay .vip-blue-rec-icon {border-color:var(--zx-border)!important;}
+  html[data-zacky-theme="light"] body .vip-blue-overlay .vip-blue-bar {
+    background:linear-gradient(180deg,var(--c1),var(--c2))!important;
+    box-shadow:none!important;border:1px solid color-mix(in srgb,var(--c2) 65%,#fff)!important;
+    transition:none!important;transform:none!important;
+  }
+  html[data-zacky-theme="light"] body .vip-blue-overlay .vip-blue-table th {color:var(--zx-muted)!important;border-color:var(--zx-border)!important;background:var(--zx-exec-surface)!important;}
+  html[data-zacky-theme="light"] body .vip-blue-overlay .vip-blue-table td {
+    background:var(--zx-exec-wash)!important;color:var(--zx-text)!important;border-top-color:var(--zx-border)!important;
+    border-bottom-color:var(--zx-border)!important;transition:none!important;transform:none!important;
+  }
+  html[data-zacky-theme="light"] body .vip-blue-overlay .vip-blue-table tr:hover td {background:var(--zx-hover)!important;}
+  html[data-zacky-theme="light"] body .vip-blue-overlay .vip-blue-table tr td:first-child {
+    border-left-color:color-mix(in srgb,var(--rowc,#60a5fa) 65%,#1c2b40)!important;
+  }
+  html[data-zacky-theme="light"] body .vip-blue-overlay .vip-blue-table [style*="background:rgba(147,197,253,0.12)"] {
+    background:#dce5ef!important;box-shadow:none!important;
+  }
+  html[data-zacky-theme="light"] body .vip-blue-overlay .vip-blue-table [style*="background:rgba(147,197,253,0.12)"] > div {
+    background:color-mix(in srgb,var(--rowc,#60a5fa) 70%,#1c2b40)!important;box-shadow:none!important;transition:none!important;
+  }
+  html[data-zacky-theme="light"] body .vip-blue-overlay :is(.vip-blue-card,.vip-blue-detail-grid) [style*="background:linear-gradient(135deg,rgba(30,58,138,0.5),rgba(15,25,60,0.8))"] {
+    background:var(--zx-exec-wash)!important;border-color:var(--zx-border)!important;
+  }
+  /* Donut legend matches the canvas light palette. */
+  html[data-zacky-theme="light"] body .vip-blue-overlay .vip-blue-card span[style*="background:linear-gradient(135deg,#60a5fa,#1e40af)"] {
+    background:#3977bd!important;box-shadow:none!important;
+  }
+  html[data-zacky-theme="light"] body .vip-blue-overlay .vip-blue-card span[style*="background:linear-gradient(135deg,#93c5fd,#1e3a8a)"] {
+    background:#d6e0eb!important;box-shadow:none!important;border:1px solid #aebed0;
+  }
+  html[data-zacky-theme="light"] body :is(.vip-blue-overlay,#ds-ia-overlay) :is(.vip-blue-footer,.ds-footer) {border-color:var(--zx-border)!important;}
+  /* Analytics story, scenarios, clusters, predictions, and recommendations. */
+  html[data-zacky-theme="light"] body :is(#ds-ia-overlay,#ds-comparison-panel) :is(.ds-story,.ds-comparison-analysis) {
+    background:var(--zx-exec-accent-soft)!important;color:var(--zx-text)!important;
+    border-left-color:var(--zx-exec-accent)!important;box-shadow:none!important;
+  }
+  html[data-zacky-theme="light"] body :is(#ds-ia-overlay,#ds-comparison-panel) :is(.ds-story,.ds-comparison-analysis) strong {color:var(--zx-text)!important;}
+  html[data-zacky-theme="light"] body :is(#ds-ia-overlay,#ds-comparison-panel) :is(.ds-story,.ds-comparison-analysis) em {color:var(--zx-exec-teal)!important;}
+  html[data-zacky-theme="light"] body #ds-ia-overlay :is(.ds-cluster-item,.ds-heat-cell) {
+    background:color-mix(in srgb,var(--c,var(--bd,#a78bfa)) 10%,#fff)!important;
+    color:var(--zx-text)!important;border-color:var(--zx-border)!important;box-shadow:none!important;
+  }
+  html[data-zacky-theme="light"] body #ds-ia-overlay .ds-bar {background:#dce5ef!important;}
+  html[data-zacky-theme="light"] body #ds-ia-overlay .ds-bar-fill {
+    background:color-mix(in srgb,var(--c,#a78bfa) 70%,#1c2b40)!important;box-shadow:none!important;transition:none!important;
+  }
+  html[data-zacky-theme="light"] body #ds-ia-overlay .ds-anomaly {
+    background:#fff1f1!important;color:var(--zx-exec-red)!important;border-left-color:var(--zx-exec-red)!important;
+  }
+  html[data-zacky-theme="light"] body #ds-ia-overlay .ds-anomaly strong {color:var(--zx-exec-red)!important;}
+  html[data-zacky-theme="light"] body :is(#ds-ia-overlay,#ds-history-panel) :is(.ds-rec,.ds-history-item) {
+    background:var(--zx-exec-wash)!important;color:var(--zx-text)!important;
+    box-shadow:none!important;transform:none!important;transition:none!important;
+  }
+  html[data-zacky-theme="light"] body #ds-ia-overlay .ds-rec-badge,
+  html[data-zacky-theme="light"] body #ds-comparison-panel .ds-comparison-card-rank {
+    background:color-mix(in srgb,var(--c,#a78bfa) 18%,#fff)!important;
+    color:var(--zx-text)!important;box-shadow:none!important;
+  }
+  /* Assistant, history and comparison controls remain functional and independently themed. */
+  html[data-zacky-theme="light"] body :is(#ds-ia-overlay,#ds-comparison-panel,#ds-history-panel) :is(
+    .ds-role-selector,.ds-comparison-selector,.ds-comparison-metric,.ds-chat-log,.ds-image-preview,.ds-comparison-table
+  ) {background:var(--zx-exec-wash)!important;color:var(--zx-text)!important;border-color:var(--zx-border)!important;box-shadow:none!important;}
+  html[data-zacky-theme="light"] body :is(#ds-ia-overlay,#ds-comparison-panel,#ds-history-panel) :is(.ds-chat-input,.ds-history-input) {
+    background:var(--zx-exec-surface)!important;color:var(--zx-text)!important;border:1px solid var(--zx-border)!important;box-shadow:none!important;
+  }
+  html[data-zacky-theme="light"] body :is(#ds-ia-overlay,#ds-history-panel) :is(.ds-chat-input,.ds-history-input)::placeholder {color:var(--zx-muted)!important;opacity:1;}
+  html[data-zacky-theme="light"] body #ds-ia-overlay .ds-chat-msg.bot .ds-chat-bubble {
+    background:var(--zx-exec-surface)!important;color:var(--zx-text)!important;border-color:var(--zx-border)!important;
+  }
+  html[data-zacky-theme="light"] body #ds-ia-overlay .ds-chat-msg.user .ds-chat-bubble {
+    background:var(--zx-exec-accent-soft)!important;color:var(--zx-text)!important;border:1px solid var(--zx-border)!important;
+  }
+  html[data-zacky-theme="light"] body :is(#ds-ia-overlay,#ds-history-panel) :is(.ds-role-badge,.ds-history-item-rol) {
+    background:var(--zx-exec-accent-soft)!important;color:var(--zx-exec-accent)!important;
+  }
+  html[data-zacky-theme="light"] body #ds-comparison-panel .ds-comparison-table :is(th,td) {
+    background:var(--zx-exec-surface)!important;color:var(--zx-text)!important;border-color:var(--zx-border)!important;
+  }
+  html[data-zacky-theme="light"] body #ds-comparison-panel .ds-comparison-table th {color:var(--zx-muted)!important;}
+  html[data-zacky-theme="light"] body :is(.vip-blue-overlay,#ds-ia-overlay,#ds-comparison-panel,#ds-history-panel) :is(
+    .vip-blue-btn,.ds-btn,.ds-btn-ia,.ds-role-btn,.ds-comparison-chip,.ds-chat-chip,.ds-chat-send,.ds-btn-mic,
+    .ds-btn-attach,.ds-image-preview-remove,.ds-history-item-delete
+  ) {
+    background:var(--zx-exec-surface)!important;color:var(--zx-text)!important;
+    border:1px solid var(--zx-border)!important;box-shadow:none!important;text-shadow:none!important;transform:none!important;transition:none!important;
+  }
+  html[data-zacky-theme="light"] body :is(.vip-blue-overlay,#ds-ia-overlay,#ds-comparison-panel,#ds-history-panel) :is(
+    .vip-blue-btn,.ds-btn,.ds-btn-ia,.ds-role-btn,.ds-comparison-chip,.ds-chat-chip,.ds-btn-mic,.ds-btn-attach,.ds-image-preview-remove,.ds-history-item-delete
+  ):not(:disabled):hover {background:var(--zx-hover)!important;}
+  html[data-zacky-theme="light"] body :is(.vip-blue-overlay,#ds-ia-overlay) :is(.ds-btn-ia,.ds-chat-send),
+  html[data-zacky-theme="light"] body #ds-ia-overlay .ds-role-btn.ds-role-active,
+  html[data-zacky-theme="light"] body #ds-comparison-panel .ds-comparison-chip.ds-comparison-selected {
+    background:var(--zx-exec-accent)!important;color:white!important;border-color:var(--zx-exec-accent)!important;
+  }
+  html[data-zacky-theme="light"] body :is(.vip-blue-overlay,#ds-ia-overlay) .ds-btn-ia:not(:disabled):hover,
+  html[data-zacky-theme="light"] body #ds-ia-overlay .ds-role-btn.ds-role-active:hover,
+  html[data-zacky-theme="light"] body #ds-comparison-panel .ds-comparison-chip.ds-comparison-selected:hover {
+    background:var(--zx-exec-accent)!important;color:white!important;border-color:var(--zx-exec-accent)!important;
+  }
+  html[data-zacky-theme="light"] body :is(.vip-blue-overlay,#ds-ia-overlay,#ds-comparison-panel,#ds-history-panel) :is(
+    .vip-blue-btn-danger,.ds-btn-danger,.ds-image-preview-remove,.ds-history-item-delete
+  ) {color:var(--zx-exec-red)!important;border-color:#e1b5b9!important;}
+  html[data-zacky-theme="light"] body #ds-ia-overlay .ds-btn-mic.ds-recording {background:var(--zx-exec-red)!important;border-color:var(--zx-exec-red)!important;color:#fff!important;}
+  html[data-zacky-theme="light"] body #ds-ia-overlay .ds-btn-mic.ds-recording:hover {background:#7d2031!important;}
+  html[data-zacky-theme="light"] body :is(.vip-blue-overlay,#ds-ia-overlay,#ds-comparison-panel,#ds-history-panel) :is(button,input,select,[tabindex]):focus-visible {
+    outline:2px solid var(--zx-exec-accent)!important;outline-offset:2px!important;
+  }
+  /* Contrast-safe inline template text: exact color declaration, not background or border. */
+  html[data-zacky-theme="light"] body :is(.vip-blue-overlay,#ds-ia-overlay,#ds-comparison-panel,#ds-history-panel) :is(
+    [style^="color:#fff;" i],
+    [style*=";color:#fff;" i],
+    [style$=";color:#fff" i],
+    [style="color:#fff" i],
+    [style^="color:#ffffff;" i],
+    [style*=";color:#ffffff;" i],
+    [style$=";color:#ffffff" i],
+    [style="color:#ffffff" i],
+    [style^="color:white;" i],
+    [style*=";color:white;" i],
+    [style$=";color:white" i],
+    [style="color:white" i],
+    [style^="color:#e9d5ff;" i],
+    [style*=";color:#e9d5ff;" i],
+    [style$=";color:#e9d5ff" i],
+    [style="color:#e9d5ff" i],
+    [style^="color:#ddd6fe;" i],
+    [style*=";color:#ddd6fe;" i],
+    [style$=";color:#ddd6fe" i],
+    [style="color:#ddd6fe" i],
+    [style^="color:#dbeafe;" i],
+    [style*=";color:#dbeafe;" i],
+    [style$=";color:#dbeafe" i],
+    [style="color:#dbeafe" i],
+    [style^="color:#cbd5e1;" i],
+    [style*=";color:#cbd5e1;" i],
+    [style$=";color:#cbd5e1" i],
+    [style="color:#cbd5e1" i]
+  ) {color:var(--zx-text)!important;-webkit-text-fill-color:currentColor!important;}
+  html[data-zacky-theme="light"] body :is(.vip-blue-overlay,#ds-ia-overlay,#ds-comparison-panel,#ds-history-panel) :is(
+    [style^="color:#a78bfa;" i],
+    [style*=";color:#a78bfa;" i],
+    [style$=";color:#a78bfa" i],
+    [style="color:#a78bfa" i],
+    [style^="color:#8b7cb8;" i],
+    [style*=";color:#8b7cb8;" i],
+    [style$=";color:#8b7cb8" i],
+    [style="color:#8b7cb8" i],
+    [style^="color:#7ea7d6;" i],
+    [style*=";color:#7ea7d6;" i],
+    [style$=";color:#7ea7d6" i],
+    [style="color:#7ea7d6" i],
+    [style^="color:#b8a4e8;" i],
+    [style*=";color:#b8a4e8;" i],
+    [style$=";color:#b8a4e8" i],
+    [style="color:#b8a4e8" i],
+    [style^="color:#5b7bab;" i],
+    [style*=";color:#5b7bab;" i],
+    [style$=";color:#5b7bab" i],
+    [style="color:#5b7bab" i],
+    [style^="color:#6b4fa8;" i],
+    [style*=";color:#6b4fa8;" i],
+    [style$=";color:#6b4fa8" i],
+    [style="color:#6b4fa8" i]
+  ) {color:var(--zx-muted)!important;-webkit-text-fill-color:currentColor!important;}
+  html[data-zacky-theme="light"] body :is(.vip-blue-overlay,#ds-ia-overlay,#ds-comparison-panel,#ds-history-panel) :is(
+    [style^="color:#93c5fd;" i],
+    [style*=";color:#93c5fd;" i],
+    [style$=";color:#93c5fd" i],
+    [style="color:#93c5fd" i],
+    [style^="color:#60a5fa;" i],
+    [style*=";color:#60a5fa;" i],
+    [style$=";color:#60a5fa" i],
+    [style="color:#60a5fa" i],
+    [style^="color:#bfdbfe;" i],
+    [style*=";color:#bfdbfe;" i],
+    [style$=";color:#bfdbfe" i],
+    [style="color:#bfdbfe" i]
+  ) {color:var(--zx-exec-accent)!important;-webkit-text-fill-color:currentColor!important;}
+  html[data-zacky-theme="light"] body :is(.vip-blue-overlay,#ds-ia-overlay,#ds-comparison-panel,#ds-history-panel) :is(
+    [style^="color:#22d3ee;" i],
+    [style*=";color:#22d3ee;" i],
+    [style$=";color:#22d3ee" i],
+    [style="color:#22d3ee" i],
+    [style^="color:#67e8f9;" i],
+    [style*=";color:#67e8f9;" i],
+    [style$=";color:#67e8f9" i],
+    [style="color:#67e8f9" i],
+    [style^="color:#2dd4bf;" i],
+    [style*=";color:#2dd4bf;" i],
+    [style$=";color:#2dd4bf" i],
+    [style="color:#2dd4bf" i]
+  ) {color:var(--zx-exec-teal)!important;-webkit-text-fill-color:currentColor!important;}
+  html[data-zacky-theme="light"] body :is(.vip-blue-overlay,#ds-ia-overlay,#ds-comparison-panel,#ds-history-panel) :is(
+    [style^="color:#22c55e;" i],
+    [style*=";color:#22c55e;" i],
+    [style$=";color:#22c55e" i],
+    [style="color:#22c55e" i],
+    [style^="color:#34d399;" i],
+    [style*=";color:#34d399;" i],
+    [style$=";color:#34d399" i],
+    [style="color:#34d399" i],
+    [style^="color:#86efac;" i],
+    [style*=";color:#86efac;" i],
+    [style$=";color:#86efac" i],
+    [style="color:#86efac" i],
+    [style^="color:#10b981;" i],
+    [style*=";color:#10b981;" i],
+    [style$=";color:#10b981" i],
+    [style="color:#10b981" i]
+  ) {color:var(--zx-exec-green)!important;-webkit-text-fill-color:currentColor!important;}
+  html[data-zacky-theme="light"] body :is(.vip-blue-overlay,#ds-ia-overlay,#ds-comparison-panel,#ds-history-panel) :is(
+    [style^="color:#ef4444;" i],
+    [style*=";color:#ef4444;" i],
+    [style$=";color:#ef4444" i],
+    [style="color:#ef4444" i],
+    [style^="color:#f87171;" i],
+    [style*=";color:#f87171;" i],
+    [style$=";color:#f87171" i],
+    [style="color:#f87171" i],
+    [style^="color:#fca5a5;" i],
+    [style*=";color:#fca5a5;" i],
+    [style$=";color:#fca5a5" i],
+    [style="color:#fca5a5" i],
+    [style^="color:#fecaca;" i],
+    [style*=";color:#fecaca;" i],
+    [style$=";color:#fecaca" i],
+    [style="color:#fecaca" i]
+  ) {color:var(--zx-exec-red)!important;-webkit-text-fill-color:currentColor!important;}
+  html[data-zacky-theme="light"] body :is(.vip-blue-overlay,#ds-ia-overlay,#ds-comparison-panel,#ds-history-panel) :is(
+    [style^="color:#facc15;" i],
+    [style*=";color:#facc15;" i],
+    [style$=";color:#facc15" i],
+    [style="color:#facc15" i],
+    [style^="color:#f59e0b;" i],
+    [style*=";color:#f59e0b;" i],
+    [style$=";color:#f59e0b" i],
+    [style="color:#f59e0b" i]
+  ) {color:var(--zx-exec-amber)!important;-webkit-text-fill-color:currentColor!important;}
+  html[data-zacky-theme="light"] body :is(.vip-blue-overlay,#ds-ia-overlay,#ds-comparison-panel,#ds-history-panel) :is(
+    [style^="color:#f97316;" i],
+    [style*=";color:#f97316;" i],
+    [style$=";color:#f97316" i],
+    [style="color:#f97316" i]
+  ) {color:var(--zx-exec-orange)!important;-webkit-text-fill-color:currentColor!important;}
+  html[data-zacky-theme="light"] body :is(.vip-blue-overlay,#ds-ia-overlay,#ds-comparison-panel,#ds-history-panel) :is(
+    [style^="color:#c4b5fd;" i],
+    [style*=";color:#c4b5fd;" i],
+    [style$=";color:#c4b5fd" i],
+    [style="color:#c4b5fd" i],
+    [style^="color:#7c3aed;" i],
+    [style*=";color:#7c3aed;" i],
+    [style$=";color:#7c3aed" i],
+    [style="color:#7c3aed" i]
+  ) {color:var(--zx-exec-violet)!important;-webkit-text-fill-color:currentColor!important;}
+  /* Microphone feedback is assigned through CSSOM, which serializes the semantic colors as RGB. */
+  html[data-zacky-theme="light"] body #ds-ia-overlay .ds-mic-status {color:var(--zx-exec-red)!important;}
+  html[data-zacky-theme="light"] body #ds-ia-overlay .ds-mic-status[style*="color: rgb(134, 239, 172)" i] {color:var(--zx-exec-green)!important;}
+  html[data-zacky-theme="light"] body #ds-ia-overlay .ds-mic-status[style*="color: rgb(221, 214, 254)" i] {color:var(--zx-exec-violet)!important;}
+  /* Preserve semantic violet for P50 and comparison scores. */
+  html[data-zacky-theme="light"] body :is(#ds-ia-overlay,#ds-comparison-panel) :is(strong,.ds-col-value,.ds-comparison-card [style*="font-size:36px"])[style*="color:#a78bfa" i] {color:var(--zx-exec-violet)!important;}
+}
