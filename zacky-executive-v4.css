@@ -97,8 +97,7 @@ html[data-zacky-theme] body #premiumExecutiveGantt :is(h1,h2,h3,h4,[style*="colo
 html[data-zacky-theme] body #premiumExecutiveGantt :is([style*="color: #95a5a6"],[style*="color: #94a3b8"],[style*="color: #cbd5e1"],[style*="color: #7f8c8d"]) {color:var(--zx-muted)!important;-webkit-text-fill-color:var(--zx-muted)!important;}
 html[data-zacky-theme] body #premiumExecutiveGantt .zx-gantt-date {border-color:var(--zx-grid)!important;color:var(--zx-text)!important;}
 html[data-zacky-theme] body #premiumExecutiveGantt .premium-task {background:var(--zx-panel)!important;border-color:var(--zx-border)!important;border-radius:5px!important;box-shadow:none!important;outline:none!important;}
-html[data-zacky-theme] body #premiumExecutiveGantt .premium-task.ruta-critica-v3,
-html[data-zacky-theme] body #premiumExecutiveGantt .premium-task:has(.critica-badge-permanente,.critica-automatica-total,.zx-gantt-critical:not([hidden])) {
+html[data-zacky-theme] body #premiumExecutiveGantt .premium-task.ruta-critica-v3 {
  background:var(--zx-status-bad)!important;border-left:3px solid var(--zx-red)!important;outline:none!important;
 }
 html[data-zacky-theme] body #premiumExecutiveGantt .zx-gantt-task-label {background:var(--zx-panel)!important;box-shadow:2px 0 0 var(--zx-border)!important;border-radius:0!important;}
@@ -522,7 +521,7 @@ html[data-zacky-theme] body #premiumExecutiveGantt .zx-gantt-workspace {min-widt
 html[data-zacky-theme] body #premiumExecutiveGantt #premiumTasksContainer {min-width:0!important;overflow:auto!important;padding:0!important;scroll-behavior:auto!important;}
 html[data-zacky-theme] body #premiumExecutiveGantt .zx-gantt-scroll-content {position:relative!important;width:max-content!important;min-width:100%!important;min-height:100%!important;isolation:isolate;}
 html[data-zacky-theme] body #premiumExecutiveGantt .premium-task {
- position:relative!important;display:flex;align-items:center!important;
+ position:relative!important;align-items:center!important;
  padding:14px 0!important;margin-bottom:12px!important;height:auto!important;min-height:72px!important;
  border-inline-width:0!important;overflow:visible!important;
  z-index:auto!important;isolation:auto!important;transform:none!important;filter:none!important;transition:none!important;
@@ -535,7 +534,6 @@ html[data-zacky-theme] body #premiumExecutiveGantt .zx-gantt-task-label {
  z-index:20001!important;transform:none!important;transition:none!important;
  background:var(--zx-panel)!important;border-left:3px solid transparent!important;box-shadow:1px 0 0 var(--zx-border)!important;
 }
-html[data-zacky-theme] body #premiumExecutiveGantt .premium-task:has(.zx-gantt-critical:not([hidden]),.critica-badge-permanente,.critica-automatica-total) .zx-gantt-task-label,
 html[data-zacky-theme] body #premiumExecutiveGantt .premium-task.ruta-critica-v3 .zx-gantt-task-label {border-left-color:var(--zx-red)!important;}
 /* Native sticky opaque shield also covers the gaps and empty space between task rows. */
 html[data-zacky-theme] body #premiumExecutiveGantt .zx-gantt-label-mask {
@@ -629,3 +627,35 @@ html[data-zacky-theme="light"] body #modal3DPremium .status-pending-3d,html[data
 html[data-zacky-theme="light"] body #modal3DPremium .status-overdue-3d,html[data-zacky-theme="light"] body #modal3DPremium .priority-badge-3d[style*="#ef4444"] {background:var(--zx-status-bad)!important;color:var(--zx-red)!important;box-shadow:none!important;}
 html[data-zacky-theme="light"] body .tooltip-3d {background:var(--zx-panel)!important;color:var(--zx-text)!important;border-color:var(--zx-border)!important;box-shadow:var(--zx-shadow)!important;}
 html[data-zacky-theme="light"] body #modal3DPremium :is(div,span,button,h2,td,th),html[data-zacky-theme="light"] body .tooltip-3d {font-family:"Zacky Executive Symbols",var(--zx-font)!important;font-variant-emoji:text;}
+
+/* V13 — Executive Gantt isolated render surface in both themes. */
+html[data-zacky-theme] body #premiumExecutiveGantt.zx-gantt-native-v13 #premiumTasksContainer {
+ overflow:auto!important;scroll-behavior:auto!important;overscroll-behavior:contain;
+}
+html[data-zacky-theme] body #premiumExecutiveGantt.zx-gantt-native-v13 .zx-gantt-timeline {
+ position:sticky!important;top:0!important;left:auto!important;z-index:30000!important;
+ display:flex!important;width:max-content!important;min-width:max(100%,calc(var(--zx-gantt-label-width) + var(--zx-gantt-days-width,9945px)))!important;
+ overflow:visible!important;margin:0!important;padding:28px 0 12px!important;border-radius:0!important;
+ background:var(--zx-panel)!important;border-bottom:1px solid var(--zx-border)!important;
+}
+html[data-zacky-theme] body #premiumExecutiveGantt.zx-gantt-native-v13 .zx-gantt-scroll-content {
+ isolation:auto!important;width:max-content!important;min-height:0!important;
+}
+html[data-zacky-theme] body #premiumExecutiveGantt.zx-gantt-native-v13 .premium-task {
+ margin:0 0 12px!important;min-width:0!important;width:100%!important;
+ box-sizing:border-box!important;border-inline-width:0!important;
+ background-image:none!important;border-radius:0!important;
+}
+html[data-zacky-theme] body #premiumExecutiveGantt.zx-gantt-native-v13 .premium-task.ruta-critica-v3 {
+ border-inline-width:0!important;background:var(--zx-status-bad)!important;
+}
+html[data-zacky-theme] body #premiumExecutiveGantt.zx-gantt-native-v13 :is(.premium-task,.premium-task:hover,.zx-gantt-scroll-content,.zx-gantt-timeline,.zx-gantt-task-label,.zx-gantt-timeline-label,.zx-gantt-lane,.zx-gantt-track,#dependencyLayer,.zx-dependency-edge) {
+ animation:none!important;transition:none!important;transform:none!important;filter:none!important;backdrop-filter:none!important;box-shadow:none!important;will-change:auto!important;
+}
+html[data-zacky-theme] body #premiumExecutiveGantt.zx-gantt-native-v13 :is(.zx-gantt-task-label,.zx-gantt-timeline-label) {
+ background:var(--zx-panel)!important;border-right:1px solid var(--zx-border)!important;
+}
+html[data-zacky-theme] body #premiumExecutiveGantt.zx-gantt-native-v13 .zx-gantt-bar {box-shadow:none!important;transition:none!important;}
+html[data-zacky-theme] body #premiumExecutiveGantt.zx-gantt-native-v13 .zx-gantt-date {border-left:0!important;}
+html[data-zacky-theme] body #premiumExecutiveGantt.zx-gantt-native-v13 #dependencyLayer {overflow:hidden!important;}
+html[data-zacky-theme] body #premiumExecutiveGantt.zx-gantt-native-v13 .zx-dependency-edge {display:block!important;overflow:hidden!important;}

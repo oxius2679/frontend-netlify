@@ -34877,125 +34877,141 @@ console.log('📌 MutationObserver como respaldo');
 </script>
 <script>
 
-// V10: SVG shares the scroll content with task bars. Geometry changes only on data/layout changes.
+// V13 — one native scrollport; compact dependency paths; no work per scroll frame.
 (function executiveGanttNative() {
-  let active = null;
-  let frame = 0;
-  const NativeGanttObserver = window.MutationObserver;
-  function refresh() {
-    frame = 0;
-    const state = active;
-    if (!state) return;
-    if (!state.root.isConnected || !state.body.isConnected) { unmount(); return; }
-    const {root, body, content, layer, header} = state;
-    const origin = layer.getBoundingClientRect();
-    if (!origin.width || !origin.height) return;
-    const scaleX = layer.offsetWidth ? origin.width / layer.offsetWidth : 1;
-    const scaleY = layer.offsetHeight ? origin.height / layer.offsetHeight : 1;
-    const scrollbar = Math.max(0, body.offsetWidth - body.clientWidth);
-    const scrollbarValue = scrollbar + 'px';
-    if (root.style.getPropertyValue('--zx-gantt-scrollbar') !== scrollbarValue)
-      root.style.setProperty('--zx-gantt-scrollbar', scrollbarValue);
-    const maskHeight = content.offsetHeight + 'px';
-    if (content.style.getPropertyValue('--zx-gantt-mask-height') !== maskHeight)
-      content.style.setProperty('--zx-gantt-mask-height', maskHeight);
-    const bars = new Map();
-    for (const row of content.querySelectorAll('.premium-task[data-task-id]')) {
-      const bar = row.querySelector('.zx-gantt-bar');
-      if (!bar || !bar.getClientRects().length) continue;
-      const r = bar.getBoundingClientRect();
-      if (r.width > 0 && r.height > 0) bars.set(String(row.dataset.taskId), r);
+  let active=null, frame=0;
+  const NativeGanttObserver=window.MutationObserver;
+  function refresh(){
+    frame=0;
+    const state=active;
+    if(!state)return;
+    const {root,body,content,layer}=state;
+    if(!root.isConnected||!body.isConnected){unmount();return;}
+    const origin=layer.getBoundingClientRect();
+    if(!origin.width||!origin.height)return;
+    const scaleX=origin.width/(layer.offsetWidth||origin.width);
+    const scaleY=origin.height/(layer.offsetHeight||origin.height);
+    const bars=new Map();
+    for(const row of content.querySelectorAll('.premium-task[data-task-id]')){
+      const bar=row.querySelector('.zx-gantt-bar');
+      if(!bar||!bar.getClientRects().length)continue;
+      const r=bar.getBoundingClientRect();
+      if(r.width>0&&r.height>0)bars.set(String(row.dataset.taskId),r);
     }
-    const tasks = Array.isArray(window.__premiumTasks) ? window.__premiumTasks : [];
-    const parts = [], signature = [];
-    for (const task of tasks) {
-      const to = bars.get(String(task.id));
-      if (!to) continue;
-      const deps = new Set((Array.isArray(task.dependencies) ? task.dependencies : []).map(String));
-      for (const dep of deps) {
-        const from = bars.get(dep);
-        if (!from || dep === String(task.id)) continue;
-        // The same scroll translation is present in both rectangles, so it cancels.
-        const sx = (from.right - origin.left) / scaleX - Math.min(45, from.width / scaleX / 2);
-        const sy = (from.top + from.height / 2 - origin.top) / scaleY;
-        const ex = (to.left - origin.left) / scaleX + Math.min(45, to.width / scaleX / 2);
-        const ey = (to.top + to.height / 2 - origin.top) / scaleY;
-        const [x1,y1,x2,y2] = [sx,sy,ex,ey].map(n => Math.round(n * 100) / 100);
-        if (![x1,y1,x2,y2].every(Number.isFinite)) continue;
-        signature.push(x1,y1,x2,y2);
-        const cx = (x1 + x2) / 2;
-        const d = 'M ' + x1 + ' ' + y1 + ' C ' + cx + ' ' + y1 + ', ' + cx + ' ' + y2 + ', ' + x2 + ' ' + y2;
-        parts.push('<path d="' + d + '" class="zx-dependency-outline"/><path d="' + d + '" class="zx-dependency-stroke"/><path d="' + d + '" class="zx-dependency-highlight"/>' +
-          '<circle cx="' + x1 + '" cy="' + y1 + '" r="6" class="zx-dependency-end"/><circle cx="' + x2 + '" cy="' + y2 + '" r="6" class="zx-dependency-end"/><circle cx="' + x2 + '" cy="' + y2 + '" r="2" class="zx-dependency-dot"/>');
+    const parts=[],signature=[];
+    const tasks=Array.isArray(window.__premiumTasks)?window.__premiumTasks:[];
+    for(const task of tasks){
+      const to=bars.get(String(task.id));
+      if(!to)continue;
+      for(const dep of new Set((Array.isArray(task.dependencies)?task.dependencies:[]).map(String))){
+        const from=bars.get(dep);
+        if(!from||dep===String(task.id))continue;
+        const x1=(from.right-origin.left)/scaleX-Math.min(45,from.width/scaleX/2);
+        const y1=(from.top+from.height/2-origin.top)/scaleY;
+        const x2=(to.left-origin.left)/scaleX+Math.min(45,to.width/scaleX/2);
+        const y2=(to.top+to.height/2-origin.top)/scaleY;
+        const coords=[x1,y1,x2,y2].map(n=>Math.round(n*100)/100);
+        if(!coords.every(Number.isFinite))continue;
+        signature.push(...coords);
+        const [a,b,x,y]=coords;
+        // Bound each SVG to its actual path, instead of allocating a calendar-sized SVG.
+        const left=Math.floor(Math.min(a,x))-8, top=Math.floor(Math.min(b,y))-8;
+        const width=Math.ceil(Math.max(a,x))-left+8, height=Math.ceil(Math.max(b,y))-top+8;
+        const cx=(a+x)/2, d='M '+a+' '+b+' C '+cx+' '+b+', '+cx+' '+y+', '+x+' '+y;
+        parts.push('<svg class="zx-dependency-edge" width="'+width+'" height="'+height+'" viewBox="'+left+' '+top+' '+width+' '+height+'" aria-hidden="true" focusable="false" style="position:absolute;left:'+left+'px;top:'+top+'px;pointer-events:none"><path d="'+d+'" class="zx-dependency-outline"/><path d="'+d+'" class="zx-dependency-stroke"/><path d="'+d+'" class="zx-dependency-highlight"/><circle cx="'+a+'" cy="'+b+'" r="6" class="zx-dependency-end"/><circle cx="'+x+'" cy="'+y+'" r="6" class="zx-dependency-end"/><circle cx="'+x+'" cy="'+y+'" r="2" class="zx-dependency-dot"/></svg>');
       }
     }
-    const key = signature.join(',');
-    if (state.key !== key || !layer.firstElementChild) {
-      state.key = key;
-      layer.innerHTML = '<svg width="100%" height="100%" aria-hidden="true" focusable="false" style="display:block;overflow:hidden;pointer-events:none">' + parts.join('') + '</svg>';
-    }
+    const key=signature.join(',');
+    if(state.key!==key){state.key=key;layer.innerHTML=parts.join('');}
+    // Shield is only as tall as the task content; no geometry writes during scrolling.
+    const maskHeight=content.offsetHeight+'px';
+    if(content.style.getPropertyValue('--zx-gantt-mask-height')!==maskHeight)
+      content.style.setProperty('--zx-gantt-mask-height',maskHeight);
   }
-  function schedule() {
-    if (!active) return;
-    if (!active.root.isConnected || !active.body.isConnected) { unmount(); return; }
-    if (!frame) frame = requestAnimationFrame(refresh);
+  function schedule(){
+    if(!active)return;
+    if(!active.root.isConnected||!active.body.isConnected){unmount();return;}
+    if(!frame)frame=requestAnimationFrame(refresh);
   }
-  function unmount() {
-    if (!active) return;
-    const state=active;
-    active=null;
-    if(frame) cancelAnimationFrame(frame);
-    frame=0;
-    state.resize?.disconnect();
-    state.mutations?.disconnect();
-    state.body.removeEventListener('scroll', state.syncBody);
-    state.header.removeEventListener('scroll', state.syncHeader);
+  function bindTooltip(state){
+    let tip=document.getElementById('premium-tooltip');
+    if(!tip){tip=document.createElement('div');tip.id='premium-tooltip';document.body.appendChild(tip);}
+    tip.style.cssText='position:fixed;display:none;pointer-events:none;z-index:1000001;max-width:320px;padding:8px 12px;border-radius:6px;background:var(--zx-panel,#172235);color:var(--zx-text,#fff);border:1px solid var(--zx-border,#64748b);font-size:12px;white-space:normal;box-shadow:none;';
+    let current=null;
+    const hide=()=>{if(current){current=null;tip.style.display='none';}};
+    const over=e=>{
+      const row=e.target.closest?.('.premium-task[data-task-id]');
+      if(!row||!state.content.contains(row)){hide();return;}
+      if(current===row)return;
+      // Enter only: do not modify DOM or measure layout on every mousemove.
+      current=row;
+      const task=(window.__premiumTasks||[]).find(t=>String(t.id)===row.dataset.taskId);
+      tip.textContent=task?task.name+' · '+task.duration+'d · '+task.progress+'%':'';
+      tip.style.left=Math.max(0,Math.min(e.clientX+12,window.innerWidth-335))+'px';
+      tip.style.top=Math.max(0,Math.min(e.clientY+12,window.innerHeight-80))+'px';
+      tip.style.display='block';
+    };
+    state.content.querySelectorAll('.premium-task').forEach(row=>row.dataset.zxTooltipBound='1');
+    state.body.addEventListener('pointerover',over,{passive:true});
+    state.body.addEventListener('pointerleave',hide,{passive:true});
+    state.body.addEventListener('scroll',hide,{passive:true});
+    state.tooltipCleanup=()=>{
+      hide();
+      state.body.removeEventListener('pointerover',over);
+      state.body.removeEventListener('pointerleave',hide);
+      state.body.removeEventListener('scroll',hide);
+    };
+  }
+  function unmount(){
+    if(!active)return;
+    const state=active;active=null;
+    if(frame)cancelAnimationFrame(frame);frame=0;
+    state.resize?.disconnect();state.mutations?.disconnect();
+    state.tooltipCleanup?.();
     window.removeEventListener('resize',schedule);
     window.zxStopGanttCritical?.(state.root);
-    const tooltip=document.getElementById('premium-tooltip');
-    if(tooltip) tooltip.style.opacity='0';
   }
-  window.zxUnmountExecutiveGantt = unmount;
-  window.zxMountExecutiveGantt = function(root) {
-    if (active?.root === root) return schedule();
+  window.zxUnmountExecutiveGantt=unmount;
+  window.zxMountExecutiveGantt=function(root){
+    if(active?.root===root)return schedule();
     unmount();
-    const body = root.querySelector('#premiumTasksContainer');
-    const content = root.querySelector('.zx-gantt-scroll-content');
-    const layer = root.querySelector('#dependencyLayer');
-    const header = root.querySelector('.zx-gantt-timeline');
-    if (!body || !content || !layer || !header) return;
-    const syncBody = () => { if (Math.abs(header.scrollLeft-body.scrollLeft)>0.5) header.scrollLeft = body.scrollLeft; };
-    const syncHeader = () => { if (Math.abs(body.scrollLeft-header.scrollLeft)>0.5) body.scrollLeft = header.scrollLeft; };
-    body.addEventListener('scroll', syncBody, {passive:true});
-    header.addEventListener('scroll', syncHeader, {passive:true});
-    active = {root,body,content,layer,header,syncBody,syncHeader,key:null};
-    if (typeof ResizeObserver === 'function') {
-      active.resize = new ResizeObserver(schedule);
-      active.resize.observe(body); active.resize.observe(content);
-      content.querySelectorAll('.premium-task,.zx-gantt-bar').forEach(el => active.resize.observe(el));
+    const body=root.querySelector('#premiumTasksContainer');
+    const content=root.querySelector('.zx-gantt-scroll-content');
+    const layer=root.querySelector('#dependencyLayer');
+    const header=root.querySelector('.zx-gantt-timeline');
+    if(!body||!content||!layer||!header)return;
+    const x=body.scrollLeft,y=body.scrollTop;
+    // The date header, task names, bars and dependency paths now share ONE scrollport.
+    root.classList.add('zx-gantt-native-v13');
+    body.prepend(header);
+    body.scrollLeft=x;body.scrollTop=y;
+    active={root,body,content,layer,header,key:null};
+    bindTooltip(active);
+    if(typeof ResizeObserver==='function'){
+      active.resize=new ResizeObserver(schedule);
+      active.resize.observe(body);active.resize.observe(content);
+      content.querySelectorAll('.premium-task,.zx-gantt-bar').forEach(el=>active.resize.observe(el));
     }
-    if (typeof NativeGanttObserver === 'function') {
-      // Only direct Gantt changes and its removal. No observer on document.body subtree.
-      active.mutations = new NativeGanttObserver(records => {
-        if (!root.isConnected || !body.isConnected) { unmount(); return; }
-        if (records.some(r => r.target === content)) {
-          content.querySelectorAll('.premium-task,.zx-gantt-bar').forEach(el => active?.resize?.observe(el));
+    if(typeof NativeGanttObserver==='function'){
+      active.mutations=new NativeGanttObserver(records=>{
+        if(!root.isConnected||!body.isConnected){unmount();return;}
+        if(records.some(r=>r.target===content)){
+          content.querySelectorAll('.premium-task,.zx-gantt-bar').forEach(el=>active?.resize?.observe(el));
           schedule();
         }
       });
       active.mutations.observe(content,{childList:true});
       active.mutations.observe(root,{childList:true});
-      if(root.parentElement) active.mutations.observe(root.parentElement,{childList:true});
-      if(root.parentElement?.parentElement) active.mutations.observe(root.parentElement.parentElement,{childList:true});
+      if(root.parentElement)active.mutations.observe(root.parentElement,{childList:true});
+      if(root.parentElement?.parentElement)active.mutations.observe(root.parentElement.parentElement,{childList:true});
     }
     window.addEventListener('resize',schedule,{passive:true});
-    syncBody();
-    refresh();
     window.zxStartGanttCritical?.(root);
+    refresh();
     window.zxMarkGanttReport352?.();
     window.zxScheduleGanttTranslations?.(0);
   };
-  window.zxRefreshExecutiveGantt = schedule;
+  window.zxRefreshExecutiveGantt=schedule;
 })();
 </script>
 </body>
@@ -35585,6 +35601,7 @@ console.log('📌 MutationObserver como respaldo');
     // Control de actualización visual de dependencias
     let ultimaActualizacionDeps = 0;
     let firmaPendienteDeps = null;
+    let firmaUltimoRefrescoDeps = null;
 
     function firmaDependenciasGantt(tareas) {
 
@@ -35635,10 +35652,11 @@ console.log('📌 MutationObserver como respaldo');
                 return;
             }
 
-            if (Date.now() - ultimaActualizacionDeps >= 10000 &&
+            if (firmaUltimoRefrescoDeps !== firmaActual && Date.now() - ultimaActualizacionDeps >= 10000 &&
                 typeof refreshGanttView === 'function') {
 
                 ultimaActualizacionDeps = Date.now();
+                firmaUltimoRefrescoDeps = firmaActual;
 
                 console.log(
                     'GANTT: actualización visual de dependencias'
@@ -35646,9 +35664,7 @@ console.log('📌 MutationObserver como respaldo');
 
                 refreshGanttView();
 
-                setTimeout(() => {
-                    window.dispatchEvent(new Event('resize'));
-                }, 500);
+
 
             }
 
@@ -35657,8 +35673,7 @@ console.log('📌 MutationObserver como respaldo');
         }
 
         firmaPendienteDeps = null;
-
-
+        firmaUltimoRefrescoDeps = null;
 
         // Cheap value signature: no CPM, DOM queries or DOM writes while data is unchanged.
         const input = JSON.stringify([p.tasks.map(t=>[String(t.id),t.name,t.status,t.critical,t.priority,t.progress,t.estimatedTime,t.dependencies]),tasks.map(t=>[String(t.id),t.duration])]);
@@ -36016,7 +36031,7 @@ html body .container > aside > #zacky-project-toggle-rc19:focus-visible{outline:
 <script src="zacky-sidebar-rc17.js?v=rc-omega-19"></script>
 <link rel="stylesheet" href="zacky-appearance-v2.css?v=appearance-v2-20261227c">
 <link rel="stylesheet" href="zacky-executive-v3.css?v=20261227">
-<link rel="stylesheet" href="zacky-executive-v4.css?v=20261228-v12">
+<link rel="stylesheet" href="zacky-executive-v4.css?v=20261228-v13">
 </body>
 </html>
  
