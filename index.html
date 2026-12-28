@@ -2384,7 +2384,7 @@
 /* Short viewports retain the existing scrollable header as an accessibility fallback. */
 </style>
 <script src="omega-bridge-rc11.js?v=rc-omega-52"></script>
-<script src="script.js?v=appearance-v13-perf-cost-r1-20261228"></script>
+<script src="script.js?v=appearance-v13-perf-gantt-r2-20261228"></script>
    <script src="guardado-versionado.js"></script>
     <script src="colaboracion-tiempo-real.js?v=357C"></script>
     <script src="traducciones-completas.js"></script>
@@ -2422,7 +2422,7 @@
     <script src="cabildo-advanced-module.js?v=appearance-v2-20261227c"></script>
     <script src="executive-dashboard.js"></script>
     <script src="data-science-evm.js"></script>
-    <script src="executive-suite.js?v=359K6-QN-ESEN-R2"></script>
+    <script src="executive-suite.js?v=359K6-QN-ESEN-R2-gantt-r2"></script>
    
 
 
@@ -10197,6 +10197,9 @@ window.traducirGanttDOM = function() {
 const T = window._tGantt;
 const gantt = document.getElementById('premiumExecutiveGantt');
 if (!gantt) return;
+// V13 localizes static labels at render time and owns its English translation.
+// The legacy DOM sweep also replaces footer markup, destroying live counter IDs.
+if (gantt.classList.contains('zx-gantt-native-v13') && typeof window.zxScheduleGanttTranslations === 'function') return;
 
 console.log('🌐 Traduciendo DOM del Gantt...');
 
@@ -10459,11 +10462,12 @@ console.log('✅ DOM del Gantt traducido');
 const _origCreateGantt = window.createCompleteGanttForCurrentProject;
 window.createCompleteGanttForCurrentProject = function() {
 console.log('🚀 Interceptando createCompleteGanttForCurrentProject...');
-_origCreateGantt.apply(this, arguments);
-// Esperar a que el DOM se renderice y traducir
-setTimeout(() => {
-window.traducirGanttDOM();
-}, 600);
+const result = _origCreateGantt.apply(this, arguments);
+const root = document.getElementById('premiumExecutiveGantt');
+if (!root?.classList.contains('zx-gantt-native-v13')) {
+  setTimeout(() => window.traducirGanttDOM(), 600);
+}
+return result;
 };
 
 // ============================================================
@@ -32714,6 +32718,7 @@ console.log('📌 MutationObserver como respaldo');
         const regex = new RegExp('(^|\\s|[.,;:!?])' + clave.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?=\\s|$|[.,;:!?])', 'g');
         return [clave,regex];
     });
+    const compiledExactCorrections = Object.entries(correccionesExactas);
     function aplicarCorreccionesYTraducciones() {
         const lang = localStorage.getItem('preferredLanguage') || 'es';
         if (lang === 'es') return; // No hacer nada en español
@@ -32729,7 +32734,7 @@ console.log('📌 MutationObserver como respaldo');
             NodeFilter.SHOW_TEXT,
             {
                 acceptNode: function(node) {
-                    if (!node.parentElement || node.parentElement.closest('.zx-gantt-task-label')) return NodeFilter.FILTER_REJECT;
+                    if (!node.parentElement || node.parentElement.closest('.zx-gantt-task-label, #dependencyLayer')) return NodeFilter.FILTER_REJECT;
                     const tag = node.parentElement.tagName.toLowerCase();
                     if (tag === 'script' || tag === 'style' || tag === 'input' || tag === 'textarea') {
                         return NodeFilter.FILTER_REJECT;
@@ -32748,12 +32753,13 @@ console.log('📌 MutationObserver como respaldo');
             let original = texto;
 
             // 1) Correcciones exactas
-            for (let [err, corr] of Object.entries(correccionesExactas)) {
-                texto = texto.split(err).join(corr);
+            for (const [err, corr] of compiledExactCorrections) {
+                if (texto.includes(err)) texto = texto.split(err).join(corr);
             }
 
             // 2) Traducciones (con límites de palabra)
             for (const [clave, regex] of compiledTranslations) {
+                if (!texto.includes(clave)) continue;
                 regex.lastIndex=0;
                 texto = texto.replace(regex, (match, prefix) => prefix + traducciones[clave]);
             }
@@ -34890,15 +34896,32 @@ console.log('📌 MutationObserver como respaldo');
     if(!origin.width||!origin.height)return;
     const scaleX=origin.width/(layer.offsetWidth||origin.width);
     const scaleY=origin.height/(layer.offsetHeight||origin.height);
-    const bars=new Map();
-    for(const row of content.querySelectorAll('.premium-task[data-task-id]')){
+    const tasks=Array.isArray(window.__premiumTasks)?window.__premiumTasks:[];
+    const ids=new Set(tasks.map(task=>String(task.id)));
+    const needed=new Set();
+    for(const task of tasks){
+      const id=String(task.id);
+      for(const dependency of (Array.isArray(task.dependencies)?task.dependencies:[])){
+        const dep=String(dependency);
+        if(dep!==id&&ids.has(dep)){needed.add(dep);needed.add(id);}
+      }
+    }
+    const bars=new Map(), observed=new Set();
+    if(needed.size)for(const row of content.querySelectorAll('.premium-task[data-task-id]')){
+      if(!needed.has(String(row.dataset.taskId)))continue;
       const bar=row.querySelector('.zx-gantt-bar');
-      if(!bar||!bar.getClientRects().length)continue;
+      if(!bar)continue;
+      observed.add(row);observed.add(bar);
+      if(!bar.getClientRects().length)continue;
       const r=bar.getBoundingClientRect();
       if(r.width>0&&r.height>0)bars.set(String(row.dataset.taskId),r);
     }
+    if(state.resize){
+      for(const el of state.observed||[])if(!observed.has(el))state.resize.unobserve(el);
+      for(const el of observed)if(!state.observed?.has(el))state.resize.observe(el);
+      state.observed=observed;
+    }
     const parts=[],signature=[];
-    const tasks=Array.isArray(window.__premiumTasks)?window.__premiumTasks:[];
     for(const task of tasks){
       const to=bars.get(String(task.id));
       if(!to)continue;
@@ -34989,13 +35012,12 @@ console.log('📌 MutationObserver como respaldo');
     if(typeof ResizeObserver==='function'){
       active.resize=new ResizeObserver(schedule);
       active.resize.observe(body);active.resize.observe(content);
-      content.querySelectorAll('.premium-task,.zx-gantt-bar').forEach(el=>active.resize.observe(el));
+      // Only dependency endpoints need individual geometry observations; refresh maintains that set.
     }
     if(typeof NativeGanttObserver==='function'){
       active.mutations=new NativeGanttObserver(records=>{
         if(!root.isConnected||!body.isConnected){unmount();return;}
         if(records.some(r=>r.target===content)){
-          content.querySelectorAll('.premium-task,.zx-gantt-bar').forEach(el=>active?.resize?.observe(el));
           schedule();
         }
       });
@@ -35006,7 +35028,7 @@ console.log('📌 MutationObserver como respaldo');
     }
     window.addEventListener('resize',schedule,{passive:true});
     window.zxStartGanttCritical?.(root);
-    refresh();
+    schedule();
     window.zxMarkGanttReport352?.();
     window.zxScheduleGanttTranslations?.(0);
   };
