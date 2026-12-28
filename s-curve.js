@@ -231,6 +231,40 @@
         return false;
     }
 
+    // Canvas uses real color values (CSS variables are not resolved by Chart.js).
+    // Keep these aligned with the two ZACKY appearance palettes.
+    function chartPalette() {
+        return document.documentElement.dataset.zackyTheme === 'light'
+            ? { text:'#1c2b40', muted:'#50647a', grid:'#dce4ec', border:'#c9d5e1',
+                tooltip:'#ffffff', planned:'#215a96', actual:'#136546',
+                plannedFill:'rgba(33,90,150,0.10)', actualFill:'rgba(19,101,70,0.10)' }
+            : { text:'#e9eff7', muted:'#a8b8cb', grid:'rgba(255,255,255,0.07)', border:'#34475d',
+                tooltip:'#162435', planned:'#60a5fa', actual:'#34d399',
+                plannedFill:'rgba(59,130,246,0.10)', actualFill:'rgba(16,185,129,0.10)' };
+    }
+
+    function updateChartTheme() {
+        if (sCurveContainer) sCurveContainer.style.colorScheme = document.documentElement.dataset.zackyTheme === 'light' ? 'light' : 'dark';
+        if (!sCurveChartInstance) return;
+        const p = chartPalette();
+        const chart = sCurveChartInstance;
+        const [planned, actual] = chart.data.datasets;
+        Object.assign(planned, { borderColor:p.planned, pointBackgroundColor:p.planned, backgroundColor:p.plannedFill });
+        Object.assign(actual, { borderColor:p.actual, pointBackgroundColor:p.actual, backgroundColor:p.actualFill });
+        chart.options.plugins.legend.labels.color = p.text;
+        Object.assign(chart.options.plugins.tooltip, {
+            backgroundColor:p.tooltip, titleColor:p.text, bodyColor:p.text, borderColor:p.border
+        });
+        for (const axis of ['x','y']) {
+            const scale = chart.options.scales[axis];
+            scale.title.color = p.muted;
+            scale.ticks.color = p.muted;
+            scale.grid.color = p.grid;
+            scale.border.color = p.border;
+        }
+        chart.update('none');
+    }
+
     function prepararContenedor() {
         if (sCurveContainer?._cleanup) { sCurveContainer._cleanup(); sCurveContainer._cleanup = null; }
         if (sCurveChartInstance) { sCurveChartInstance.destroy(); sCurveChartInstance = null; }
@@ -242,21 +276,23 @@
             sCurveContainer.id = 'sCurveContainer';
             sCurveContainer.style.cssText = `
                 position: fixed;
-                top: 0;
-                left: 0;
-                width: 100vw;
-                height: 100vh;
-                background: rgba(0, 0, 0, 0.92);
-                backdrop-filter: blur(12px);
+                inset: 0;
+                box-sizing: border-box;
+                background: var(--zx-bg, #0d1622) !important;
+                color: var(--zx-text, #e9eff7) !important;
+                backdrop-filter: none !important;
+                -webkit-backdrop-filter: none !important;
                 z-index: 1000000;
                 display: flex;
                 align-items: center;
                 justify-content: center;
                 padding: 20px;
+                overflow: auto;
                 font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
             `;
             document.body.appendChild(sCurveContainer);
         }
+        sCurveContainer.style.colorScheme = document.documentElement.dataset.zackyTheme === 'light' ? 'light' : 'dark';
     }
 
     // Conserva abierto el mismo panel cuando aun no existen datos para graficar.
@@ -265,17 +301,17 @@
         sCurveData = null;
         currentProject = proyecto || null;
         const panel = document.createElement('div');
-        panel.style.cssText = 'background:linear-gradient(145deg,#0f172a,#1e293b);border-radius:32px;width:100%;max-width:1200px;max-height:90vh;padding:30px;border:2px solid rgba(139,92,246,0.3);color:white;box-sizing:border-box;';
-        const titulo = document.createElement('h2'); titulo.textContent = t('title');
-        const nota = document.createElement('p'); nota.textContent = mensaje; nota.style.color = '#94a3b8';
+        panel.style.cssText = 'background:var(--zx-panel,#162435)!important;border-radius:32px;width:100%;max-width:1200px;max-height:90vh;padding:30px;border:1px solid var(--zx-border,#34475d)!important;color:var(--zx-text,#e9eff7)!important;box-sizing:border-box;overflow:auto;';
+        const titulo = document.createElement('h2'); titulo.textContent = t('title'); titulo.style.cssText = 'color:var(--zx-text,#e9eff7)!important;text-shadow:none!important;-webkit-text-fill-color:currentColor!important;';
+        const nota = document.createElement('p'); nota.textContent = mensaje; nota.style.cssText = 'color:var(--zx-muted,#a8b8cb)!important;';
         const cerrar = document.createElement('button'); cerrar.textContent = t('closeBtn');
-        cerrar.id = 'sCurveCloseBtn'; cerrar.style.cssText = 'background:rgba(239,68,68,0.2);border:1px solid #ef4444;color:#ef4444;padding:10px 20px;border-radius:40px;cursor:pointer;';
+        cerrar.id = 'sCurveCloseBtn'; cerrar.style.cssText = 'background:var(--zx-panel,#162435)!important;border:1px solid var(--zx-red,#ff9e9e)!important;color:var(--zx-red,#ff9e9e)!important;padding:10px 20px;border-radius:40px;cursor:pointer;box-shadow:none!important;text-shadow:none!important;';
         cerrar.addEventListener('click', closeSCurve);
         panel.appendChild(titulo);
         if (proyectos.length) {
             const label = document.createElement('label'); label.textContent = t('selectProject') + ' ';
-            const selector = document.createElement('select'); selector.id = 'sCurveProjectSelector';
-            proyectos.forEach((p,i) => {const op=document.createElement('option');op.value=String(i);op.textContent=p.name+' ('+(p.tasks?.length||0)+')';op.selected=p===proyecto;selector.appendChild(op);});
+            const selector = document.createElement('select'); selector.id = 'sCurveProjectSelector'; selector.style.cssText = 'background:var(--zx-panel,#162435)!important;color:var(--zx-text,#e9eff7)!important;border:1px solid var(--zx-border,#34475d)!important;padding:8px 16px;border-radius:20px;';
+            proyectos.forEach((p,i) => {const op=document.createElement('option');op.value=String(i);op.style.cssText='background:var(--zx-panel,#162435)!important;color:var(--zx-text,#e9eff7)!important;';op.textContent=p.name+' ('+(p.tasks?.length||0)+')';op.selected=p===proyecto;selector.appendChild(op);});
             selector.addEventListener('change',()=>{const p=proyectos[Number(selector.value)];if(p)render(sCurveContainer,p);});
             label.appendChild(selector);panel.appendChild(label);
         }
@@ -327,54 +363,55 @@
 
         const diff = data.deviation;
         let statusText = t('onTrack');
-        let statusColor = '#10b981';
+        let statusColor = 'var(--zx-green,#63d5ac)';
         if (diff > 3) {
             statusText = t('ahead');
-            statusColor = '#3b82f6';
+            statusColor = 'var(--zx-blue,#a8cef9)';
         } else if (diff < -3) {
             statusText = t('behind');
-            statusColor = '#ef4444';
+            statusColor = 'var(--zx-red,#ff9e9e)';
         }
 
         prepararContenedor();
 
         // Generar opciones del selector
         let optionsHtml = projects.map(p =>
-            `<option value="${p.name}" ${p.name === project.name ? 'selected' : ''}>${p.name} (${p.tasks?.length || 0} tareas)</option>`
+            `<option style="background:var(--zx-panel,#162435)!important;color:var(--zx-text,#e9eff7)!important;" value="${p.name}" ${p.name === project.name ? 'selected' : ''}>${p.name} (${p.tasks?.length || 0} tareas)</option>`
         ).join('');
 
         // HTML con selector
         sCurveContainer.innerHTML = `
             <div style="
-                background: linear-gradient(145deg, #0f172a, #1e293b);
+                background: var(--zx-panel,#162435) !important;
+                color: var(--zx-text,#e9eff7) !important;
+                box-sizing: border-box;
                 border-radius: 32px;
                 width: 100%;
                 max-width: 1200px;
                 max-height: 90vh;
                 padding: 30px;
-                border: 2px solid rgba(139, 92, 246, 0.3);
-                box-shadow: 0 40px 80px rgba(0,0,0,0.6);
+                border: 1px solid var(--zx-border,#34475d) !important;
+                box-shadow: none !important;
                 display: flex;
                 flex-direction: column;
-                overflow: hidden;
+                overflow: auto;
             ">
                 <!-- HEADER con selector -->
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 15px;">
                     <div style="display: flex; align-items: center; gap: 15px; flex-wrap: wrap;">
-                        <h2 style="margin: 0; font-size: 28px; font-weight: 700; color: white;">
+                        <h2 style="margin: 0; font-size: 28px; font-weight: 700; color: var(--zx-text,#e9eff7) !important; text-shadow:none!important; -webkit-text-fill-color:currentColor!important;">
                             ${t('title')}
                         </h2>
-                        <div style="display: flex; align-items: center; gap: 8px; background: rgba(255,255,255,0.05); padding: 5px 15px; border-radius: 40px;">
-                            <span style="color: #94a3b8; font-size: 13px;">${t('selectProject')}</span>
+                        <div style="display: flex; align-items: center; gap: 8px; background: var(--zx-shell,#101c2a) !important; border: 1px solid var(--zx-border,#34475d); padding: 5px 15px; border-radius: 40px;">
+                            <span style="color: var(--zx-muted,#a8b8cb) !important; font-size: 13px;">${t('selectProject')}</span>
                             <select id="sCurveProjectSelector" style="
-                                background: rgba(255,255,255,0.1);
-                                color: white;
-                                border: 1px solid rgba(255,255,255,0.2);
+                                background: var(--zx-panel,#162435) !important;
+                                color: var(--zx-text,#e9eff7) !important;
+                                border: 1px solid var(--zx-border,#34475d) !important;
                                 border-radius: 20px;
                                 padding: 8px 16px;
                                 font-size: 14px;
                                 cursor: pointer;
-                                outline: none;
                                 font-weight: 500;
                             ">
                                 ${optionsHtml}
@@ -382,34 +419,38 @@
                         </div>
                     </div>
                     <div style="display: flex; align-items: center; gap: 15px; flex-wrap: wrap;">
-                        <div style="background: ${statusColor}20; border: 1px solid ${statusColor}; border-radius: 40px; padding: 8px 20px;">
-                            <span style="color: ${statusColor}; font-weight: 600;">${statusText}</span>
+                        <div style="background: var(--zx-shell,#101c2a); border: 1px solid ${statusColor}; border-radius: 40px; padding: 8px 20px;">
+                            <span style="color: ${statusColor} !important; font-weight: 600;">${statusText}</span>
                         </div>
                         <button id="sCurveExportBtn" style="
-                            background: linear-gradient(135deg, #8b5cf6, #6d28d9);
-                            border: none;
-                            color: white;
+                            background: var(--zx-primary,#dbc08e) !important;
+                            border: 1px solid var(--zx-primary,#dbc08e) !important;
+                            color: var(--zx-primary-ink,#172438) !important;
+                            box-shadow: none !important;
+                            text-shadow: none !important;
                             padding: 10px 20px;
                             border-radius: 40px;
                             cursor: pointer;
                             font-weight: 600;
-                            transition: 0.2s;
+                            transition: none;
                             display: flex;
                             align-items: center;
                             gap: 8px;
-                        " onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">
+                        ">
                             📥 ${t('exportBtn')}
                         </button>
                         <button id="sCurveCloseBtn" style="
-                            background: rgba(239, 68, 68, 0.2);
-                            border: 1px solid #ef4444;
-                            color: #ef4444;
+                            background: var(--zx-panel,#162435) !important;
+                            border: 1px solid var(--zx-red,#ff9e9e) !important;
+                            color: var(--zx-red,#ff9e9e) !important;
+                            box-shadow: none !important;
+                            text-shadow: none !important;
                             padding: 10px 20px;
                             border-radius: 40px;
                             cursor: pointer;
                             font-weight: 600;
-                            transition: 0.2s;
-                        " onmouseover="this.style.background='rgba(239,68,68,0.3)'" onmouseout="this.style.background='rgba(239,68,68,0.2)'">
+                            transition: none;
+                        ">
                             ${t('closeBtn')}
                         </button>
                     </div>
@@ -417,29 +458,29 @@
 
                 <!-- MÉTRICAS -->
                 <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-bottom: 25px;">
-                    <div style="background: rgba(255,255,255,0.05); border-radius: 16px; padding: 18px; text-align: center;">
-                        <div style="color: #94a3b8; font-size: 12px; text-transform: uppercase;">${t('totalHoursPlanned')}</div>
-                        <div style="font-size: 28px; font-weight: 700; color: #3b82f6;">${data.totalPlanned.toFixed(1)}h</div>
+                    <div style="background: var(--zx-shell,#101c2a) !important; border: 1px solid var(--zx-border,#34475d); border-radius: 16px; padding: 18px; text-align: center;">
+                        <div style="color: var(--zx-muted,#a8b8cb) !important; font-size: 12px; text-transform: uppercase;">${t('totalHoursPlanned')}</div>
+                        <div style="font-size: 28px; font-weight: 700; color: var(--zx-blue,#a8cef9) !important;">${data.totalPlanned.toFixed(1)}h</div>
                     </div>
-                    <div style="background: rgba(255,255,255,0.05); border-radius: 16px; padding: 18px; text-align: center;">
-                        <div style="color: #94a3b8; font-size: 12px; text-transform: uppercase;">${t('totalHoursActual')}</div>
-                        <div style="font-size: 28px; font-weight: 700; color: #10b981;">${data.totalActual.toFixed(1)}h</div>
+                    <div style="background: var(--zx-shell,#101c2a) !important; border: 1px solid var(--zx-border,#34475d); border-radius: 16px; padding: 18px; text-align: center;">
+                        <div style="color: var(--zx-muted,#a8b8cb) !important; font-size: 12px; text-transform: uppercase;">${t('totalHoursActual')}</div>
+                        <div style="font-size: 28px; font-weight: 700; color: var(--zx-green,#63d5ac) !important;">${data.totalActual.toFixed(1)}h</div>
                     </div>
-                    <div style="background: rgba(255,255,255,0.05); border-radius: 16px; padding: 18px; text-align: center;">
-                        <div style="color: #94a3b8; font-size: 12px; text-transform: uppercase;">${t('deviation')}</div>
-                        <div style="font-size: 28px; font-weight: 700; color: ${diff > 0 ? '#3b82f6' : diff < 0 ? '#ef4444' : '#10b981'};">
+                    <div style="background: var(--zx-shell,#101c2a) !important; border: 1px solid var(--zx-border,#34475d); border-radius: 16px; padding: 18px; text-align: center;">
+                        <div style="color: var(--zx-muted,#a8b8cb) !important; font-size: 12px; text-transform: uppercase;">${t('deviation')}</div>
+                        <div style="font-size: 28px; font-weight: 700; color: ${diff > 0 ? 'var(--zx-blue,#a8cef9)' : diff < 0 ? 'var(--zx-red,#ff9e9e)' : 'var(--zx-green,#63d5ac)'} !important;">
                             ${diff > 0 ? '+' : ''}${diff.toFixed(1)}%
                         </div>
                     </div>
                 </div>
 
                 <!-- GRÁFICO -->
-                <div style="flex: 1; min-height: 400px; position: relative; background: rgba(0,0,0,0.2); border-radius: 16px; padding: 20px;">
+                <div style="flex: 1; min-height: 400px; position: relative; background: var(--zx-shell,#101c2a) !important; border:1px solid var(--zx-border,#34475d); border-radius: 16px; padding: 20px;">
                     <canvas id="sCurveChart" style="width: 100%; height: 100%;"></canvas>
                 </div>
 
                 <!-- FOOTER -->
-                <div style="margin-top: 20px; display: flex; justify-content: space-between; color: #64748b; font-size: 12px;">
+                <div style="margin-top: 20px; display: flex; justify-content: space-between; color: var(--zx-muted,#a8b8cb) !important; font-size: 12px;">
                     <span>📊 ${t('weekLabel')}</span>
                     <span>${new Date().toLocaleString()}</span>
                 </div>
@@ -449,6 +490,7 @@
         // Inicializar gráfico
         const canvas = document.getElementById('sCurveChart');
         if (canvas) {
+            const palette = chartPalette();
             const ctx = canvas.getContext('2d');
             canvas.width = canvas.parentElement.clientWidth - 40;
             canvas.height = canvas.parentElement.clientHeight - 40;
@@ -466,44 +508,45 @@
                         {
                             label: t('planned'),
                             data: data.planned,
-                            borderColor: '#3b82f6',
-                            backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                            borderColor: palette.planned,
+                            backgroundColor: palette.plannedFill,
                             borderWidth: 3,
                             fill: true,
                             tension: 0.3,
                             pointRadius: 3,
-                            pointBackgroundColor: '#3b82f6'
+                            pointBackgroundColor: palette.planned
                         },
                         {
                             label: t('actual'),
                             data: data.actual,
-                            borderColor: '#10b981',
-                            backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                            borderColor: palette.actual,
+                            backgroundColor: palette.actualFill,
                             borderWidth: 3,
                             fill: true,
                             tension: 0.3,
                             pointRadius: 3,
-                            pointBackgroundColor: '#10b981'
+                            pointBackgroundColor: palette.actual
                         }
                     ]
                 },
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
+                    animation: false,
                     plugins: {
                         legend: {
                             position: 'top',
                             labels: {
-                                color: '#e2e8f0',
+                                color: palette.text,
                                 font: { size: 14, weight: '600' },
                                 padding: 20
                             }
                         },
                         tooltip: {
-                            backgroundColor: 'rgba(15, 23, 42, 0.9)',
-                            titleColor: '#e2e8f0',
-                            bodyColor: '#cbd5e1',
-                            borderColor: 'rgba(139, 92, 246, 0.3)',
+                            backgroundColor: palette.tooltip,
+                            titleColor: palette.text,
+                            bodyColor: palette.text,
+                            borderColor: palette.border,
                             borderWidth: 1,
                             callbacks: {
                                 label: function(context) {
@@ -519,31 +562,29 @@
                             title: {
                                 display: true,
                                 text: t('progressLabel'),
-                                color: '#94a3b8'
+                                color: palette.muted
                             },
                             ticks: {
-                                color: '#94a3b8',
+                                color: palette.muted,
                                 callback: function(value) { return value + '%'; }
                             },
-                            grid: {
-                                color: 'rgba(255,255,255,0.05)'
-                            }
+                            grid: { color: palette.grid },
+                            border: { color: palette.border }
                         },
                         x: {
                             title: {
                                 display: true,
                                 text: t('weekLabel'),
-                                color: '#94a3b8'
+                                color: palette.muted
                             },
                             ticks: {
-                                color: '#94a3b8',
+                                color: palette.muted,
                                 maxRotation: 45,
                                 autoSkip: true,
                                 maxTicksLimit: 20
                             },
-                            grid: {
-                                color: 'rgba(255,255,255,0.05)'
-                            }
+                            grid: { color: palette.grid },
+                            border: { color: palette.border }
                         }
                     }
                 }
@@ -715,6 +756,7 @@
     };
 
     document.addEventListener('languageChanged', refreshLanguage);
+    document.addEventListener('zackyThemeChanged', updateChartTheme);
 
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', addSCurveButton);
