@@ -12338,6 +12338,65 @@ console.log('📌 Solo observa ventanas abiertas y las traduce');
 </script>
 
 <!-- 🚀 TRADUCCIÓN PREMIUM VIEW EVM -->
+<script id="zxLegacyEnglishObserverV12">
+(function(){
+  'use strict';
+  const NativeObserver=window.MutationObserver;
+  const registrations=new Set(), pending=new Map();
+  let active=false, observer=null, timer=null;
+  const isEnglish=()=>{try{return localStorage.getItem('preferredLanguage')==='en';}catch(_){return false;}};
+  function flush(){
+    timer=null;
+    if(!active||!isEnglish()){pending.clear();return;}
+    const start=performance.now();
+    for(const [entry,records] of pending){
+      pending.delete(entry);
+      if(registrations.has(entry)){
+        try{entry.cb(records,entry.api);}catch(error){console.error('[ZACKY translation]',error);}
+      }
+      if(performance.now()-start>=6)break;
+    }
+    if(pending.size)timer=setTimeout(flush,0);
+  }
+  function collect(records){
+    if(!active)return;
+    for(const entry of registrations){
+      if(!entry.target)continue;
+      const matches=records.filter(r=>(r.type==='childList'&&entry.options.childList||r.type==='characterData'&&entry.options.characterData)
+        &&(r.target===entry.target||entry.options.subtree&&entry.target.contains(r.target)));
+      if(!matches.length)continue;
+      const list=pending.get(entry);
+      if(list){for(const r of matches)list.push(r);}else pending.set(entry,matches);
+    }
+    if(pending.size&&timer===null)timer=setTimeout(flush,0);
+  }
+  function sync(){
+    const next=isEnglish()&&registrations.size>0;
+    if(next===active)return;
+    active=next;
+    if(active){
+      observer=new NativeObserver(collect);
+      observer.observe(document.body,{childList:true,subtree:true,characterData:true});
+    }else{
+      observer?.disconnect();observer=null;pending.clear();
+      if(timer!==null){clearTimeout(timer);timer=null;}
+    }
+  }
+  window.zxLegacyEnglishObserver=function(cb){
+    const entry={cb,target:null,options:null,api:null};
+    const api={
+      observe(target,options){entry.target=target;entry.options=options;registrations.add(entry);sync();},
+      disconnect(){registrations.delete(entry);pending.delete(entry);sync();},
+      takeRecords(){const records=pending.get(entry)||[];pending.delete(entry);return records;}
+    };
+    entry.api=api;
+    return api;
+  };
+  document.addEventListener('languageChanged',sync);
+  window.addEventListener('languageChanged',sync);
+  window.addEventListener('storage',e=>{if(e.key==='preferredLanguage'||e.key===null)sync();});
+})();
+</script>
 <script>
 (function() {
 'use strict';
@@ -12489,7 +12548,7 @@ setInterval(() => {
 // ============================================================
 // 3. MutationObserver para el DOM principal (modal inline)
 // ============================================================
-const observer = new MutationObserver(function(mutations) {
+const observer = window.zxLegacyEnglishObserver(function(mutations) {
     const lang = getLang();
     if (lang === 'es') return;
     
@@ -13138,7 +13197,7 @@ function traducirModalProyecto(container) {
 }
 
 // MutationObserver para detectar el modal
-const observer = new MutationObserver(function(mutations) {
+const observer = window.zxLegacyEnglishObserver(function(mutations) {
     const lang = getLang();
     if (lang === 'es') return;
     
@@ -13246,7 +13305,7 @@ const intervalo = setInterval(() => {
 fijarExecutiveReport();
 
 // MutationObserver
-const observer = new MutationObserver(() => {
+const observer = window.zxLegacyEnglishObserver(() => {
     setTimeout(fijarExecutiveReport, 100);
 });
 observer.observe(document.body, { childList: true, subtree: true });
@@ -13737,7 +13796,7 @@ function traducirGraficasEVM() {
 // ============================================================
 // MutationObserver para detectar cuando aparecen los modales
 // ============================================================
-const observer = new MutationObserver(function(mutations) {
+const observer = window.zxLegacyEnglishObserver(function(mutations) {
     const lang = getLang();
     if (lang === 'es') return;
     
@@ -13953,10 +14012,8 @@ function aplicarFixBurndown() {
 }
 
 // MutationObserver para detectar cambios
-const observer = new MutationObserver(function() {
-    setTimeout(aplicarFixBurndown, 100);
-    setTimeout(aplicarFixBurndown, 500);
-    setTimeout(aplicarFixBurndown, 1500);
+const observer = window.zxLegacyEnglishObserver(function() {
+    if(document.getElementById('burndownChartCanvasPremium')) aplicarFixBurndown();
 });
 
 observer.observe(document.body, { childList: true, subtree: true });
@@ -14330,7 +14387,7 @@ function traducirGraficasEVM() {
 }
 
 // MutationObserver para detectar el dashboard
-const observer = new MutationObserver(function(mutations) {
+const observer = window.zxLegacyEnglishObserver(function(mutations) {
     if (getLang() === 'es') return;
     
     let encontrado = false;
@@ -14511,7 +14568,7 @@ function traducirDashboardEVM() {
 }
 
 // MutationObserver para detectar cambios INMEDIATAMENTE
-const observer = new MutationObserver(function(mutations) {
+const observer = window.zxLegacyEnglishObserver(function(mutations) {
     if (getLang() === 'es') return;
     
     let hayCambio = false;
@@ -14705,7 +14762,7 @@ Node.prototype.appendChild = function(node) {
 // ============================================================
 // MutationObserver como respaldo
 // ============================================================
-const observer = new MutationObserver(function(mutations) {
+const observer = window.zxLegacyEnglishObserver(function(mutations) {
     if (getLang() === 'es') return;
     
     mutations.forEach(function(mutation) {
@@ -14988,7 +15045,7 @@ funcionesDibujo.forEach(nombre => {
 // ============================================================
 // 4. MutationObserver ligero (solo para textos dinámicos)
 // ============================================================
-const observer = new MutationObserver(function(mutations) {
+const observer = window.zxLegacyEnglishObserver(function(mutations) {
     if (getLang() === 'es') return;
     
     let hayCambioPremium = false;
@@ -15358,7 +15415,7 @@ funcionesCostos.forEach(nombre => {
 // ============================================================
 // 4. MutationObserver ligero como respaldo
 // ============================================================
-const observer = new MutationObserver(function(mutations) {
+const observer = window.zxLegacyEnglishObserver(function(mutations) {
     if (getLang() === 'es') return;
     
     let hayCambio = false;
@@ -15658,7 +15715,7 @@ if (typeof window.calcularSPI === 'function' && !window.__calcularSPIFijado) {
 // ============================================================
 // 4. MutationObserver ligero como respaldo
 // ============================================================
-const observer = new MutationObserver(function(mutations) {
+const observer = window.zxLegacyEnglishObserver(function(mutations) {
     if (getLang() === 'es') return;
     
     let hayCambio = false;
@@ -15852,7 +15909,7 @@ function fijarBotonDashboard() {
 }
 
 // MutationObserver para detectar cuando aparece el botón
-const observer = new MutationObserver(function() {
+const observer = window.zxLegacyEnglishObserver(function() {
     fijarBotonDashboard();
 });
 
@@ -16035,7 +16092,7 @@ function traducirDashboardCostos() {
 }
 
 // MutationObserver para detectar cambios INMEDIATAMENTE
-const observer = new MutationObserver(function() {
+const observer = window.zxLegacyEnglishObserver(function() {
     const cambios = traducirDashboardCostos();
     if (cambios > 0) {
         console.log(`✅ Fix final: ${cambios} textos traducidos`);
@@ -16611,7 +16668,7 @@ if (typeof window.showNotification === 'function' && !window.__notificationFijad
 // ============================================================
 // 4. MutationObserver ligero como respaldo
 // ============================================================
-const observer = new MutationObserver(function(mutations) {
+const observer = window.zxLegacyEnglishObserver(function(mutations) {
     if (getLang() === 'es') return;
     
     let hayCambio = false;
@@ -17113,7 +17170,7 @@ function corregirMenuLateral() {
 }
 
 // MutationObserver para detectar cambios INMEDIATAMENTE
-const observer = new MutationObserver(function() {
+const observer = window.zxLegacyEnglishObserver(function() {
     const cambios = corregirMenuLateral();
     if (cambios > 0) {
         console.log(`✅ Menú lateral: ${cambios} correcciones aplicadas`);
@@ -17315,7 +17372,7 @@ if (typeof window.runAIAnalysisPremium === 'function' && !window.__runAIAnalysis
 // ============================================================
 // 3. MutationObserver como respaldo
 // ============================================================
-const observer = new MutationObserver(function(mutations) {
+const observer = window.zxLegacyEnglishObserver(function(mutations) {
     if (getLang() === 'es') return;
     
     let hayCambio = false;
@@ -17494,7 +17551,7 @@ if (typeof window.runAIAnalysisPremium === 'function' && !window.__runAIAnalysis
 // ============================================================
 // MutationObserver
 // ============================================================
-const observer = new MutationObserver(function(mutations) {
+const observer = window.zxLegacyEnglishObserver(function(mutations) {
     if (getLang() === 'es') return;
     
     let hayCambio = false;
@@ -17706,7 +17763,7 @@ function fijarBotonStats() {
 // ============================================================
 // 4. MutationObserver como respaldo
 // ============================================================
-const observer = new MutationObserver(function(mutations) {
+const observer = window.zxLegacyEnglishObserver(function(mutations) {
     if (getLang() === 'es') return;
     
     let hayCambio = false;
@@ -17974,7 +18031,7 @@ Object.defineProperty(Element.prototype, 'innerHTML', {
 // ============================================================
 // 4. MutationObserver como respaldo
 // ============================================================
-const observer = new MutationObserver(function(mutations) {
+const observer = window.zxLegacyEnglishObserver(function(mutations) {
     if (getLang() === 'es') return;
     
     let hayCambio = false;
@@ -18124,7 +18181,7 @@ if (typeof window.filterDelayedTasksPremium === 'function' && !window.__overdueF
 // ============================================================
 // 2. MutationObserver (solo para detectar ATRASADAS)
 // ============================================================
-const observer = new MutationObserver(function(mutations) {
+const observer = window.zxLegacyEnglishObserver(function(mutations) {
     if (getLang() === 'es') return;
     
     let hayCambio = false;
@@ -18278,7 +18335,7 @@ if (typeof window.filterByTeamPremium === 'function' && !window.__byTeamFijado) 
 // ============================================================
 // 2. MutationObserver específico para este modal
 // ============================================================
-const observer = new MutationObserver(function(mutations) {
+const observer = window.zxLegacyEnglishObserver(function(mutations) {
     if (getLang() === 'es') return;
     
     let hayCambio = false;
@@ -18445,7 +18502,7 @@ if (typeof window.filterByBudgetPremium === 'function' && !window.__budgetFijado
 // ============================================================
 // 2. MutationObserver específico para este modal
 // ============================================================
-const observer = new MutationObserver(function(mutations) {
+const observer = window.zxLegacyEnglishObserver(function(mutations) {
     if (getLang() === 'es') return;
     
     let hayCambio = false;
@@ -18691,7 +18748,7 @@ if (typeof window.showNotification === 'function' && !window.__notifDepsFijado) 
 // ============================================================
 // 5. MutationObserver
 // ============================================================
-const observer = new MutationObserver(function(mutations) {
+const observer = window.zxLegacyEnglishObserver(function(mutations) {
     if (getLang() === 'es') return;
     
     let hayCambio = false;
@@ -18934,7 +18991,7 @@ if (typeof window.showNotification === 'function' && !window.__notifCriticalPath
 // ============================================================
 // 5. MutationObserver
 // ============================================================
-const observer = new MutationObserver(function(mutations) {
+const observer = window.zxLegacyEnglishObserver(function(mutations) {
     if (getLang() === 'es') return;
     
     let hayCambio = false;
@@ -19158,7 +19215,7 @@ if (typeof window.showNotification === 'function' && !window.__notifClearAllFija
 // ============================================================
 // 6. MutationObserver
 // ============================================================
-const observer = new MutationObserver(function(mutations) {
+const observer = window.zxLegacyEnglishObserver(function(mutations) {
     if (getLang() === 'es') return;
     
     let hayCambio = false;
@@ -19318,7 +19375,7 @@ if (typeof window.runAIAnalysisPremium === 'function' && !window.__aiPredictiveF
 // ============================================================
 // 2. MutationObserver
 // ============================================================
-const observer = new MutationObserver(function(mutations) {
+const observer = window.zxLegacyEnglishObserver(function(mutations) {
     if (getLang() === 'es') return;
     
     let hayCambio = false;
@@ -19561,7 +19618,7 @@ if (typeof window.switchProjectPremium === 'function' && !window.__switchProject
 // ============================================================
 // 6. MutationObserver
 // ============================================================
-const observer = new MutationObserver(function(mutations) {
+const observer = window.zxLegacyEnglishObserver(function(mutations) {
     if (getLang() === 'es') return;
     
     let hayCambio = false;
@@ -19834,7 +19891,7 @@ function traducirBotonCentroComando() {
 // ============================================================
 // 1. MutationObserver para detectar el botón
 // ============================================================
-const observer = new MutationObserver(function(mutations) {
+const observer = window.zxLegacyEnglishObserver(function(mutations) {
     if (getLang() === 'es') return;
     
     let hayCambio = false;
@@ -20129,7 +20186,7 @@ window.alert = function(mensaje) {
 // ============================================================
 // 4. MutationObserver
 // ============================================================
-const observer = new MutationObserver(function(mutations) {
+const observer = window.zxLegacyEnglishObserver(function(mutations) {
     if (getLang() === 'es') return;
     
     let hayCambio = false;
@@ -20373,7 +20430,7 @@ funcionesAnalista.forEach(nombre => {
 // ============================================================
 // 3. MutationObserver
 // ============================================================
-const observer = new MutationObserver(function(mutations) {
+const observer = window.zxLegacyEnglishObserver(function(mutations) {
     if (getLang() === 'es') return;
     
     let hayCambio = false;
@@ -20748,7 +20805,7 @@ window.confirm = function(mensaje) {
 // ============================================================
 // 4. MutationObserver
 // ============================================================
-const observer = new MutationObserver(function(mutations) {
+const observer = window.zxLegacyEnglishObserver(function(mutations) {
     if (getLang() === 'es') return;
     
     let hayCambio = false;
@@ -20989,7 +21046,7 @@ funcionesColab.forEach(nombre => {
 // ============================================================
 // 5. MutationObserver
 // ============================================================
-const observer = new MutationObserver(function(mutations) {
+const observer = window.zxLegacyEnglishObserver(function(mutations) {
     if (getLang() === 'es') return;
     
     let hayCambio = false;
@@ -21261,7 +21318,7 @@ if (typeof window.showDeepAnalysisResults === 'function' && !window.__deepAnalys
 // ============================================================
 // MutationObserver LIGERO (solo para detectar overlays nuevos)
 // ============================================================
-const observer = new MutationObserver(function(mutations) {
+const observer = window.zxLegacyEnglishObserver(function(mutations) {
     if (getLang() === 'es') return;
     
     let hayOverlayNuevo = false;
@@ -21470,7 +21527,7 @@ if (typeof window.runDeepAnalysisEnhanced === 'function' && !window.__runDeepFij
 // ============================================================
 // MutationObserver SIMPLE (SIN characterData para evitar loops)
 // ============================================================
-const observer = new MutationObserver(function(mutations) {
+const observer = window.zxLegacyEnglishObserver(function(mutations) {
     if (getLang() === 'es') return;
     
     let hayOverlayNuevo = false;
@@ -21730,7 +21787,7 @@ funcionesCostos.forEach(nombre => {
 // ============================================================
 // 3. MutationObserver para detectar el modal cuando aparece
 // ============================================================
-const observer = new MutationObserver(function(mutations) {
+const observer = window.zxLegacyEnglishObserver(function(mutations) {
     if (getLang() === 'es') return;
     
     let hayCambio = false;
@@ -21858,7 +21915,7 @@ function traducirDeepAnalysis() {
 }
 
 // MutationObserver para detectar cambios INMEDIATAMENTE
-const observer = new MutationObserver(function() {
+const observer = window.zxLegacyEnglishObserver(function() {
     const cambios = traducirDeepAnalysis();
     if (cambios > 0) {
         console.log(`✅ Deep Analysis fix: ${cambios} textos traducidos`);
@@ -22008,7 +22065,7 @@ function corregirErrores() {
 }
 
 // MutationObserver ligero
-const observer = new MutationObserver(function() {
+const observer = window.zxLegacyEnglishObserver(function() {
     const cambios = corregirErrores();
     if (cambios > 0) {
         console.log(`✅ Run Predictive Analysis: ${cambios} correcciones`);
@@ -22094,7 +22151,7 @@ function traducirBudgetMixto() {
 }
 
 // MutationObserver ligero
-const observer = new MutationObserver(function() {
+const observer = window.zxLegacyEnglishObserver(function() {
     const cambios = traducirBudgetMixto();
     if (cambios > 0) {
         console.log(`✅ Budget fix: ${cambios} cambios`);
@@ -22183,7 +22240,7 @@ function corregirPalabrasRotas() {
 }
 
 // MutationObserver ligero
-const observer = new MutationObserver(function() {
+const observer = window.zxLegacyEnglishObserver(function() {
     const cambios = corregirPalabrasRotas();
     if (cambios > 0) {
         console.log(`✅ Palabras rotas corregidas: ${cambios}`);
@@ -22421,7 +22478,7 @@ if (typeof window.showNotification === 'function' && !window.__notifCriticalFija
 // ============================================================
 // 4. MutationObserver ligero (solo para detectar el modal)
 // ============================================================
-const observer = new MutationObserver(function(mutations) {
+const observer = window.zxLegacyEnglishObserver(function(mutations) {
     if (getLang() === 'es') return;
     
     let hayCambio = false;
@@ -22745,7 +22802,7 @@ funcionesModal.forEach(nombre => {
 // ============================================================
 // MutationObserver para detectar cuando aparece el modal
 // ============================================================
-const observer = new MutationObserver(function(mutations) {
+const observer = window.zxLegacyEnglishObserver(function(mutations) {
     if (getLang() === 'es') return;
     
     let hayCambio = false;
@@ -23113,7 +23170,7 @@ function traducirDashboard() {
 }
 
 // MutationObserver para detectar cambios en el Dashboard
-const observer = new MutationObserver(function() {
+const observer = window.zxLegacyEnglishObserver(function() {
     const cambios = traducirDashboard();
     if (cambios > 0) {
         console.log(`✅ Dashboard traducido: ${cambios} cambios`);
@@ -23196,7 +23253,7 @@ function fixEjeYHoras() {
 // ============================================================
 // MutationObserver para detectar cuando aparece el gráfico
 // ============================================================
-const observer = new MutationObserver(function() {
+const observer = window.zxLegacyEnglishObserver(function() {
     setTimeout(fixEjeYHoras, 500);
 });
 
@@ -23427,7 +23484,7 @@ if (typeof window.loadTimeAllocationData === 'function' && !window.__timeLoadFij
 // ============================================================
 // 4. MutationObserver como respaldo
 // ============================================================
-const observer = new MutationObserver(function(mutations) {
+const observer = window.zxLegacyEnglishObserver(function(mutations) {
     if (getLang() === 'es') return;
     
     let hayCambio = false;
@@ -25024,7 +25081,7 @@ ${analysis.criticalTasksList.length > 0 ? analysis.criticalTasksList.map((task, 
 // ============================================================
 // MUTATION OBSERVER SELECTIVO (SOLO PARA OVERLAYS NUEVOS)
 // ============================================================
-const observer = new MutationObserver(function(mutations) {
+const observer = window.zxLegacyEnglishObserver(function(mutations) {
     if (getLang() === 'es') return;
     
     mutations.forEach(function(mutation) {
@@ -25900,7 +25957,7 @@ window.alert = function(mensaje) {
 // ============================================================
 // 5. MutationObserver
 // ============================================================
-const observer = new MutationObserver(function(mutations) {
+const observer = window.zxLegacyEnglishObserver(function(mutations) {
     if (getLang() === 'es') return;
     
     let hayCambio = false;
@@ -28567,7 +28624,7 @@ if (typeof window.showNotification === 'function' && !window.__notifTransFijado)
 // ============================================================
 // 5. MutationObserver
 // ============================================================
-const observer = new MutationObserver(function(mutations) {
+const observer = window.zxLegacyEnglishObserver(function(mutations) {
     if (getLang() === 'es') return;
     
     let hayCambio = false;
@@ -32474,8 +32531,7 @@ console.log('📌 MutationObserver como respaldo');
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', marcarBotonGantt352, { once: true });
     } else marcarBotonGantt352();
-    const observer = new MutationObserver(marcarBotonGantt352);
-    observer.observe(document.body, { childList: true, subtree: true });
+    window.zxMarkGanttReport352 = marcarBotonGantt352;
     document.addEventListener('languageChanged', marcarBotonGantt352);
     // 352 fin: no modificar handlers de Board, ni funciones globales.
 
@@ -32655,32 +32711,26 @@ console.log('📌 MutationObserver como respaldo');
     // ----------------------------------------------------------------
     // 2. FUNCIÓN PRINCIPAL: APLICAR CORRECCIONES Y TRADUCCIONES
     // ----------------------------------------------------------------
+    const compiledTranslations = Object.keys(traducciones).sort((a,b)=>b.length-a.length).map(clave=>{
+        const regex = new RegExp('(^|\\s|[.,;:!?])' + clave.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?=\\s|$|[.,;:!?])', 'g');
+        return [clave,regex];
+    });
     function aplicarCorreccionesYTraducciones() {
         const lang = localStorage.getItem('preferredLanguage') || 'es';
         if (lang === 'es') return; // No hacer nada en español
 
-        // Buscar el contenedor del Gantt
-        let contenedor = document.getElementById('premiumExecutiveGantt') || document.getElementById('ganttContainer');
-        if (!contenedor) {
-            const todos = document.querySelectorAll('div, section, main');
-            for (let el of todos) {
-                if (el.textContent.includes('GANTT EXECUTIVE') || el.textContent.includes('Executive Gantt')) {
-                    contenedor = el;
-                    break;
-                }
-            }
-        }
-        if (!contenedor) {
-            contenedor = document.body;
-        }
-
+        const contenedor = document.getElementById('premiumExecutiveGantt')
+            || document.getElementById('basicGanttContainer')
+            || document.getElementById('ganttContainer')
+            || document.getElementById('ganttView');
+        if (!contenedor || !contenedor.getClientRects().length) return;
         // Recorrer todos los nodos de texto
         const walker = document.createTreeWalker(
             contenedor,
             NodeFilter.SHOW_TEXT,
             {
                 acceptNode: function(node) {
-                    if (!node.parentElement) return NodeFilter.FILTER_REJECT;
+                    if (!node.parentElement || node.parentElement.closest('.zx-gantt-task-label')) return NodeFilter.FILTER_REJECT;
                     const tag = node.parentElement.tagName.toLowerCase();
                     if (tag === 'script' || tag === 'style' || tag === 'input' || tag === 'textarea') {
                         return NodeFilter.FILTER_REJECT;
@@ -32704,9 +32754,8 @@ console.log('📌 MutationObserver como respaldo');
             }
 
             // 2) Traducciones (con límites de palabra)
-            const claves = Object.keys(traducciones).sort((a, b) => b.length - a.length);
-            for (let clave of claves) {
-                const regex = new RegExp('(^|\\s|[.,;:!?])' + clave.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?=\\s|$|[.,;:!?])', 'g');
+            for (const [clave, regex] of compiledTranslations) {
+                regex.lastIndex=0;
                 texto = texto.replace(regex, (match, prefix) => prefix + traducciones[clave]);
             }
 
@@ -32740,60 +32789,14 @@ console.log('📌 MutationObserver como respaldo');
     // 3. EJECUTAR AUTOMÁTICAMENTE CON MÚLTIPLES ESTRATEGIAS
     // ----------------------------------------------------------------
 
+    // No global MutationObserver, no repeated startup polling.
+    let translationTimer=null;
     function ejecutarConRetraso(ms) {
-        setTimeout(aplicarCorreccionesYTraducciones, ms || 300);
+        if (localStorage.getItem('preferredLanguage') !== 'en') return;
+        if(translationTimer!==null)clearTimeout(translationTimer);
+        translationTimer=setTimeout(()=>{translationTimer=null;aplicarCorreccionesYTraducciones();},Math.min(ms||0,30));
     }
-
-    if (document.readyState === 'complete') {
-        ejecutarConRetraso(200);
-        ejecutarConRetraso(800);
-        ejecutarConRetraso(1500);
-    } else {
-        document.addEventListener('DOMContentLoaded', function() {
-            ejecutarConRetraso(200);
-            ejecutarConRetraso(800);
-            ejecutarConRetraso(1500);
-        });
-    }
-
-    let intentos = 0;
-    const maxIntentos = 5;
-    const intervalo = setInterval(function() {
-        intentos++;
-        aplicarCorreccionesYTraducciones();
-        if (intentos >= maxIntentos) {
-            clearInterval(intervalo);
-            console.log('⏹️ Intervalo de vigilancia del Gantt finalizado.');
-        }
-    }, 2000);
-
-    const observer = new MutationObserver(function(mutations) {
-        let debeAplicar = false;
-        for (let mut of mutations) {
-            if (mut.addedNodes.length > 0) {
-                for (let node of mut.addedNodes) {
-                    if (node.nodeType === 1) {
-                        if (node.id === 'premiumExecutiveGantt' || node.id === 'ganttContainer') {
-                            debeAplicar = true;
-                            break;
-                        }
-                        if (node.textContent && (node.textContent.includes('GANTT EXECUTIVE') || node.textContent.includes('Executive Gantt'))) {
-                            debeAplicar = true;
-                            break;
-                        }
-                    }
-                }
-            }
-            if (debeAplicar) break;
-        }
-        if (debeAplicar) {
-            ejecutarConRetraso(300);
-            ejecutarConRetraso(800);
-        }
-    });
-
-    observer.observe(document.body, { childList: true, subtree: true });
-
+    window.zxScheduleGanttTranslations = ejecutarConRetraso;
     const funcionesGantt = [
         'createCompleteGanttForCurrentProject',
         'renderGanttView',
@@ -34989,6 +34992,8 @@ console.log('📌 MutationObserver como respaldo');
     syncBody();
     refresh();
     window.zxStartGanttCritical?.(root);
+    window.zxMarkGanttReport352?.();
+    window.zxScheduleGanttTranslations?.(0);
   };
   window.zxRefreshExecutiveGantt = schedule;
 })();
@@ -36011,7 +36016,7 @@ html body .container > aside > #zacky-project-toggle-rc19:focus-visible{outline:
 <script src="zacky-sidebar-rc17.js?v=rc-omega-19"></script>
 <link rel="stylesheet" href="zacky-appearance-v2.css?v=appearance-v2-20261227c">
 <link rel="stylesheet" href="zacky-executive-v3.css?v=20261227">
-<link rel="stylesheet" href="zacky-executive-v4.css?v=20261227-v11">
+<link rel="stylesheet" href="zacky-executive-v4.css?v=20261228-v12">
 </body>
 </html>
  
