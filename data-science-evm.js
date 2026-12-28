@@ -67,7 +67,7 @@
         padding: 22px; overflow-y: auto;
         font-family: 'Inter','Segoe UI',system-ui,-apple-system,sans-serif;
         color: #e9d5ff;
-        animation: dsFadeIn 0.55s cubic-bezier(0.34,1.56,0.64,1);
+        animation: none; /* R9: immediate overlay paint */
       }
       .ds-overlay * { box-sizing: border-box; }
 
