@@ -169,3 +169,122 @@ html[data-zacky-theme] body .container > aside [hidden] {display:none!important;
 
 /* Retain active navigation even where V2 has a higher-specificity neutral rule. */
 html[data-zacky-theme] body .container > aside > ul:not(#projectList) > :is(li,#sCurveSidebarBtn).active {background:var(--zx-active)!important;border:1px solid var(--zx-border)!important;border-left:3px solid var(--zx-accent)!important;color:var(--zx-text)!important;}
+
+/* V3-R1: shell and hours report only. No script, chart, Gantt renderer,
+   data, session, visibility or authorization changes. */
+html[data-zacky-theme] body > header {
+  background:var(--zx-shell)!important;
+  background-image:none!important;
+  color:var(--zx-text)!important;
+  border-bottom:1px solid var(--zx-border)!important;
+  box-shadow:none!important;
+}
+html[data-zacky-theme] body > header > .logo span {
+  color:var(--zx-text)!important;
+  -webkit-text-fill-color:var(--zx-text)!important;
+  text-shadow:none!important;
+}
+html[data-zacky-theme] body > header :is(.header-actions > button,#optimizar-ahora-btn,#boardUltimateBtn,#configButton) {
+  color:var(--zx-text)!important;
+  -webkit-text-fill-color:var(--zx-text)!important;
+  text-shadow:none!important;
+}
+html[data-zacky-theme] body > header #newProjectBtn {
+  background:var(--zx-primary)!important;
+  color:var(--zx-primary-ink)!important;
+  -webkit-text-fill-color:var(--zx-primary-ink)!important;
+}
+
+/* Exact existing sidebar containers; no new DOM or global selector scans. */
+html[data-zacky-theme] body .container > aside .zacky-nav-list-rc17 > li,
+html[data-zacky-theme] body .container > aside :is(#showBoardView,#showListView,#showCalendarView,#showReportsView,#showProfitabilityView,#showDashboardView,#showTimeAllocationView,#showDashboard4DView,#showInicioView,#executiveViewsBtn,#zackyAurumPilotBtn,#zackySalaEjecutivaBtn,#zackyOrganizationManagerBtn,#btnPlantillasSidebar,#nexusRealSidebarBtn,#exec-sidebar-btn,#quantumV10Btn,#sCurveSidebarBtn,#btnReportesSidebar,#zacky-project-toggle-rc19,#autoBlueSidebar,#storytellingSidebarBtn,#btn100Final,#helpSidebarButton) {
+  color:var(--zx-text)!important;
+  -webkit-text-fill-color:var(--zx-text)!important;
+  text-shadow:none!important;
+  text-align:left!important;
+  box-shadow:none!important;
+}
+html[data-zacky-theme] body .container > aside .zacky-nav-list-rc17 > li :is(span,a,b,strong,small,div),
+html[data-zacky-theme] body .container > aside :is(#showBoardView,#showListView,#showCalendarView,#showReportsView,#showProfitabilityView,#showDashboardView,#showTimeAllocationView,#showDashboard4DView,#showInicioView,#executiveViewsBtn,#zackyAurumPilotBtn,#zackySalaEjecutivaBtn,#zackyOrganizationManagerBtn,#btnPlantillasSidebar,#nexusRealSidebarBtn,#exec-sidebar-btn,#quantumV10Btn,#sCurveSidebarBtn,#btnReportesSidebar,#zacky-project-toggle-rc19)
+  :is(span,a,b,strong,small,div) {
+  color:var(--zx-text)!important;
+  -webkit-text-fill-color:var(--zx-text)!important;
+  text-shadow:none!important;
+  background-image:none!important;
+  text-align:left!important;
+}
+html[data-zacky-theme] body .container > aside .zacky-nav-list-rc17 > li :is(i,svg),
+html[data-zacky-theme] body .container > aside :is(#showBoardView,#showListView,#showCalendarView,#showReportsView,#showProfitabilityView,#showDashboardView,#showTimeAllocationView,#showDashboard4DView,#showInicioView,#executiveViewsBtn,#zackyAurumPilotBtn,#zackySalaEjecutivaBtn,#zackyOrganizationManagerBtn,#btnPlantillasSidebar,#nexusRealSidebarBtn,#exec-sidebar-btn,#quantumV10Btn,#sCurveSidebarBtn,#btnReportesSidebar) :is(i,svg) {
+  color:var(--zx-muted)!important;
+  -webkit-text-fill-color:var(--zx-muted)!important;
+}
+html[data-zacky-theme] body .container > aside .zacky-nav-list-rc17 > li.active {
+  background:var(--zx-active)!important;
+  border-left:3px solid var(--zx-accent)!important;
+}
+html[data-zacky-theme] body .container > aside .zacky-nav-list-rc17 > li:not([id]) > a {
+  background:var(--zx-shell)!important;
+  color:var(--zx-text)!important;
+  -webkit-text-fill-color:var(--zx-text)!important;
+  border:1px solid var(--zx-border)!important;
+  border-radius:7px!important;
+  text-shadow:none!important;
+  box-shadow:none!important;
+}
+html[data-zacky-theme] body .container > aside .zacky-nav-list-rc17 > li:not([id]) > a:hover {
+  background:var(--zx-hover)!important;
+}
+html[data-zacky-theme] body .container > aside #executiveViewsBtn .badge-3d {
+  background:var(--zx-elevated)!important;
+  color:var(--zx-muted)!important;
+  -webkit-text-fill-color:var(--zx-muted)!important;
+}
+
+/* Registro de horas: only paint and contrast; unchanged original filters and chart. */
+html[data-zacky-theme] body #timeAllocationView > .filter-bar {
+  background:var(--zx-panel)!important;
+  border-color:var(--zx-border)!important;
+  box-shadow:none!important;
+}
+html[data-zacky-theme] body #timeAllocationView > .filter-bar > label,
+html[data-zacky-theme] body #timeAllocationView > .filter-bar > label > :is(span,b,strong) {
+  background:transparent!important;
+  background-image:none!important;
+  border:0!important;
+  color:var(--zx-muted)!important;
+  -webkit-text-fill-color:var(--zx-muted)!important;
+  text-shadow:none!important;
+  box-shadow:none!important;
+}
+html[data-zacky-theme] body #timeAllocationView :is(#filterTimeAllocationYear,#filterTimeAllocationMonth,#filterTimeAllocationProject,#filterTimeAllocationAssignee) {
+  background:var(--zx-inset)!important;
+  background-image:none!important;
+  border:1px solid var(--zx-border)!important;
+  color:var(--zx-text)!important;
+  -webkit-text-fill-color:var(--zx-text)!important;
+  box-shadow:none!important;
+}
+html[data-zacky-theme] body #timeAllocationView #applyTimeAllocationFiltersBtn {
+  background:var(--zx-primary)!important;
+  background-image:none!important;
+  color:var(--zx-primary-ink)!important;
+  -webkit-text-fill-color:var(--zx-primary-ink)!important;
+  border:1px solid var(--zx-primary)!important;
+  text-shadow:none!important;
+  box-shadow:none!important;
+}
+html[data-zacky-theme] body #timeAllocationView :is(.time-allocation-table-container,.time-allocation-chart-container) {
+  background:var(--zx-panel)!important;
+  border:1px solid var(--zx-border)!important;
+  box-shadow:none!important;
+}
+html[data-zacky-theme] body #timeAllocationView .time-allocation-table th {
+  color:var(--zx-text)!important;
+  background:var(--zx-elevated)!important;
+  border-color:var(--zx-border)!important;
+}
+html[data-zacky-theme] body #timeAllocationView .time-allocation-table td {
+  color:var(--zx-text)!important;
+  background:var(--zx-panel)!important;
+  border-color:var(--zx-grid)!important;
+}
