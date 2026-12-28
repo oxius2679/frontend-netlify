@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<script id="zx-performance-diagnostics-r5">
+<script id="zx-performance-diagnostics-r6">
 (function(){
   'use strict';
   if(new URLSearchParams(location.search).get('zxdiag')!=='1')return;
@@ -9,7 +9,8 @@
   if(!P||!P.now)return;
   const native={timeout:window.setTimeout,interval:window.setInterval,raf:window.requestAnimationFrame,caf:window.cancelAnimationFrame,MO:window.MutationObserver,PO:window.PerformanceObserver,open:window.open};
   const sourceCache=new Map(),functionSites=new WeakMap(),wrappedGlobals=new WeakSet();
-  const stats=new Map(),slow=[],events=[],longTasks=[],frameGaps=[],clicks=[],popups=[];
+  const stats=new Map(),slow=[],events=[],longTasks=[],frameGaps=[],clicks=[],popups=[],longFrames=[];
+  let longFramesSupported=false;
   let active=false,started=0,ended=0,lastFrame=0,rafId=0,host,monitor,output,startButton,stopButton;
   const bounded=(arr,item,max)=>{if(arr.length>=max)arr.shift();arr.push(item)};
   const round=n=>Math.round(n*10)/10;
@@ -150,6 +151,42 @@
       }
     });observer.observe({type:'event',buffered:true,durationThreshold:16});}catch(_){}
   }
+    // Chromium Long Animation Frames distinguish script time from rendering and forced layout.
+    // Only allowlisted source file basenames and static function identifiers are retained.
+    try{
+      const sourceFile=value=>{
+        if(!value)return '';
+        try{
+          const u=new URL(value,location.origin);
+          const local=u.origin===location.origin;
+          if(!local&&!/^(cdn\.jsdelivr\.net|cdnjs\.cloudflare\.com|unpkg\.com|www\.gstatic\.com|html2canvas\.hertzen\.com)$/.test(u.hostname))return '';
+          const file=u.pathname==='/'?'index.html':u.pathname.split('/').pop();
+          return /^[A-Za-z0-9._-]{1,100}$/.test(file)?(local?'':'CDN/')+file:'';
+        }catch(_){return '';}
+      };
+      const observer=new native.PO(list=>{
+        if(!active)return;
+        for(const e of list.getEntries())if(e.startTime>=started){
+          const scripts=Array.from(e.scripts||[]).sort((a,b)=>b.duration-a.duration).slice(0,12).map(v=>{
+            const file=sourceFile(v.sourceURL||'');
+            const fn=file&&/^[A-Za-z_$][\w$]{0,80}$/.test(v.sourceFunctionName||'')?v.sourceFunctionName:'';
+            return {file,fn,position:file?Number(v.sourceCharPosition)||0:0,
+              durationMs:round(v.duration||0),forcedLayoutMs:round(v.forcedStyleAndLayoutDuration||0),
+              pauseMs:round(v.pauseDuration||0),atMs:round((v.startTime||e.startTime)-started)};
+          });
+          bounded(longFrames,{atMs:round(e.startTime-started),durationMs:round(e.duration),
+            blockingMs:round(e.blockingDuration||0),renderAtMs:e.renderStart?round(e.renderStart-e.startTime):null,
+            styleAtMs:e.styleAndLayoutStart?round(e.styleAndLayoutStart-e.startTime):null,
+            renderTailMs:e.renderStart?round(Math.max(0,e.startTime+e.duration-e.renderStart)):null,
+            styleTailMs:e.styleAndLayoutStart?round(Math.max(0,e.startTime+e.duration-e.styleAndLayoutStart)):null,
+            scripts},250);
+        }
+      });
+      if((native.PO.supportedEntryTypes||[]).includes('long-animation-frame')){
+        observer.observe({type:'long-animation-frame',buffered:true});
+        longFramesSupported=true;
+      }
+    }catch(_){}
   // Report only timing and counts for same-origin chart windows. No page contents.
   window.open=function zxDiagOpen(...args){
     const at=P.now();
@@ -186,7 +223,7 @@
     lastFrame=time;rafId=native.raf.call(window,trackFrames);
   }
   function start(){
-    prepareActions();stats.clear();slow.length=events.length=longTasks.length=frameGaps.length=clicks.length=popups.length=0;
+    prepareActions();stats.clear();slow.length=events.length=longTasks.length=frameGaps.length=clicks.length=popups.length=longFrames.length=0;
     started=P.now();ended=0;lastFrame=0;active=true;
     monitor.textContent='Grabando. Abre Gantt y reproduce el retraso.';
     startButton.disabled=true;stopButton.disabled=false;
@@ -196,9 +233,9 @@
     if(!active)return;
     ended=P.now();active=false;if(rafId)native.caf.call(window,rafId);
     const summary=[...stats.values()].map(v=>({...v,totalMs:round(v.totalMs),maxMs:round(v.maxMs)})).sort((a,b)=>b.totalMs-a.totalMs);
-    const report={version:'R5',durationMs:round(ended-started),notes:'Tiempos de ejecución locales. Totales de callbacks pueden solaparse con acciones anidadas. No se incluyen nombres, datos, credenciales ni contenido de proyectos.',counts:{longTasks:longTasks.length,clicks:clicks.length,events:events.length,frameGaps:frameGaps.length},summary,slowCallbacks:slow,longTasks,events,frameGaps,clicks,popups};
+    const report={version:'R6',durationMs:round(ended-started),notes:'Tiempos de ejecución locales. Totales de callbacks pueden solaparse con acciones anidadas. No se incluyen nombres, datos, credenciales ni contenido de proyectos.',counts:{longTasks:longTasks.length,clicks:clicks.length,events:events.length,frameGaps:frameGaps.length,longFrames:longFrames.length},longFramesSupported,summary,slowCallbacks:slow,longTasks,events,frameGaps,clicks,popups,longFrames};
     const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));
-    const a=document.createElement('a');a.href=url;a.download='zacky-perfil-r5.json';a.click();native.timeout.call(window,()=>URL.revokeObjectURL(url),2000);
+    const a=document.createElement('a');a.href=url;a.download='zacky-perfil-r6.json';a.click();native.timeout.call(window,()=>URL.revokeObjectURL(url),2000);
     monitor.textContent='Medición guardada: '+clicks.length+' acciones, '+longTasks.length+' bloqueos largos.';
     startButton.disabled=false;stopButton.disabled=true;
   }
@@ -2601,7 +2638,7 @@
 /* Short viewports retain the existing scrollable header as an accessibility fallback. */
 </style>
 <script src="omega-bridge-rc11.js?v=rc-omega-52"></script>
-<script src="script.js?v=20261228-r5-board-layout"></script>
+<script src="script.js?v=20261228-r6-gantt-layout"></script>
    <script src="guardado-versionado.js"></script>
     <script src="colaboracion-tiempo-real.js?v=357C"></script>
     <script src="traducciones-completas.js"></script>
@@ -31354,7 +31391,7 @@ console.log('📌 MutationObserver como respaldo');
     function obtenerTituloFromDOM(tarea) {
         const el = tarea.querySelector('.task-title, h4');
         if (el) {
-            let titulo = el.innerText.trim();
+            let titulo = el.textContent.trim();
             titulo = titulo.replace(/^[✅📌🎯⭐⚠️🔴🟢🟡🔄⏳📋]\s*/, '').trim();
             return titulo || 'Tarea';
         }
@@ -31429,7 +31466,7 @@ console.log('📌 MutationObserver como respaldo');
             const taskId = tarea.getAttribute('data-task-id') || generarIdFallback(tarea);
             if (notificadasAlta.has(taskId)) return;
 
-            const texto = tarea.innerText.toLowerCase();
+            const texto = tarea.textContent.toLowerCase();
             if (texto.includes('alta') || texto.includes('priority-alta') || texto.includes('🔴')) {
                 let titulo = obtenerTituloDesdeId(taskId) || obtenerTituloFromDOM(tarea);
                 console.log(`🎯 Alta prioridad: "${titulo}"`);
@@ -31467,7 +31504,7 @@ console.log('📌 MutationObserver como respaldo');
             const taskId = tarea.getAttribute('data-task-id') || generarIdFallback(tarea);
             if (notificadasCEO.has(taskId)) return;
 
-            const texto = tarea.innerText.toLowerCase();
+            const texto = tarea.textContent.toLowerCase();
             const esCritica = texto.includes('crítica') || texto.includes('critica') || texto.includes('critical');
             const fechaMatch = texto.match(/(\d{2})\/(\d{2})\/(\d{4})/);
             let estaAtrasada = false;
@@ -31513,7 +31550,7 @@ console.log('📌 MutationObserver como respaldo');
             const taskId = tarea.getAttribute('data-task-id') || generarIdFallback(tarea);
             if (notificadasRiesgo.has(taskId)) return;
 
-            const texto = tarea.innerText.toLowerCase();
+            const texto = tarea.textContent.toLowerCase();
             if (palabrasRiesgo.some(p => texto.includes(p))) {
                 let titulo = obtenerTituloDesdeId(taskId) || obtenerTituloFromDOM(tarea);
                 console.log(`⚠️ Riesgo detectado: "${titulo}"`);
@@ -35110,9 +35147,23 @@ console.log('📌 MutationObserver como respaldo');
     const {root,body,content,layer}=state;
     if(!root.isConnected||!body.isConnected){unmount();return;}
     const origin=layer.getBoundingClientRect();
-    if(!origin.width||!origin.height)return;
+    if(!origin.width||!origin.height){
+      // An empty project may have a zero-height dependency layer; still center its calendar.
+      const initial=state.initialScroll;
+      if(initial&&body.clientWidth>0){
+        const x=initial.preserve?initial.x:initial.todayOffset-Math.max(0,body.clientWidth-(content.querySelector('.zx-gantt-task-label')?.offsetWidth||480))/2;
+        state.initialScroll=null;
+        body.scrollLeft=Math.max(0,x);
+        if(initial.preserve)body.scrollTop=Math.max(0,initial.y||0);
+      }
+      return;
+    }
+    // Read every dimension before the first DOM or scroll write.
     const scaleX=origin.width/(layer.offsetWidth||origin.width);
     const scaleY=origin.height/(layer.offsetHeight||origin.height);
+    const maskHeight=content.offsetHeight+'px';
+    const initial=state.initialScroll;
+    const initialX=initial ? Math.max(0,initial.preserve ? initial.x : initial.todayOffset-Math.max(0,body.clientWidth-(content.querySelector('.zx-gantt-task-label')?.offsetWidth||480))/2) : null;
     const tasks=Array.isArray(window.__premiumTasks)?window.__premiumTasks:[];
     const ids=new Set(tasks.map(task=>String(task.id)));
     const needed=new Set();
@@ -35129,7 +35180,6 @@ console.log('📌 MutationObserver como respaldo');
       const bar=row.querySelector('.zx-gantt-bar');
       if(!bar)continue;
       observed.add(row);observed.add(bar);
-      if(!bar.getClientRects().length)continue;
       const r=bar.getBoundingClientRect();
       if(r.width>0&&r.height>0)bars.set(String(row.dataset.taskId),r);
     }
@@ -35160,10 +35210,15 @@ console.log('📌 MutationObserver como respaldo');
         parts.push('<svg class="zx-dependency-edge" width="'+width+'" height="'+height+'" viewBox="'+left+' '+top+' '+width+' '+height+'" aria-hidden="true" focusable="false" style="position:absolute;left:'+left+'px;top:'+top+'px;pointer-events:none"><path d="'+d+'" class="zx-dependency-outline"/><path d="'+d+'" class="zx-dependency-stroke"/><path d="'+d+'" class="zx-dependency-highlight"/><circle cx="'+a+'" cy="'+b+'" r="6" class="zx-dependency-end"/><circle cx="'+x+'" cy="'+y+'" r="6" class="zx-dependency-end"/><circle cx="'+x+'" cy="'+y+'" r="2" class="zx-dependency-dot"/></svg>');
       }
     }
+    // Native scroll does not change the path coordinates relative to the layer.
+    // Apply initial scroll before changing SVG markup and CSS.
+    if(initial){
+      state.initialScroll=null;
+      body.scrollLeft=initialX;
+      if(initial.preserve)body.scrollTop=Math.max(0,initial.y||0);
+    }
     const key=signature.join(',');
-    if(state.key!==key){state.key=key;layer.innerHTML=parts.join('');}
-    // Shield is only as tall as the task content; no geometry writes during scrolling.
-    const maskHeight=content.offsetHeight+'px';
+    if(state.key!==key){state.key=key;if(parts.length||layer.childElementCount)layer.innerHTML=parts.join('');}
     if(content.style.getPropertyValue('--zx-gantt-mask-height')!==maskHeight)
       content.style.setProperty('--zx-gantt-mask-height',maskHeight);
   }
@@ -35211,7 +35266,17 @@ console.log('📌 MutationObserver como respaldo');
     window.zxStopGanttCritical?.(state.root);
   }
   window.zxUnmountExecutiveGantt=unmount;
-  window.zxMountExecutiveGantt=function(root){
+  window.zxPrepareExecutiveGantt=function(root){
+    const body=root.querySelector('#premiumTasksContainer');
+    const content=root.querySelector('.zx-gantt-scroll-content');
+    const layer=root.querySelector('#dependencyLayer');
+    const header=root.querySelector('.zx-gantt-timeline');
+    if(!body||!content||!layer||!header)return false;
+    root.classList.add('zx-gantt-native-v13');
+    if(header.parentNode!==body)body.prepend(header);
+    return true;
+  };
+  window.zxMountExecutiveGantt=function(root,initialScroll){
     if(active?.root===root)return schedule();
     unmount();
     const body=root.querySelector('#premiumTasksContainer');
@@ -35219,12 +35284,10 @@ console.log('📌 MutationObserver como respaldo');
     const layer=root.querySelector('#dependencyLayer');
     const header=root.querySelector('.zx-gantt-timeline');
     if(!body||!content||!layer||!header)return;
-    const x=body.scrollLeft,y=body.scrollTop;
-    // The date header, task names, bars and dependency paths now share ONE scrollport.
-    root.classList.add('zx-gantt-native-v13');
-    body.prepend(header);
-    body.scrollLeft=x;body.scrollTop=y;
-    active={root,body,content,layer,header,key:null};
+    // Normally prepared before attachment. A legacy caller without options can preserve scroll.
+    if(!initialScroll)initialScroll={preserve:true,x:body.scrollLeft,y:body.scrollTop};
+    window.zxPrepareExecutiveGantt(root);
+    active={root,body,content,layer,header,key:null,initialScroll};
     bindTooltip(active);
     if(typeof ResizeObserver==='function'){
       active.resize=new ResizeObserver(schedule);
