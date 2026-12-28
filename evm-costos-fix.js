@@ -658,6 +658,27 @@ if (PV === 0) return {
         document.head.appendChild(s);
     }
 
+    // R9.3 — only the canvas palette follows the active appearance.
+    // The values, chart configuration, original dark gradients and print flow are unchanged.
+    function vipBlueBudgetColors(ctx) {
+        if (document.documentElement.dataset.zackyTheme === 'light') {
+            return ['#3977bd', '#d6e0eb'];
+        }
+        const gBlue = ctx.createLinearGradient(0, 0, 0, 220);
+        gBlue.addColorStop(0, '#60a5fa'); gBlue.addColorStop(1, '#1e3a8a');
+        const gDark = ctx.createLinearGradient(0, 0, 0, 220);
+        gDark.addColorStop(0, '#1e40af'); gDark.addColorStop(1, '#0a1535');
+        return [gBlue, gDark];
+    }
+    document.addEventListener('zackyThemeChanged', () => {
+        const cv = document.querySelector('.vip-blue-overlay #vipBlue-doughnut');
+        if (!cv || typeof Chart === 'undefined' || typeof Chart.getChart !== 'function') return;
+        const chart = Chart.getChart(cv);
+        if (!chart?.data?.datasets?.[0]) return;
+        chart.data.datasets[0].backgroundColor = vipBlueBudgetColors(cv.getContext('2d'));
+        chart.update('none');
+    });
+
     // ========== HELPER: finalizar animaciones antes de imprimir ==========
     function vipBlueFinalizeForPrint() {
         document.querySelectorAll('.vip-blue-overlay [data-count]').forEach(el => {
@@ -1006,17 +1027,14 @@ const eficiencia = (CPI * 100).toFixed(1);
             const cv = rendered.querySelector('#vipBlue-doughnut');
             if (!cv) return;
             const ctx = cv.getContext('2d');
-            const gBlue = ctx.createLinearGradient(0, 0, 0, 220);
-            gBlue.addColorStop(0, '#60a5fa'); gBlue.addColorStop(1, '#1e3a8a');
-            const gDark = ctx.createLinearGradient(0, 0, 0, 220);
-            gDark.addColorStop(0, '#1e40af'); gDark.addColorStop(1, '#0a1535');
+            const budgetColors = vipBlueBudgetColors(ctx);
             new Chart(ctx, {
                 type: 'doughnut',
                 data: {
                     labels: [tr356B("Completado","Completed"), tr356B("Restante","Remaining")],
                     datasets: [{
                         data: [pctComplete, 100 - pctComplete],
-                        backgroundColor: [gBlue, gDark],
+                        backgroundColor: budgetColors,
                         borderWidth: 0,
                         hoverOffset: 12
                     }]
