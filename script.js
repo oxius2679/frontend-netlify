@@ -859,6 +859,11 @@ window.abrirBurndownVentana = function() {
   const en353B = localStorage.getItem('preferredLanguage') === 'en';
   const tr353B = (es, en) => en353B ? en : es;
   const locale353B = en353B ? 'en-GB' : 'es-ES';
+  const lightR9 = document.documentElement.dataset.zackyTheme === 'light';
+  const themeR9 = lightR9 ? 'light' : 'dark';
+  const chartInkR9 = lightR9 ? '#35475d' : '#cbd5e1';
+  const chartMutedR9 = lightR9 ? '#50647a' : '#94a3b8';
+  const chartGridR9 = lightR9 ? 'rgba(77,98,122,0.17)' : 'rgba(255,255,255,0.05)';
   if (typeof projects === 'undefined' || !projects[currentProjectIndex]) {
     alert(tr353B('❌ No hay proyecto activo','❌ No active project'));
     return;
@@ -1049,7 +1054,7 @@ window.abrirBurndownVentana = function() {
   // 6) HTML DE LA VENTANA
   // ═══════════════════════════════════════════
   const html = `<!DOCTYPE html>
-<html lang="${en353B ? 'en' : 'es'}">
+<html lang="${en353B ? 'en' : 'es'}" data-zacky-theme="${themeR9}">
 <head>
 <meta charset="UTF-8">
 <title>Burndown · ${project.name}</title>
@@ -1117,7 +1122,7 @@ window.abrirBurndownVentana = function() {
     width: 10px; height: 10px;
     border-radius: 50%;
     flex-shrink: 0;
-    animation: pulse 1.5s infinite;
+    animation: none; /* R9: no continuous background repaint */
   }
   @keyframes pulse {
     0%, 100% { opacity: 1; transform: scale(1); }
@@ -1235,6 +1240,26 @@ window.abrirBurndownVentana = function() {
     text-align: center; font-size: 11px; color: #64748b;
     padding: 15px; margin-top: 10px;
   }
+  /* R9: semantic light palette for the generated window. */
+  html[data-zacky-theme="light"] { color-scheme:light; }
+  html[data-zacky-theme="light"] body { background:#edf2f7; color:#1c2b40; }
+  html[data-zacky-theme="light"] :is(.kpi,.section,.chart-box,.status-badge) {
+    background:#fff; border:1px solid #c9d5e1; color:#1c2b40; box-shadow:none;
+  }
+  html[data-zacky-theme="light"] :is(.header p,.kpi .lbl,.kpi .sub,.footer) { color:#50647a; }
+  html[data-zacky-theme="light"] :is(.chart-title,.section h3) { color:#1c2b40; border-color:#c9d5e1; }
+  html[data-zacky-theme="light"] .status-badge:hover { background:#e3eaf3; border-color:#c9d5e1; }
+  html[data-zacky-theme="light"] .chart-toggles { background:#f4f7fa; border-color:#c9d5e1; }
+  html[data-zacky-theme="light"] .chart-toggles label { color:#35475d; }
+  html[data-zacky-theme="light"] .chart-toggles label:hover { color:#1c2b40; }
+  html[data-zacky-theme="light"] .forecast { background:#e4eef9; color:#215a96; }
+  html[data-zacky-theme="light"] .kpi .val[style*="#10b981"] { color:#136546!important; }
+  html[data-zacky-theme="light"] .kpi .val[style*="#f59e0b"] { color:#795300!important; }
+  html[data-zacky-theme="light"] .section :is(div,span)[style*="color:#e2e8f0"] { color:#1c2b40!important; }
+  html[data-zacky-theme="light"] .section :is(div,span)[style*="color:#94a3b8"] { color:#50647a!important; }
+  html[data-zacky-theme="light"] .section div[style*="color:#f59e0b"] { color:#795300!important; }
+  html[data-zacky-theme="light"] .section div[style*="background:rgba(255,255,255,0.03)"] { background:#f4f7fa!important; }
+  @media(max-width:620px){.kpis{grid-template-columns:1fr}.chart-canvas-wrap{height:320px}body{padding:12px}}
 </style>
 </head>
 <body>
@@ -1414,14 +1439,14 @@ window.addEventListener('load', function() {
       scales: {
         y: {
           beginAtZero: true,
-          ticks: { color: '#cbd5e1' },
-          grid: { color: 'rgba(255,255,255,0.05)' },
-          title: { display: true, text: ${JSON.stringify(tr353B('Tareas restantes','Remaining tasks'))}, color: '#94a3b8', font: { size: 11 } }
+          ticks: { color: '${chartInkR9}' },
+          grid: { color: '${chartGridR9}' },
+          title: { display: true, text: ${JSON.stringify(tr353B('Tareas restantes','Remaining tasks'))}, color: '${chartMutedR9}', font: { size: 11 } }
         },
         x: {
-          ticks: { color: '#cbd5e1' },
+          ticks: { color: '${chartInkR9}' },
           grid: { display: false },
-          title: { display: true, text: ${JSON.stringify(tr353B('Semanas','Weeks'))}, color: '#94a3b8', font: { size: 11 } }
+          title: { display: true, text: ${JSON.stringify(tr353B('Semanas','Weeks'))}, color: '${chartMutedR9}', font: { size: 11 } }
         }
       }
     }
@@ -1432,7 +1457,7 @@ window.addEventListener('load', function() {
       const idx = parseInt(this.getAttribute('data-dataset'), 10);
       if (burndownChart && burndownChart.data.datasets[idx]) {
         burndownChart.setDatasetVisibility(idx, this.checked);
-        burndownChart.update();
+        burndownChart.update('none');
       }
     });
   });
@@ -3922,6 +3947,7 @@ window.addEventListener('load', function () {
         });
     }
 
+    // R9.1: restore R8's proven initialization; no eager MutationObserver.
     // Ejecutar al cargar
     setTimeout(hacerEditables, 2500);
 
@@ -38168,29 +38194,29 @@ function crearDashboardEVMCompleto() {
   const overlay = document.createElement('div');
   overlay.id = 'dashboard-evm-premium';
   overlay.style.cssText = `
-    position: absolute; /* Cambiado de fixed a absolute */
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: rgba(0, 0, 0, 0.85);
-    backdrop-filter: blur(10px);
+    position: absolute; /* R9: existing full-screen Gantt; preserve modal lifecycle */
+    inset: 0;
+    background: var(--zx-bg, #0d1622);
+    backdrop-filter: none;
     z-index: 1000000;
     display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 20px;
+    align-items: stretch;
+    justify-content: stretch;
+    padding: 0;
+    box-sizing: border-box;
   `;
   
   // Crear contenido del dashboard EVM
   overlay.innerHTML = `
     <div style="
-      width: 90vw;
-      height: 85vh;
-      background: linear-gradient(135deg, #0a0a1a 0%, #121230 100%);
-      border-radius: 24px;
-      box-shadow: 0 40px 80px rgba(0,0,0,0.8);
-      border: 2px solid rgba(139, 92, 246, 0.4);
+      width: 100%;
+      height: 100%;
+      min-width: 0;
+      min-height: 0;
+      background: var(--zx-bg, #0d1622);
+      border-radius: 0;
+      box-shadow: none;
+      border: 0;
       overflow: hidden;
       display: flex;
       flex-direction: column;
@@ -47174,7 +47200,8 @@ if (fileInput && fileInput.files.length > 0) {
     console.log('✅ Metadatos de archivo capturados:', taskFile);
 }
 
-    const storyPoints = Number(
+    // R9: the single remaining input is estimated hours, not Story Points.
+    const estimatedHours = Number(
         document.getElementById('estimatedHours')?.value || 0
     );
 
@@ -47188,7 +47215,7 @@ if (fileInput && fileInput.files.length > 0) {
         description: document.getElementById('taskDescription')?.value || '',
         status: 'pending',
         progress: 0,
-        estimatedTime: storyPoints,
+        estimatedTime: estimatedHours,
         timeLogged: 0,
         timeHistory: [],
         subtasks: [],
