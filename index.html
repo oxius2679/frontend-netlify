@@ -239,9 +239,9 @@
     if(!active)return;
     ended=P.now();active=false;if(rafId)native.caf.call(window,rafId);
     const summary=[...stats.values()].map(v=>({...v,totalMs:round(v.totalMs),maxMs:round(v.maxMs)})).sort((a,b)=>b.totalMs-a.totalMs);
-    const report={version:'R9',profileMode:detailed?'full':'lite',durationMs:round(ended-started),notes:'Tiempos de ejecución locales. Totales de callbacks pueden solaparse con acciones anidadas. No se incluyen nombres, datos, credenciales ni contenido de proyectos.',counts:{longTasks:longTasks.length,clicks:clicks.length,events:events.length,frameGaps:frameGaps.length,longFrames:longFrames.length},longFramesSupported,summary,slowCallbacks:slow,longTasks,events,frameGaps,clicks,popups,longFrames};
+    const report={version:'R9.1',profileMode:detailed?'full':'lite',durationMs:round(ended-started),notes:'Tiempos de ejecución locales. Totales de callbacks pueden solaparse con acciones anidadas. No se incluyen nombres, datos, credenciales ni contenido de proyectos.',counts:{longTasks:longTasks.length,clicks:clicks.length,events:events.length,frameGaps:frameGaps.length,longFrames:longFrames.length},longFramesSupported,summary,slowCallbacks:slow,longTasks,events,frameGaps,clicks,popups,longFrames};
     const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));
-    const a=document.createElement('a');a.href=url;a.download=detailed?'zacky-perfil-r9.json':'zacky-perfil-r9-lite.json';a.click();native.timeout.call(window,()=>URL.revokeObjectURL(url),2000);
+    const a=document.createElement('a');a.href=url;a.download=detailed?'zacky-perfil-r91.json':'zacky-perfil-r91-lite.json';a.click();native.timeout.call(window,()=>URL.revokeObjectURL(url),2000);
     monitor.textContent='Medición guardada: '+clicks.length+' acciones, '+longTasks.length+' bloqueos largos.';
     startButton.disabled=false;stopButton.disabled=true;
   }
@@ -251,7 +251,7 @@
     const shadow=host.attachShadow({mode:'closed'});
     const style=document.createElement('style');style.textContent=':host{font-family:system-ui,sans-serif} .box{font:13px system-ui;background:#112235;color:#fff;border:1px solid #6b90b3;border-radius:10px;padding:12px;width:272px;box-shadow:0 6px 20px #0005} strong{font-size:14px} p{margin:8px 0;line-height:1.35} button{font:600 12px system-ui;background:#d6e8fa;color:#12243a;border:0;border-radius:6px;padding:8px 10px;cursor:pointer;margin-right:5px} button:disabled{opacity:.45;cursor:default}';
     const box=document.createElement('section');box.className='box';
-    const title=document.createElement('strong');title.textContent=detailed?'Diagnóstico ZACKY R9':'Diagnóstico ZACKY R9 · ligero';
+    const title=document.createElement('strong');title.textContent=detailed?'Diagnóstico ZACKY R9.1':'Diagnóstico ZACKY R9.1 · ligero';
     monitor=document.createElement('p');monitor.textContent='Inicia la medición, reproduce las pausas y descarga el informe.';
     startButton=document.createElement('button');startButton.type='button';startButton.textContent='Iniciar';
     stopButton=document.createElement('button');stopButton.type='button';stopButton.textContent='Finalizar y descargar';stopButton.disabled=true;
@@ -2640,7 +2640,7 @@
 /* Short viewports retain the existing scrollable header as an accessibility fallback. */
 </style>
 <script src="omega-bridge-rc11.js?v=rc-omega-52"></script>
-<script src="script.js?v=20261228-r9-render-and-theme"></script>
+<script src="script.js?v=20261228-r91-startup-safe"></script>
    <script src="guardado-versionado.js"></script>
     <script src="colaboracion-tiempo-real.js?v=357C"></script>
     <script src="traducciones-completas.js"></script>
