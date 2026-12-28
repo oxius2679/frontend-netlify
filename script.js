@@ -3947,38 +3947,13 @@ window.addEventListener('load', function () {
         });
     }
 
-    // R9: coalesce relevant field changes; do not scan the document on every click.
-    const editableRootSelector = '#totalProjectTime,#totalProjectTimeDash,#totalProjectTimeStatus,[class*="total"],[id*="total"],[class*="time"]';
-    let editableTimer = null;
-    function scheduleEditables() {
-        if (editableTimer !== null) return;
-        editableTimer = setTimeout(() => {
-            editableTimer = null;
-            hacerEditables();
-        }, 120);
-    }
-    function relevantEditableMutation(mutation) {
-        const target = mutation.target.nodeType === 1 ? mutation.target : mutation.target.parentElement;
-        if (target?.closest(editableRootSelector)) return true;
-        if (mutation.type === 'childList') {
-            for (const node of mutation.addedNodes) {
-                if (node.nodeType === 1 && (node.matches(editableRootSelector) || node.querySelector(editableRootSelector))) return true;
-            }
-        }
-        return false;
-    }
-    function startEditableObserver() {
-        scheduleEditables();
-        const observer = new MutationObserver(mutations => {
-            if (mutations.some(relevantEditableMutation)) scheduleEditables();
-        });
-        observer.observe(document.body, {subtree:true, childList:true, characterData:true, attributes:true, attributeFilter:['id','class']});
-    }
-    if (document.body) startEditableObserver();
-    else document.addEventListener('DOMContentLoaded', startEditableObserver, {once:true});
-    document.addEventListener('tasksRendered', scheduleEditables);
-    document.addEventListener('languageChanged', scheduleEditables);
-    setInterval(scheduleEditables, 12000);
+    // R9.1: restore R8's proven initialization; no eager MutationObserver.
+    // Ejecutar al cargar
+    setTimeout(hacerEditables, 2500);
+
+    // Re-ejecutar cuando cambie el proyecto o la vista
+    document.addEventListener('click', () => setTimeout(hacerEditables, 800));
+    setInterval(hacerEditables, 3000);
 
     // Exponer función global para uso manual
     window.editarTiempoTotal = guardarTiempoTotal;
