@@ -1,10 +1,12 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<script id="zx-performance-diagnostics-r8">
+<script id="zx-performance-diagnostics-r9">
 (function(){
   'use strict';
-  if(new URLSearchParams(location.search).get('zxdiag')!=='1')return;
+  const diagnosticMode=new URLSearchParams(location.search).get('zxdiag');
+  if(diagnosticMode!=='1'&&diagnosticMode!=='lite')return;
+  const detailed=diagnosticMode==='1';
   const P=window.performance;
   if(!P||!P.now)return;
   const native={timeout:window.setTimeout,interval:window.setInterval,raf:window.requestAnimationFrame,caf:window.cancelAnimationFrame,MO:window.MutationObserver,PO:window.PerformanceObserver,open:window.open};
@@ -75,6 +77,7 @@
       finally{record(label,P.now()-at,at,kind==='MutationObserver'?{records:Array.isArray(args[0])?args[0].length:0}:null);}
     };
   }
+  if(detailed){
   window.setTimeout=function diagnosticTimer(fn,delay,...args){
     return Reflect.apply(native.timeout,this,[typeof fn==='function'?makeCallback(fn,'setTimeout'):fn,delay,...args]);
   };
@@ -91,6 +94,7 @@
     };
     Object.setPrototypeOf(window.MutationObserver,native.MO);
     window.MutationObserver.prototype=native.MO.prototype;
+  }
   }
   // Instrument actual public Gantt/EVM action functions only inside this diagnostic page.
   function wrapGlobal(owner,name,prefix){
@@ -225,7 +229,7 @@
     lastFrame=time;rafId=native.raf.call(window,trackFrames);
   }
   function start(){
-    prepareActions();stats.clear();slow.length=events.length=longTasks.length=frameGaps.length=clicks.length=popups.length=longFrames.length=0;
+    if(detailed)prepareActions();stats.clear();slow.length=events.length=longTasks.length=frameGaps.length=clicks.length=popups.length=longFrames.length=0;
     started=P.now();ended=0;lastFrame=0;active=true;
     monitor.textContent='Grabando. Abre Gantt y reproduce el retraso.';
     startButton.disabled=true;stopButton.disabled=false;
@@ -235,9 +239,9 @@
     if(!active)return;
     ended=P.now();active=false;if(rafId)native.caf.call(window,rafId);
     const summary=[...stats.values()].map(v=>({...v,totalMs:round(v.totalMs),maxMs:round(v.maxMs)})).sort((a,b)=>b.totalMs-a.totalMs);
-    const report={version:'R8',durationMs:round(ended-started),notes:'Tiempos de ejecución locales. Totales de callbacks pueden solaparse con acciones anidadas. No se incluyen nombres, datos, credenciales ni contenido de proyectos.',counts:{longTasks:longTasks.length,clicks:clicks.length,events:events.length,frameGaps:frameGaps.length,longFrames:longFrames.length},longFramesSupported,summary,slowCallbacks:slow,longTasks,events,frameGaps,clicks,popups,longFrames};
+    const report={version:'R9',profileMode:detailed?'full':'lite',durationMs:round(ended-started),notes:'Tiempos de ejecución locales. Totales de callbacks pueden solaparse con acciones anidadas. No se incluyen nombres, datos, credenciales ni contenido de proyectos.',counts:{longTasks:longTasks.length,clicks:clicks.length,events:events.length,frameGaps:frameGaps.length,longFrames:longFrames.length},longFramesSupported,summary,slowCallbacks:slow,longTasks,events,frameGaps,clicks,popups,longFrames};
     const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));
-    const a=document.createElement('a');a.href=url;a.download='zacky-perfil-r8.json';a.click();native.timeout.call(window,()=>URL.revokeObjectURL(url),2000);
+    const a=document.createElement('a');a.href=url;a.download=detailed?'zacky-perfil-r9.json':'zacky-perfil-r9-lite.json';a.click();native.timeout.call(window,()=>URL.revokeObjectURL(url),2000);
     monitor.textContent='Medición guardada: '+clicks.length+' acciones, '+longTasks.length+' bloqueos largos.';
     startButton.disabled=false;stopButton.disabled=true;
   }
@@ -247,7 +251,7 @@
     const shadow=host.attachShadow({mode:'closed'});
     const style=document.createElement('style');style.textContent=':host{font-family:system-ui,sans-serif} .box{font:13px system-ui;background:#112235;color:#fff;border:1px solid #6b90b3;border-radius:10px;padding:12px;width:272px;box-shadow:0 6px 20px #0005} strong{font-size:14px} p{margin:8px 0;line-height:1.35} button{font:600 12px system-ui;background:#d6e8fa;color:#12243a;border:0;border-radius:6px;padding:8px 10px;cursor:pointer;margin-right:5px} button:disabled{opacity:.45;cursor:default}';
     const box=document.createElement('section');box.className='box';
-    const title=document.createElement('strong');title.textContent='Diagnóstico ZACKY';
+    const title=document.createElement('strong');title.textContent=detailed?'Diagnóstico ZACKY R9':'Diagnóstico ZACKY R9 · ligero';
     monitor=document.createElement('p');monitor.textContent='Inicia la medición, reproduce las pausas y descarga el informe.';
     startButton=document.createElement('button');startButton.type='button';startButton.textContent='Iniciar';
     stopButton=document.createElement('button');stopButton.type='button';stopButton.textContent='Finalizar y descargar';stopButton.disabled=true;
@@ -2520,10 +2524,6 @@
               </select>
             </div>
             <div class="form-group">
-              <label for="estimatedHours" data-i18n="storyPoints">⏱️ Tiempo estimado (Story Points)</label>
-              <input type="number" id="estimatedHours" name="estimatedHours" min="0" step="0.5" placeholder="Ej: 3, 5, 8" required>
-            </div>
-            <div class="form-group">
               <label for="taskAssignee" data-i18n="assignTo">Asignar a:</label>
               <input type="text" id="taskAssignee">
             </div>
@@ -2640,7 +2640,7 @@
 /* Short viewports retain the existing scrollable header as an accessibility fallback. */
 </style>
 <script src="omega-bridge-rc11.js?v=rc-omega-52"></script>
-<script src="script.js?v=20261228-r8-render-scope"></script>
+<script src="script.js?v=20261228-r9-render-and-theme"></script>
    <script src="guardado-versionado.js"></script>
     <script src="colaboracion-tiempo-real.js?v=357C"></script>
     <script src="traducciones-completas.js"></script>
@@ -2677,7 +2677,7 @@
     <script src="executive-views.js?v=rc-pmo-08"></script>
     <script src="cabildo-advanced-module.js?v=appearance-v2-20261227c"></script>
     <script src="executive-dashboard.js"></script>
-    <script src="data-science-evm.js?v=20261228-r8-render-scope"></script>
+    <script src="data-science-evm.js?v=20261228-r9-render-and-theme"></script>
     <script src="executive-suite.js?v=359K6-QN-ESEN-R2-gantt-r2"></script>
    
 
@@ -2691,7 +2691,7 @@
     <script src="hermes-x-completo.js?v=20261228-r5-board-layout"></script>
  
     <script src="ia-avanzada.js?v=appearance-v2-20261227c"></script>
-    <script src="evm-costos-fix.js?v=20261228-r8-render-scope"></script>
+    <script src="evm-costos-fix.js?v=20261228-r9-render-and-theme"></script>
     <script src="infinity-evm-panel.js?v=359K6-QN-ESEN-R2" defer></script>
     <script src="reporte-gantt.js"></script>
 
@@ -36339,7 +36339,7 @@ html body .container > aside > #zacky-project-toggle-rc19:focus-visible{outline:
 <script src="zacky-sidebar-rc17.js?v=rc-omega-19"></script>
 <link rel="stylesheet" href="zacky-appearance-v2.css?v=appearance-v2-20261227c">
 <link rel="stylesheet" href="zacky-executive-v3.css?v=20261227">
-<link rel="stylesheet" href="zacky-executive-v4.css?v=20261228-r8-render-scope">
+<link rel="stylesheet" href="zacky-executive-v4.css?v=20261228-r9-render-and-theme">
 </body>
 </html>
  
