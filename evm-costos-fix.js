@@ -39,7 +39,7 @@
     padding: 22px;
     overflow-y: auto;
     font-family: 'Inter','Segoe UI',system-ui,-apple-system,sans-serif;
-    animation:none;
+    animation: vipBlueFadeIn 0.6s cubic-bezier(0.34,1.56,0.64,1);
 }
 .vip-blue-overlay::before {
     content:''; position:fixed; inset:0; pointer-events:none; opacity:0.35;
@@ -47,7 +47,7 @@
       linear-gradient(rgba(59,130,246,0.08) 1px, transparent 1px),
       linear-gradient(90deg, rgba(59,130,246,0.08) 1px, transparent 1px);
     background-size: 60px 60px;
-    animation:none;
+    animation: vipBlueGrid 22s linear infinite;
     z-index: 0;
 }
 .vip-blue-shell {
@@ -62,7 +62,7 @@
       0 0 130px rgba(37,99,235,0.22),
       inset 0 1px 0 rgba(147,197,253,0.15);
     overflow: hidden;
-    backdrop-filter:none;
+    backdrop-filter: blur(18px);
 }
 .vip-blue-shell::before {
     content:''; position:absolute; top:0; left:0; right:0; height:1px;
@@ -85,7 +85,7 @@
     width: 60px; height: 60px; border-radius: 18px;
     background: linear-gradient(135deg, #60a5fa, #2563eb, #1e3a8a, #0ea5e9);
     background-size: 300% 300%;
-    animation:none;
+    animation: vipBlueShine 5s linear infinite;
     display:flex; align-items:center; justify-content:center;
     font-size: 28px;
     box-shadow:
@@ -99,7 +99,7 @@
     background: linear-gradient(135deg, #ffffff 0%, #93c5fd 45%, #ffffff 100%);
     background-size: 200% auto;
     -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-    background-clip: text; animation:none;
+    background-clip: text; animation: vipBlueShine 6s linear infinite;
     text-shadow: 0 0 40px rgba(96,165,250,0.35);
 }
 .vip-blue-subtitle {
@@ -155,7 +155,7 @@
     content:''; position: absolute; top: -60%; right: -60%; width: 120%; height: 120%;
     background: radial-gradient(circle, var(--c) 0%, transparent 65%);
     opacity: 0.22; pointer-events: none;
-    animation:none;
+    animation: vipBlueFloat 6s ease-in-out infinite;
 }
 .vip-blue-status-icon { font-size: 34px; margin-bottom: 6px; filter: drop-shadow(0 0 14px var(--c)); }
 .vip-blue-status-label {
@@ -176,7 +176,7 @@
     display: flex; align-items: center; gap: 14px;
     box-shadow: inset 0 1px 0 rgba(147,197,253,0.15), 0 12px 32px rgba(0,0,0,0.4);
 }
-.vip-blue-analysis-icon { font-size: 26px; animation:none; }
+.vip-blue-analysis-icon { font-size: 26px; animation: vipBlueFloat 3s ease-in-out infinite; }
 .vip-blue-analysis-text { color:#e0f2fe; font-size: 14px; font-weight: 500; letter-spacing: 0.3px; }
 
 /* KPIs */
@@ -281,7 +281,7 @@
       12px 12px 0 rgba(0,0,0,0.4),
       15px 25px 50px rgba(0,0,0,0.75),
       0 0 60px -20px var(--c1);
-    transition:none;
+    transition: height 1.3s cubic-bezier(0.34,1.56,0.64,1);
 }
 .vip-blue-bar::after {
     content:''; position:absolute; top:0; left:0; right:0; height: 42%;
@@ -644,7 +644,7 @@ if (PV === 0) return {
         return `
           <div class="vip-blue-bar-col">
             <div class="vip-blue-bar-value" style="--c:${c1}">${fmtMoney(value)}</div>
-            <div class="vip-blue-bar" data-h="${h}" style="--c1:${c1};--c2:${c2};--c3:${c3};height:${h}px;"></div>
+            <div class="vip-blue-bar" data-h="${h}" style="--c1:${c1};--c2:${c2};--c3:${c3};height:0;"></div>
             <div class="vip-blue-bar-label">${label}</div>
           </div>`;
     }
@@ -713,25 +713,12 @@ if (PV === 0) return {
     }
     window.__vipBluePrint = printVipDashboard;
 
-    let vipChart=null, vipChartOverlay=null, vipChartFrame=0;
-    function disposeVipChart(){
-        if(vipChartFrame)cancelAnimationFrame(vipChartFrame);
-        vipChartFrame=0;
-        if(vipChart){try{vipChart.destroy();}catch(_){}vipChart=null;}
-        vipChartOverlay=null;
-    }
-    window.__vipBlueClose=()=>{
-        const overlay=document.querySelector('.vip-blue-overlay');
-        disposeVipChart();
-        overlay?.remove();
-    };
     // ========== 6. DASHBOARD VIP BLUE ==========
     function mostrarDashboardCostosCompleto(evm) {
         console.log('💎 Generando VIP BLUE dashboard de COSTOS...');
         injectVipBlueStyles();
 
         const existing = document.querySelector('.vip-blue-overlay');
-        disposeVipChart();
         if (existing) existing.remove();
         const existing2 = document.getElementById('dashboard-evm-custom');
         if (existing2) existing2.remove();
@@ -810,7 +797,7 @@ const eficiencia = (CPI * 100).toFixed(1);
               </div>
               <div style="display:flex;gap:10px;">
                 <button class="vip-blue-btn vip-blue-btn-primary" onclick="window.__vipBluePrint()">${tr356B("🖨️ Imprimir","🖨️ Print")}</button>
-                <button class="vip-blue-btn vip-blue-btn-danger" onclick="window.__vipBlueClose()">${tr356B("✕ Cerrar","✕ Close")}</button>
+                <button class="vip-blue-btn vip-blue-btn-danger" onclick="document.querySelector('.vip-blue-overlay').remove()">${tr356B("✕ Cerrar","✕ Close")}</button>
               </div>
             </div>
 
@@ -839,22 +826,22 @@ const eficiencia = (CPI * 100).toFixed(1);
               <div class="vip-blue-kpi-grid">
                 <div class="vip-blue-kpi" style="--c:#60a5fa">
                   <div class="vip-blue-kpi-label">${tr356B("BAC · Presupuesto","BAC · Budget")}</div>
-                  <div class="vip-blue-kpi-value" data-count="${BAC}">${fmtMoney(BAC)}</div>
+                  <div class="vip-blue-kpi-value" data-count="${BAC}">€0</div>
                   <div class="vip-blue-kpi-sub">${tr356B("Presupuesto total autorizado","Total authorised budget")}</div>
                 </div>
                 <div class="vip-blue-kpi" style="--c:#22d3ee">
                   <div class="vip-blue-kpi-label">${tr356B("PV · Valor Planificado","PV · Planned Value")}</div>
-                  <div class="vip-blue-kpi-value" data-count="${PV}">${fmtMoney(PV)}</div>
+                  <div class="vip-blue-kpi-value" data-count="${PV}">€0</div>
                   <div class="vip-blue-kpi-sub">${tr356B("Trabajo programado a la fecha","Work scheduled to date")}</div>
                 </div>
                 <div class="vip-blue-kpi" style="--c:#34d399">
                   <div class="vip-blue-kpi-label">${tr356B("EV · Valor Ganado","EV · Earned Value")}</div>
-                  <div class="vip-blue-kpi-value" data-count="${EV}">${fmtMoney(EV)}</div>
+                  <div class="vip-blue-kpi-value" data-count="${EV}">€0</div>
                   <div class="vip-blue-kpi-sub">${tr356B("Trabajo realmente completado","Work actually completed")}</div>
                 </div>
                 <div class="vip-blue-kpi" style="--c:#f87171">
                   <div class="vip-blue-kpi-label">${tr356B("AC · Costo Real","AC · Actual Cost")}</div>
-                  <div class="vip-blue-kpi-value" data-count="${AC}">${fmtMoney(AC)}</div>
+                  <div class="vip-blue-kpi-value" data-count="${AC}">€0</div>
                   <div class="vip-blue-kpi-sub">${tr356B("Costo incurrido real","Actual cost incurred")}</div>
                 </div>
               </div>
@@ -1012,21 +999,37 @@ const eficiencia = (CPI * 100).toFixed(1);
         const rendered = document.querySelector('.vip-blue-overlay');
         if (rendered) rendered.dataset.zackyProjectId = String(projectId);
 
+        // --- Animaciones KPI ---
+        setTimeout(() => {
+            document.querySelectorAll('.vip-blue-overlay [data-count]').forEach(el => {
+                const target = parseFloat(el.dataset.count) || 0;
+                const dur = 1400, start = performance.now();
+                (function tick(now){
+                    const p = Math.min(1, (now - start) / dur);
+                    const e = 1 - Math.pow(1 - p, 3);
+                    el.textContent = fmtMoney(target * e);
+                    if (p < 1) requestAnimationFrame(tick);
+                })(performance.now());
+            });
+        }, 200);
+
+        // --- Animación barras 3D ---
+        setTimeout(() => {
+            document.querySelectorAll('.vip-blue-overlay .vip-blue-bar').forEach((bar, i) => {
+                setTimeout(() => { bar.style.height = bar.dataset.h + 'px'; }, i * 120);
+            });
+        }, 300);
+
         // --- Doughnut Chart ---
-        vipChartOverlay=rendered;
-        // Let the overlay paint and handle input before chart initialization.
-        vipChartFrame=requestAnimationFrame(()=>{
-          vipChartFrame=0;
-          setTimeout(()=>ensureChart(() => {
-            if(!rendered?.isConnected || vipChartOverlay!==rendered)return;
-            const cv = rendered.querySelector('#vipBlue-doughnut');
+        ensureChart(() => {
+            const cv = document.getElementById('vipBlue-doughnut');
             if (!cv) return;
             const ctx = cv.getContext('2d');
             const gBlue = ctx.createLinearGradient(0, 0, 0, 220);
             gBlue.addColorStop(0, '#60a5fa'); gBlue.addColorStop(1, '#1e3a8a');
             const gDark = ctx.createLinearGradient(0, 0, 0, 220);
             gDark.addColorStop(0, '#1e40af'); gDark.addColorStop(1, '#0a1535');
-            vipChart=new Chart(ctx, {
+            new Chart(ctx, {
                 type: 'doughnut',
                 data: {
                     labels: [tr356B("Completado","Completed"), tr356B("Restante","Remaining")],
@@ -1041,11 +1044,10 @@ const eficiencia = (CPI * 100).toFixed(1);
                     responsive: true,
                     maintainAspectRatio: true,
                     cutout: '74%',
-                    animation: false,
+                    animation: { animateRotate: true, duration: 1600, easing: 'easeOutQuart' },
                     plugins: { legend: { display: false }, tooltip: { enabled: false } }
                 }
             });
-          }),0);
         });
 
         console.log('✅ VIP BLUE Dashboard de COSTOS cargado');
@@ -1053,7 +1055,6 @@ const eficiencia = (CPI * 100).toFixed(1);
 
     // ========== 7. OBSERVER DE SEGURIDAD ==========
     const observer = new MutationObserver(function(mutations) {
-        if(vipChartOverlay&&!vipChartOverlay.isConnected)disposeVipChart();
         mutations.forEach(function(mutation) {
             if (mutation.addedNodes.length) {
                 mutation.addedNodes.forEach(function(node) {

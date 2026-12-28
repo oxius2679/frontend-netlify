@@ -67,7 +67,7 @@
         padding: 22px; overflow-y: auto;
         font-family: 'Inter','Segoe UI',system-ui,-apple-system,sans-serif;
         color: #e9d5ff;
-        animation:none;
+        animation: dsFadeIn 0.55s cubic-bezier(0.34,1.56,0.64,1);
       }
       .ds-overlay * { box-sizing: border-box; }
 
@@ -77,7 +77,7 @@
         border: 1px solid rgba(167,139,250,0.35);
         border-radius: 28px;
         box-shadow: 0 30px 90px rgba(0,0,0,0.85), 0 0 130px rgba(139,92,246,0.25), inset 0 1px 0 rgba(196,181,253,0.2);
-        overflow:hidden;backdrop-filter:none;
+        overflow: hidden; backdrop-filter: blur(20px);
       }
            .ds-header {
         padding: 22px 34px;
@@ -100,7 +100,7 @@
         width: 62px; height: 62px; border-radius: 18px;
         background: linear-gradient(135deg, #a78bfa, #7c3aed, #4c1d95, #0ea5e9);
         background-size: 300% 300%;
-        animation:none;
+        animation: dsShine 5s linear infinite, dsGlow 3s ease-in-out infinite;
         display: flex; align-items: center; justify-content: center;
         font-size: 30px;
         box-shadow: 0 10px 30px rgba(139,92,246,0.65), inset 0 2px 4px rgba(255,255,255,0.5);
@@ -110,7 +110,7 @@
         background: linear-gradient(135deg, #ffffff 0%, #ddd6fe 45%, #ffffff 100%);
         background-size: 200% auto;
         -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-        background-clip: text;animation:none;
+        background-clip: text; animation: dsShine 6s linear infinite;
       }
       .ds-subtitle { color: #a78bfa; font-size: 11px; margin-top: 5px; letter-spacing: 3px; text-transform: uppercase; }
           .ds-header-actions {
@@ -904,8 +904,7 @@
       return { h, o: this._sigmoid(o) };
     }
 
-    *trainSteps(X, Y, epochs = 800) {
-      let batch=0;
+    train(X, Y, epochs = 800) {
       for (let e = 0; e < epochs; e++) {
         for (let n = 0; n < X.length; n++) {
           const { h, o } = this.forward(X[n]);
@@ -921,28 +920,15 @@
             this.b1[j] += this.lr * dHj;
           }
           this.b2[0] += this.lr * dOut;
-          if(++batch===64){batch=0;yield;}
         }
       }
     }
 
-    train(X,Y,epochs=800){for(const _ of this.trainSteps(X,Y,epochs)){}}
-    async trainAsync(X,Y,epochs=800,stillCurrent=()=>true){
-      let start=performance.now();
-      for(const _ of this.trainSteps(X,Y,epochs)){
-        if(performance.now()-start>=8){
-          await new Promise(resolve=>setTimeout(resolve,0));
-          if(!stillCurrent())return false;
-          start=performance.now();
-        }
-      }
-      return stillCurrent();
-    }
     predict(x) { return this.forward(x).o; }
   }
 
   const NNEngine = {
-    trainAndPredict(tasks,cooperative=false,stillCurrent=()=>true) {
+    trainAndPredict(tasks) {
       if (tasks.length < 3) return null;
 
       // Features: [progress/100, estimatedHours/100, priority?, deadlineDays/365]
@@ -964,7 +950,8 @@
       });
 
       const nn = new NeuralNet(4, 5, CFG.nnLearningRate);
-      const finish=()=>{
+      nn.train(X, Y, CFG.nnEpochs);
+
       // Predecir confianza global del proyecto
       const globalInput = [
         Stats.mean(X.map(x => x[0])),
@@ -982,10 +969,6 @@
       })).sort((a, b) => b.risk - a.risk).slice(0, 5);
 
       return { confidence, perTask, trainedEpochs: CFG.nnEpochs };
-      };
-      if(cooperative)return nn.trainAsync(X,Y,CFG.nnEpochs,stillCurrent).then(ok=>ok?finish():null);
-      nn.train(X,Y,CFG.nnEpochs);
-      return finish();
     }
   };
 
@@ -1399,8 +1382,6 @@
      ========================================================== */
   const UI = {
        async open() {
-      if(this.openPending || document.getElementById('ds-ia-overlay'))return;
-      const source=document.querySelector('.vip-blue-overlay');
       const data = DataExtractor.extract();
       if (!data) {
         alert(tr356C("⚠️ Abre primero el dashboard EVM (Costos) para poder analizarlo.","⚠️ Open the EVM Costs dashboard first to analyze it."));
@@ -1408,31 +1389,30 @@
       }
 
       injectStyles();
-      this.openPending=true;
-      const button=source?.querySelector('.ds-btn-ia');
-      const label=button?.textContent;
-      const stillCurrent=()=>!!source?.isConnected && document.querySelector('.vip-blue-overlay')===source &&
-        String(window.projects?.[window.currentProjectIndex]?.id ?? data.project.id)===String(data.project.id);
-      if(button){button.setAttribute('aria-busy','true');button.textContent=tr356C("Calculando análisis…","Calculating analytics…");}
-      try {
-        // Paint the feedback, then yield regularly during the exact same 800 training epochs.
-        await new Promise(resolve=>setTimeout(resolve,0));
-        if(!stillCurrent())return;
-        const metrics=await this.computeMetrics(data,true,stillCurrent);
-        if(!stillCurrent())return;
-        Assistant.buildKB(data, metrics);
-        Assistant.kb.tasks = data.tasks;
-        this.guardarSnapshot(data, metrics);
-        const html = this.buildHTML(data, metrics);
-        document.body.insertAdjacentHTML('beforeend', html);
-        this.wireEvents();
-      } catch(error) {
-        console.error('Error en IA Analytics:',error);
-        if(stillCurrent())alert(tr356C("No se pudo completar el análisis. Intenta nuevamente.","Analytics could not be completed. Please retry."));
-      } finally {
-        if(button?.isConnected){button.textContent=label;button.removeAttribute('aria-busy');}
-        this.openPending=false;
-      }
+
+      // Calcular métricas
+      const metrics = this.computeMetrics(data);
+
+      // Pasar a Assistant
+      Assistant.buildKB(data, metrics);
+      Assistant.kb.tasks = data.tasks;
+
+      // 📸 Guardar snapshot histórico (silencioso, no bloquea el render)
+      this.guardarSnapshot(data, metrics);
+
+      // Render
+      const html = this.buildHTML(data, metrics);
+      document.body.insertAdjacentHTML('beforeend', html);
+
+      // Post-render: animaciones
+      setTimeout(() => {
+        document.querySelectorAll('.ds-bar-fill').forEach(el => {
+          el.style.width = el.dataset.w || '0%';
+        });
+      }, 100);
+
+      // Wire eventos
+      this.wireEvents();
     },
 
     // 📸 Envía snapshot al backend (no bloquea UI, errores silenciosos)
@@ -1499,7 +1479,7 @@
       }
     },
 
-    computeMetrics(data,cooperative=false,stillCurrent=()=>true) {
+    computeMetrics(data) {
       const { BAC, PV, EV, AC, tasks } = data;
 
       // Clustering
@@ -1515,13 +1495,13 @@
       const anomalies = Anomalies.detect(tasks);
 
       // Red neuronal
-      const finish=nn=>{
-        const preMetrics = { monteCarlo, clusters };
-        const recommendations = Recommender.generate(data, preMetrics);
-        return { clusters, monteCarlo, eta, anomalies, nn, recommendations };
-      };
-      const nn=NNEngine.trainAndPredict(tasks,cooperative,stillCurrent);
-      return cooperative?Promise.resolve(nn).then(finish):finish(nn);
+      const nn = NNEngine.trainAndPredict(tasks);
+
+      // Recomendaciones
+      const preMetrics = { monteCarlo, clusters };
+      const recommendations = Recommender.generate(data, preMetrics);
+
+      return { clusters, monteCarlo, eta, anomalies, nn, recommendations };
     },
 
     buildHTML(data, metrics) {
@@ -1609,7 +1589,7 @@
                             <span>${labels[i]}</span>
                             <strong style="color:${colors[i]}">${fmtMoney(val)}</strong>
                           </div>
-                          <div class="ds-bar"><div class="ds-bar-fill" style="--c:${colors[i]};width:${pct}%" data-w="${pct}%"></div></div>
+                          <div class="ds-bar"><div class="ds-bar-fill" style="--c:${colors[i]};width:0" data-w="${pct}%"></div></div>
                         </div>`;
                     }).join('')}
                   </div>
@@ -1686,7 +1666,7 @@
                             <span>${escapeHtml((t.name || '').substring(0, 45))}</span>
                             <strong style="color:${t.risk > 0.6 ? '#ef4444' : t.risk > 0.3 ? '#f59e0b' : '#22c55e'}">${(t.risk * 100).toFixed(0)}%</strong>
                           </div>
-                          <div class="ds-bar"><div class="ds-bar-fill" style="--c:${t.risk > 0.6 ? '#ef4444' : t.risk > 0.3 ? '#f59e0b' : '#22c55e'};width:${t.risk * 100}%" data-w="${t.risk * 100}%"></div></div>
+                          <div class="ds-bar"><div class="ds-bar-fill" style="--c:${t.risk > 0.6 ? '#ef4444' : t.risk > 0.3 ? '#f59e0b' : '#22c55e'};width:0" data-w="${t.risk * 100}%"></div></div>
                         </div>
                       `).join('')}
                     </div>
@@ -2989,7 +2969,7 @@
         return;
       }
 
-      const metrics = await UI.computeMetrics(data,true);
+      const metrics = UI.computeMetrics(data);
       Assistant.buildKB(data, metrics);
       Assistant.kb.tasks = data.tasks;
 
