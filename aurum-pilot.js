@@ -199,7 +199,7 @@
    const action=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.style.cssText='border:1px solid #58677a;border-radius:6px;background:#152337;color:#e5edf6;padding:6px 12px;cursor:pointer;font:13px system-ui';b.addEventListener('click',fn);bar.append(b);};
    action(lang()==='en'?'Original pilot':'Piloto original',()=>{closeVip();void open();});
    action(lang()==='en'?'Return to ZACKY':'Volver a ZACKY',closeVip);
-   const f=document.createElement('iframe');f.title='AURUM IMPERIUM VIP';f.setAttribute('sandbox','allow-scripts allow-downloads allow-modals');f.referrerPolicy='no-referrer';f.style.cssText='display:block;width:100%;flex:1;min-height:0;border:0;background:#080f1c';f.src=lang()==='en'?'/aurum-imperium-vip-en.html?v=RC1324':'/aurum-imperium-vip.html?v=RC1324';
+   const f=document.createElement('iframe');f.title='AURUM IMPERIUM VIP';f.setAttribute('sandbox','allow-scripts allow-downloads allow-modals');f.referrerPolicy='no-referrer';f.style.cssText='display:block;width:100%;flex:1;min-height:0;border:0;background:#080f1c';f.src=lang()==='en'?'/aurum-imperium-vip-en.html?v=RC1324-v7':'/aurum-imperium-vip.html?v=RC1324-v7';
    const wrap=document.createElement('div');wrap.style.cssText='display:flex;flex-direction:column;height:100%;width:100%;overflow:hidden';wrap.append(bar,f);d.append(wrap);
    d.addEventListener('cancel',ev=>{ev.preventDefault();closeVip();});
    vipDialog=d;document.body.append(d);d.showModal();

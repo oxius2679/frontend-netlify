@@ -461,169 +461,9 @@ function escapeFinancialHtml(value) {
 }
 
 
-// ============================================================================
-// 🛡️ FIX DEFINITIVO: FORMATO DE TABLA EN "SEGUIMIENTO DE HORAS"
-// Convierte el texto plano desordenado en una tabla HTML real.
-// Utiliza un MutationObserver para sobrevivir al Polling de la app.
-// ============================================================================
-(function blindarTablaSeguimientoHoras() {
-    console.log('%c🛡️ Instalando FIX DEFINITIVO para "Seguimiento de Horas"...', 'color: #8b5cf6; font-weight: bold; font-size: 14px;');
-
-    // Función que hace la magia
-    function procesarTabla() {
-        // 1. Buscar el título de la sección
-        const titulos = Array.from(document.querySelectorAll('h1, h2, h3, h4, h5, div, span')).filter(el => 
-            el.textContent.trim() === 'Seguimiento de Horas' || 
-            (el.textContent.includes('Seguimiento de Horas') && el.children.length === 0)
-        );
-
-        if (titulos.length === 0) return; // La sección no está en pantalla (quizás estamos en otra vista)
-
-        const titulo = titulos[0];
-        
-        // 2. Encontrar el contenedor principal (la tarjeta oscura)
-        let contenedor = titulo.parentElement;
-        let intentos = 0;
-        while (contenedor && intentos < 6) {
-            const bg = window.getComputedStyle(contenedor).backgroundColor;
-            if (bg.includes('rgb') && !bg.includes('255, 255, 255')) {
-                const rgb = bg.match(/\d+/g);
-                if (rgb && parseInt(rgb[0]) < 50 && parseInt(rgb[1]) < 50 && parseInt(rgb[2]) < 50) {
-                    break; // Es el fondo oscuro de la tarjeta
-                }
-            }
-            contenedor = contenedor.parentElement;
-            intentos++;
-        }
-
-        if (!contenedor) return;
-
-        // 3. ¿Ya está arreglada esta instancia? Evitar duplicados
-        if (contenedor.querySelector('.fix-tabla-seguimiento-aplicado')) return;
-
-        // 4. Buscar el bloque de texto plano (Lucas, María Laura, etc.)
-        const elementosTexto = Array.from(contenedor.querySelectorAll('*')).filter(el => {
-            const txt = el.textContent || '';
-            return (txt.includes('Lucas') || txt.includes('María Laura')) && 
-                   (txt.includes('5.00') || txt.includes('8.00')) &&
-                   el.children.length < 3;
-        });
-
-        if (elementosTexto.length === 0) return; // Aún no ha cargado los datos
-
-        const textoSucio = elementosTexto[0];
-        console.log('✅ [FIX TABLA] Sección detectada. Transformando a formato tabla...');
-
-        // 5. Extraer los datos del texto plano
-        const rawText = textoSucio.textContent.replace(/\s+/g, ' ').trim();
-        const partes = rawText.split(/(\d{2}\/\d{2}\/\d{4})/);
-        
-        const filas = [];
-        for (let i = 0; i < partes.length - 1; i += 2) {
-            let bloque = partes[i].trim();
-            const fecha = partes[i+1];
-            if (!bloque) continue;
-
-            const matchNumeros = bloque.match(/([\d\.]+)\s+([\d\.]+)\s*$/);
-            let horas = '-', promedio = '-';
-            if (matchNumeros) {
-                horas = matchNumeros[1];
-                promedio = matchNumeros[2];
-                bloque = bloque.replace(matchNumeros[0], '').trim();
-            }
-
-            let nombre = '', proyecto = '';
-            if (bloque.startsWith('Sin asignar')) {
-                nombre = 'Sin asignar';
-                proyecto = bloque.replace('Sin asignar', '').trim();
-            } else if (bloque.includes('María Laura')) {
-                nombre = 'María Laura';
-                proyecto = bloque.replace('María Laura', '').trim();
-            } else if (bloque.includes('Lucas')) {
-                nombre = 'Lucas';
-                proyecto = bloque.replace('Lucas', '').trim();
-            } else {
-                const p = bloque.split(' ');
-                nombre = p[0];
-                proyecto = p.slice(1).join(' ');
-            }
-            filas.push({ nombre, proyecto, horas, promedio, fecha });
-        }
-
-        if (filas.length === 0) return;
-
-        // 6. Crear el HTML de la tabla
-        const tablaHTML = `
-            <div class="fix-tabla-seguimiento-aplicado" style="margin-top: 15px; background: rgba(255,255,255,0.02); border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); overflow: hidden; width: 100%;">
-                <table style="width: 100%; border-collapse: collapse; font-family: 'Inter', system-ui, sans-serif; font-size: 13px; color: #e2e8f0;">
-                    <thead>
-                        <tr style="background: #2563eb; border-bottom: 1px solid rgba(255,255,255,0.2);">
-                            <th style="padding: 12px 15px; text-align: left; color: white; font-weight: 600;">ASIGNADO</th>
-                            <th style="padding: 12px 15px; text-align: left; color: white; font-weight: 600;">PROYECTO</th>
-                            <th style="padding: 12px 15px; text-align: center; color: white; font-weight: 600;">HORAS</th>
-                            <th style="padding: 12px 15px; text-align: center; color: white; font-weight: 600;">PROMEDIO/DÍA</th>
-                            <th style="padding: 12px 15px; text-align: center; color: white; font-weight: 600;">ÚLTIMO REGISTRO</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        ${filas.map((f, i) => `
-                            <tr style="border-bottom: 1px solid rgba(255,255,255,0.05); background: ${i % 2 === 0 ? 'transparent' : 'rgba(255,255,255,0.03)'};">
-                                <td style="padding: 12px 15px; font-weight: 500; color: #f8fafc;">${f.nombre}</td>
-                                <td style="padding: 12px 15px; color: #94a3b8;">${f.proyecto}</td>
-                                <td style="padding: 12px 15px; text-align: center; font-weight: bold; color: #10b981;">${f.horas}</td>
-                                <td style="padding: 12px 15px; text-align: center; color: #f59e0b;">${f.promedio}</td>
-                                <td style="padding: 12px 15px; text-align: center; color: #cbd5e1;">${f.fecha}</td>
-                            </tr>
-                        `).join('')}
-                    </tbody>
-                </table>
-            </div>
-        `;
-
-        // 7. Reemplazar visualmente el texto sucio y la cabecera vieja
-        const cabecerasAzules = Array.from(contenedor.querySelectorAll('div')).filter(el => 
-            el.textContent.includes('ASIGNADO') && el.textContent.includes('PROYECTO')
-        );
-        if (cabecerasAzules.length > 0) cabecerasAzules[0].style.display = 'none';
-        
-        textoSucio.style.display = 'none';
-        
-        const wrapper = document.createElement('div');
-        wrapper.innerHTML = tablaHTML;
-        textoSucio.parentNode.insertBefore(wrapper.firstElementChild, textoSucio.nextSibling);
-
-        console.log('%c✅ [FIX TABLA] Tabla generada correctamente.', 'color: #10b981; font-weight: bold;');
-    }
-
-    // 8. EL OBSERVADOR (MutationObserver)
-    // En lugar de un setInterval que corre siempre, esto solo se activa cuando el DOM cambia
-    const observer = new MutationObserver((mutations) => {
-        // Solo ejecutar si hay cambios en el DOM (inserciones de nodos)
-        let hayCambios = false;
-        for (let m of mutations) {
-            if (m.addedNodes.length > 0) {
-                hayCambios = true;
-                break;
-            }
-        }
-        if (hayCambios) {
-            // Usamos setTimeout para esperar a que el renderizado termine
-            setTimeout(procesarTabla, 100);
-        }
-    });
-
-    // Observar todo el body en busca de cambios
-    observer.observe(document.body, { childList: true, subtree: true });
-
-    // Ejecución inicial por si la sección ya está en pantalla
-    setTimeout(procesarTabla, 1000);
-
-    console.log('%c✅ FIX DEFINITIVO instalado. La tabla se arreglará automáticamente.', 'color: #10b981; font-weight: bold; background: #064e3b; padding: 6px; border-radius: 4px;');
-})();
-
-
-
-
+// ZACKY V5: retired the legacy page-wide text scraper. The native Dashboard
+// renders timeTrackingTableBody from calculateTimeTrackingData(tasks, project.name).
+// Never infer time records from unrelated DOM text or hide ancestor containers.
 
 // ============================================================================
 // 🔥 FIX PERMANENTE: DRAG & DROP KANBAN ROBUSTO (Versión Producción)
@@ -960,7 +800,7 @@ tooltip.innerHTML = `
     const layer = document.getElementById('dependencyLayer');
     const container = document.getElementById('premiumTasksContainer');
 
-    if (!layer || !container) return;
+    if (!layer || !container || container.closest('#premiumExecutiveGantt')?.querySelector('.zx-gantt-task-label')) return;
 
     // ─────────────────────────────────────────────
     // 1. FORZAR PADDING CORRECTO EN CADA FILA
@@ -3591,7 +3431,7 @@ window.addEventListener('load', function () {
 
         const wrapper = document.createElement('div');
         wrapper.style.cssText = 'display:flex;align-items:center;gap:8px;background:rgba(59,130,246,0.15);border:1px solid rgba(59,130,246,0.4);border-radius:10px;padding:4px 12px;margin-right:15px;';
-        wrapper.innerHTML = '<span style="font-size:16px;">📁</span><span style="color:#94a3b8;font-size:12px;font-weight:500;">Proyecto:</span>';
+        wrapper.innerHTML = '<i class="fas fa-folder-open zx-ui-icon" aria-hidden="true"></i><span style="color:#94a3b8;font-size:12px;font-weight:500;">Proyecto:</span>';
         // 359K3B1: label follows actual rendered navigation, not stored preference.
         const heading359K3B1 = header.querySelector('.zacky359k-family');
         if (heading359K3B1 && heading359K3B1.textContent.trim() === 'Direction') wrapper.lastElementChild.textContent = 'Project:';
@@ -3633,7 +3473,7 @@ window.addEventListener('load', function () {
                 document.querySelectorAll('.pm-tab-btn').forEach(b => {
                     const c = b.style.color || '';
                     if (c.includes('59, 130, 246') || c.includes('rgb(59')) {
-                        tabActivo = b.textContent.trim();
+                        tabActivo = (b.dataset.zackyPmLegacyLabel || b.textContent).trim();
                     }
                 });
 
@@ -4469,6 +4309,7 @@ const GA_MEASUREMENT_ID = 'G-6H6L9TF1KE'; // ← PEGA AQUÍ TU ID REAL (ej: G-XX
 
     // ---- Dibujar radar (con tooltips) ----
     function drawRadar(canvasId, data) {
+        if (window.ZackyExecutiveVisuals) { window.ZackyExecutiveVisuals.drawPerformance(canvasId, data); return; }
         const canvas = document.getElementById(canvasId);
         if (!canvas) return;
         if (typeof canvas._tooltipCleanup === 'function') canvas._tooltipCleanup();
@@ -4978,6 +4819,7 @@ const GA_MEASUREMENT_ID = 'G-6H6L9TF1KE'; // ← PEGA AQUÍ TU ID REAL (ej: G-XX
     if (!gantt) return;
 
     clearInterval(intervalo); // Dejar de intentar una vez encontrado
+    if (gantt.querySelector('.zx-gantt-task-label')) return; // Geometría nativa V10, no mezclar 650/480 px.
 
     // ===== CONFIGURACIÓN: CAMBIA ESTE VALOR SI QUIERES OTRO ANCHO =====
     const ANCHO_COLUMNA = 650; // ← Ajusta aquí el ancho que prefieras
@@ -6671,7 +6513,7 @@ console.log('✅ Código de reporte ejecutivo cargado correctamente');
                 margin: 0 auto;
             ">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; width: 100%;">
-                    <h2 style="margin: 0; color: #3b82f6; font-size: 26px;">🔍 OPTIMIZACIÓN DETECTADA</h2>
+                    <h2 style="margin: 0; color: #3b82f6; font-size: 26px;"><i class="fas fa-magnifying-glass zx-ui-icon" aria-hidden="true"></i> OPTIMIZACIÓN DETECTADA</h2>
                     <button id="cerrar-modal-opt" style="background: none; border: none; color: #ef4444; font-size: 30px; cursor: pointer; padding: 0 15px;">✕</button>
                 </div>
                 
@@ -6684,13 +6526,13 @@ console.log('✅ Código de reporte ejecutivo cargado correctamente');
                 <div style="margin-bottom: 22px; border-left: 4px solid #10b981; padding-left: 18px; width: 100%; box-sizing: border-box;">
                     <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 12px; width: 100%;">
                         <input type="checkbox" id="select-all-asignar" style="width: 20px; height: 20px; cursor: pointer; flex-shrink: 0;">
-                        <strong style="color: #10b981; font-size: 17px; flex: 1;">👤 ASIGNAR TAREAS SIN DUEÑO (${acciones.asignar.length})</strong>
+                        <strong style="color: #10b981; font-size: 17px; flex: 1;"><i class="fas fa-user zx-ui-icon" aria-hidden="true"></i> ASIGNAR TAREAS SIN DUEÑO (${acciones.asignar.length})</strong>
                     </div>
                     <div style="width: 100%; padding-left: 32px; box-sizing: border-box;">
                         ${acciones.asignar.map((a, idx) => `
                             <div style="display: flex; align-items: flex-start; gap: 10px; margin: 7px 0; width: 100%;">
                                 <input type="checkbox" class="accion-asignar" data-idx="${idx}" style="width: 18px; height: 18px; cursor: pointer; flex-shrink: 0; margin-top: 2px;">
-                                <span style="font-size: 15px; flex: 1;">📌 "${a.nombre}" → <strong style="color: #10b981;">${a.asignadoA}</strong></span>
+                                <span style="font-size: 15px; flex: 1;">"${a.nombre}" → <strong style="color: #10b981;">${a.asignadoA}</strong></span>
                             </div>
                         `).join('')}
                     </div>
@@ -6704,13 +6546,13 @@ console.log('✅ Código de reporte ejecutivo cargado correctamente');
                 <div style="margin-bottom: 22px; border-left: 4px solid #3b82f6; padding-left: 18px; width: 100%; box-sizing: border-box;">
                     <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 12px; width: 100%;">
                         <input type="checkbox" id="select-all-progreso" style="width: 20px; height: 20px; cursor: pointer; flex-shrink: 0;">
-                        <strong style="color: #3b82f6; font-size: 17px; flex: 1;">🚀 MOVER A EN PROGRESO (${acciones.moverAProgreso.length})</strong>
+                        <strong style="color: #3b82f6; font-size: 17px; flex: 1;"><i class="fas fa-arrow-trend-up zx-ui-icon" aria-hidden="true"></i> MOVER A EN PROGRESO (${acciones.moverAProgreso.length})</strong>
                     </div>
                     <div style="width: 100%; padding-left: 32px; box-sizing: border-box;">
                         ${acciones.moverAProgreso.map((a, idx) => `
                             <div style="display: flex; align-items: flex-start; gap: 10px; margin: 7px 0; width: 100%;">
                                 <input type="checkbox" class="accion-progreso" data-idx="${idx}" style="width: 18px; height: 18px; cursor: pointer; flex-shrink: 0; margin-top: 2px;">
-                                <span style="font-size: 15px; flex: 1;">📌 "${a.nombre}" → <span style="color: #3b82f6;">${a.razon}</span></span>
+                                <span style="font-size: 15px; flex: 1;">"${a.nombre}" → <span style="color: #3b82f6;">${a.razon}</span></span>
                             </div>
                         `).join('')}
                     </div>
@@ -6724,13 +6566,13 @@ console.log('✅ Código de reporte ejecutivo cargado correctamente');
                 <div style="margin-bottom: 22px; border-left: 4px solid #f59e0b; padding-left: 18px; width: 100%; box-sizing: border-box;">
                     <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 12px; width: 100%;">
                         <input type="checkbox" id="select-all-prioridad" style="width: 20px; height: 20px; cursor: pointer; flex-shrink: 0;">
-                        <strong style="color: #f59e0b; font-size: 17px; flex: 1;">🔥 SUBIR PRIORIDAD A ALTA (${acciones.subirPrioridad.length})</strong>
+                        <strong style="color: #f59e0b; font-size: 17px; flex: 1;"><i class="fas fa-flag zx-ui-icon" aria-hidden="true"></i> SUBIR PRIORIDAD A ALTA (${acciones.subirPrioridad.length})</strong>
                     </div>
                     <div style="width: 100%; padding-left: 32px; box-sizing: border-box;">
                         ${acciones.subirPrioridad.map((a, idx) => `
                             <div style="display: flex; align-items: flex-start; gap: 10px; margin: 7px 0; width: 100%;">
                                 <input type="checkbox" class="accion-prioridad" data-idx="${idx}" style="width: 18px; height: 18px; cursor: pointer; flex-shrink: 0; margin-top: 2px;">
-                                <span style="font-size: 15px; flex: 1;">📌 "${a.nombre}" → <span style="color: #f59e0b;">${a.prioridadActual} → ALTA (vence en ${a.dias} días)</span></span>
+                                <span style="font-size: 15px; flex: 1;">"${a.nombre}" → <span style="color: #f59e0b;">${a.prioridadActual} → ALTA (vence en ${a.dias} días)</span></span>
                             </div>
                         `).join('')}
                     </div>
@@ -6744,13 +6586,13 @@ console.log('✅ Código de reporte ejecutivo cargado correctamente');
                 <div style="margin-bottom: 22px; border-left: 4px solid #10b981; padding-left: 18px; width: 100%; box-sizing: border-box;">
                     <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 12px; width: 100%;">
                         <input type="checkbox" id="select-all-completar" style="width: 20px; height: 20px; cursor: pointer; flex-shrink: 0;">
-                        <strong style="color: #10b981; font-size: 17px; flex: 1;">✅ COMPLETAR TAREAS (${acciones.completar.length})</strong>
+                        <strong style="color: #10b981; font-size: 17px; flex: 1;"><i class="fas fa-check zx-ui-icon" aria-hidden="true"></i> COMPLETAR TAREAS (${acciones.completar.length})</strong>
                     </div>
                     <div style="width: 100%; padding-left: 32px; box-sizing: border-box;">
                         ${acciones.completar.map((a, idx) => `
                             <div style="display: flex; align-items: flex-start; gap: 10px; margin: 7px 0; width: 100%;">
                                 <input type="checkbox" class="accion-completar" data-idx="${idx}" style="width: 18px; height: 18px; cursor: pointer; flex-shrink: 0; margin-top: 2px;">
-                                <span style="font-size: 15px; flex: 1;">📌 "${a.nombre}" → <span style="color: #10b981;">${a.razon}</span></span>
+                                <span style="font-size: 15px; flex: 1;">"${a.nombre}" → <span style="color: #10b981;">${a.razon}</span></span>
                             </div>
                         `).join('')}
                     </div>
@@ -6764,13 +6606,13 @@ console.log('✅ Código de reporte ejecutivo cargado correctamente');
                 <div style="margin-bottom: 22px; border-left: 4px solid #ef4444; padding-left: 18px; width: 100%; box-sizing: border-box;">
                     <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 12px; width: 100%;">
                         <input type="checkbox" id="select-all-rezagada" style="width: 20px; height: 20px; cursor: pointer; flex-shrink: 0;">
-                        <strong style="color: #ef4444; font-size: 17px; flex: 1;">⚠️ MARCAR COMO REZAGADAS (${acciones.marcarRezagada.length})</strong>
+                        <strong style="color: #ef4444; font-size: 17px; flex: 1;"><i class="fas fa-triangle-exclamation zx-ui-icon" aria-hidden="true"></i> MARCAR COMO REZAGADAS (${acciones.marcarRezagada.length})</strong>
                     </div>
                     <div style="width: 100%; padding-left: 32px; box-sizing: border-box;">
                         ${acciones.marcarRezagada.map((a, idx) => `
                             <div style="display: flex; align-items: flex-start; gap: 10px; margin: 7px 0; width: 100%;">
                                 <input type="checkbox" class="accion-rezagada" data-idx="${idx}" style="width: 18px; height: 18px; cursor: pointer; flex-shrink: 0; margin-top: 2px;">
-                                <span style="font-size: 15px; flex: 1;">📌 "${a.nombre}" → <span style="color: #ef4444;">${a.razon || (a.dias ? `${a.dias} días y solo ${a.progreso}%` : '')}</span></span>
+                                <span style="font-size: 15px; flex: 1;">"${a.nombre}" → <span style="color: #ef4444;">${a.razon || (a.dias ? `${a.dias} días y solo ${a.progreso}%` : '')}</span></span>
                             </div>
                         `).join('')}
                     </div>
@@ -6780,7 +6622,7 @@ console.log('✅ Código de reporte ejecutivo cargado correctamente');
         
         html += `
                 <div style="display: flex; gap: 15px; justify-content: center; margin-top: 30px; padding-top: 20px; border-top: 1px solid #334155; width: 100%;">
-                    <button id="aplicar-seleccion" style="background: #10b981; border: none; color: white; padding: 14px 40px; border-radius: 40px; cursor: pointer; font-weight: bold; font-size: 17px;">✅ APLICAR SELECCIÓN</button>
+                    <button id="aplicar-seleccion" style="background: #10b981; border: none; color: white; padding: 14px 40px; border-radius: 40px; cursor: pointer; font-weight: bold; font-size: 17px;"><i class="fas fa-check zx-ui-icon" aria-hidden="true"></i> APLICAR SELECCIÓN</button>
                     <button id="cancelar-seleccion" style="background: #475569; border: none; color: white; padding: 14px 40px; border-radius: 40px; cursor: pointer; font-weight: bold; font-size: 17px;">CANCELAR</button>
                 </div>
             </div>
@@ -7770,13 +7612,15 @@ async function safeLoadConFiltro() { return zackyCargar317(); }
 
     // Tooltip global
     let tooltipDiv = null;
+    let tooltipText = null;
+    const NativeModalObserver = window.MutationObserver;
     function mostrarTooltip(texto, x, y) {
         if (!tooltipDiv) {
             tooltipDiv = document.createElement('div');
             tooltipDiv.className = 'tooltip-3d';
             document.body.appendChild(tooltipDiv);
         }
-        tooltipDiv.innerHTML = texto;
+        if (tooltipText !== texto) { tooltipDiv.textContent = texto; tooltipText = texto; }
         tooltipDiv.style.left = (x + 15) + 'px';
         tooltipDiv.style.top = (y + 15) + 'px';
         tooltipDiv.style.opacity = '1';
@@ -7802,7 +7646,7 @@ async function safeLoadConFiltro() { return zackyCargar317(); }
         }
 
         const existing = document.getElementById('modal3DPremium');
-        if (existing) existing.remove();
+        if (existing) { existing.__zxDispose3D?.(); existing.remove(); }
 
         const overlay = document.createElement('div');
         overlay.id = 'modal3DPremium';
@@ -7990,43 +7834,195 @@ async function safeLoadConFiltro() { return zackyCargar317(); }
         `;
         
         document.body.appendChild(overlay);
-        document.getElementById('closeModal3D').onclick = () => {
-            overlay.classList.remove('active');
-            setTimeout(() => overlay.remove(), 500);
+        const session = crearSesion3D(overlay);
+        overlay.querySelector('#closeModal3D').onclick = () => {
+            session.dispose();
+            overlay.remove();
         };
-        setTimeout(() => overlay.classList.add('active'), 10);
-        setTimeout(() => renderizarGraficos3D(datos), 100);
+        overlay.classList.add('active');
+        session.start(() => renderizarGraficos3D(datos, overlay, session));
     };
 
+    // V11: only visible charts are created; draw on demand and free the GPU on exit.
+    function tema3D() {
+        return document.documentElement.dataset.zackyTheme === 'light'
+            ? {background:0xf1f5f9, grid:0xb8c6d4, axis:0x64748b, text:'#1c2b40', light:true}
+            : {background:0x0b1020, grid:0x334155, axis:0x8b5cf6, text:'#ffffff', light:false};
+    }
+    function cuadricula3D(size, divisions) {
+        const t = tema3D();
+        const grid = new THREE.GridHelper(size, divisions, t.axis, t.grid);
+        grid.userData.zxGridSpec = [size,divisions];
+        return grid;
+    }
+    function crearSesion3D(overlay) {
+        const charts = new Map(), pending = new Map(), queue = new Set();
+        let stopped = false, frame = 0, observer, resizer, removal;
+        const live = () => !stopped && overlay.isConnected;
+        function request() {
+            if (!live() || frame || !queue.size) return;
+            frame = requestAnimationFrame(() => {
+                frame = 0;
+                if (!live()) { dispose(); return; }
+                const canvas = queue.values().next().value;
+                if (canvas) {
+                    queue.delete(canvas);
+                    const factory = pending.get(canvas);
+                    pending.delete(canvas);
+                    observer?.unobserve(canvas);
+                    if (factory) {
+                        try { factory(); }
+                        catch(error) {
+                            const entry=charts.get(canvas);
+                            if(entry){release(entry);charts.delete(canvas);}
+                            console.warn('Dashboard 3D: gráfico no disponible', canvas.id, error.message);
+                            canvas.setAttribute('aria-label','Gráfico 3D no disponible');
+                        }
+                    }
+                }
+                if (queue.size) request();
+            });
+        }
+        function render(entry, force=false) {
+            if (!live()) return;
+            const {canvas,scene,camera,renderer} = entry;
+            const w = canvas.clientWidth, h = canvas.clientHeight;
+            if (!w || !h) return;
+            if (!force && entry.w === w && entry.h === h) return;
+            if (entry.w !== w || entry.h !== h) {
+                entry.w=w; entry.h=h;
+                renderer.setSize(w,h,false);
+                camera.aspect=w/h;
+                camera.updateProjectionMatrix();
+            }
+            renderer.render(scene,camera);
+        }
+        function applyTheme(entry) {
+            const t=tema3D();
+            entry.scene.background.setHex(t.background);
+            entry.scene.traverse(obj => {
+                if (obj.userData?.zxGridSpec) {
+                    const [size,divisions] = obj.userData.zxGridSpec;
+                    const fresh = new THREE.GridHelper(size,divisions,t.axis,t.grid);
+                    obj.geometry.attributes.color.array.set(fresh.geometry.attributes.color.array);
+                    obj.geometry.attributes.color.needsUpdate=true;
+                    fresh.geometry.dispose(); fresh.material.dispose();
+                }
+                const label=obj.userData?.zxThemeLabel;
+                if (label) {
+                    const ctx=label.canvas.getContext('2d');
+                    ctx.clearRect(0,0,label.canvas.width,label.canvas.height);
+                    ctx.fillStyle=t.text;
+                    ctx.font='bold 20px "Segoe UI"';
+                    ctx.fillText(label.text,10,30);
+                    label.texture.needsUpdate=true;
+                }
+            });
+            render(entry,true);
+        }
+        const onTheme = () => { if (live()) charts.forEach(applyTheme); };
+        const onResize = () => { if (live()) charts.forEach(entry=>render(entry)); };
+        if (typeof IntersectionObserver === 'function') {
+            observer=new IntersectionObserver(entries=>{
+                if(!live()) return;
+                for(const e of entries) {
+                    if(e.isIntersecting && pending.has(e.target))queue.add(e.target);
+                    else queue.delete(e.target);
+                }
+                request();
+            },{root:overlay.querySelector('.modal-3d-content'),rootMargin:'120px'});
+        }
+        if (typeof ResizeObserver === 'function') {
+            resizer=new ResizeObserver(entries=>{
+                if(!live()) return;
+                for(const e of entries) { const entry=charts.get(e.target); if(entry) render(entry); }
+            });
+        } else window.addEventListener('resize',onResize,{passive:true});
+        if(typeof NativeModalObserver==='function') {
+            removal=new NativeModalObserver(()=>{if(!overlay.isConnected)dispose();});
+            removal.observe(document.body,{childList:true});
+        }
+        document.addEventListener('zackyThemeChanged',onTheme);
+        overlay.addEventListener('pointerleave',ocultarTooltip);
+        function release({scene,renderer,canvas}) {
+                const geometries=new Set(),materials=new Set(),textures=new Set();
+                scene.traverse(obj=>{
+                    if(typeof obj.geometry?.dispose==='function')geometries.add(obj.geometry);
+                    for(const mat of (Array.isArray(obj.material)?obj.material:[obj.material])) if(typeof mat?.dispose==='function') {
+                        materials.add(mat);
+                        Object.values(mat).forEach(v=>{if(v?.isTexture && typeof v.dispose==='function')textures.add(v);});
+                    }
+                });
+                textures.forEach(t=>t.dispose()); materials.forEach(m=>m.dispose()); geometries.forEach(g=>g.dispose());
+                renderer.dispose(); renderer.forceContextLoss?.();
+                canvas.removeEventListener('mouseleave',ocultarTooltip);
+            }
+        function dispose() {
+            if(stopped)return;
+            stopped=true;
+            if(frame)cancelAnimationFrame(frame);
+            frame=0; queue.clear(); pending.clear();
+            observer?.disconnect(); resizer?.disconnect(); removal?.disconnect();
+            document.removeEventListener('zackyThemeChanged',onTheme);
+            window.removeEventListener('resize',onResize);
+            overlay.removeEventListener('pointerleave',ocultarTooltip);
+            charts.forEach(entry=>{try{release(entry);}catch(error){console.warn('Liberación de gráfico 3D:',error.message);}});
+            charts.clear();
+            if(tooltipDiv){tooltipDiv.remove();tooltipDiv=null;tooltipText=null;}
+        }
+        overlay.__zxDispose3D=dispose;
+        return {
+            live,dispose,
+            start(fn){if(live())fn();},
+            add(id,factory){
+                if(!live())return;
+                const canvas=overlay.querySelector('#'+id);
+                if(!canvas)return;
+                pending.set(canvas,factory);
+                if(observer)observer.observe(canvas);
+                else {queue.add(canvas);request();}
+            },
+            track(canvas,scene,camera,renderer){
+                charts.set(canvas,{canvas,scene,camera,renderer,w:0,h:0});
+            },
+            register(canvas,scene,camera,renderer){
+                if(!live()){renderer.dispose();renderer.forceContextLoss?.();return;}
+                const entry=charts.get(canvas);
+                if(!entry)return;
+                canvas.addEventListener('mouseleave',ocultarTooltip);
+                resizer?.observe(canvas);
+                render(entry,true);
+            }
+        };
+    }
+    let cargaThree3D = null;
     // ========== RENDERIZAR GRÁFICOS 3D ==========
-    function renderizarGraficos3D(datos) {
+    function renderizarGraficos3D(datos, overlay, session) {
+        if (!session.live()) return;
         if (typeof THREE === 'undefined') {
-            const script = document.createElement('script');
-            script.src = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
-            script.onload = () => renderizarGraficos3D(datos);
-            document.head.appendChild(script);
+            if(!cargaThree3D) cargaThree3D=new Promise((resolve,reject)=>{
+                const script=document.createElement('script');
+                script.src='https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
+                script.onload=resolve;
+                script.onerror=()=>{cargaThree3D=null;reject(new Error('No se pudo cargar Three.js'));};
+                document.head.appendChild(script);
+            });
+            cargaThree3D.then(()=>{if(session.live())renderizarGraficos3D(datos,overlay,session);}).catch(error=>console.warn(error.message));
             return;
         }
-        
+
         // 1. EVM CHART
-        const evmCanvas = document.getElementById('evmChart3D');
+        session.add('evmChart3D', () => {
+        const evmCanvas = overlay.querySelector('#evmChart3D');
         if (evmCanvas) {
             const scene = new THREE.Scene();
-            scene.background = new THREE.Color(0x0b1020);
+            scene.background = new THREE.Color(tema3D().background);
             const camera = new THREE.PerspectiveCamera(45, evmCanvas.clientWidth / evmCanvas.clientHeight, 0.1, 1000);
             camera.position.set(3, 4, 6);
             camera.lookAt(0, 0, 0);
             const renderer = new THREE.WebGLRenderer({ canvas: evmCanvas, alpha: false, antialias: true });
+            session.track(evmCanvas,scene,camera,renderer);
             
-            const resize = () => {
-                const w = evmCanvas.clientWidth;
-                const h = evmCanvas.clientHeight;
-                renderer.setSize(w, h);
-                camera.aspect = w / h;
-                camera.updateProjectionMatrix();
-            };
-            resize();
-            window.addEventListener('resize', resize);
             
             const ambientLight = new THREE.AmbientLight(0x404060);
             scene.add(ambientLight);
@@ -8054,18 +8050,19 @@ async function safeLoadConFiltro() { return zackyCargar317(); }
                 canvas.width = 128;
                 canvas.height = 64;
                 const ctx = canvas.getContext('2d');
-                ctx.fillStyle = '#ffffff';
+                ctx.fillStyle = tema3D().text;
                 ctx.font = 'bold 20px "Segoe UI"';
                 ctx.fillText(`${textos[i]}: ${val.toFixed(1)}h`, 10, 30);
                 const texture = new THREE.CanvasTexture(canvas);
                 const spriteMat = new THREE.SpriteMaterial({ map: texture });
                 const sprite = new THREE.Sprite(spriteMat);
+                sprite.userData.zxThemeLabel={canvas,texture,text:`${textos[i]}: ${val.toFixed(1)}h`};
                 sprite.scale.set(1, 0.5, 1);
                 sprite.position.set(i - 1, altura + 0.3, 0);
                 scene.add(sprite);
             });
             
-            const gridHelper = new THREE.GridHelper(8, 20, 0x8b5cf6, 0x334155);
+            const gridHelper = cuadricula3D(8, 20);
             gridHelper.position.y = -0.1;
             scene.add(gridHelper);
             
@@ -8086,32 +8083,22 @@ async function safeLoadConFiltro() { return zackyCargar317(); }
                 }
             });
             
-            const animate = () => {
-                requestAnimationFrame(animate);
-                renderer.render(scene, camera);
-            };
-            animate();
+            session.register(evmCanvas,scene,camera,renderer);
         }
+        });
         
         // 2. BURNDOWN en HORAS
-        const burndownCanvas = document.getElementById('burndownChart3D');
+        session.add('burndownChart3D', () => {
+        const burndownCanvas = overlay.querySelector('#burndownChart3D');
         if (burndownCanvas) {
             const scene = new THREE.Scene();
-            scene.background = new THREE.Color(0x0b1020);
+            scene.background = new THREE.Color(tema3D().background);
             const camera = new THREE.PerspectiveCamera(45, burndownCanvas.clientWidth / burndownCanvas.clientHeight, 0.1, 1000);
             camera.position.set(5, 4, 7);
             camera.lookAt(2, 0, 0);
             const renderer = new THREE.WebGLRenderer({ canvas: burndownCanvas, alpha: false, antialias: true });
+            session.track(burndownCanvas,scene,camera,renderer);
             
-            const resize = () => {
-                const w = burndownCanvas.clientWidth;
-                const h = burndownCanvas.clientHeight;
-                renderer.setSize(w, h);
-                camera.aspect = w / h;
-                camera.updateProjectionMatrix();
-            };
-            resize();
-            window.addEventListener('resize', resize);
             
             const ambient = new THREE.AmbientLight(0x404060);
             scene.add(ambient);
@@ -8149,12 +8136,12 @@ async function safeLoadConFiltro() { return zackyCargar317(); }
             
             for (let i = 0; i <= 4; i++) {
                 const lineGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(i, 0, 0), new THREE.Vector3(i, 2, 0)]);
-                const lineMat = new THREE.LineBasicMaterial({ color: 0x334155 });
+                const lineMat = new THREE.LineBasicMaterial({ color: tema3D().grid });
                 const line = new THREE.Line(lineGeo, lineMat);
                 scene.add(line);
             }
             
-            const grid = new THREE.GridHelper(6, 20, 0x8b5cf6, 0x334155);
+            const grid = cuadricula3D(6, 20);
             grid.position.y = -0.1;
             scene.add(grid);
             
@@ -8175,32 +8162,22 @@ async function safeLoadConFiltro() { return zackyCargar317(); }
                 }
             });
             
-            const animate = () => {
-                requestAnimationFrame(animate);
-                renderer.render(scene, camera);
-            };
-            animate();
+            session.register(burndownCanvas,scene,camera,renderer);
         }
+        });
         
         // 3. DISTRIBUCIÓN
-        const distCanvas = document.getElementById('distChart3D');
+        session.add('distChart3D', () => {
+        const distCanvas = overlay.querySelector('#distChart3D');
         if (distCanvas) {
             const scene = new THREE.Scene();
-            scene.background = new THREE.Color(0x0b1020);
+            scene.background = new THREE.Color(tema3D().background);
             const camera = new THREE.PerspectiveCamera(45, distCanvas.clientWidth / distCanvas.clientHeight, 0.1, 1000);
             camera.position.set(0, 1.5, 4);
             camera.lookAt(0, 0, 0);
             const renderer = new THREE.WebGLRenderer({ canvas: distCanvas, alpha: false, antialias: true });
+            session.track(distCanvas,scene,camera,renderer);
             
-            const resize = () => {
-                const w = distCanvas.clientWidth;
-                const h = distCanvas.clientHeight;
-                renderer.setSize(w, h);
-                camera.aspect = w / h;
-                camera.updateProjectionMatrix();
-            };
-            resize();
-            window.addEventListener('resize', resize);
             
             const light = new THREE.AmbientLight(0x404060);
             scene.add(light);
@@ -8250,32 +8227,22 @@ async function safeLoadConFiltro() { return zackyCargar317(); }
                 }
             });
             
-            const animate = () => {
-                requestAnimationFrame(animate);
-                renderer.render(scene, camera);
-            };
-            animate();
+            session.register(distCanvas,scene,camera,renderer);
         }
+        });
         
         // 4. RESOURCE ALLOCATION
-        const resourceCanvas = document.getElementById('resourceChart3D');
+        session.add('resourceChart3D', () => {
+        const resourceCanvas = overlay.querySelector('#resourceChart3D');
         if (resourceCanvas && Object.keys(datos.recursos).length > 0) {
             const scene = new THREE.Scene();
-            scene.background = new THREE.Color(0x0b1020);
+            scene.background = new THREE.Color(tema3D().background);
             const camera = new THREE.PerspectiveCamera(45, resourceCanvas.clientWidth / resourceCanvas.clientHeight, 0.1, 1000);
             camera.position.set(4, 4, 7);
             camera.lookAt(0, 0, 0);
             const renderer = new THREE.WebGLRenderer({ canvas: resourceCanvas, alpha: false, antialias: true });
+            session.track(resourceCanvas,scene,camera,renderer);
             
-            const resize = () => {
-                const w = resourceCanvas.clientWidth;
-                const h = resourceCanvas.clientHeight;
-                renderer.setSize(w, h);
-                camera.aspect = w / h;
-                camera.updateProjectionMatrix();
-            };
-            resize();
-            window.addEventListener('resize', resize);
             
             const ambient = new THREE.AmbientLight(0x404060);
             scene.add(ambient);
@@ -8303,7 +8270,7 @@ async function safeLoadConFiltro() { return zackyCargar317(); }
                 barrasRecursos.push(barra);
             });
             
-            const grid = new THREE.GridHelper(8, 20, 0x8b5cf6, 0x334155);
+            const grid = cuadricula3D(8, 20);
             grid.position.y = -0.8;
             scene.add(grid);
             
@@ -8329,32 +8296,22 @@ async function safeLoadConFiltro() { return zackyCargar317(); }
                 }
             });
             
-            const animate = () => {
-                requestAnimationFrame(animate);
-                renderer.render(scene, camera);
-            };
-            animate();
+            session.register(resourceCanvas,scene,camera,renderer);
         }
+        });
         
         // 5. RISK TERRAIN
-        const riskCanvas = document.getElementById('riskChart3D');
+        session.add('riskChart3D', () => {
+        const riskCanvas = overlay.querySelector('#riskChart3D');
         if (riskCanvas) {
             const scene = new THREE.Scene();
-            scene.background = new THREE.Color(0x0b1020);
+            scene.background = new THREE.Color(tema3D().background);
             const camera = new THREE.PerspectiveCamera(45, riskCanvas.clientWidth / riskCanvas.clientHeight, 0.1, 1000);
             camera.position.set(4, 3, 6);
             camera.lookAt(0, 0, 0);
             const renderer = new THREE.WebGLRenderer({ canvas: riskCanvas, alpha: false, antialias: true });
+            session.track(riskCanvas,scene,camera,renderer);
             
-            const resize = () => {
-                const w = riskCanvas.clientWidth;
-                const h = riskCanvas.clientHeight;
-                renderer.setSize(w, h);
-                camera.aspect = w / h;
-                camera.updateProjectionMatrix();
-            };
-            resize();
-            window.addEventListener('resize', resize);
             
             const ambient = new THREE.AmbientLight(0x404060);
             scene.add(ambient);
@@ -8405,7 +8362,7 @@ async function safeLoadConFiltro() { return zackyCargar317(); }
             const ground = new THREE.Mesh(geometry, groundMat);
             scene.add(ground);
             
-            const gridHelper = new THREE.GridHelper(8, 20, 0x8b5cf6, 0x334155);
+            const gridHelper = cuadricula3D(8, 20);
             gridHelper.position.y = 0.02;
             scene.add(gridHelper);
             
@@ -8484,35 +8441,22 @@ async function safeLoadConFiltro() { return zackyCargar317(); }
                 }
             });
             
-            let angle = 0;
-            const animate = () => {
-                requestAnimationFrame(animate);
-                angle += 0.005;
-                particles.rotation.y = angle;
-                renderer.render(scene, camera);
-            };
-            animate();
+            session.register(riskCanvas,scene,camera,renderer);
         }
+        });
         
         // 6. TEAM MATRIX
-        const teamCanvas = document.getElementById('teamChart3D');
+        session.add('teamChart3D', () => {
+        const teamCanvas = overlay.querySelector('#teamChart3D');
         if (teamCanvas && datos.equipo.length > 0) {
             const scene = new THREE.Scene();
-            scene.background = new THREE.Color(0x0b1020);
+            scene.background = new THREE.Color(tema3D().background);
             const camera = new THREE.PerspectiveCamera(45, teamCanvas.clientWidth / teamCanvas.clientHeight, 0.1, 1000);
             camera.position.set(4, 4, 7);
             camera.lookAt(0, 0, 0);
             const renderer = new THREE.WebGLRenderer({ canvas: teamCanvas, alpha: false, antialias: true });
+            session.track(teamCanvas,scene,camera,renderer);
             
-            const resize = () => {
-                const w = teamCanvas.clientWidth;
-                const h = teamCanvas.clientHeight;
-                renderer.setSize(w, h);
-                camera.aspect = w / h;
-                camera.updateProjectionMatrix();
-            };
-            resize();
-            window.addEventListener('resize', resize);
             
             const ambient = new THREE.AmbientLight(0x404060);
             scene.add(ambient);
@@ -8535,7 +8479,7 @@ async function safeLoadConFiltro() { return zackyCargar317(); }
                 barrasEquipo.push(barra);
             });
             
-            const grid = new THREE.GridHelper(7, 20, 0x8b5cf6, 0x334155);
+            const grid = cuadricula3D(7, 20);
             grid.position.y = -0.15;
             scene.add(grid);
             
@@ -8561,12 +8505,9 @@ async function safeLoadConFiltro() { return zackyCargar317(); }
                 }
             });
             
-            const animate = () => {
-                requestAnimationFrame(animate);
-                renderer.render(scene, camera);
-            };
-            animate();
+            session.register(teamCanvas,scene,camera,renderer);
         }
+        });
         
         console.log('🎨 Todos los gráficos 3D renderizados correctamente');
     }
@@ -8731,7 +8672,7 @@ async function safeLoadConFiltro() { return zackyCargar317(); }
         
         const btn = document.createElement('div');
         btn.id = 'btnAdminPremium';
-        btn.innerHTML = '👑';
+        btn.innerHTML = '<i class="fas fa-user-shield" aria-hidden="true"></i>';
         btn.title = 'Panel Premium Admin';
         btn.style.cssText = `
             position: fixed;
@@ -9194,7 +9135,7 @@ if (originalSaveTaskChanges) {
     const observer = new MutationObserver(function(mutations, obs) {
         const boton = document.querySelector('#showInicioView');
         if (boton && boton.textContent === 'Inicio') {
-            boton.textContent = '🏠 Centro Comando 4D IA';
+            boton.textContent = 'Centro Comando 4D IA';
             console.log('✅ Botón renombrado permanentemente a: Centro Comando 4D IA');
             obs.disconnect(); // Dejar de observar una vez cambiado
         }
@@ -9206,7 +9147,7 @@ if (originalSaveTaskChanges) {
     // Intentar inmediatamente también
     const boton = document.querySelector('#showInicioView');
     if (boton && boton.textContent === 'Inicio') {
-        boton.textContent = '🏠 Centro Comando 4D IA';
+        boton.textContent = 'Centro Comando 4D IA';
     }
 })();
 
@@ -10399,7 +10340,7 @@ async function imprimirReporteRH() {
         
         const btnContainer = document.createElement('div');
         btnContainer.id = 'nexusRealSidebarBtn';
-        btnContainer.innerHTML = `<div style="margin:15px 12px;padding:14px;background:linear-gradient(135deg,#3b82f6,#8b5cf6);border-radius:12px;cursor:pointer;transition:all 0.3s;box-shadow:0 4px 15px rgba(59,130,246,0.3)"><div style="display:flex;align-items:center;gap:12px;color:white"><span style="font-size:22px">🎯</span><div><strong style="font-size:14px">CONTROL DE RECURSOS HUMANOS</strong><br><small style="font-size:9px;opacity:0.9">Métricas ejecutivas</small></div></div></div>`;
+        btnContainer.innerHTML = `<div style="margin:15px 12px;padding:14px;background:linear-gradient(135deg,#3b82f6,#8b5cf6);border-radius:12px;cursor:pointer;transition:all 0.3s;box-shadow:0 4px 15px rgba(59,130,246,0.3)"><div style="display:flex;align-items:center;gap:12px;color:white"><i class="fas fa-users" aria-hidden="true"></i><div><strong style="font-size:14px">CONTROL DE RECURSOS HUMANOS</strong><br><small style="font-size:9px;opacity:0.9">Métricas ejecutivas</small></div></div></div>`;
         const btn = btnContainer.firstElementChild;
         btn.onclick = () => showRealDashboard();
         btn.onmouseenter = () => { btn.style.transform = 'translateX(5px)'; btn.style.boxShadow = '0 6px 20px rgba(59,130,246,0.5)'; };
@@ -10724,12 +10665,11 @@ function updateConnectionIndicator(status) {
     h2:has(#projectName) {
       font-size: 2.8rem !important;
       font-weight: 800 !important;
-      background: linear-gradient(135deg, #FFFFFF, #3B82F6, #06B6D4) !important;
-      background-size: 200% auto !important;
-      -webkit-background-clip: text !important;
-      -webkit-text-fill-color: transparent !important;
-      background-clip: text !important;
-      color: transparent !important;
+      background: transparent !important;
+      -webkit-background-clip: border-box !important;
+      -webkit-text-fill-color: var(--zx-text) !important;
+      background-clip: border-box !important;
+      color: var(--zx-text) !important;
       text-shadow: 0 2px 10px rgba(59, 130, 246, 0.3) !important;
       letter-spacing: -0.02em !important;
       margin: 0 auto !important;
@@ -10737,16 +10677,15 @@ function updateConnectionIndicator(status) {
       width: 100% !important;
       text-align: center !important;
       transition: all 0.3s ease !important;
-      animation: titleGlow 3s ease-in-out infinite !important;
+      animation: none !important;
     }
 
     #projectName {
-      background: linear-gradient(135deg, #FFFFFF, #3B82F6, #06B6D4) !important;
-      background-size: 200% auto !important;
-      -webkit-background-clip: text !important;
-      -webkit-text-fill-color: transparent !important;
-      background-clip: text !important;
-      color: transparent !important;
+      background: transparent !important;
+      -webkit-background-clip: border-box !important;
+      -webkit-text-fill-color: var(--zx-text) !important;
+      background-clip: border-box !important;
+      color: var(--zx-text) !important;
       display: inline-block !important;
       text-align: center !important;
     }
@@ -11065,15 +11004,14 @@ function updateConnectionIndicator(status) {
 
     /* ===== NOMBRE DEL PROYECTO EN VISTA LISTA ===== */
     #projectNameList {
-      background: linear-gradient(135deg, #FFFFFF, #3B82F6, #06B6D4) !important;
-      background-size: 200% auto !important;
-      -webkit-background-clip: text !important;
-      -webkit-text-fill-color: transparent !important;
-      background-clip: text !important;
-      color: transparent !important;
+      background: transparent !important;
+      -webkit-background-clip: border-box !important;
+      -webkit-text-fill-color: var(--zx-text) !important;
+      background-clip: border-box !important;
+      color: var(--zx-text) !important;
       font-weight: 800 !important;
       display: inline-block !important;
-      animation: titleGlow 3s ease-in-out infinite !important;
+      animation: none !important;
     }
 
     /* ===== CONTENEDOR DEL PROYECTO (H2) EN VISTA LISTA ===== */
@@ -11199,76 +11137,26 @@ function updateConnectionIndicator(status) {
   function forceLogoWhite() {
     console.log('🔥 Forzando logo blanco con JavaScript...');
     
-    const logoSelectors = [
-      '.logo',
-      'header .logo',
-      'div.logo',
-      'header div.logo',
-      '.logo-text',
-      '[class*="logo"]'
-    ];
-    
-    logoSelectors.forEach(selector => {
-      const logos = document.querySelectorAll(selector);
-      logos.forEach(logo => {
-        logo.style.cssText = `
-          color: #ffffff !important;
-          fill: #ffffff !important;
-          stroke: #ffffff !important;
-          background: transparent !important;
-          text-shadow: none !important;
-          -webkit-text-fill-color: #ffffff !important;
-
-        `;
-        
-        logo.querySelectorAll('*').forEach(child => {
-          child.style.color = '#ffffff';
-          child.style.setProperty('color', '#ffffff', 'important');
-        });
-        
-        console.log('✅ Logo forzado a blanco:', logo.textContent);
-      });
-    });
+    // A real logo is not a theme overlay. Theme only the main header wordmark.
+    const logo = document.querySelector('header:has(>.header-actions) > .logo');
+    if (logo) {
+      logo.style.setProperty('color', 'var(--zx-text)', 'important');
+      logo.style.setProperty('-webkit-text-fill-color', 'var(--zx-text)', 'important');
+      const label = logo.querySelector('span[data-i18n="appName"]');
+      if (label) {
+        label.style.setProperty('color', 'var(--zx-text)', 'important');
+        label.style.setProperty('-webkit-text-fill-color', 'var(--zx-text)', 'important');
+      }
+    }
   }
 
   // ==================== 3. FORZAR NOMBRE DEL PROYECTO ====================
   function forceProjectName() {
     console.log('🔥 Verificando nombre del proyecto...');
     
-    let projectH2 = document.querySelector('h2');
-    
-    if (!projectH2) {
-      projectH2 = document.createElement('h2');
-      projectH2.id = 'projectTitle';
-      
-      let mainContainer = document.querySelector('#appViews') || 
-                          document.querySelector('main') || 
-                          document.querySelector('.container') || 
-                          document.querySelector('.app-container') ||
-                          document.body;
-      
-      mainContainer.appendChild(projectH2);
-      console.log('✅ H2 creado');
-    }
-
-    let projectNameSpan = document.getElementById('projectName');
-    let projectNameText = 'revision';
-    
-    if (window.currentProjectName) {
-      projectNameText = window.currentProjectName;
-    } else if (window.projectName) {
-      projectNameText = window.projectName;
-    }
-
-    if (!projectNameSpan) {
-      projectNameSpan = document.createElement('span');
-      projectNameSpan.id = 'projectName';
-      projectNameSpan.textContent = projectNameText;
-      
-      projectH2.innerHTML = 'Proyecto: ';
-      projectH2.appendChild(projectNameSpan);
-      console.log('✅ Span #projectName creado:', projectNameText);
-    }
+    const projectNameSpan = document.querySelector('#boardView #projectName');
+    const projectH2 = projectNameSpan?.closest('h2');
+    if (!projectH2) return { projectH2:null, wrapper:null };
 
     // === CREAR WRAPPER PARA CENTRAR ===
     let wrapper = document.getElementById('projectTitleWrapper');
@@ -11292,29 +11180,27 @@ function updateConnectionIndicator(status) {
     projectH2.style.cssText = `
       font-size: 2.8rem !important;
       font-weight: 800 !important;
-      background: linear-gradient(135deg, #FFFFFF, #3B82F6, #06B6D4) !important;
-      background-size: 200% auto !important;
-      -webkit-background-clip: text !important;
-      -webkit-text-fill-color: transparent !important;
-      background-clip: text !important;
-      color: transparent !important;
+      background: transparent !important;
+      -webkit-background-clip: border-box !important;
+      -webkit-text-fill-color: var(--zx-text) !important;
+      background-clip: border-box !important;
+      color: var(--zx-text) !important;
       text-shadow: 0 2px 10px rgba(59, 130, 246, 0.3) !important;
       letter-spacing: -0.02em !important;
       margin: 0 auto !important;
       display: block !important;
       width: 100% !important;
       text-align: center !important;
-      animation: titleGlow 3s ease-in-out infinite !important;
+      animation: none !important;
     `;
 
     // === APLICAR ESTILOS EN LÍNEA AL SPAN ===
     projectNameSpan.style.cssText = `
-      background: linear-gradient(135deg, #FFFFFF, #3B82F6, #06B6D4) !important;
-      background-size: 200% auto !important;
-      -webkit-background-clip: text !important;
-      -webkit-text-fill-color: transparent !important;
-      background-clip: text !important;
-      color: transparent !important;
+      background: transparent !important;
+      -webkit-background-clip: border-box !important;
+      -webkit-text-fill-color: var(--zx-text) !important;
+      background-clip: border-box !important;
+      color: var(--zx-text) !important;
       display: inline-block !important;
     `;
 
@@ -11362,10 +11248,10 @@ function updateConnectionIndicator(status) {
     // === 1. FORZAR HEADER CON GRADIENTE AZUL ===
     let header = document.querySelector('header');
     if (header) {
-      header.style.background = 'linear-gradient(135deg, #0F172A 0%, #1E293B 100%)';
-      header.style.backgroundColor = '#0F172A';
-      header.style.setProperty('background', 'linear-gradient(135deg, #0F172A 0%, #1E293B 100%)', 'important');
-      header.style.setProperty('background-color', '#0F172A', 'important');
+      header.style.background = 'var(--zx-shell)';
+      header.style.backgroundColor = 'var(--zx-shell)';
+      header.style.setProperty('background', 'var(--zx-shell)', 'important');
+      header.style.setProperty('background-color', 'var(--zx-shell)', 'important');
       console.log('✅ Header color: gradiente azul');
     }
 
@@ -11412,8 +11298,8 @@ function updateConnectionIndicator(status) {
     
     const header = document.querySelector('header');
     if (header) {
-      header.style.background = 'linear-gradient(135deg, #0F172A 0%, #1E293B 100%)';
-      header.style.setProperty('background', 'linear-gradient(135deg, #0F172A 0%, #1E293B 100%)', 'important');
+      header.style.background = 'var(--zx-shell)';
+      header.style.setProperty('background', 'var(--zx-shell)', 'important');
     }
     
     // Re-forzar logo blanco en cada reintento
@@ -25576,7 +25462,7 @@ abrirVentanaDocumento(html, `Transferencia_${proyecto.name}`);
  * VPI PLATINUM MASTER v21.0 - FINAL EXECUTIVE (VERSIÓN FINAL CORREGIDA)
  */
 function renderScrum(container) {
-  container.setAttribute('style', `background:#020617!important; color:#f8fafc!important; font-family:'Inter',sans-serif!important; width:100%!important; min-height:100%!important; overflow:visible!important; padding:0!important; margin:0!important; display:block!important; position:relative!important;`);
+  container.setAttribute('style', `background:var(--zx-bg,#020617)!important; color:var(--zx-text,#f8fafc)!important; font-family:'Inter',sans-serif!important; width:100%!important; min-height:100%!important; overflow:visible!important; padding:var(--zx-v8-pm-padding,0)!important; margin:0!important; display:block!important; position:relative!important;`);
 
   const storageKey = 'vpi_master_v21_final';
   let scrumData = JSON.parse(localStorage.getItem(storageKey)) || { requirements: [], sprintsHistory: [] };
@@ -26279,7 +26165,7 @@ function renderDashboard(container) {
     onTime: es ? 'En tiempo' : 'On time',
     behindSchedule: es ? 'A destiempo' : 'Behind schedule',
     mode: es ? 'Modo' : 'Mode',
-    exportPDF: es ? '📄 Exportar PDF' : '📄 Export PDF',
+    exportPDF: es ? 'Exportar PDF' : 'Export PDF',
     startDate: es ? 'Fecha Inicio' : 'Start Date',
     endDate: es ? 'Fecha Fin' : 'End Date',
     days: es ? 'días' : 'days',
@@ -26293,9 +26179,9 @@ function renderDashboard(container) {
     estimated: es ? 'Estimado' : 'Estimated',
     logged: es ? 'Registrado' : 'Logged',
     remaining: es ? 'Restante' : 'Remaining',
-    taskDistribution: es ? '📊 Distribución de Tareas' : '📊 Task Distribution',
-    burndown: es ? '📉 Burndown en Horas' : '📉 Burndown in Hours',
-    hoursTracking: es ? '⏱️ Seguimiento de Horas' : '⏱️ Hours Tracking',
+    taskDistribution: es ? 'Distribución de Tareas' : 'Task Distribution',
+    burndown: es ? 'Burndown en Horas' : 'Burndown in Hours',
+    hoursTracking: es ? 'Seguimiento de Horas' : 'Hours Tracking',
     assignee: es ? 'Asignado' : 'Assignee',
     projectLabel: es ? 'Proyecto' : 'Project',
     hours: es ? 'Horas' : 'Hours',
@@ -26389,7 +26275,7 @@ function renderDashboard(container) {
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; flex-wrap: wrap; gap: 20px; background: rgba(10, 22, 40, 0.75); backdrop-filter: blur(8px); border-radius: 16px; padding: 24px; border: 1px solid rgba(59, 130, 246, 0.2); box-shadow: 0 8px 32px rgba(0,0,0,0.5);">
         <div>
           <h2 style="margin: 0; font-size: 28px; font-weight: 700; background: linear-gradient(135deg, #fff, #a78bfa); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
-            📊 ${escapeHtml(window.ZackyDashboardStatusR2.titleName(project.name))}
+            ${escapeHtml(window.ZackyDashboardStatusR2.titleName(project.name))}
           </h2>
           <p style="margin: 5px 0 0 0; color: #94a3b8;">${t.fullView}</p>
         </div>
@@ -26476,11 +26362,11 @@ function renderDashboard(container) {
       <!-- GRÁFICOS: independientes del panel EVM -->
       <section id="zackyDashboardPerformanceCharts" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr)); gap:20px; margin:20px 0; width:100%;">
         <div style="background:rgba(10,22,40,.75); border:1px solid rgba(212,175,55,.35); border-radius:14px; padding:20px; min-width:0;">
-          <h3 style="color:#d4af37; text-align:center; margin:0 0 18px; font-size:16px;">${t.taskDistribution}</h3>
+          <h3 data-zacky-dashboard-icon="chart-pie" style="color:#d4af37; text-align:center; margin:0 0 18px; font-size:16px;">${t.taskDistribution}</h3>
           <div style="position:relative; height:280px; width:100%;"><canvas id="tasksDistributionChart"></canvas></div>
         </div>
         <div style="background:rgba(10,22,40,.75); border:1px solid rgba(212,175,55,.35); border-radius:14px; padding:20px; min-width:0;">
-          <h3 style="color:#d4af37; text-align:center; margin:0 0 18px; font-size:16px;">${t.burndown}</h3>
+          <h3 data-zacky-dashboard-icon="chart-line" style="color:#d4af37; text-align:center; margin:0 0 18px; font-size:16px;">${t.burndown}</h3>
           <div style="position:relative; height:280px; width:100%;"><canvas id="burndownChartDashboard"></canvas></div>
           <p style="color:#94a3b8; font-size:11px; text-align:center; margin:8px 0 0;">${es ? 'Puntos semanales estimados; no constituyen un historial semanal verificado.' : 'Estimated weekly points; not verified weekly history.'}</p>
         </div>
@@ -26491,7 +26377,7 @@ function renderDashboard(container) {
 
       <!-- SEGUIMIENTO DE HORAS (CON ESTILOS BONITOS) -->
       <div style="background: rgba(10, 22, 40, 0.75); backdrop-filter: blur(8px); border-radius: 16px; padding: 24px; margin-bottom: 30px; border: 1px solid rgba(59,130,246,0.2); border-top: 6px solid #60a5fa;">
-        <h3 style="color: #d4af37; border-bottom: 2px solid rgba(212,175,55,0.3); padding-bottom: 12px; margin-bottom: 20px;">${t.hoursTracking}</h3>
+        <h3 data-zacky-dashboard-icon="clock" style="color: #d4af37; border-bottom: 2px solid rgba(212,175,55,0.3); padding-bottom: 12px; margin-bottom: 20px;">${t.hoursTracking}</h3>
         <div style="overflow-x: auto;">
           <table style="width: 100%; border-collapse: collapse; color: #e8edf5;">
             <thead>
@@ -26521,7 +26407,7 @@ function renderDashboard(container) {
 
   // ========== TABLA Y GRÁFICA DE HORAS ==========
   const updateTimeTracking = () => {
-    const tbody = document.getElementById('timeTrackingTableBody');
+    const tbody = container.querySelector('#dashboardContentForExport #timeTrackingTableBody');
     if (tbody) {
       if (timeTrackingData.length) {
         tbody.innerHTML = timeTrackingData.map(item => `
@@ -26560,6 +26446,7 @@ function renderDashboard(container) {
       ctx.font = '14px sans-serif';
       ctx.fillText(t.noData, 20, 50);
     }
+    window.ZackyExecutiveVisuals?.refreshCharts();
   };
   updateTimeTracking();
 
@@ -26606,6 +26493,7 @@ function renderDashboard(container) {
           options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display:true, position:'bottom', labels:{color:'#e2e8f0'} } }, scales:{y:{beginAtZero:true, ticks:{color:'#cbd5e1'},grid:{color:'rgba(148,163,184,.15)'},title:{display:true,text:es?'Horas restantes':'Remaining hours',color:'#cbd5e1'}},x:{ticks:{color:'#cbd5e1'},grid:{color:'rgba(148,163,184,.15)'},title:{display:true,text:es?'Semanas':'Weeks',color:'#cbd5e1'}}} }
         });
       }
+      window.ZackyExecutiveVisuals?.refreshCharts();
       console.log('Gráficos creados correctamente');
     } catch (error) {
       console.error('Error al crear gráficos:', error);
@@ -26803,8 +26691,8 @@ function renderPmVirtualStats(container) {
   const statusText = isOnTime ? 'En tiempo' : 'A destiempo';
 
   const html = `
-    <div style="padding: 20px; background: #1e1e2f; color: #e2e8f0; border-radius: 16px;">
-      <h2 style="margin: 0 0 20px 0;">📊 Estadísticas del Proyecto (PM Virtual)</h2>
+    <div class="zx-pm-stats" style="padding: 20px; background: #1e1e2f; color: #e2e8f0; border-radius: 16px;">
+      <h2 class="zx-pm-stat-title" style="margin: 0 0 20px 0;"><i class="fas fa-chart-column zx-ui-icon" aria-hidden="true"></i> Estadísticas del Proyecto (PM Virtual)</h2>
       <p><strong>Proyecto:</strong> ${escapeHtml(project.name)}</p>
       <hr style="border-color: #334155;">
       <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin: 20px 0;">
@@ -26835,7 +26723,7 @@ function renderPmVirtualStats(container) {
         </div>
       </div>
       <div style="background: #2d2d5f; border-radius: 12px; padding: 15px; margin: 20px 0;">
-        <h3 style="margin: 0 0 10px 0;">⏱️ Control de tiempo</h3>
+        <h3 style="margin: 0 0 10px 0;"><i class="fas fa-clock zx-ui-icon" aria-hidden="true"></i> Control de tiempo</h3>
         <p><strong>Estimado:</strong> ${totalEstimated.toFixed(1)} h</p>
         <p><strong>Registrado:</strong> ${totalLogged.toFixed(1)} h</p>
         <p><strong>Presupuesto:</strong> ${projectBudget} h</p>
@@ -27071,7 +26959,8 @@ tabsContainer.style.flexWrap = 'wrap';
 tabsContainer.style.gap = '10px';
 tabs.forEach(tab => {
 const btn = document.createElement('button');
-btn.textContent = tab.label;
+btn.dataset.zackyPmLegacyLabel = String(tab.label || '');
+btn.textContent = btn.dataset.zackyPmLegacyLabel.replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, '');
 btn.style.cssText = `background:none; border:none; color:${activeTab===tab.id?'#3b82f6':'#94a3b8'}; font-size:12px; font-weight:bold; cursor:pointer; padding:6px 12px; border-radius:8px; transition:0.2s;`;
 btn.onclick = () => {
 activeTab = tab.id;
@@ -34390,7 +34279,8 @@ function generateDependenciesList(tasks) {
   
   tasks.forEach(task => {
     if (task.dependencies && task.dependencies.length > 0) {
-      task.dependencies.forEach(depId => {
+      new Set(task.dependencies.map(String)).forEach(depId => {
+        if (depId === String(task.id)) return;
         const depTask = tasks.find(t => t.id.toString() === depId.toString());
         if (depTask) {
           dependenciesList.push({
@@ -35041,6 +34931,10 @@ window.closeTeamMembersModal = function() {
 
 
 function drawPremiumDependenciesComplete(tasks) {
+  if (document.querySelector('#premiumExecutiveGantt .zx-gantt-scroll-content')) {
+    window.zxRefreshExecutiveGantt?.();
+    return;
+  }
   const layer = document.getElementById("dependencyLayer");
   if (!layer) return;
 
@@ -35114,7 +35008,9 @@ function enableTaskTooltips() {
     document.body.appendChild(tooltip);
   }
 
-  document.querySelectorAll(".premium-task").forEach(taskEl => {
+  document.querySelectorAll("#premiumExecutiveGantt .premium-task").forEach(taskEl => {
+    if (taskEl.dataset.zxTooltipBound === "1") return;
+    taskEl.dataset.zxTooltipBound = "1";
 
 
     taskEl.addEventListener("mouseenter", e => {
@@ -35143,7 +35039,9 @@ function enableTaskTooltips() {
 }
 
 function addPremiumStyles() {
+  if (document.getElementById('zx-gantt-premium-style')) return;
   const styles = document.createElement('style');
+  styles.id = 'zx-gantt-premium-style';
   styles.textContent = `
     @keyframes premiumFadeIn {
       from {
@@ -35156,22 +35054,22 @@ function addPremiumStyles() {
       }
     }
     
-    .premium-task:hover {
+    #premiumExecutiveGantt .premium-task:hover {
       transform: translateY(-3px) !important;
       box-shadow: 0 15px 30px rgba(0,0,0,0.4) !important;
     }
     
-    .premium-btn:hover {
+    #premiumExecutiveGantt .premium-btn:hover {
       transform: translateY(-2px) !important;
       box-shadow: 0 8px 20px rgba(0,0,0,0.3) !important;
     }
     
-    .kpi-card:hover {
+    #premiumExecutiveGantt .kpi-card:hover {
       transform: translateY(-3px);
       box-shadow: 0 10px 20px rgba(0,0,0,0.3);
     }
     
-    .active-btn {
+    #premiumExecutiveGantt .active-btn {
       opacity: 1 !important;
       cursor: pointer !important;
     }
@@ -35200,7 +35098,7 @@ function addPremiumStyles() {
 
 
 
-function createCompleteGanttForCurrentProject() {
+function createCompleteGanttForCurrentProject(options = {}) {
     const lang = localStorage.getItem('preferredLanguage') || 'es';
     const isEn = lang === 'en';
     
@@ -35249,11 +35147,11 @@ function createCompleteGanttForCurrentProject() {
   console.log('📋 Tareas del proyecto:', yourTasks);
 
   // ========== CONFIGURACIÓN DE TIMELINE ==========
-  const DIAS_PASADO = 130;     // Días hacia atrás
-  const DIAS_FUTURO = 90;     // Días hacia adelante
-  const TOTAL_DIAS = DIAS_PASADO + 1 + DIAS_FUTURO; // 181 días
-  const PX_POR_DIA = 45;      // Ancho por día en píxeles
-  const ANCHO_TOTAL = TOTAL_DIAS * PX_POR_DIA; // 8145px
+  let DIAS_PASADO = 130;
+  let DIAS_FUTURO = 90;
+  const PX_POR_DIA = 45;
+  let TOTAL_DIAS = DIAS_PASADO + 1 + DIAS_FUTURO;
+  let ANCHO_TOTAL = TOTAL_DIAS * PX_POR_DIA;
   
   console.log(`📅 Timeline: ${DIAS_PASADO} días pasado + HOY + ${DIAS_FUTURO} días futuro = ${TOTAL_DIAS} días`);
   console.log(`📏 Ancho total: ${ANCHO_TOTAL}px (${TOTAL_DIAS} × ${PX_POR_DIA}px)`);
@@ -35358,8 +35256,8 @@ function createCompleteGanttForCurrentProject() {
     return t.startDay;
   });
 
-  const earliestStartDay = Math.min(...taskStartDays, 0);
-  const latestStartDay = Math.max(...taskStartDays, 0);
+  const earliestStartDay = Math.min(...taskStartDays.filter(Number.isFinite), 0);
+  const latestStartDay = Math.max(...taskStartDays.filter(Number.isFinite), 0);
   
   console.log('📅 Día más temprano (más negativo):', earliestStartDay);
   console.log('📅 Día más tardío (más positivo):', latestStartDay);
@@ -35374,13 +35272,22 @@ function createCompleteGanttForCurrentProject() {
     console.warn(`⚠️  ALERTA: Tarea termina ${latestStartDay} días adelante, pero timeline solo muestra ${DIAS_FUTURO} días`);
   }
 
+  // Mantener la ventana habitual, ampliándola si las tareas reales exceden sus límites.
+  for (const task of executiveTasks) {
+    if (Number.isFinite(task.startDay)) {
+      DIAS_PASADO = Math.max(DIAS_PASADO, Math.min(366, -task.startDay));
+      if (Number.isFinite(task.duration)) DIAS_FUTURO = Math.max(DIAS_FUTURO, Math.min(366, task.startDay + task.duration - 1));
+    }
+  }
+  TOTAL_DIAS = DIAS_PASADO + 1 + DIAS_FUTURO;
+  ANCHO_TOTAL = TOTAL_DIAS * PX_POR_DIA;
+
   // CALCULAR KPIs
   const totalTasks = yourTasks.length;
   const completedTasks = executiveTasks.filter(t => t.status === 'completed').length;
   const criticalTasks = executiveTasks.filter(t => t.critical).length;
-  const tasksWithDeps = executiveTasks.filter(t => t.dependencies.length > 0).length;
-  const evm = calculateEVMRealFromTasks(yourTasks);
-  const avgProgress = evm && evm.BAC > 0 ? Math.round((evm.EV / evm.BAC) * 100) : 0;
+  const avgProgress = calcularProgresoEjecutivoGantt(yourTasks);
+  const totalDependencias = contarDependenciasEjecutivasGantt(executiveTasks);
   
   // FECHA ACTUAL REAL
   const today = new Date();
@@ -35412,7 +35319,7 @@ function createCompleteGanttForCurrentProject() {
   
   container.innerHTML = `
     <!-- HEADER CON TODOS LOS BOTONES ACTIVOS -->
-    <div style="
+    <div class="zx-gantt-header" style="
       background: linear-gradient(90deg, #0a0a1a, #1a1a3a);
       padding: 25px 35px;
       border-bottom: 1px solid rgba(52, 152, 219, 0.3);
@@ -35580,7 +35487,7 @@ function createCompleteGanttForCurrentProject() {
     <!-- CONTENT CON MENÚ LATERAL COMPLETO Y COLUMNA FIJA -->
     <div style="flex: 1; display: flex; overflow: hidden;">
       <!-- SIDEBAR COMPLETO CON TODAS LAS FUNCIONALIDADES -->
-      <div style="
+      <div class="zx-gantt-side" style="
         width: 320px;
         background: linear-gradient(180deg, #0a0a1a, #121230);
         border-right: 1px solid rgba(255, 255, 255, 0.1);
@@ -35627,8 +35534,8 @@ function createCompleteGanttForCurrentProject() {
               <span style="color: #9b59b6; font-size: 18px;">🔗</span>
               <span style="color: white; font-weight: bold;">Dependencias</span>
             </div>
-            <div style="color: #9b59b6; font-size: 12px; margin-bottom: 10px;">
-              ${tasksWithDeps} tareas con dependencias
+            <div id="zxGanttDependencyCount" style="color: #9b59b6; font-size: 12px; margin-bottom: 10px;">
+              ${totalDependencias} dependencias entre tareas
             </div>
             ${generateDependenciesList(executiveTasks)}
           </div>
@@ -35864,7 +35771,7 @@ function createCompleteGanttForCurrentProject() {
       </div>
       
       <!-- MAIN AREA CON SCROLL HORIZONTAL SOLO EN LAS FECHAS -->
-      <div style="
+      <div class="zx-gantt-workspace" style="
         flex: 1;
         display: flex;
         flex-direction: column;
@@ -35872,7 +35779,7 @@ function createCompleteGanttForCurrentProject() {
         background: linear-gradient(180deg, rgba(10, 10, 26, 0.9), rgba(18, 18, 48, 0.95));
       ">
         <!-- TIMELINE HEADER FIJA CON SCROLL HORIZONTAL -->
-        <div style="
+        <div class="zx-gantt-timeline" style="
           display: flex;
           background: rgba(255, 255, 255, 0.05);
           border-radius: 12px 12px 0 0;
@@ -35884,7 +35791,7 @@ function createCompleteGanttForCurrentProject() {
           margin: 0;
         ">
           <!-- COLUMNA FIJA DE TÍTULO -->
-          <div style="
+          <div class="zx-gantt-timeline-label" style="
             width: 480px;
             padding: 10px 20px;
             color: white;
@@ -35920,7 +35827,7 @@ const padding = '10px 4px';
 
               
               return `
-                <div style="
+                <div class="zx-gantt-date" style="
                   flex: 0 0 ${PX_POR_DIA}px;
                   text-align: center;
                   padding: ${padding};
@@ -35954,7 +35861,8 @@ const padding = '10px 4px';
           overflow-y: auto;
           padding-right: 0;
         ">
-          <div style="position: relative; min-width: max-content; min-height: 100%;">
+          <div class="zx-gantt-scroll-content" style="position: relative; min-width: max-content; min-height: 100%;">
+            <div class="zx-gantt-label-mask" aria-hidden="true"><div></div></div>
             ${executiveTasks.map((task, index) => `
               <!-- TAREA CON COLUMNA FIJA Y BARRAS CON SCROLL -->
               <div class="premium-task" data-task-id="${task.id}" style="
@@ -35976,7 +35884,7 @@ const padding = '10px 4px';
               " onclick="showPremiumTaskDetails('${task.id}')">
                 
                 <!-- COLUMNA FIJA CON INFORMACIÓN DE TAREA -->
-<div style="
+<div class="zx-gantt-task-label" style="
 width: 480px;
   padding: 0 16px;
   position: absolute;
@@ -35990,7 +35898,7 @@ width: 480px;
 ">
   <div style="display: flex; align-items: center; gap: 12px; width: 100%; min-width: 0;">
     <!-- NÚMERO -->
-    <div style="
+    <div class="zx-gantt-number" style="
       width: 36px;
       height: 36px;
       background: ${task.color};
@@ -36028,8 +35936,7 @@ width: 480px;
           ">
           ${task.name}
         </div>
-        ${task.critical ? `
-          <span style="
+          <span class="zx-gantt-critical" ${task.critical ? '' : 'hidden'} style="
             color: #ff6b6b;
             font-size: 9.5px;
             font-weight: 700;
@@ -36042,7 +35949,6 @@ width: 480px;
             white-space: nowrap;
             text-transform: uppercase;
           ">CRÍTICA</span>
-        ` : ''}
       </div>
 
       <!-- FILA 2: Asignado · Horas · Deps -->
@@ -36080,14 +35986,14 @@ width: 480px;
 </div>
                 
                 <!-- ÁREA DE BARRAS GANTT CON SCROLL HORIZONTAL -->
-                <div style="
+                <div class="zx-gantt-lane" style="
                   flex: 1;
                   height: 40px;
                   position: relative;
                   min-width: ${ANCHO_TOTAL}px;
                 ">
                   <!-- BACKGROUND -->
-                  <div style="
+                  <div class="zx-gantt-track" style="
                     position: absolute;
                     left: 0;
                     right: 0;
@@ -36097,9 +36003,9 @@ width: 480px;
                   "></div>
                   
                   <!-- MAIN BAR -->
-                  <div style="
+                  <div class="zx-gantt-bar" style="
                     position: absolute;
-                    left: ${(task.startDay + DIAS_PASADO) * PX_POR_DIA}px;  // ✅ +90 días de offset
+                    left: ${(task.startDay + DIAS_PASADO) * PX_POR_DIA}px;
                     width: ${task.duration * PX_POR_DIA}px;
                     height: 100%;
                     background: linear-gradient(90deg, ${task.color}99, ${task.color});
@@ -36133,7 +36039,7 @@ width: 480px;
                   <!-- TODAY MARKER -->
                   <div style="
                     position: absolute;
-                    left: ${DIAS_PASADO * PX_POR_DIA}px;  // 90 * 45 = 4050px
+                    left: ${DIAS_PASADO * PX_POR_DIA}px;
                     top: -10px;
                     bottom: -10px;
                     width: 2px;
@@ -36192,12 +36098,11 @@ width: 480px;
   position: absolute;
   top: 0;
   left: 480px;
-  right: 80px;
+  right: 0;
   bottom: 0;
   pointer-events: none;
-  overflow: visible;
-  z-index: 9999;
-  filter: drop-shadow(0 0 4px rgba(139, 92, 246, 0.6));
+  overflow: hidden;
+  z-index: 100;
 "></div>
           </div>
         </div>
@@ -36218,27 +36123,27 @@ width: 480px;
       <div style="display: flex; gap: 30px;">
         <div style="display: flex; align-items: center; gap: 8px;">
           <div style="width: 12px; height: 12px; background: #e74c3c; border-radius: 50%;"></div>
-          <span>Ruta Crítica (${criticalTasks})</span>
+          <span id="zxGanttFooterCritical">Ruta Crítica (${criticalTasks})</span>
         </div>
         <div style="display: flex; align-items: center; gap: 8px;">
           <div style="width: 12px; height: 12px; background: #9b59b6; border-radius: 50%;"></div>
-          <span>Dependencias (${tasksWithDeps})</span>
+          <span id="zxGanttFooterDependencies">Dependencias (${totalDependencias})</span>
         </div>
         <div style="display: flex; align-items: center; gap: 8px;">
           <div style="width: 12px; height: 12px; background: #2ecc71; border-radius: 50%;"></div>
-          <span>Progreso: ${avgProgress}%</span>
+          <span id="zxGanttFooterProgress">Progreso: ${avgProgress}%</span>
         </div>
         <div style="display: flex; align-items: center; gap: 8px;">
           <div style="width: 12px; height: 12px; background: #3498db; border-radius: 50%;"></div>
-          <span>Tareas: ${totalTasks}</span>
+          <span id="zxGanttFooterTasks">Tareas: ${totalTasks}</span>
         </div>
         <div style="display: flex; align-items: center; gap: 8px;">
           <div style="width: 12px; height: 12px; background: #f39c12; border-radius: 50%;"></div>
-          <span>Timeline: ${DIAS_PASADO}d←HOY→${DIAS_FUTURO}d</span>
+          <span id="zxGanttFooterTimeline" title="Rango completo del calendario desplazable">Timeline: ${formatearVentanaGantt(today, DIAS_PASADO, DIAS_FUTURO)}</span>
         </div>
       </div>
       <div>
-        <span>🔄 Actualizado: ${new Date().toLocaleTimeString()}</span>
+        <span id="zxGanttFooterUpdated">🔄 Actualizado: ${new Date().toLocaleTimeString()}</span>
       </div>
     </div>
   `;
@@ -36264,412 +36169,42 @@ width: 480px;
   window.__premiumTasks = executiveTasks;
 
   container.dataset.projectIndex = currentProjectIndex;
+  container.dataset.ganttPastDays = DIAS_PASADO;
+  container.dataset.ganttFutureDays = DIAS_FUTURO;
+  container.style.setProperty('--zx-gantt-days-width', ANCHO_TOTAL + 'px');
   container.dataset.tasks = JSON.stringify(executiveTasks);
   container.dataset.projectName = yourProject.name;
 
-  // Inyectar botón de Vista Premium después de crear el Gantt
-  setTimeout(() => {
-    if (typeof addPremiumFullscreenButton === 'function') {
-      addPremiumFullscreenButton();
-    }
-    
-    // Auto-scroll para centrar HOY
-    const tasksContainer = document.getElementById('premiumTasksContainer');
-    if (tasksContainer) {
-      // Centrar HOY en la vista (4050px - mitad del ancho visible)
-      const scrollLeft = (DIAS_PASADO * PX_POR_DIA) - (tasksContainer.clientWidth / 2);
-      tasksContainer.scrollLeft = Math.max(0, scrollLeft);
-      console.log(`🎯 Auto-scroll a posición: ${scrollLeft}px (HOY en ${DIAS_PASADO * PX_POR_DIA}px)`);
-    }
-  }, 500);
+  // Renderizar acciones inmediatamente; calcular scroll una sola vez en la misma vista.
+  if (typeof addPremiumFullscreenButton === 'function') addPremiumFullscreenButton();
+  const tasksContainer = container.querySelector('#premiumTasksContainer');
+  if (tasksContainer) {
+    const labelWidth = tasksContainer.querySelector('.zx-gantt-task-label')?.offsetWidth || 480;
+    const center = (DIAS_PASADO * PX_POR_DIA) - Math.max(0, tasksContainer.clientWidth - labelWidth) / 2;
+    tasksContainer.scrollLeft = Math.max(0, options?.preserveGanttScroll === true ? Number(options.x)||0 : center);
+    if(options?.preserveGanttScroll === true) tasksContainer.scrollTop = Math.max(0,Number(options.y)||0);
+  }
 
   console.log('📊 Proyecto cargado:', yourProject.name);
   console.log('📋 Tareas procesadas:', executiveTasks.length);
   console.log(`🎯 Timeline: ${TOTAL_DIAS} días, Ancho: ${ANCHO_TOTAL}px`);
   console.log(`🎯 "HOY" en posición: ${DIAS_PASADO * PX_POR_DIA}px`);
   
- setTimeout(actualizarProgresoGantt, 500);
+ actualizarProgresoGantt();
 
 
 
-// =====================================================
-// 🧱 FIX DEFINITIVO: TIMELINE + DESCRIPCIÓN OPACOS (JIRA)
-// =====================================================
-(() => {
-  const gantt = document.getElementById('premiumExecutiveGantt');
-  const body = document.getElementById('premiumTasksContainer');
+// V10: native sticky labels; synchronize only the date header scroll.
+  if (typeof window.zxMountExecutiveGantt === 'function') window.zxMountExecutiveGantt(container);
 
-  if (!gantt || !body) {
-    console.warn('❌ FIX GANTT: contenedores no encontrados');
-    return;
-  }
-
-  // 📅 Caja del título TIMELINE
-  const timelineTitle = Array.from(gantt.querySelectorAll('div')).find(el =>
-    el.innerText?.includes('TIMELINE') &&
-    el.style.width === '480px'
-  );
-
-  // 📋 Columnas izquierdas (descripción de tareas)
-  const taskLeftColumns = () =>
-    document.querySelectorAll('[data-task-id] > div[style*="width: 480px"]');
-
-  let lastX = 0;
-
-  body.addEventListener('scroll', () => {
-    const x = body.scrollLeft;
-    if (x === lastX) return;
-    lastX = x;
-
-    // 🔹 Descripción de tareas: pared sólida
-    taskLeftColumns().forEach(col => {
-      col.style.transform = `translateX(${x}px)`;
-      col.style.zIndex = '40';
-      col.style.background = `
-        linear-gradient(
-          180deg,
-          rgba(18,18,48,1) 0%,
-          rgba(18,18,48,1) 90%,
-          rgba(18,18,48,0.98) 100%
-        )
-      `;
-      col.style.boxShadow = '6px 0 14px rgba(0,0,0,0.45)';
-    });
-
-    // 🔹 TÍTULO TIMELINE: totalmente fijo y opaco
-    if (timelineTitle) {
-      timelineTitle.style.transform = 'translateX(0px)';
-      timelineTitle.style.zIndex = '60';
-      timelineTitle.style.background = `
-        linear-gradient(
-          90deg,
-          rgba(18,18,48,1) 0%,
-          rgba(18,18,48,1) 85%,
-          rgba(18,18,48,0.95) 92%,
-          rgba(18,18,48,0) 100%
-        )
-      `;
-      timelineTitle.style.boxShadow = '4px 0 12px rgba(0,0,0,0.45)';
-    }
-  });
-
-  console.log('🏆 FIX DEFINITIVO GANTT aplicado (estilo Jira)');
-})();
-
-
-  setTimeout(() => {
-    drawPremiumDependenciesComplete(executiveTasks);
-    enableTaskTooltips();
-  }, 200);
+  if (container.isConnected) enableTaskTooltips();
   
   addPremiumStyles();
 
 
 
-  // ========== PINTAR TAREAS CRÍTICAS (rojo glass, deja ver flechas) ==========
-setTimeout(() => {
-  const criticalTaskIds = yourTasks
-    .filter(t => t.critical === true || t.priority === 'alta')
-    .map(t => String(t.id));
-
-  document.querySelectorAll('.premium-task').forEach(row => {
-    const taskId = row.getAttribute('data-task-id');
-    if (criticalTaskIds.includes(taskId)) {
-      // 🔴 Rojo glass: translúcido + gradiente para look premium
-      row.style.background = 'linear-gradient(90deg, rgba(231, 76, 60, 0.22) 0%, rgba(231, 76, 60, 0.12) 50%, rgba(231, 76, 60, 0.05) 100%)';
-      row.style.border = '1px solid rgba(231, 76, 60, 0.55)';
-      row.style.boxShadow = 'inset 0 0 30px rgba(231, 76, 60, 0.15), 0 0 15px rgba(231, 76, 60, 0.1)';
-      row.style.position = 'relative';
-      // ⚠️ NO definimos z-index en la fila para que las flechas (z-index: 9999) sigan encima
-
-      if (!row.querySelector('.critica-badge-permanente')) {
-        const badge = document.createElement('div');
-        badge.className = 'critica-badge-permanente';
-        badge.textContent = '🔥 CRÍTICA';
-        badge.style.cssText = `
-          position: absolute;
-          top: 8px;
-          right: 12px;
-          background: linear-gradient(135deg, #ef4444, #b91c1c);
-          color: white;
-          padding: 4px 12px;
-          border-radius: 20px;
-          font-size: 11px;
-          font-weight: 700;
-          letter-spacing: 0.5px;
-          z-index: 10000;
-          box-shadow: 0 4px 12px rgba(239, 68, 68, 0.4);
-        `;
-        row.appendChild(badge);
-      }
-    }
-  });
-}, 300);
-
-
-
-
-
-
-
-  // ========== OBSERVADOR PARA ACTUALIZAR TAREAS CRÍTICAS EN TIEMPO REAL ==========
-  // Función para actualizar el pintado de tareas críticas
-  // ========== PINTAR Y DESPINTAR TAREAS CRÍTICAS ==========
-
-  function actualizarPintadoCritico() {
-    console.log('🎨 Actualizando pintado de tareas críticas...');
-    
-    // Obtener IDs de tareas que SON críticas AHORA MISMO
-    const criticalTaskIds = yourProject.tasks
-      .filter(t => t.critical === true || t.priority === 'alta')
-      .map(t => String(t.id));
-    
-    console.log('📋 IDs críticos actuales:', criticalTaskIds);
-    
-    // Recorrer todas las filas del Gantt
-    document.querySelectorAll('.premium-task').forEach(row => {
-      const taskId = row.getAttribute('data-task-id');
-      const isCurrentlyCritical = criticalTaskIds.includes(taskId);
-      
-      // Buscar badge existente
-      let badge = row.querySelector('.critica-badge-permanente');
-      
-      if (isCurrentlyCritical) {
-        // ES CRÍTICA - pintar de rojo
-        row.style.backgroundColor = '#ff0000';
-        row.style.border = '3px solid #ff0000';
-        row.style.position = 'relative';
-        
-        if (!badge) {
-          badge = document.createElement('div');
-          badge.className = 'critica-badge-permanente';
-          badge.textContent = '🔥 CRÍTICA';
-          badge.style.cssText = `
-            position: absolute;
-            top: 5px;
-            right: 10px;
-            background: black;
-            color: red;
-            padding: 4px 12px;
-            border-radius: 20px;
-            font-size: 12px;
-            font-weight: bold;
-            z-index: 9999;
-          `;
-          row.appendChild(badge);
-        }
-      } else {
-        // NO ES CRÍTICA - restaurar estilo NORMAL
-        row.style.backgroundColor = '';
-        row.style.border = '';
-        row.style.position = '';
-        if (badge) {
-          badge.remove();
-        }
-      }
-    });
-  }
-
-  // Ejecutar pintado inicial
-  setTimeout(actualizarPintadoCritico, 500);
-
-  // ========== INTERCEPTAR GUARDADO PARA ACTUALIZAR ==========
-  const guardarSafeSaveOriginal = window.safeSave;
-  if (typeof guardarSafeSaveOriginal === 'function') {
-    window.safeSave = async function(clienteId) {
-      const result = await guardarSafeSaveOriginal(clienteId);
-      setTimeout(actualizarPintadoCritico, 200);
-      return result;
-    };
-  }
-
-  // ========== INTERCEPTAR SAVE CRITICAL PATH ==========
-  const guardarCriticalPathOriginal = window.saveCriticalPath;
-  if (typeof guardarCriticalPathOriginal === 'function') {
-    window.saveCriticalPath = function(projectIndex) {
-      const result = guardarCriticalPathOriginal(projectIndex);
-      setTimeout(actualizarPintadoCritico, 300);
-      return result;
-    };
-  }
-
-  // ========== ESCUCHAR EVENTOS DE WEBSOCKET ==========
-  if (window.tiempoRealSocket) {
-    window.tiempoRealSocket.on('task-changed', () => {
-      setTimeout(actualizarPintadoCritico, 300);
-    });
-    window.tiempoRealSocket.on('project-updated', () => {
-      setTimeout(actualizarPintadoCritico, 300);
-    });
-  }
-
-  // ========== ESCUCHAR CAMBIOS EN LOCALSTORAGE (otras pestañas) ==========
-  window.addEventListener('storage', (e) => {
-    if (e.key === 'projects') {
-      // Recargar datos del proyecto
-      try {
-        const updatedProjects = JSON.parse(e.newValue);
-        const updatedProject = updatedProjects[currentProjectIndex];
-        if (updatedProject) {
-          yourProject.tasks = updatedProject.tasks;
-          setTimeout(actualizarPintadoCritico, 200);
-        }
-      } catch(err) {
-        console.warn('Error actualizando desde storage:', err);
-      }
-    }
-  });
-
-
-
-
-
-
-  // ========== DIAGNÓSTICO - VER QUÉ PASA AL GUARDAR ==========
-  // Esta función se ejecutará cuando guardes cambios
-  function diagnosticarGuardado() {
-    console.log('🔍 === DIAGNÓSTICO POST-GUARDADO ===');
-    const projectActual = projects[currentProjectIndex];
-    console.log('Tareas después de guardar:');
-    projectActual?.tasks.forEach(t => {
-      console.log(`  - "${t.name}": critical=${t.critical}, priority=${t.priority}`);
-    });
-  }
-
-  // Interceptar saveCriticalPath para diagnosticar
-  const diagnosticarCriticalPathOriginal = window.saveCriticalPath;
-  if (typeof diagnosticarCriticalPathOriginal === 'function') {
-    window.saveCriticalPath = function(projectIndex) {
-      console.log('💾 saveCriticalPath ejecutándose...');
-      const antes = projects[projectIndex]?.tasks.map(t => ({ name: t.name, critical: t.critical }));
-      console.log('ANTES de guardar:', antes);
-      
-      const result = diagnosticarCriticalPathOriginal(projectIndex);
-      
-      setTimeout(() => {
-        const despues = projects[projectIndex]?.tasks.map(t => ({ name: t.name, critical: t.critical }));
-        console.log('DESPUÉS de guardar:', despues);
-        diagnosticarGuardado();
-        actualizarPintadoCritico();
-      }, 500);
-      
-      return result;
-    };
-  }
-
-
-
-
-
-
-
-
-
-
-  // Ejecutar cada vez que se guardan cambios (después de safeSave)
-  const originalSafeSave = window.safeSave;
-  if (typeof originalSafeSave === 'function') {
-    window.safeSave = async function(clienteId) {
-      const result = await originalSafeSave(clienteId);
-      setTimeout(actualizarPintadoCritico, 100);
-      return result;
-    };
-  }
-
-  // También actualizar cuando se recibe un evento de WebSocket
-  if (window.tiempoRealSocket) {
-    window.tiempoRealSocket.on('task-changed', () => {
-      setTimeout(actualizarPintadoCritico, 200);
-    });
-    window.tiempoRealSocket.on('project-updated', () => {
-      setTimeout(actualizarPintadoCritico, 200);
-    });
-  }
-  
-  // Actualizar también cuando cambia la vista (por si acaso)
-  const originalShowView = window.showView;
-  if (typeof originalShowView === 'function') {
-    window.showView = function(view) {
-    if (window.ZackyLicenciasNavegacion?.modo !== 'nuevo' || window.ZackyLicenciasNavegacion?.puedeVista?.(view) !== true) {
-        if (navigator.userActivation?.isActive) { const aviso=window.ZackyMensajeLicenciaV2?.(view,true) || 'No se ha podido verificar el acceso a esta vista.'; if(typeof showNotification==='function')showNotification(aviso,'error'); else window.alert(aviso); }
-        return;
-    }
-      originalShowView(view);
-      if (view === 'ganttPro' || view === 'gantt') {
-        setTimeout(actualizarPintadoCritico, 300);
-      }
-    };
-  }
-
-
-
-
-
-
-
-
-
-
-
-
-
-// =====================================================
-// 🔒 FIX FINAL SEGURO — GANTT TIPO JIRA
-// =====================================================
-(() => {
-  const body = document.getElementById('premiumTasksContainer');
-  const gantt = document.getElementById('premiumExecutiveGantt');
-
-  if (!body || !gantt) return;
-
-  // Columna izquierda de tareas (320px)
-  const taskLeftColumns = () =>
-    document.querySelectorAll('[data-task-id] > div[style*="width: 320px"]');
-
-  // Título TIMELINE
-  const timelineTitle = Array.from(
-    gantt.querySelectorAll('div')
-  ).find(el =>
-    el.innerText?.includes('TIMELINE') &&
-    el.style.width === '320px'
-  );
-
-  if (!timelineTitle) return;
-
-  const timelineHeader = timelineTitle.parentElement;
-
-  // Quitar scroll duplicado del header
-  timelineHeader.style.overflowX = 'hidden';
-
-  let lastX = -1;
-
-  body.addEventListener('scroll', () => {
-    const x = body.scrollLeft;
-    if (x === lastX) return;
-    lastX = x;
-
-    // Descripción fija
-    taskLeftColumns().forEach(col => {
-      col.style.transform = `translateX(${x}px)`;
-      col.style.zIndex = '30';
-    });
-
-    // Título TIMELINE totalmente fijo
-    timelineTitle.style.transform = 'translateX(0px)';
-    timelineTitle.style.zIndex = '50';
-
-    // Fechas se mueven con el scroll
-    Array.from(timelineHeader.children).forEach(child => {
-      if (child !== timelineTitle) {
-        child.style.transform = `translateX(${-x}px)`;
-      }
-    });
-  });
-
-  console.log('✅ FIX SEGURO APLICADO — sin romper render');
-})();
-
-
+  // El resumen y las marcas críticas se actualizan por el controlador activo.
+  // No envolver safeSave/saveCriticalPath/showView ni registrar sockets por cada apertura.
 }
 
 
@@ -45596,6 +45131,7 @@ function renderDashboardCharts() {
 }
                 });
 
+                window.ZackyExecutiveVisuals?.refreshCharts();
                 console.log('✅ Burndown del Dashboard renderizado.');
             }
         }
@@ -52750,7 +52286,7 @@ function filterTimeTrackingData(data, filters) {
  */
 function updateTimeTrackingTable(data) {
     console.log("📋 Actualizando tabla de seguimiento con", data.length, "elementos.");
-    const tbody = document.getElementById('timeTrackingTableBody');
+    const tbody = document.querySelector('#dashboardView #timeTrackingTableBody');
     if (!tbody) {
         console.error("❌ Elemento 'timeTrackingTableBody' no encontrado.");
         return;
@@ -52758,8 +52294,8 @@ function updateTimeTrackingTable(data) {
 
     tbody.innerHTML = data.length > 0 ? data.map(item => `
       <tr>
-        <td>${item.assignee || 'N/A'}</td>
-        <td>${item.projectName || 'N/A'}</td>
+        <td>${escapeFinancialHtml(item.assignee || 'N/A')}</td>
+        <td>${escapeFinancialHtml(item.projectName || 'N/A')}</td>
         <td>${(typeof item.hours === 'number') ? item.hours.toFixed(2) : '0.00'}</td>
         <td>${(item.hours && typeof item.hours === 'number') ? (item.hours / 20).toFixed(2) : '0.00'}</td>
         <td>${formatDateForTracking(item.lastRegister)}</td>
@@ -62505,7 +62041,8 @@ function replaceMenuButtonCode() {
     const newMenuBtn = document.createElement('button');
     newMenuBtn.id = 'toggleSidebarBtn';
     newMenuBtn.className = 'blue-btn';
-    newMenuBtn.innerHTML = '☰ Menú';
+    newMenuBtn.textContent = localStorage.getItem('preferredLanguage') === 'en' ? 'Menu' : 'Menú';
+    newMenuBtn.setAttribute('data-i18n', 'menu');
     newMenuBtn.title = 'Mostrar/Ocultar menú lateral';
     
     // Reemplazar en el DOM
@@ -63832,11 +63369,12 @@ function addGanttToSidebarMenu() {
          // Crear elemento del menú para Gantt
             // GANTT-02E: Unificar diseño con las vistas del proyecto.
       const menuItem = document.createElement('li');
+      menuItem.dataset.zackyGanttNav = '1';
       menuItem.style.cssText = `
         margin: 8px 12px !important;
         list-style: none;
         padding: 0 !important;
-        background: linear-gradient(45deg, #1d4ed8, #6366f1) !important;
+        background: transparent !important;
         border: none !important;
         border-radius: 12px !important;
         box-sizing: border-box;
@@ -63907,25 +63445,8 @@ function addGanttToSidebarMenu() {
           createPremiumGanttWithYourData();
         }
         
-        // Efecto visual de confirmación
-        menuLink.style.background = 'rgba(46, 204, 113, 0.2)';
-        menuLink.style.borderLeftColor = '#2ecc71';
-        setTimeout(() => {
-          menuLink.style.background = 'rgba(52, 152, 219, 0.1)';
-          menuLink.style.borderLeftColor = '#3498db';
-        }, 1000);
       });
-      
-      // Efectos hover
-      menuLink.addEventListener('mouseenter', function() {
-        this.style.background = 'rgba(52, 152, 219, 0.25)';
-        this.style.transform = 'translateX(5px)';
-      });
-      
-      menuLink.addEventListener('mouseleave', function() {
-        this.style.background = 'rgba(52, 152, 219, 0.1)';
-        this.style.transform = 'translateX(0)';
-      });
+      // Hover and selected appearance follow the actual Gantt overlay via CSS.
       
       menuItem.appendChild(menuLink);
       
@@ -66455,56 +65976,16 @@ window.__ganttDependencies = [
 
 // Función para refrescar la vista Gantt
 function refreshGanttView() {
-  console.log('🔄 Refrescando Gantt SIN flash (modo enterprise)...');
-
-  const ganttContainer = document.getElementById('premiumExecutiveGantt');
-  if (!ganttContainer) {
-    console.log('ℹ️ No hay Gantt activo para refrescar');
-    return;
-  }
-
-  const projectIndex = parseInt(ganttContainer.dataset.projectIndex) || currentProjectIndex;
+  const gantt = document.getElementById('premiumExecutiveGantt');
+  if (!gantt) return;
+  const projectIndex = Number(gantt.dataset.projectIndex);
+  if (!Number.isInteger(projectIndex) || !projects[projectIndex]) return;
+  const scroll = gantt.querySelector('#premiumTasksContainer');
+  const options = {preserveGanttScroll:true,x:scroll?.scrollLeft||0,y:scroll?.scrollTop||0};
   currentProjectIndex = projectIndex;
-
-  // ✅ Mostrar loader elegante (evita flash visual)
-  ganttContainer.innerHTML = `
-    <div style="
-      position: absolute; top: 0; left: 0; width: 100%; height: 100%;
-      background: rgba(10, 10, 26, 0.94);
-      backdrop-filter: blur(4px);
-      display: flex; align-items: center; justify-content: center;
-      color: #a78bfa; font-size: 16px; z-index: 999999;
-      font-family: sans-serif;
-    ">🔄 Actualizando diagrama...</div>
-  `;
-
-  // ✅ Reconstruir contenido DENTRO del mismo contenedor (sin eliminarlo)
-  setTimeout(() => {
-    try {
-      // Limpiar loader
-      ganttContainer.innerHTML = '';
-
-      // Forzar estilos de vista completa
-      ganttContainer.style.position = 'fixed';
-      ganttContainer.style.top = '0';
-      ganttContainer.style.left = '0';
-      ganttContainer.style.width = '100vw';
-      ganttContainer.style.height = '100vh';
-      ganttContainer.style.zIndex = '999998';
-
-      // Crear contenido del Gantt DENTRO del contenedor existente
-      createCompleteGanttForCurrentProject();
-
-      console.log('✅ Gantt refrescado sin flash');
-      
-      // 👇👇👇 AGREGAR ESTA LÍNEA AQUÍ 👇👇👇
-      setTimeout(actualizarProgresoGantt, 200);
-      
-    } catch (error) {
-      console.error('❌ Error al refrescar Gantt:', error);
-      ganttContainer.innerHTML = '<div style="padding:20px;color:#ef4444;">Error al cargar el Gantt. Recargue la página.</div>';
-    }
-  }, 120);
+  // Atomic replacement: no 120 ms loader or second redundant summary update.
+  try { createCompleteGanttForCurrentProject(options); }
+  catch(error) { console.error('Error al refrescar Gantt:',error); }
 }
 
 
@@ -70161,6 +69642,7 @@ function addViewToggleButton() {
 // ========== FUNCIÓN PARA VOLVER AL DASHBOARD ==========
 window.goBackToDashboard = function() {
     console.log('🔙 Volviendo al dashboard...');
+    window.zxUnmountExecutiveGantt?.();
     
     // 1. Eliminar el Gantt ejecutivo si existe
     const gantt = document.getElementById('premiumExecutiveGantt');
@@ -70568,7 +70050,8 @@ function abrirVentanaFinal(projectName,tasks,burndownData,evmData,evmOperativo,t
     var w=window.open('','_blank','width=1500,height=950,menubar=no,toolbar=no,scrollbars=yes,resizable=yes');
     if(!w){alert('⚠️ Permite ventanas emergentes');return;}
 
-    var html = '<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>'+projectName+' - Vista Premium</title>';
+    var theme = document.documentElement.dataset.zackyTheme === 'light' ? 'light' : 'dark';
+    var html = '<!DOCTYPE html><html lang="es" data-zacky-theme="'+theme+'" data-zx-premium-window="1"><head><meta charset="UTF-8"><title>'+projectName+' - Vista Premium</title>';
     html += '<style>';
     html += '*{margin:0;padding:0;box-sizing:border-box}body{background:#0a0a1a;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:white;overflow:hidden}';
     html += '.app{position:fixed;top:0;left:0;width:100vw;height:100vh;display:flex;flex-direction:column;background:linear-gradient(135deg,#0a0a1a,#121230)}';
@@ -70597,7 +70080,7 @@ function abrirVentanaFinal(projectName,tasks,burndownData,evmData,evmOperativo,t
     html += '.ti{background:rgba(255,255,255,0.03);border-radius:5px;padding:8px 10px;margin-bottom:5px;border-left:3px solid #f59e0b;font-size:11px}';
     html += '.ab{width:280px;min-width:280px;max-height:220px;overflow-y:auto;color:#94a3b8;font-size:11px;line-height:1.5}';
     html += '#status{text-align:center;padding:5px;color:#94a3b8;font-size:10px}';
-    html += '</style></head><body>';
+    html += '</style><link rel="stylesheet" href="'+location.origin+'/zacky-executive-v3.css?v=20261227"><link rel="stylesheet" href="'+location.origin+'/zacky-executive-v4.css?v=20261227-v6"></head><body>';
     html += '<div class="app">';
     html += '<div class="hdr"><div><h1>🚀 '+projectName+' - Vista Premium EVM</h1><p>Método PMI Estándar • Dashboard Ejecutivo • <span id="clock">'+new Date().toLocaleString()+'</span></p></div>';
     html += '<div class="hdr-btns">';
@@ -70677,6 +70160,14 @@ function abrirVentanaFinal(projectName,tasks,burndownData,evmData,evmOperativo,t
     setTimeout(function(){
         try { drawAll(w, burndownData, evmData, evmOperativo, taskDistribution, tasks, recommendations); } catch(err){ console.error('Error:',err); }
     }, 400);
+    w.addEventListener('storage', function(e){
+        if(e.key!=='zackyAppearanceThemeV2')return;
+        const next=e.newValue==='light'?'light':'dark';
+        if(w.document.documentElement.dataset.zackyTheme===next)return;
+        w.document.documentElement.dataset.zackyTheme=next;
+        for(const c of w.document.querySelectorAll('canvas')) if(typeof c.onmouseleave==='function')c.onmouseleave();
+        try { drawAll(w, burndownData, evmData, evmOperativo, taskDistribution, tasks, recommendations); } catch(err){ console.error('Error:',err); }
+    });
     w.focus();
 }
 
@@ -70708,9 +70199,14 @@ function drawAll(popup, bd, evm, evmOp, dist, tasks, recs) {
     console.log('✅ Gráficas: '+ok+'/4');
 }
 
+function zackyPremiumCanvasLight(ctx){
+    return ctx.canvas?.ownerDocument?.documentElement?.dataset?.zackyTheme === 'light';
+}
 function T(ctx,text,x,y,sz,color,align){
     ctx.font=(sz||10)+'px "Segoe UI",sans-serif';
-    ctx.fillStyle=color||'#e2e8f0';ctx.textAlign=align||'center';ctx.textBaseline='middle';
+    const light=zackyPremiumCanvasLight(ctx);
+    const colors={'#e2e8f0':'#1b293c','#fff':'#1b293c','#ffffff':'#1b293c','#94a3b8':'#51647a','#64748b':'#51647a','#cbd5e1':'#51647a','#475569':'#64748b','#10b981':'#146a4e','#f59e0b':'#8b5813','#3b82f6':'#225990','#ef4444':'#a83c46','#8b5cf6':'#684b86'};
+    ctx.fillStyle=light?(colors[String(color||'#e2e8f0').toLowerCase()]||color||'#1b293c'):(color||'#e2e8f0');ctx.textAlign=align||'center';ctx.textBaseline='middle';
     ctx.fillText(text,x,y);
 }
 
@@ -70728,7 +70224,7 @@ function drawBurndown(canvas, bd, popup) {
     maxV = Math.ceil(maxV * 1.1);
 
     var grad = ctx.createLinearGradient(0,0,0,H);
-    grad.addColorStop(0,'#1a1a3a'); grad.addColorStop(1,'#0f172a');
+    grad.addColorStop(0,zackyPremiumCanvasLight(ctx)?'#ffffff':'#1a1a3a'); grad.addColorStop(1,zackyPremiumCanvasLight(ctx)?'#f5f8fb':'#0f172a');
     ctx.fillStyle = grad; ctx.fillRect(0,0,W,H);
 
     var legendY = 18;
@@ -70754,13 +70250,13 @@ function drawBurndown(canvas, bd, popup) {
     ctx.save(); ctx.translate(14, pad.t + ch/2); ctx.rotate(-Math.PI/2);
     T(ctx, lang === 'en' ? 'Remaining Hours' : 'Horas Restantes', 0, 0, 10, '#94a3b8'); ctx.restore();
 
-    ctx.strokeStyle = 'rgba(255,255,255,0.06)'; ctx.lineWidth = 1;
+    ctx.strokeStyle = zackyPremiumCanvasLight(ctx)?'rgba(51,65,85,0.16)':'rgba(255,255,255,0.06)'; ctx.lineWidth = 1;
     for(var i=0;i<=5;i++){ var y=pad.t+ch-(ch*(i/5)); ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(W-pad.r,y);ctx.stroke(); T(ctx,Math.round(maxV*(i/5))+'h',pad.l-8,y,9,'#64748b','right'); }
 
     var labels = lang === 'en' ? ['Start', 'Week 1', 'Week 2', 'Week 3', 'Week 4'] : ['Inicio', 'Semana 1', 'Semana 2', 'Semana 3', 'Semana 4'];
-    for(var i=0;i<5;i++){ var x=pad.l+(cw/4)*i; ctx.strokeStyle='rgba(255,255,255,0.06)';ctx.beginPath();ctx.moveTo(x,pad.t);ctx.lineTo(x,pad.t+ch);ctx.stroke(); T(ctx,labels[i],x,H-pad.b+18,9,'#64748b'); }
+    for(var i=0;i<5;i++){ var x=pad.l+(cw/4)*i; ctx.strokeStyle=zackyPremiumCanvasLight(ctx)?'rgba(51,65,85,0.16)':'rgba(255,255,255,0.06)';ctx.beginPath();ctx.moveTo(x,pad.t);ctx.lineTo(x,pad.t+ch);ctx.stroke(); T(ctx,labels[i],x,H-pad.b+18,9,'#64748b'); }
 
-    ctx.strokeStyle='rgba(255,255,255,0.2)';ctx.lineWidth=1.5;
+    ctx.strokeStyle=zackyPremiumCanvasLight(ctx)?'rgba(51,65,85,0.16)':'rgba(255,255,255,0.2)';ctx.lineWidth=1.5;
     ctx.beginPath();ctx.moveTo(pad.l,pad.t);ctx.lineTo(pad.l,pad.t+ch);ctx.lineTo(W-pad.r,pad.t+ch);ctx.stroke();
 
     function drawLine(data,color,dash,fill){
@@ -70804,7 +70300,7 @@ function drawEVM(canvas, evm, popup) {
     maxV = Math.ceil(maxV * 1.25);
 
     var grad = ctx.createLinearGradient(0,0,0,H);
-    grad.addColorStop(0,'#1a1a3a'); grad.addColorStop(1,'#0f172a');
+    grad.addColorStop(0,zackyPremiumCanvasLight(ctx)?'#ffffff':'#1a1a3a'); grad.addColorStop(1,zackyPremiumCanvasLight(ctx)?'#f5f8fb':'#0f172a');
     ctx.fillStyle = grad; ctx.fillRect(0,0,W,H);
 
     var legendY = 18;
@@ -70827,7 +70323,7 @@ function drawEVM(canvas, evm, popup) {
     ctx.save(); ctx.translate(14, pad.t + ch/2); ctx.rotate(-Math.PI/2);
     T(ctx, lang === 'en' ? 'Hours' : 'Horas', 0, 0, 10, '#94a3b8'); ctx.restore();
 
-    ctx.strokeStyle='rgba(255,255,255,0.06)';ctx.lineWidth=1;
+    ctx.strokeStyle=zackyPremiumCanvasLight(ctx)?'rgba(51,65,85,0.16)':'rgba(255,255,255,0.06)';ctx.lineWidth=1;
     for(var i=0;i<=5;i++){ var y=pad.t+ch-(ch*(i/5)); ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(W-pad.r,y);ctx.stroke(); T(ctx,Math.round(maxV*(i/5))+'h',pad.l-8,y,9,'#64748b','right'); }
 
     var barLabels=['PV','EV','AC'];
@@ -70842,7 +70338,7 @@ function drawEVM(canvas, evm, popup) {
         T(ctx,vals[i].toFixed(1)+'h',x+barW/2,y-15,12,'#e2e8f0');
         T(ctx,barLabels[i],x+barW/2,H-pad.b+18,13,'#e2e8f0');
     }
-    ctx.strokeStyle='rgba(255,255,255,0.2)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(pad.l,pad.t);ctx.lineTo(pad.l,pad.t+ch);ctx.lineTo(W-pad.r,pad.t+ch);ctx.stroke();
+    ctx.strokeStyle=zackyPremiumCanvasLight(ctx)?'rgba(51,65,85,0.16)':'rgba(255,255,255,0.2)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(pad.l,pad.t);ctx.lineTo(pad.l,pad.t+ch);ctx.lineTo(W-pad.r,pad.t+ch);ctx.stroke();
 
     setupTooltips(canvas,popup,function(mx,my){
         for(var i=0;i<3;i++){
@@ -70862,7 +70358,7 @@ function drawDist(canvas, dist, popup) {
     var total = dist.completadas + dist.enProgreso + dist.pendientes + dist.atrasadas;
 
     var grad = ctx.createLinearGradient(0,0,0,H);
-    grad.addColorStop(0,'#1a1a3a'); grad.addColorStop(1,'#0f172a');
+    grad.addColorStop(0,zackyPremiumCanvasLight(ctx)?'#ffffff':'#1a1a3a'); grad.addColorStop(1,zackyPremiumCanvasLight(ctx)?'#f5f8fb':'#0f172a');
     ctx.fillStyle = grad; ctx.fillRect(0,0,W,H);
 
     var cx = W/2, cy = H/2 - 10;
@@ -70896,7 +70392,7 @@ function drawDist(canvas, dist, popup) {
         angle+=slice;
     }
 
-    ctx.fillStyle='#1a1a3a';ctx.beginPath();ctx.arc(cx,cy,iR-2,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle=zackyPremiumCanvasLight(ctx)?'#ffffff':'#1a1a3a';ctx.beginPath();ctx.arc(cx,cy,iR-2,0,Math.PI*2);ctx.fill();
     T(ctx, total, cx, cy-10, 22, '#e2e8f0'); T(ctx, tasksText, cx, cy+12, 10, '#94a3b8');
 
     var ly = H - 18;
@@ -70935,7 +70431,7 @@ function drawSalud(canvas, evm, dist, tasks, popup) {
     var W = canvas.width, H = canvas.height;
 
     var grad = ctx.createLinearGradient(0,0,0,H);
-    grad.addColorStop(0,'#1a1a3a'); grad.addColorStop(1,'#0f172a');
+    grad.addColorStop(0,zackyPremiumCanvasLight(ctx)?'#ffffff':'#1a1a3a'); grad.addColorStop(1,zackyPremiumCanvasLight(ctx)?'#f5f8fb':'#0f172a');
     ctx.fillStyle = grad; ctx.fillRect(0,0,W,H);
 
     var cx = W/2, cy = H/2;
@@ -70954,7 +70450,7 @@ function drawSalud(canvas, evm, dist, tasks, popup) {
     var N=5;
 
     for(var lv=1;lv<=5;lv++){
-        var r=R*(lv/5);ctx.strokeStyle='rgba(255,255,255,'+(lv===5?0.12:0.05)+')';ctx.lineWidth=1;ctx.beginPath();
+        var r=R*(lv/5);ctx.strokeStyle=zackyPremiumCanvasLight(ctx)?'rgba(51,65,85,0.16)':'rgba(255,255,255,'+(lv===5?0.12:0.05)+')';ctx.lineWidth=1;ctx.beginPath();
         for(var a=0;a<N;a++){var ang=(Math.PI*2/N)*a-Math.PI/2;var x=cx+r*Math.cos(ang),y=cy+r*Math.sin(ang);if(a===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}
         ctx.closePath();ctx.stroke();
     }
@@ -70962,7 +70458,7 @@ function drawSalud(canvas, evm, dist, tasks, popup) {
     var radarPoints=[];
     for(var a=0;a<N;a++){
         var ang=(Math.PI*2/N)*a-Math.PI/2;
-        ctx.strokeStyle='rgba(255,255,255,0.06)';ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+R*Math.cos(ang),cy+R*Math.sin(ang));ctx.stroke();
+        ctx.strokeStyle=zackyPremiumCanvasLight(ctx)?'rgba(51,65,85,0.16)':'rgba(255,255,255,0.06)';ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+R*Math.cos(ang),cy+R*Math.sin(ang));ctx.stroke();
         var lx=cx+(R+22)*Math.cos(ang),ly=cy+(R+22)*Math.sin(ang);
         var parts=labels[a].split('\n');T(ctx,parts[0],lx,ly,9,'#cbd5e1');if(parts[1])T(ctx,parts[1],lx,ly+12,7,'#64748b');
         var val=values[a]/100;
@@ -71008,8 +70504,8 @@ function setupTooltips(canvas, popup, hitTest) {
             if(!tooltip){ 
                 tooltip=popup.document.createElement('div'); 
                 tooltip.style.position='fixed';
-                tooltip.style.background='rgba(15,23,42,0.95)';
-                tooltip.style.color='#e2e8f0';
+                tooltip.style.background=popup.document.documentElement.dataset.zackyTheme==='light'?'#ffffff':'rgba(15,23,42,0.95)';
+                tooltip.style.color=popup.document.documentElement.dataset.zackyTheme==='light'?'#1b293c':'#e2e8f0';
                 tooltip.style.padding='10px 14px';
                 tooltip.style.borderRadius='8px';
                 tooltip.style.fontSize='12px';
@@ -81214,7 +80710,7 @@ window.addEventListener('storage', function(e) {
 // ===== ESTO PINTA LAS CRÍTICAS CADA SEGUNDO - SIEMPRE =====
 setInterval(function() {
     const gantt = document.getElementById('premiumExecutiveGantt');
-    if (!gantt) return;
+    if (!gantt || gantt.querySelector(".zx-gantt-scroll-content")) return;
     
     const tasks = projects[currentProjectIndex]?.tasks || [];
     const filas = gantt.querySelectorAll('.premium-task');
@@ -81225,8 +80721,8 @@ setInterval(function() {
         
         if (tarea && tarea.critical === true) {
             // Pintar de rojo
-            row.style.backgroundColor = '#ff0000';
-            row.style.border = '3px solid #ff0000';
+            row.style.backgroundColor = 'var(--zx-status-bad)';
+            row.style.border = '1px solid var(--zx-border)'; row.style.borderLeft = '3px solid var(--zx-red)';
             row.style.position = 'relative';
             
             // Agregar badge si no tiene
@@ -81471,43 +80967,60 @@ console.log('✅ Fix completo aplicado - Todas las funciones faltantes agregadas
 // ACTUALIZAR PROGRESO EN EL GANTT EJECUTIVO
 // ============================================
 
+function calcularProgresoEjecutivoGantt(tasks) {
+    let totalEstimated = 0, earnedValue = 0, sum = 0;
+    for (const task of tasks) {
+        const estimado = Math.max(0, Number(task.estimatedTime) || 0);
+        const progress = Math.max(0, Math.min(100, Number(task.progress) || 0));
+        const status = task.status || 'pending';
+        const ratio = progress === 100 || status === 'completed' ? 1 :
+            progress > 0 ? progress / 100 : status === 'inProgress' ? 0.5 : 0;
+        totalEstimated += estimado;
+        earnedValue += estimado * ratio;
+        sum += ratio;
+    }
+    return Math.round(100 * (totalEstimated > 0 ? earnedValue / totalEstimated : tasks.length ? sum / tasks.length : 0));
+}
+
+function contarDependenciasEjecutivasGantt(tasks) {
+    const ids = new Set(tasks.map(task => String(task.id)));
+    return tasks.reduce((count, task) => count + new Set(
+        (Array.isArray(task.dependencies) ? task.dependencies : []).map(String)
+            .filter(id => id !== String(task.id) && ids.has(id))
+    ).size, 0);
+}
+
+function formatearVentanaGantt(today, past, future) {
+    const start = new Date(today), end = new Date(today);
+    start.setDate(start.getDate() - past);
+    end.setDate(end.getDate() + future);
+    const fmt = date => date.toLocaleDateString('es-ES', {day:'2-digit', month:'2-digit', year:'numeric'});
+    return fmt(start) + ' – ' + fmt(end);
+}
+
 function actualizarProgresoGantt() {
+    const gantt = document.getElementById('premiumExecutiveGantt');
+    if (!gantt || String(currentProjectIndex) !== gantt.dataset.projectIndex) return;
     const project = projects[currentProjectIndex];
     if (!project) return;
-    
     const tasks = project.tasks || [];
-    let totalEstimated = 0;
-    let earnedValue = 0;
-    
-    tasks.forEach(task => {
-        const estimado = Number(task.estimatedTime) || 0;
-        const progress = Number(task.progress) || 0;
-        const status = task.status || 'pending';
-        
-        totalEstimated += estimado;
-        
-        let evProgreso = 0;
-        if (progress === 100 || status === 'completed') {
-            evProgreso = 1;
-        } else if (progress > 0) {
-            evProgreso = progress / 100;
-        } else if (status === 'inProgress') {
-            evProgreso = 0.5;
-        }
-        
-        earnedValue += estimado * evProgreso;
-    });
-    
-    const percent = totalEstimated > 0 ? Math.round((earnedValue / totalEstimated) * 100) : 0;
-    
-    const valorEl = document.getElementById('ganttProgressValue');
-    const barraEl = document.getElementById('ganttProgressBar');
-    
-    if (valorEl) valorEl.textContent = `${percent}%`;
-    if (barraEl) barraEl.style.width = `${percent}%`;
-    
-    console.log(`📊 Progreso Gantt actualizado: ${percent}%`);
+    const percent = calcularProgresoEjecutivoGantt(tasks);
+    let changed = false;
+    const set = (id, value) => {
+        const el = gantt.querySelector('#' + id);
+        if (el && el.textContent !== value) { el.textContent = value; changed = true; }
+    };
+    set('ganttProgressValue', percent + '%');
+    set('zxGanttFooterProgress', 'Progreso: ' + percent + '%');
+    set('zxGanttFooterTasks', 'Tareas: ' + tasks.length);
+    const dependencies = contarDependenciasEjecutivasGantt(tasks);
+    set('zxGanttFooterDependencies', 'Dependencias (' + dependencies + ')');
+    set('zxGanttDependencyCount', dependencies + ' dependencias entre tareas');
+    const bar = gantt.querySelector('#ganttProgressBar');
+    if (bar && bar.style.width !== percent + '%') bar.style.width = percent + '%';
+    if (changed) set('zxGanttFooterUpdated', '🔄 Actualizado: ' + new Date().toLocaleTimeString());
 }
+
 
 
 
