@@ -681,56 +681,60 @@ if (PV === 0) return {
 
     // ========== HELPER: finalizar animaciones antes de imprimir ==========
     function vipBlueFinalizeForPrint() {
-        document.querySelectorAll('.vip-blue-overlay [data-count]').forEach(el => {
+        const overlay = document.querySelector('.vip-blue-overlay');
+        if (!overlay) return;
+        overlay.querySelectorAll('[data-count]').forEach(el => {
             const target = parseFloat(el.dataset.count) || 0;
             el.textContent = fmtMoney(target);
         });
 
-        document.querySelectorAll('.vip-blue-overlay .vip-blue-bar').forEach(bar => {
+        overlay.querySelectorAll('.vip-blue-bar').forEach(bar => {
             if (bar.dataset.h) bar.style.height = bar.dataset.h + 'px';
         });
 
-        try {
-            if (typeof Chart !== 'undefined' && Chart.instances) {
-                Object.values(Chart.instances).forEach(ch => {
-                    try { ch.resize(); ch.update('none'); } catch(e) {}
-                });
-            }
-        } catch(e) {}
+        // Resize only charts that belong to this report, never other modules.
+        if (typeof Chart !== 'undefined' && typeof Chart.getChart === 'function') {
+            overlay.querySelectorAll('canvas').forEach(canvas => {
+                try {
+                    const chart = Chart.getChart(canvas);
+                    if (chart) { chart.resize(); chart.update('none'); }
+                } catch(e) {}
+            });
+        }
     }
 
     // ========== HELPER: impresión limpia ==========
-    function printVipDashboard() {
+    // A native beforeprint/afterprint pair is used for both the button and Ctrl+P.
+    // Nothing is moved until the browser actually starts preparing a print.
+    let vipBluePrintSession = null;
+    function prepareVipDashboardPrint() {
         const overlay = document.querySelector('.vip-blue-overlay');
-        if (!overlay) { window.print(); return; }
-
+        if (!overlay || vipBluePrintSession) return;
+        const parent = overlay.parentNode;
+        vipBluePrintSession = { overlay, parent, next: overlay.nextSibling };
         vipBlueFinalizeForPrint();
-
-        const originalParent = overlay.parentNode;
-        const originalNext = overlay.nextSibling;
-
-        document.body.appendChild(overlay);
+        if (parent !== document.body) document.body.appendChild(overlay);
         document.body.classList.add('vip-blue-printing');
-
-        setTimeout(() => {
-            vipBlueFinalizeForPrint();
-
-            window.print();
-
-            const cleanup = () => {
-                document.body.classList.remove('vip-blue-printing');
-                if (originalParent && originalParent !== document.body) {
-                    if (originalNext && originalNext.parentNode === originalParent) {
-                        originalParent.insertBefore(overlay, originalNext);
-                    } else {
-                        originalParent.appendChild(overlay);
-                    }
-                }
-                window.removeEventListener('afterprint', cleanup);
-            };
-            window.addEventListener('afterprint', cleanup);
-            setTimeout(cleanup, 2000);
-        }, 120);
+    }
+    function restoreVipDashboardPrint() {
+        const session = vipBluePrintSession;
+        if (!session) return;
+        vipBluePrintSession = null;
+        document.body.classList.remove('vip-blue-printing');
+        const { overlay, parent, next } = session;
+        if (overlay.parentNode === document.body && parent && parent !== document.body && parent.isConnected) {
+            if (next && next.parentNode === parent) parent.insertBefore(overlay, next);
+            else parent.appendChild(overlay);
+        }
+    }
+    function printVipDashboard() {
+        if (!document.querySelector('.vip-blue-overlay')) return;
+        // The global legacy print bridge routes VIP Blue to native print.
+        // Keep the call synchronous so the originating click retains activation.
+        try { window.print(); } catch (error) {
+            restoreVipDashboardPrint();
+            console.error('VIP Blue print:', error);
+        }
     }
     window.__vipBluePrint = printVipDashboard;
 
@@ -1073,27 +1077,9 @@ const eficiencia = (CPI * 100).toFixed(1);
     });
     observer.observe(document.body, { childList: true, subtree: true });
 
-    // ========== 8. FALLBACK CTRL+P DIRECTO ==========
-    window.addEventListener('beforeprint', () => {
-        if (document.querySelector('.vip-blue-overlay')) {
-            vipBlueFinalizeForPrint();
-
-            document.body.classList.add('vip-blue-printing');
-            const overlay = document.querySelector('.vip-blue-overlay');
-            if (overlay.parentNode !== document.body) {
-                window.__vipBluePrintOriginalParent = overlay.parentNode;
-                document.body.appendChild(overlay);
-            }
-        }
-    });
-    window.addEventListener('afterprint', () => {
-        document.body.classList.remove('vip-blue-printing');
-        const overlay = document.querySelector('.vip-blue-overlay');
-        if (overlay && window.__vipBluePrintOriginalParent && overlay.parentNode === document.body) {
-            window.__vipBluePrintOriginalParent.appendChild(overlay);
-            window.__vipBluePrintOriginalParent = null;
-        }
-    });
+    // ========== 8. IMPRESIÓN NATIVA (incluye CTRL+P) ==========
+    window.addEventListener('beforeprint', prepareVipDashboardPrint);
+    window.addEventListener('afterprint', restoreVipDashboardPrint);
 
     console.log('✅ SISTEMA VIP BLUE LISTO — EVM Ejecutivo con SPI y Cronograma');
 })();
