@@ -461,9 +461,169 @@ function escapeFinancialHtml(value) {
 }
 
 
-// ZACKY V5: retired the legacy page-wide text scraper. The native Dashboard
-// renders timeTrackingTableBody from calculateTimeTrackingData(tasks, project.name).
-// Never infer time records from unrelated DOM text or hide ancestor containers.
+// ============================================================================
+// 🛡️ FIX DEFINITIVO: FORMATO DE TABLA EN "SEGUIMIENTO DE HORAS"
+// Convierte el texto plano desordenado en una tabla HTML real.
+// Utiliza un MutationObserver para sobrevivir al Polling de la app.
+// ============================================================================
+(function blindarTablaSeguimientoHoras() {
+    console.log('%c🛡️ Instalando FIX DEFINITIVO para "Seguimiento de Horas"...', 'color: #8b5cf6; font-weight: bold; font-size: 14px;');
+
+    // Función que hace la magia
+    function procesarTabla() {
+        // 1. Buscar el título de la sección
+        const titulos = Array.from(document.querySelectorAll('h1, h2, h3, h4, h5, div, span')).filter(el => 
+            el.textContent.trim() === 'Seguimiento de Horas' || 
+            (el.textContent.includes('Seguimiento de Horas') && el.children.length === 0)
+        );
+
+        if (titulos.length === 0) return; // La sección no está en pantalla (quizás estamos en otra vista)
+
+        const titulo = titulos[0];
+        
+        // 2. Encontrar el contenedor principal (la tarjeta oscura)
+        let contenedor = titulo.parentElement;
+        let intentos = 0;
+        while (contenedor && intentos < 6) {
+            const bg = window.getComputedStyle(contenedor).backgroundColor;
+            if (bg.includes('rgb') && !bg.includes('255, 255, 255')) {
+                const rgb = bg.match(/\d+/g);
+                if (rgb && parseInt(rgb[0]) < 50 && parseInt(rgb[1]) < 50 && parseInt(rgb[2]) < 50) {
+                    break; // Es el fondo oscuro de la tarjeta
+                }
+            }
+            contenedor = contenedor.parentElement;
+            intentos++;
+        }
+
+        if (!contenedor) return;
+
+        // 3. ¿Ya está arreglada esta instancia? Evitar duplicados
+        if (contenedor.querySelector('.fix-tabla-seguimiento-aplicado')) return;
+
+        // 4. Buscar el bloque de texto plano (Lucas, María Laura, etc.)
+        const elementosTexto = Array.from(contenedor.querySelectorAll('*')).filter(el => {
+            const txt = el.textContent || '';
+            return (txt.includes('Lucas') || txt.includes('María Laura')) && 
+                   (txt.includes('5.00') || txt.includes('8.00')) &&
+                   el.children.length < 3;
+        });
+
+        if (elementosTexto.length === 0) return; // Aún no ha cargado los datos
+
+        const textoSucio = elementosTexto[0];
+        console.log('✅ [FIX TABLA] Sección detectada. Transformando a formato tabla...');
+
+        // 5. Extraer los datos del texto plano
+        const rawText = textoSucio.textContent.replace(/\s+/g, ' ').trim();
+        const partes = rawText.split(/(\d{2}\/\d{2}\/\d{4})/);
+        
+        const filas = [];
+        for (let i = 0; i < partes.length - 1; i += 2) {
+            let bloque = partes[i].trim();
+            const fecha = partes[i+1];
+            if (!bloque) continue;
+
+            const matchNumeros = bloque.match(/([\d\.]+)\s+([\d\.]+)\s*$/);
+            let horas = '-', promedio = '-';
+            if (matchNumeros) {
+                horas = matchNumeros[1];
+                promedio = matchNumeros[2];
+                bloque = bloque.replace(matchNumeros[0], '').trim();
+            }
+
+            let nombre = '', proyecto = '';
+            if (bloque.startsWith('Sin asignar')) {
+                nombre = 'Sin asignar';
+                proyecto = bloque.replace('Sin asignar', '').trim();
+            } else if (bloque.includes('María Laura')) {
+                nombre = 'María Laura';
+                proyecto = bloque.replace('María Laura', '').trim();
+            } else if (bloque.includes('Lucas')) {
+                nombre = 'Lucas';
+                proyecto = bloque.replace('Lucas', '').trim();
+            } else {
+                const p = bloque.split(' ');
+                nombre = p[0];
+                proyecto = p.slice(1).join(' ');
+            }
+            filas.push({ nombre, proyecto, horas, promedio, fecha });
+        }
+
+        if (filas.length === 0) return;
+
+        // 6. Crear el HTML de la tabla
+        const tablaHTML = `
+            <div class="fix-tabla-seguimiento-aplicado" style="margin-top: 15px; background: rgba(255,255,255,0.02); border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); overflow: hidden; width: 100%;">
+                <table style="width: 100%; border-collapse: collapse; font-family: 'Inter', system-ui, sans-serif; font-size: 13px; color: #e2e8f0;">
+                    <thead>
+                        <tr style="background: #2563eb; border-bottom: 1px solid rgba(255,255,255,0.2);">
+                            <th style="padding: 12px 15px; text-align: left; color: white; font-weight: 600;">ASIGNADO</th>
+                            <th style="padding: 12px 15px; text-align: left; color: white; font-weight: 600;">PROYECTO</th>
+                            <th style="padding: 12px 15px; text-align: center; color: white; font-weight: 600;">HORAS</th>
+                            <th style="padding: 12px 15px; text-align: center; color: white; font-weight: 600;">PROMEDIO/DÍA</th>
+                            <th style="padding: 12px 15px; text-align: center; color: white; font-weight: 600;">ÚLTIMO REGISTRO</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${filas.map((f, i) => `
+                            <tr style="border-bottom: 1px solid rgba(255,255,255,0.05); background: ${i % 2 === 0 ? 'transparent' : 'rgba(255,255,255,0.03)'};">
+                                <td style="padding: 12px 15px; font-weight: 500; color: #f8fafc;">${f.nombre}</td>
+                                <td style="padding: 12px 15px; color: #94a3b8;">${f.proyecto}</td>
+                                <td style="padding: 12px 15px; text-align: center; font-weight: bold; color: #10b981;">${f.horas}</td>
+                                <td style="padding: 12px 15px; text-align: center; color: #f59e0b;">${f.promedio}</td>
+                                <td style="padding: 12px 15px; text-align: center; color: #cbd5e1;">${f.fecha}</td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            </div>
+        `;
+
+        // 7. Reemplazar visualmente el texto sucio y la cabecera vieja
+        const cabecerasAzules = Array.from(contenedor.querySelectorAll('div')).filter(el => 
+            el.textContent.includes('ASIGNADO') && el.textContent.includes('PROYECTO')
+        );
+        if (cabecerasAzules.length > 0) cabecerasAzules[0].style.display = 'none';
+        
+        textoSucio.style.display = 'none';
+        
+        const wrapper = document.createElement('div');
+        wrapper.innerHTML = tablaHTML;
+        textoSucio.parentNode.insertBefore(wrapper.firstElementChild, textoSucio.nextSibling);
+
+        console.log('%c✅ [FIX TABLA] Tabla generada correctamente.', 'color: #10b981; font-weight: bold;');
+    }
+
+    // 8. EL OBSERVADOR (MutationObserver)
+    // En lugar de un setInterval que corre siempre, esto solo se activa cuando el DOM cambia
+    const observer = new MutationObserver((mutations) => {
+        // Solo ejecutar si hay cambios en el DOM (inserciones de nodos)
+        let hayCambios = false;
+        for (let m of mutations) {
+            if (m.addedNodes.length > 0) {
+                hayCambios = true;
+                break;
+            }
+        }
+        if (hayCambios) {
+            // Usamos setTimeout para esperar a que el renderizado termine
+            setTimeout(procesarTabla, 100);
+        }
+    });
+
+    // Observar todo el body en busca de cambios
+    observer.observe(document.body, { childList: true, subtree: true });
+
+    // Ejecución inicial por si la sección ya está en pantalla
+    setTimeout(procesarTabla, 1000);
+
+    console.log('%c✅ FIX DEFINITIVO instalado. La tabla se arreglará automáticamente.', 'color: #10b981; font-weight: bold; background: #064e3b; padding: 6px; border-radius: 4px;');
+})();
+
+
+
+
 
 // ============================================================================
 // 🔥 FIX PERMANENTE: DRAG & DROP KANBAN ROBUSTO (Versión Producción)
@@ -3431,7 +3591,7 @@ window.addEventListener('load', function () {
 
         const wrapper = document.createElement('div');
         wrapper.style.cssText = 'display:flex;align-items:center;gap:8px;background:rgba(59,130,246,0.15);border:1px solid rgba(59,130,246,0.4);border-radius:10px;padding:4px 12px;margin-right:15px;';
-        wrapper.innerHTML = '<i class="fas fa-folder-open zx-ui-icon" aria-hidden="true"></i><span style="color:#94a3b8;font-size:12px;font-weight:500;">Proyecto:</span>';
+        wrapper.innerHTML = '<span style="font-size:16px;">📁</span><span style="color:#94a3b8;font-size:12px;font-weight:500;">Proyecto:</span>';
         // 359K3B1: label follows actual rendered navigation, not stored preference.
         const heading359K3B1 = header.querySelector('.zacky359k-family');
         if (heading359K3B1 && heading359K3B1.textContent.trim() === 'Direction') wrapper.lastElementChild.textContent = 'Project:';
@@ -3473,7 +3633,7 @@ window.addEventListener('load', function () {
                 document.querySelectorAll('.pm-tab-btn').forEach(b => {
                     const c = b.style.color || '';
                     if (c.includes('59, 130, 246') || c.includes('rgb(59')) {
-                        tabActivo = (b.dataset.zackyPmLegacyLabel || b.textContent).trim();
+                        tabActivo = b.textContent.trim();
                     }
                 });
 
@@ -4309,7 +4469,6 @@ const GA_MEASUREMENT_ID = 'G-6H6L9TF1KE'; // ← PEGA AQUÍ TU ID REAL (ej: G-XX
 
     // ---- Dibujar radar (con tooltips) ----
     function drawRadar(canvasId, data) {
-        if (window.ZackyExecutiveVisuals) { window.ZackyExecutiveVisuals.drawPerformance(canvasId, data); return; }
         const canvas = document.getElementById(canvasId);
         if (!canvas) return;
         if (typeof canvas._tooltipCleanup === 'function') canvas._tooltipCleanup();
@@ -6512,7 +6671,7 @@ console.log('✅ Código de reporte ejecutivo cargado correctamente');
                 margin: 0 auto;
             ">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; width: 100%;">
-                    <h2 style="margin: 0; color: #3b82f6; font-size: 26px;"><i class="fas fa-magnifying-glass zx-ui-icon" aria-hidden="true"></i> OPTIMIZACIÓN DETECTADA</h2>
+                    <h2 style="margin: 0; color: #3b82f6; font-size: 26px;">🔍 OPTIMIZACIÓN DETECTADA</h2>
                     <button id="cerrar-modal-opt" style="background: none; border: none; color: #ef4444; font-size: 30px; cursor: pointer; padding: 0 15px;">✕</button>
                 </div>
                 
@@ -6525,13 +6684,13 @@ console.log('✅ Código de reporte ejecutivo cargado correctamente');
                 <div style="margin-bottom: 22px; border-left: 4px solid #10b981; padding-left: 18px; width: 100%; box-sizing: border-box;">
                     <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 12px; width: 100%;">
                         <input type="checkbox" id="select-all-asignar" style="width: 20px; height: 20px; cursor: pointer; flex-shrink: 0;">
-                        <strong style="color: #10b981; font-size: 17px; flex: 1;"><i class="fas fa-user zx-ui-icon" aria-hidden="true"></i> ASIGNAR TAREAS SIN DUEÑO (${acciones.asignar.length})</strong>
+                        <strong style="color: #10b981; font-size: 17px; flex: 1;">👤 ASIGNAR TAREAS SIN DUEÑO (${acciones.asignar.length})</strong>
                     </div>
                     <div style="width: 100%; padding-left: 32px; box-sizing: border-box;">
                         ${acciones.asignar.map((a, idx) => `
                             <div style="display: flex; align-items: flex-start; gap: 10px; margin: 7px 0; width: 100%;">
                                 <input type="checkbox" class="accion-asignar" data-idx="${idx}" style="width: 18px; height: 18px; cursor: pointer; flex-shrink: 0; margin-top: 2px;">
-                                <span style="font-size: 15px; flex: 1;">"${a.nombre}" → <strong style="color: #10b981;">${a.asignadoA}</strong></span>
+                                <span style="font-size: 15px; flex: 1;">📌 "${a.nombre}" → <strong style="color: #10b981;">${a.asignadoA}</strong></span>
                             </div>
                         `).join('')}
                     </div>
@@ -6545,13 +6704,13 @@ console.log('✅ Código de reporte ejecutivo cargado correctamente');
                 <div style="margin-bottom: 22px; border-left: 4px solid #3b82f6; padding-left: 18px; width: 100%; box-sizing: border-box;">
                     <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 12px; width: 100%;">
                         <input type="checkbox" id="select-all-progreso" style="width: 20px; height: 20px; cursor: pointer; flex-shrink: 0;">
-                        <strong style="color: #3b82f6; font-size: 17px; flex: 1;"><i class="fas fa-arrow-trend-up zx-ui-icon" aria-hidden="true"></i> MOVER A EN PROGRESO (${acciones.moverAProgreso.length})</strong>
+                        <strong style="color: #3b82f6; font-size: 17px; flex: 1;">🚀 MOVER A EN PROGRESO (${acciones.moverAProgreso.length})</strong>
                     </div>
                     <div style="width: 100%; padding-left: 32px; box-sizing: border-box;">
                         ${acciones.moverAProgreso.map((a, idx) => `
                             <div style="display: flex; align-items: flex-start; gap: 10px; margin: 7px 0; width: 100%;">
                                 <input type="checkbox" class="accion-progreso" data-idx="${idx}" style="width: 18px; height: 18px; cursor: pointer; flex-shrink: 0; margin-top: 2px;">
-                                <span style="font-size: 15px; flex: 1;">"${a.nombre}" → <span style="color: #3b82f6;">${a.razon}</span></span>
+                                <span style="font-size: 15px; flex: 1;">📌 "${a.nombre}" → <span style="color: #3b82f6;">${a.razon}</span></span>
                             </div>
                         `).join('')}
                     </div>
@@ -6565,13 +6724,13 @@ console.log('✅ Código de reporte ejecutivo cargado correctamente');
                 <div style="margin-bottom: 22px; border-left: 4px solid #f59e0b; padding-left: 18px; width: 100%; box-sizing: border-box;">
                     <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 12px; width: 100%;">
                         <input type="checkbox" id="select-all-prioridad" style="width: 20px; height: 20px; cursor: pointer; flex-shrink: 0;">
-                        <strong style="color: #f59e0b; font-size: 17px; flex: 1;"><i class="fas fa-flag zx-ui-icon" aria-hidden="true"></i> SUBIR PRIORIDAD A ALTA (${acciones.subirPrioridad.length})</strong>
+                        <strong style="color: #f59e0b; font-size: 17px; flex: 1;">🔥 SUBIR PRIORIDAD A ALTA (${acciones.subirPrioridad.length})</strong>
                     </div>
                     <div style="width: 100%; padding-left: 32px; box-sizing: border-box;">
                         ${acciones.subirPrioridad.map((a, idx) => `
                             <div style="display: flex; align-items: flex-start; gap: 10px; margin: 7px 0; width: 100%;">
                                 <input type="checkbox" class="accion-prioridad" data-idx="${idx}" style="width: 18px; height: 18px; cursor: pointer; flex-shrink: 0; margin-top: 2px;">
-                                <span style="font-size: 15px; flex: 1;">"${a.nombre}" → <span style="color: #f59e0b;">${a.prioridadActual} → ALTA (vence en ${a.dias} días)</span></span>
+                                <span style="font-size: 15px; flex: 1;">📌 "${a.nombre}" → <span style="color: #f59e0b;">${a.prioridadActual} → ALTA (vence en ${a.dias} días)</span></span>
                             </div>
                         `).join('')}
                     </div>
@@ -6585,13 +6744,13 @@ console.log('✅ Código de reporte ejecutivo cargado correctamente');
                 <div style="margin-bottom: 22px; border-left: 4px solid #10b981; padding-left: 18px; width: 100%; box-sizing: border-box;">
                     <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 12px; width: 100%;">
                         <input type="checkbox" id="select-all-completar" style="width: 20px; height: 20px; cursor: pointer; flex-shrink: 0;">
-                        <strong style="color: #10b981; font-size: 17px; flex: 1;"><i class="fas fa-check zx-ui-icon" aria-hidden="true"></i> COMPLETAR TAREAS (${acciones.completar.length})</strong>
+                        <strong style="color: #10b981; font-size: 17px; flex: 1;">✅ COMPLETAR TAREAS (${acciones.completar.length})</strong>
                     </div>
                     <div style="width: 100%; padding-left: 32px; box-sizing: border-box;">
                         ${acciones.completar.map((a, idx) => `
                             <div style="display: flex; align-items: flex-start; gap: 10px; margin: 7px 0; width: 100%;">
                                 <input type="checkbox" class="accion-completar" data-idx="${idx}" style="width: 18px; height: 18px; cursor: pointer; flex-shrink: 0; margin-top: 2px;">
-                                <span style="font-size: 15px; flex: 1;">"${a.nombre}" → <span style="color: #10b981;">${a.razon}</span></span>
+                                <span style="font-size: 15px; flex: 1;">📌 "${a.nombre}" → <span style="color: #10b981;">${a.razon}</span></span>
                             </div>
                         `).join('')}
                     </div>
@@ -6605,13 +6764,13 @@ console.log('✅ Código de reporte ejecutivo cargado correctamente');
                 <div style="margin-bottom: 22px; border-left: 4px solid #ef4444; padding-left: 18px; width: 100%; box-sizing: border-box;">
                     <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 12px; width: 100%;">
                         <input type="checkbox" id="select-all-rezagada" style="width: 20px; height: 20px; cursor: pointer; flex-shrink: 0;">
-                        <strong style="color: #ef4444; font-size: 17px; flex: 1;"><i class="fas fa-triangle-exclamation zx-ui-icon" aria-hidden="true"></i> MARCAR COMO REZAGADAS (${acciones.marcarRezagada.length})</strong>
+                        <strong style="color: #ef4444; font-size: 17px; flex: 1;">⚠️ MARCAR COMO REZAGADAS (${acciones.marcarRezagada.length})</strong>
                     </div>
                     <div style="width: 100%; padding-left: 32px; box-sizing: border-box;">
                         ${acciones.marcarRezagada.map((a, idx) => `
                             <div style="display: flex; align-items: flex-start; gap: 10px; margin: 7px 0; width: 100%;">
                                 <input type="checkbox" class="accion-rezagada" data-idx="${idx}" style="width: 18px; height: 18px; cursor: pointer; flex-shrink: 0; margin-top: 2px;">
-                                <span style="font-size: 15px; flex: 1;">"${a.nombre}" → <span style="color: #ef4444;">${a.razon || (a.dias ? `${a.dias} días y solo ${a.progreso}%` : '')}</span></span>
+                                <span style="font-size: 15px; flex: 1;">📌 "${a.nombre}" → <span style="color: #ef4444;">${a.razon || (a.dias ? `${a.dias} días y solo ${a.progreso}%` : '')}</span></span>
                             </div>
                         `).join('')}
                     </div>
@@ -6621,7 +6780,7 @@ console.log('✅ Código de reporte ejecutivo cargado correctamente');
         
         html += `
                 <div style="display: flex; gap: 15px; justify-content: center; margin-top: 30px; padding-top: 20px; border-top: 1px solid #334155; width: 100%;">
-                    <button id="aplicar-seleccion" style="background: #10b981; border: none; color: white; padding: 14px 40px; border-radius: 40px; cursor: pointer; font-weight: bold; font-size: 17px;"><i class="fas fa-check zx-ui-icon" aria-hidden="true"></i> APLICAR SELECCIÓN</button>
+                    <button id="aplicar-seleccion" style="background: #10b981; border: none; color: white; padding: 14px 40px; border-radius: 40px; cursor: pointer; font-weight: bold; font-size: 17px;">✅ APLICAR SELECCIÓN</button>
                     <button id="cancelar-seleccion" style="background: #475569; border: none; color: white; padding: 14px 40px; border-radius: 40px; cursor: pointer; font-weight: bold; font-size: 17px;">CANCELAR</button>
                 </div>
             </div>
@@ -8572,7 +8731,7 @@ async function safeLoadConFiltro() { return zackyCargar317(); }
         
         const btn = document.createElement('div');
         btn.id = 'btnAdminPremium';
-        btn.innerHTML = '<i class="fas fa-user-shield" aria-hidden="true"></i>';
+        btn.innerHTML = '👑';
         btn.title = 'Panel Premium Admin';
         btn.style.cssText = `
             position: fixed;
@@ -9035,7 +9194,7 @@ if (originalSaveTaskChanges) {
     const observer = new MutationObserver(function(mutations, obs) {
         const boton = document.querySelector('#showInicioView');
         if (boton && boton.textContent === 'Inicio') {
-            boton.textContent = 'Centro Comando 4D IA';
+            boton.textContent = '🏠 Centro Comando 4D IA';
             console.log('✅ Botón renombrado permanentemente a: Centro Comando 4D IA');
             obs.disconnect(); // Dejar de observar una vez cambiado
         }
@@ -9047,7 +9206,7 @@ if (originalSaveTaskChanges) {
     // Intentar inmediatamente también
     const boton = document.querySelector('#showInicioView');
     if (boton && boton.textContent === 'Inicio') {
-        boton.textContent = 'Centro Comando 4D IA';
+        boton.textContent = '🏠 Centro Comando 4D IA';
     }
 })();
 
@@ -10240,7 +10399,7 @@ async function imprimirReporteRH() {
         
         const btnContainer = document.createElement('div');
         btnContainer.id = 'nexusRealSidebarBtn';
-        btnContainer.innerHTML = `<div style="margin:15px 12px;padding:14px;background:linear-gradient(135deg,#3b82f6,#8b5cf6);border-radius:12px;cursor:pointer;transition:all 0.3s;box-shadow:0 4px 15px rgba(59,130,246,0.3)"><div style="display:flex;align-items:center;gap:12px;color:white"><i class="fas fa-users" aria-hidden="true"></i><div><strong style="font-size:14px">CONTROL DE RECURSOS HUMANOS</strong><br><small style="font-size:9px;opacity:0.9">Métricas ejecutivas</small></div></div></div>`;
+        btnContainer.innerHTML = `<div style="margin:15px 12px;padding:14px;background:linear-gradient(135deg,#3b82f6,#8b5cf6);border-radius:12px;cursor:pointer;transition:all 0.3s;box-shadow:0 4px 15px rgba(59,130,246,0.3)"><div style="display:flex;align-items:center;gap:12px;color:white"><span style="font-size:22px">🎯</span><div><strong style="font-size:14px">CONTROL DE RECURSOS HUMANOS</strong><br><small style="font-size:9px;opacity:0.9">Métricas ejecutivas</small></div></div></div>`;
         const btn = btnContainer.firstElementChild;
         btn.onclick = () => showRealDashboard();
         btn.onmouseenter = () => { btn.style.transform = 'translateX(5px)'; btn.style.boxShadow = '0 6px 20px rgba(59,130,246,0.5)'; };
@@ -10565,11 +10724,12 @@ function updateConnectionIndicator(status) {
     h2:has(#projectName) {
       font-size: 2.8rem !important;
       font-weight: 800 !important;
-      background: transparent !important;
-      -webkit-background-clip: border-box !important;
-      -webkit-text-fill-color: var(--zx-text) !important;
-      background-clip: border-box !important;
-      color: var(--zx-text) !important;
+      background: linear-gradient(135deg, #FFFFFF, #3B82F6, #06B6D4) !important;
+      background-size: 200% auto !important;
+      -webkit-background-clip: text !important;
+      -webkit-text-fill-color: transparent !important;
+      background-clip: text !important;
+      color: transparent !important;
       text-shadow: 0 2px 10px rgba(59, 130, 246, 0.3) !important;
       letter-spacing: -0.02em !important;
       margin: 0 auto !important;
@@ -10577,15 +10737,16 @@ function updateConnectionIndicator(status) {
       width: 100% !important;
       text-align: center !important;
       transition: all 0.3s ease !important;
-      animation: none !important;
+      animation: titleGlow 3s ease-in-out infinite !important;
     }
 
     #projectName {
-      background: transparent !important;
-      -webkit-background-clip: border-box !important;
-      -webkit-text-fill-color: var(--zx-text) !important;
-      background-clip: border-box !important;
-      color: var(--zx-text) !important;
+      background: linear-gradient(135deg, #FFFFFF, #3B82F6, #06B6D4) !important;
+      background-size: 200% auto !important;
+      -webkit-background-clip: text !important;
+      -webkit-text-fill-color: transparent !important;
+      background-clip: text !important;
+      color: transparent !important;
       display: inline-block !important;
       text-align: center !important;
     }
@@ -10904,14 +11065,15 @@ function updateConnectionIndicator(status) {
 
     /* ===== NOMBRE DEL PROYECTO EN VISTA LISTA ===== */
     #projectNameList {
-      background: transparent !important;
-      -webkit-background-clip: border-box !important;
-      -webkit-text-fill-color: var(--zx-text) !important;
-      background-clip: border-box !important;
-      color: var(--zx-text) !important;
+      background: linear-gradient(135deg, #FFFFFF, #3B82F6, #06B6D4) !important;
+      background-size: 200% auto !important;
+      -webkit-background-clip: text !important;
+      -webkit-text-fill-color: transparent !important;
+      background-clip: text !important;
+      color: transparent !important;
       font-weight: 800 !important;
       display: inline-block !important;
-      animation: none !important;
+      animation: titleGlow 3s ease-in-out infinite !important;
     }
 
     /* ===== CONTENEDOR DEL PROYECTO (H2) EN VISTA LISTA ===== */
@@ -11037,26 +11199,76 @@ function updateConnectionIndicator(status) {
   function forceLogoWhite() {
     console.log('🔥 Forzando logo blanco con JavaScript...');
     
-    // A real logo is not a theme overlay. Theme only the main header wordmark.
-    const logo = document.querySelector('header:has(>.header-actions) > .logo');
-    if (logo) {
-      logo.style.setProperty('color', 'var(--zx-text)', 'important');
-      logo.style.setProperty('-webkit-text-fill-color', 'var(--zx-text)', 'important');
-      const label = logo.querySelector('span[data-i18n="appName"]');
-      if (label) {
-        label.style.setProperty('color', 'var(--zx-text)', 'important');
-        label.style.setProperty('-webkit-text-fill-color', 'var(--zx-text)', 'important');
-      }
-    }
+    const logoSelectors = [
+      '.logo',
+      'header .logo',
+      'div.logo',
+      'header div.logo',
+      '.logo-text',
+      '[class*="logo"]'
+    ];
+    
+    logoSelectors.forEach(selector => {
+      const logos = document.querySelectorAll(selector);
+      logos.forEach(logo => {
+        logo.style.cssText = `
+          color: #ffffff !important;
+          fill: #ffffff !important;
+          stroke: #ffffff !important;
+          background: transparent !important;
+          text-shadow: none !important;
+          -webkit-text-fill-color: #ffffff !important;
+
+        `;
+        
+        logo.querySelectorAll('*').forEach(child => {
+          child.style.color = '#ffffff';
+          child.style.setProperty('color', '#ffffff', 'important');
+        });
+        
+        console.log('✅ Logo forzado a blanco:', logo.textContent);
+      });
+    });
   }
 
   // ==================== 3. FORZAR NOMBRE DEL PROYECTO ====================
   function forceProjectName() {
     console.log('🔥 Verificando nombre del proyecto...');
     
-    const projectNameSpan = document.querySelector('#boardView #projectName');
-    const projectH2 = projectNameSpan?.closest('h2');
-    if (!projectH2) return { projectH2:null, wrapper:null };
+    let projectH2 = document.querySelector('h2');
+    
+    if (!projectH2) {
+      projectH2 = document.createElement('h2');
+      projectH2.id = 'projectTitle';
+      
+      let mainContainer = document.querySelector('#appViews') || 
+                          document.querySelector('main') || 
+                          document.querySelector('.container') || 
+                          document.querySelector('.app-container') ||
+                          document.body;
+      
+      mainContainer.appendChild(projectH2);
+      console.log('✅ H2 creado');
+    }
+
+    let projectNameSpan = document.getElementById('projectName');
+    let projectNameText = 'revision';
+    
+    if (window.currentProjectName) {
+      projectNameText = window.currentProjectName;
+    } else if (window.projectName) {
+      projectNameText = window.projectName;
+    }
+
+    if (!projectNameSpan) {
+      projectNameSpan = document.createElement('span');
+      projectNameSpan.id = 'projectName';
+      projectNameSpan.textContent = projectNameText;
+      
+      projectH2.innerHTML = 'Proyecto: ';
+      projectH2.appendChild(projectNameSpan);
+      console.log('✅ Span #projectName creado:', projectNameText);
+    }
 
     // === CREAR WRAPPER PARA CENTRAR ===
     let wrapper = document.getElementById('projectTitleWrapper');
@@ -11080,27 +11292,29 @@ function updateConnectionIndicator(status) {
     projectH2.style.cssText = `
       font-size: 2.8rem !important;
       font-weight: 800 !important;
-      background: transparent !important;
-      -webkit-background-clip: border-box !important;
-      -webkit-text-fill-color: var(--zx-text) !important;
-      background-clip: border-box !important;
-      color: var(--zx-text) !important;
+      background: linear-gradient(135deg, #FFFFFF, #3B82F6, #06B6D4) !important;
+      background-size: 200% auto !important;
+      -webkit-background-clip: text !important;
+      -webkit-text-fill-color: transparent !important;
+      background-clip: text !important;
+      color: transparent !important;
       text-shadow: 0 2px 10px rgba(59, 130, 246, 0.3) !important;
       letter-spacing: -0.02em !important;
       margin: 0 auto !important;
       display: block !important;
       width: 100% !important;
       text-align: center !important;
-      animation: none !important;
+      animation: titleGlow 3s ease-in-out infinite !important;
     `;
 
     // === APLICAR ESTILOS EN LÍNEA AL SPAN ===
     projectNameSpan.style.cssText = `
-      background: transparent !important;
-      -webkit-background-clip: border-box !important;
-      -webkit-text-fill-color: var(--zx-text) !important;
-      background-clip: border-box !important;
-      color: var(--zx-text) !important;
+      background: linear-gradient(135deg, #FFFFFF, #3B82F6, #06B6D4) !important;
+      background-size: 200% auto !important;
+      -webkit-background-clip: text !important;
+      -webkit-text-fill-color: transparent !important;
+      background-clip: text !important;
+      color: transparent !important;
       display: inline-block !important;
     `;
 
@@ -11148,10 +11362,10 @@ function updateConnectionIndicator(status) {
     // === 1. FORZAR HEADER CON GRADIENTE AZUL ===
     let header = document.querySelector('header');
     if (header) {
-      header.style.background = 'var(--zx-shell)';
-      header.style.backgroundColor = 'var(--zx-shell)';
-      header.style.setProperty('background', 'var(--zx-shell)', 'important');
-      header.style.setProperty('background-color', 'var(--zx-shell)', 'important');
+      header.style.background = 'linear-gradient(135deg, #0F172A 0%, #1E293B 100%)';
+      header.style.backgroundColor = '#0F172A';
+      header.style.setProperty('background', 'linear-gradient(135deg, #0F172A 0%, #1E293B 100%)', 'important');
+      header.style.setProperty('background-color', '#0F172A', 'important');
       console.log('✅ Header color: gradiente azul');
     }
 
@@ -11198,8 +11412,8 @@ function updateConnectionIndicator(status) {
     
     const header = document.querySelector('header');
     if (header) {
-      header.style.background = 'var(--zx-shell)';
-      header.style.setProperty('background', 'var(--zx-shell)', 'important');
+      header.style.background = 'linear-gradient(135deg, #0F172A 0%, #1E293B 100%)';
+      header.style.setProperty('background', 'linear-gradient(135deg, #0F172A 0%, #1E293B 100%)', 'important');
     }
     
     // Re-forzar logo blanco en cada reintento
@@ -26065,7 +26279,7 @@ function renderDashboard(container) {
     onTime: es ? 'En tiempo' : 'On time',
     behindSchedule: es ? 'A destiempo' : 'Behind schedule',
     mode: es ? 'Modo' : 'Mode',
-    exportPDF: es ? 'Exportar PDF' : 'Export PDF',
+    exportPDF: es ? '📄 Exportar PDF' : '📄 Export PDF',
     startDate: es ? 'Fecha Inicio' : 'Start Date',
     endDate: es ? 'Fecha Fin' : 'End Date',
     days: es ? 'días' : 'days',
@@ -26079,9 +26293,9 @@ function renderDashboard(container) {
     estimated: es ? 'Estimado' : 'Estimated',
     logged: es ? 'Registrado' : 'Logged',
     remaining: es ? 'Restante' : 'Remaining',
-    taskDistribution: es ? 'Distribución de Tareas' : 'Task Distribution',
-    burndown: es ? 'Burndown en Horas' : 'Burndown in Hours',
-    hoursTracking: es ? 'Seguimiento de Horas' : 'Hours Tracking',
+    taskDistribution: es ? '📊 Distribución de Tareas' : '📊 Task Distribution',
+    burndown: es ? '📉 Burndown en Horas' : '📉 Burndown in Hours',
+    hoursTracking: es ? '⏱️ Seguimiento de Horas' : '⏱️ Hours Tracking',
     assignee: es ? 'Asignado' : 'Assignee',
     projectLabel: es ? 'Proyecto' : 'Project',
     hours: es ? 'Horas' : 'Hours',
@@ -26175,7 +26389,7 @@ function renderDashboard(container) {
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; flex-wrap: wrap; gap: 20px; background: rgba(10, 22, 40, 0.75); backdrop-filter: blur(8px); border-radius: 16px; padding: 24px; border: 1px solid rgba(59, 130, 246, 0.2); box-shadow: 0 8px 32px rgba(0,0,0,0.5);">
         <div>
           <h2 style="margin: 0; font-size: 28px; font-weight: 700; background: linear-gradient(135deg, #fff, #a78bfa); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
-            ${escapeHtml(window.ZackyDashboardStatusR2.titleName(project.name))}
+            📊 ${escapeHtml(window.ZackyDashboardStatusR2.titleName(project.name))}
           </h2>
           <p style="margin: 5px 0 0 0; color: #94a3b8;">${t.fullView}</p>
         </div>
@@ -26262,11 +26476,11 @@ function renderDashboard(container) {
       <!-- GRÁFICOS: independientes del panel EVM -->
       <section id="zackyDashboardPerformanceCharts" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr)); gap:20px; margin:20px 0; width:100%;">
         <div style="background:rgba(10,22,40,.75); border:1px solid rgba(212,175,55,.35); border-radius:14px; padding:20px; min-width:0;">
-          <h3 data-zacky-dashboard-icon="chart-pie" style="color:#d4af37; text-align:center; margin:0 0 18px; font-size:16px;">${t.taskDistribution}</h3>
+          <h3 style="color:#d4af37; text-align:center; margin:0 0 18px; font-size:16px;">${t.taskDistribution}</h3>
           <div style="position:relative; height:280px; width:100%;"><canvas id="tasksDistributionChart"></canvas></div>
         </div>
         <div style="background:rgba(10,22,40,.75); border:1px solid rgba(212,175,55,.35); border-radius:14px; padding:20px; min-width:0;">
-          <h3 data-zacky-dashboard-icon="chart-line" style="color:#d4af37; text-align:center; margin:0 0 18px; font-size:16px;">${t.burndown}</h3>
+          <h3 style="color:#d4af37; text-align:center; margin:0 0 18px; font-size:16px;">${t.burndown}</h3>
           <div style="position:relative; height:280px; width:100%;"><canvas id="burndownChartDashboard"></canvas></div>
           <p style="color:#94a3b8; font-size:11px; text-align:center; margin:8px 0 0;">${es ? 'Puntos semanales estimados; no constituyen un historial semanal verificado.' : 'Estimated weekly points; not verified weekly history.'}</p>
         </div>
@@ -26277,7 +26491,7 @@ function renderDashboard(container) {
 
       <!-- SEGUIMIENTO DE HORAS (CON ESTILOS BONITOS) -->
       <div style="background: rgba(10, 22, 40, 0.75); backdrop-filter: blur(8px); border-radius: 16px; padding: 24px; margin-bottom: 30px; border: 1px solid rgba(59,130,246,0.2); border-top: 6px solid #60a5fa;">
-        <h3 data-zacky-dashboard-icon="clock" style="color: #d4af37; border-bottom: 2px solid rgba(212,175,55,0.3); padding-bottom: 12px; margin-bottom: 20px;">${t.hoursTracking}</h3>
+        <h3 style="color: #d4af37; border-bottom: 2px solid rgba(212,175,55,0.3); padding-bottom: 12px; margin-bottom: 20px;">${t.hoursTracking}</h3>
         <div style="overflow-x: auto;">
           <table style="width: 100%; border-collapse: collapse; color: #e8edf5;">
             <thead>
@@ -26307,7 +26521,7 @@ function renderDashboard(container) {
 
   // ========== TABLA Y GRÁFICA DE HORAS ==========
   const updateTimeTracking = () => {
-    const tbody = container.querySelector('#dashboardContentForExport #timeTrackingTableBody');
+    const tbody = document.getElementById('timeTrackingTableBody');
     if (tbody) {
       if (timeTrackingData.length) {
         tbody.innerHTML = timeTrackingData.map(item => `
@@ -26346,7 +26560,6 @@ function renderDashboard(container) {
       ctx.font = '14px sans-serif';
       ctx.fillText(t.noData, 20, 50);
     }
-    window.ZackyExecutiveVisuals?.refreshCharts();
   };
   updateTimeTracking();
 
@@ -26393,7 +26606,6 @@ function renderDashboard(container) {
           options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display:true, position:'bottom', labels:{color:'#e2e8f0'} } }, scales:{y:{beginAtZero:true, ticks:{color:'#cbd5e1'},grid:{color:'rgba(148,163,184,.15)'},title:{display:true,text:es?'Horas restantes':'Remaining hours',color:'#cbd5e1'}},x:{ticks:{color:'#cbd5e1'},grid:{color:'rgba(148,163,184,.15)'},title:{display:true,text:es?'Semanas':'Weeks',color:'#cbd5e1'}}} }
         });
       }
-      window.ZackyExecutiveVisuals?.refreshCharts();
       console.log('Gráficos creados correctamente');
     } catch (error) {
       console.error('Error al crear gráficos:', error);
@@ -26591,8 +26803,8 @@ function renderPmVirtualStats(container) {
   const statusText = isOnTime ? 'En tiempo' : 'A destiempo';
 
   const html = `
-    <div class="zx-pm-stats" style="padding: 20px; background: #1e1e2f; color: #e2e8f0; border-radius: 16px;">
-      <h2 class="zx-pm-stat-title" style="margin: 0 0 20px 0;"><i class="fas fa-chart-column zx-ui-icon" aria-hidden="true"></i> Estadísticas del Proyecto (PM Virtual)</h2>
+    <div style="padding: 20px; background: #1e1e2f; color: #e2e8f0; border-radius: 16px;">
+      <h2 style="margin: 0 0 20px 0;">📊 Estadísticas del Proyecto (PM Virtual)</h2>
       <p><strong>Proyecto:</strong> ${escapeHtml(project.name)}</p>
       <hr style="border-color: #334155;">
       <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin: 20px 0;">
@@ -26623,7 +26835,7 @@ function renderPmVirtualStats(container) {
         </div>
       </div>
       <div style="background: #2d2d5f; border-radius: 12px; padding: 15px; margin: 20px 0;">
-        <h3 style="margin: 0 0 10px 0;"><i class="fas fa-clock zx-ui-icon" aria-hidden="true"></i> Control de tiempo</h3>
+        <h3 style="margin: 0 0 10px 0;">⏱️ Control de tiempo</h3>
         <p><strong>Estimado:</strong> ${totalEstimated.toFixed(1)} h</p>
         <p><strong>Registrado:</strong> ${totalLogged.toFixed(1)} h</p>
         <p><strong>Presupuesto:</strong> ${projectBudget} h</p>
@@ -26859,8 +27071,7 @@ tabsContainer.style.flexWrap = 'wrap';
 tabsContainer.style.gap = '10px';
 tabs.forEach(tab => {
 const btn = document.createElement('button');
-btn.dataset.zackyPmLegacyLabel = String(tab.label || '');
-btn.textContent = btn.dataset.zackyPmLegacyLabel.replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, '');
+btn.textContent = tab.label;
 btn.style.cssText = `background:none; border:none; color:${activeTab===tab.id?'#3b82f6':'#94a3b8'}; font-size:12px; font-weight:bold; cursor:pointer; padding:6px 12px; border-radius:8px; transition:0.2s;`;
 btn.onclick = () => {
 activeTab = tab.id;
@@ -35201,7 +35412,7 @@ function createCompleteGanttForCurrentProject() {
   
   container.innerHTML = `
     <!-- HEADER CON TODOS LOS BOTONES ACTIVOS -->
-    <div class="zx-gantt-header" style="
+    <div style="
       background: linear-gradient(90deg, #0a0a1a, #1a1a3a);
       padding: 25px 35px;
       border-bottom: 1px solid rgba(52, 152, 219, 0.3);
@@ -35369,7 +35580,7 @@ function createCompleteGanttForCurrentProject() {
     <!-- CONTENT CON MENÚ LATERAL COMPLETO Y COLUMNA FIJA -->
     <div style="flex: 1; display: flex; overflow: hidden;">
       <!-- SIDEBAR COMPLETO CON TODAS LAS FUNCIONALIDADES -->
-      <div class="zx-gantt-side" style="
+      <div style="
         width: 320px;
         background: linear-gradient(180deg, #0a0a1a, #121230);
         border-right: 1px solid rgba(255, 255, 255, 0.1);
@@ -35653,7 +35864,7 @@ function createCompleteGanttForCurrentProject() {
       </div>
       
       <!-- MAIN AREA CON SCROLL HORIZONTAL SOLO EN LAS FECHAS -->
-      <div class="zx-gantt-workspace" style="
+      <div style="
         flex: 1;
         display: flex;
         flex-direction: column;
@@ -35661,7 +35872,7 @@ function createCompleteGanttForCurrentProject() {
         background: linear-gradient(180deg, rgba(10, 10, 26, 0.9), rgba(18, 18, 48, 0.95));
       ">
         <!-- TIMELINE HEADER FIJA CON SCROLL HORIZONTAL -->
-        <div class="zx-gantt-timeline" style="
+        <div style="
           display: flex;
           background: rgba(255, 255, 255, 0.05);
           border-radius: 12px 12px 0 0;
@@ -35673,7 +35884,7 @@ function createCompleteGanttForCurrentProject() {
           margin: 0;
         ">
           <!-- COLUMNA FIJA DE TÍTULO -->
-          <div class="zx-gantt-timeline-label" style="
+          <div style="
             width: 480px;
             padding: 10px 20px;
             color: white;
@@ -35709,7 +35920,7 @@ const padding = '10px 4px';
 
               
               return `
-                <div class="zx-gantt-date" style="
+                <div style="
                   flex: 0 0 ${PX_POR_DIA}px;
                   text-align: center;
                   padding: ${padding};
@@ -35765,7 +35976,7 @@ const padding = '10px 4px';
               " onclick="showPremiumTaskDetails('${task.id}')">
                 
                 <!-- COLUMNA FIJA CON INFORMACIÓN DE TAREA -->
-<div class="zx-gantt-task-label" style="
+<div style="
 width: 480px;
   padding: 0 16px;
   position: absolute;
@@ -35779,7 +35990,7 @@ width: 480px;
 ">
   <div style="display: flex; align-items: center; gap: 12px; width: 100%; min-width: 0;">
     <!-- NÚMERO -->
-    <div class="zx-gantt-number" style="
+    <div style="
       width: 36px;
       height: 36px;
       background: ${task.color};
@@ -35818,7 +36029,7 @@ width: 480px;
           ${task.name}
         </div>
         ${task.critical ? `
-          <span class="zx-gantt-critical" style="
+          <span style="
             color: #ff6b6b;
             font-size: 9.5px;
             font-weight: 700;
@@ -35869,14 +36080,14 @@ width: 480px;
 </div>
                 
                 <!-- ÁREA DE BARRAS GANTT CON SCROLL HORIZONTAL -->
-                <div class="zx-gantt-lane" style="
+                <div style="
                   flex: 1;
                   height: 40px;
                   position: relative;
                   min-width: ${ANCHO_TOTAL}px;
                 ">
                   <!-- BACKGROUND -->
-                  <div class="zx-gantt-track" style="
+                  <div style="
                     position: absolute;
                     left: 0;
                     right: 0;
@@ -35886,9 +36097,9 @@ width: 480px;
                   "></div>
                   
                   <!-- MAIN BAR -->
-                  <div class="zx-gantt-bar" style="
+                  <div style="
                     position: absolute;
-                    left: ${(task.startDay + DIAS_PASADO) * PX_POR_DIA}px;
+                    left: ${(task.startDay + DIAS_PASADO) * PX_POR_DIA}px;  // ✅ +90 días de offset
                     width: ${task.duration * PX_POR_DIA}px;
                     height: 100%;
                     background: linear-gradient(90deg, ${task.color}99, ${task.color});
@@ -36225,8 +36436,8 @@ setTimeout(() => {
       
       if (isCurrentlyCritical) {
         // ES CRÍTICA - pintar de rojo
-        row.style.backgroundColor = 'var(--zx-status-bad)';
-        row.style.border = '1px solid var(--zx-border)'; row.style.borderLeft = '3px solid var(--zx-red)';
+        row.style.backgroundColor = '#ff0000';
+        row.style.border = '3px solid #ff0000';
         row.style.position = 'relative';
         
         if (!badge) {
@@ -45385,7 +45596,6 @@ function renderDashboardCharts() {
 }
                 });
 
-                window.ZackyExecutiveVisuals?.refreshCharts();
                 console.log('✅ Burndown del Dashboard renderizado.');
             }
         }
@@ -52540,7 +52750,7 @@ function filterTimeTrackingData(data, filters) {
  */
 function updateTimeTrackingTable(data) {
     console.log("📋 Actualizando tabla de seguimiento con", data.length, "elementos.");
-    const tbody = document.querySelector('#dashboardView #timeTrackingTableBody');
+    const tbody = document.getElementById('timeTrackingTableBody');
     if (!tbody) {
         console.error("❌ Elemento 'timeTrackingTableBody' no encontrado.");
         return;
@@ -52548,8 +52758,8 @@ function updateTimeTrackingTable(data) {
 
     tbody.innerHTML = data.length > 0 ? data.map(item => `
       <tr>
-        <td>${escapeFinancialHtml(item.assignee || 'N/A')}</td>
-        <td>${escapeFinancialHtml(item.projectName || 'N/A')}</td>
+        <td>${item.assignee || 'N/A'}</td>
+        <td>${item.projectName || 'N/A'}</td>
         <td>${(typeof item.hours === 'number') ? item.hours.toFixed(2) : '0.00'}</td>
         <td>${(item.hours && typeof item.hours === 'number') ? (item.hours / 20).toFixed(2) : '0.00'}</td>
         <td>${formatDateForTracking(item.lastRegister)}</td>
@@ -62295,8 +62505,7 @@ function replaceMenuButtonCode() {
     const newMenuBtn = document.createElement('button');
     newMenuBtn.id = 'toggleSidebarBtn';
     newMenuBtn.className = 'blue-btn';
-    newMenuBtn.textContent = localStorage.getItem('preferredLanguage') === 'en' ? 'Menu' : 'Menú';
-    newMenuBtn.setAttribute('data-i18n', 'menu');
+    newMenuBtn.innerHTML = '☰ Menú';
     newMenuBtn.title = 'Mostrar/Ocultar menú lateral';
     
     // Reemplazar en el DOM
@@ -63623,12 +63832,11 @@ function addGanttToSidebarMenu() {
          // Crear elemento del menú para Gantt
             // GANTT-02E: Unificar diseño con las vistas del proyecto.
       const menuItem = document.createElement('li');
-      menuItem.dataset.zackyGanttNav = '1';
       menuItem.style.cssText = `
         margin: 8px 12px !important;
         list-style: none;
         padding: 0 !important;
-        background: transparent !important;
+        background: linear-gradient(45deg, #1d4ed8, #6366f1) !important;
         border: none !important;
         border-radius: 12px !important;
         box-sizing: border-box;
@@ -63699,8 +63907,25 @@ function addGanttToSidebarMenu() {
           createPremiumGanttWithYourData();
         }
         
+        // Efecto visual de confirmación
+        menuLink.style.background = 'rgba(46, 204, 113, 0.2)';
+        menuLink.style.borderLeftColor = '#2ecc71';
+        setTimeout(() => {
+          menuLink.style.background = 'rgba(52, 152, 219, 0.1)';
+          menuLink.style.borderLeftColor = '#3498db';
+        }, 1000);
       });
-      // Hover and selected appearance follow the actual Gantt overlay via CSS.
+      
+      // Efectos hover
+      menuLink.addEventListener('mouseenter', function() {
+        this.style.background = 'rgba(52, 152, 219, 0.25)';
+        this.style.transform = 'translateX(5px)';
+      });
+      
+      menuLink.addEventListener('mouseleave', function() {
+        this.style.background = 'rgba(52, 152, 219, 0.1)';
+        this.style.transform = 'translateX(0)';
+      });
       
       menuItem.appendChild(menuLink);
       
@@ -70343,8 +70568,7 @@ function abrirVentanaFinal(projectName,tasks,burndownData,evmData,evmOperativo,t
     var w=window.open('','_blank','width=1500,height=950,menubar=no,toolbar=no,scrollbars=yes,resizable=yes');
     if(!w){alert('⚠️ Permite ventanas emergentes');return;}
 
-    var theme = document.documentElement.dataset.zackyTheme === 'light' ? 'light' : 'dark';
-    var html = '<!DOCTYPE html><html lang="es" data-zacky-theme="'+theme+'" data-zx-premium-window="1"><head><meta charset="UTF-8"><title>'+projectName+' - Vista Premium</title>';
+    var html = '<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>'+projectName+' - Vista Premium</title>';
     html += '<style>';
     html += '*{margin:0;padding:0;box-sizing:border-box}body{background:#0a0a1a;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:white;overflow:hidden}';
     html += '.app{position:fixed;top:0;left:0;width:100vw;height:100vh;display:flex;flex-direction:column;background:linear-gradient(135deg,#0a0a1a,#121230)}';
@@ -70373,7 +70597,7 @@ function abrirVentanaFinal(projectName,tasks,burndownData,evmData,evmOperativo,t
     html += '.ti{background:rgba(255,255,255,0.03);border-radius:5px;padding:8px 10px;margin-bottom:5px;border-left:3px solid #f59e0b;font-size:11px}';
     html += '.ab{width:280px;min-width:280px;max-height:220px;overflow-y:auto;color:#94a3b8;font-size:11px;line-height:1.5}';
     html += '#status{text-align:center;padding:5px;color:#94a3b8;font-size:10px}';
-    html += '</style><link rel="stylesheet" href="'+location.origin+'/zacky-executive-v3.css?v=20261227"><link rel="stylesheet" href="'+location.origin+'/zacky-executive-v4.css?v=20261227-v6"></head><body>';
+    html += '</style></head><body>';
     html += '<div class="app">';
     html += '<div class="hdr"><div><h1>🚀 '+projectName+' - Vista Premium EVM</h1><p>Método PMI Estándar • Dashboard Ejecutivo • <span id="clock">'+new Date().toLocaleString()+'</span></p></div>';
     html += '<div class="hdr-btns">';
@@ -70453,14 +70677,6 @@ function abrirVentanaFinal(projectName,tasks,burndownData,evmData,evmOperativo,t
     setTimeout(function(){
         try { drawAll(w, burndownData, evmData, evmOperativo, taskDistribution, tasks, recommendations); } catch(err){ console.error('Error:',err); }
     }, 400);
-    w.addEventListener('storage', function(e){
-        if(e.key!=='zackyAppearanceThemeV2')return;
-        const next=e.newValue==='light'?'light':'dark';
-        if(w.document.documentElement.dataset.zackyTheme===next)return;
-        w.document.documentElement.dataset.zackyTheme=next;
-        for(const c of w.document.querySelectorAll('canvas')) if(typeof c.onmouseleave==='function')c.onmouseleave();
-        try { drawAll(w, burndownData, evmData, evmOperativo, taskDistribution, tasks, recommendations); } catch(err){ console.error('Error:',err); }
-    });
     w.focus();
 }
 
@@ -70492,14 +70708,9 @@ function drawAll(popup, bd, evm, evmOp, dist, tasks, recs) {
     console.log('✅ Gráficas: '+ok+'/4');
 }
 
-function zackyPremiumCanvasLight(ctx){
-    return ctx.canvas?.ownerDocument?.documentElement?.dataset?.zackyTheme === 'light';
-}
 function T(ctx,text,x,y,sz,color,align){
     ctx.font=(sz||10)+'px "Segoe UI",sans-serif';
-    const light=zackyPremiumCanvasLight(ctx);
-    const colors={'#e2e8f0':'#1b293c','#fff':'#1b293c','#ffffff':'#1b293c','#94a3b8':'#51647a','#64748b':'#51647a','#cbd5e1':'#51647a','#475569':'#64748b','#10b981':'#146a4e','#f59e0b':'#8b5813','#3b82f6':'#225990','#ef4444':'#a83c46','#8b5cf6':'#684b86'};
-    ctx.fillStyle=light?(colors[String(color||'#e2e8f0').toLowerCase()]||color||'#1b293c'):(color||'#e2e8f0');ctx.textAlign=align||'center';ctx.textBaseline='middle';
+    ctx.fillStyle=color||'#e2e8f0';ctx.textAlign=align||'center';ctx.textBaseline='middle';
     ctx.fillText(text,x,y);
 }
 
@@ -70517,7 +70728,7 @@ function drawBurndown(canvas, bd, popup) {
     maxV = Math.ceil(maxV * 1.1);
 
     var grad = ctx.createLinearGradient(0,0,0,H);
-    grad.addColorStop(0,zackyPremiumCanvasLight(ctx)?'#ffffff':'#1a1a3a'); grad.addColorStop(1,zackyPremiumCanvasLight(ctx)?'#f5f8fb':'#0f172a');
+    grad.addColorStop(0,'#1a1a3a'); grad.addColorStop(1,'#0f172a');
     ctx.fillStyle = grad; ctx.fillRect(0,0,W,H);
 
     var legendY = 18;
@@ -70543,13 +70754,13 @@ function drawBurndown(canvas, bd, popup) {
     ctx.save(); ctx.translate(14, pad.t + ch/2); ctx.rotate(-Math.PI/2);
     T(ctx, lang === 'en' ? 'Remaining Hours' : 'Horas Restantes', 0, 0, 10, '#94a3b8'); ctx.restore();
 
-    ctx.strokeStyle = zackyPremiumCanvasLight(ctx)?'rgba(51,65,85,0.16)':'rgba(255,255,255,0.06)'; ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(255,255,255,0.06)'; ctx.lineWidth = 1;
     for(var i=0;i<=5;i++){ var y=pad.t+ch-(ch*(i/5)); ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(W-pad.r,y);ctx.stroke(); T(ctx,Math.round(maxV*(i/5))+'h',pad.l-8,y,9,'#64748b','right'); }
 
     var labels = lang === 'en' ? ['Start', 'Week 1', 'Week 2', 'Week 3', 'Week 4'] : ['Inicio', 'Semana 1', 'Semana 2', 'Semana 3', 'Semana 4'];
-    for(var i=0;i<5;i++){ var x=pad.l+(cw/4)*i; ctx.strokeStyle=zackyPremiumCanvasLight(ctx)?'rgba(51,65,85,0.16)':'rgba(255,255,255,0.06)';ctx.beginPath();ctx.moveTo(x,pad.t);ctx.lineTo(x,pad.t+ch);ctx.stroke(); T(ctx,labels[i],x,H-pad.b+18,9,'#64748b'); }
+    for(var i=0;i<5;i++){ var x=pad.l+(cw/4)*i; ctx.strokeStyle='rgba(255,255,255,0.06)';ctx.beginPath();ctx.moveTo(x,pad.t);ctx.lineTo(x,pad.t+ch);ctx.stroke(); T(ctx,labels[i],x,H-pad.b+18,9,'#64748b'); }
 
-    ctx.strokeStyle=zackyPremiumCanvasLight(ctx)?'rgba(51,65,85,0.16)':'rgba(255,255,255,0.2)';ctx.lineWidth=1.5;
+    ctx.strokeStyle='rgba(255,255,255,0.2)';ctx.lineWidth=1.5;
     ctx.beginPath();ctx.moveTo(pad.l,pad.t);ctx.lineTo(pad.l,pad.t+ch);ctx.lineTo(W-pad.r,pad.t+ch);ctx.stroke();
 
     function drawLine(data,color,dash,fill){
@@ -70593,7 +70804,7 @@ function drawEVM(canvas, evm, popup) {
     maxV = Math.ceil(maxV * 1.25);
 
     var grad = ctx.createLinearGradient(0,0,0,H);
-    grad.addColorStop(0,zackyPremiumCanvasLight(ctx)?'#ffffff':'#1a1a3a'); grad.addColorStop(1,zackyPremiumCanvasLight(ctx)?'#f5f8fb':'#0f172a');
+    grad.addColorStop(0,'#1a1a3a'); grad.addColorStop(1,'#0f172a');
     ctx.fillStyle = grad; ctx.fillRect(0,0,W,H);
 
     var legendY = 18;
@@ -70616,7 +70827,7 @@ function drawEVM(canvas, evm, popup) {
     ctx.save(); ctx.translate(14, pad.t + ch/2); ctx.rotate(-Math.PI/2);
     T(ctx, lang === 'en' ? 'Hours' : 'Horas', 0, 0, 10, '#94a3b8'); ctx.restore();
 
-    ctx.strokeStyle=zackyPremiumCanvasLight(ctx)?'rgba(51,65,85,0.16)':'rgba(255,255,255,0.06)';ctx.lineWidth=1;
+    ctx.strokeStyle='rgba(255,255,255,0.06)';ctx.lineWidth=1;
     for(var i=0;i<=5;i++){ var y=pad.t+ch-(ch*(i/5)); ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(W-pad.r,y);ctx.stroke(); T(ctx,Math.round(maxV*(i/5))+'h',pad.l-8,y,9,'#64748b','right'); }
 
     var barLabels=['PV','EV','AC'];
@@ -70631,7 +70842,7 @@ function drawEVM(canvas, evm, popup) {
         T(ctx,vals[i].toFixed(1)+'h',x+barW/2,y-15,12,'#e2e8f0');
         T(ctx,barLabels[i],x+barW/2,H-pad.b+18,13,'#e2e8f0');
     }
-    ctx.strokeStyle=zackyPremiumCanvasLight(ctx)?'rgba(51,65,85,0.16)':'rgba(255,255,255,0.2)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(pad.l,pad.t);ctx.lineTo(pad.l,pad.t+ch);ctx.lineTo(W-pad.r,pad.t+ch);ctx.stroke();
+    ctx.strokeStyle='rgba(255,255,255,0.2)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(pad.l,pad.t);ctx.lineTo(pad.l,pad.t+ch);ctx.lineTo(W-pad.r,pad.t+ch);ctx.stroke();
 
     setupTooltips(canvas,popup,function(mx,my){
         for(var i=0;i<3;i++){
@@ -70651,7 +70862,7 @@ function drawDist(canvas, dist, popup) {
     var total = dist.completadas + dist.enProgreso + dist.pendientes + dist.atrasadas;
 
     var grad = ctx.createLinearGradient(0,0,0,H);
-    grad.addColorStop(0,zackyPremiumCanvasLight(ctx)?'#ffffff':'#1a1a3a'); grad.addColorStop(1,zackyPremiumCanvasLight(ctx)?'#f5f8fb':'#0f172a');
+    grad.addColorStop(0,'#1a1a3a'); grad.addColorStop(1,'#0f172a');
     ctx.fillStyle = grad; ctx.fillRect(0,0,W,H);
 
     var cx = W/2, cy = H/2 - 10;
@@ -70685,7 +70896,7 @@ function drawDist(canvas, dist, popup) {
         angle+=slice;
     }
 
-    ctx.fillStyle=zackyPremiumCanvasLight(ctx)?'#ffffff':'#1a1a3a';ctx.beginPath();ctx.arc(cx,cy,iR-2,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#1a1a3a';ctx.beginPath();ctx.arc(cx,cy,iR-2,0,Math.PI*2);ctx.fill();
     T(ctx, total, cx, cy-10, 22, '#e2e8f0'); T(ctx, tasksText, cx, cy+12, 10, '#94a3b8');
 
     var ly = H - 18;
@@ -70724,7 +70935,7 @@ function drawSalud(canvas, evm, dist, tasks, popup) {
     var W = canvas.width, H = canvas.height;
 
     var grad = ctx.createLinearGradient(0,0,0,H);
-    grad.addColorStop(0,zackyPremiumCanvasLight(ctx)?'#ffffff':'#1a1a3a'); grad.addColorStop(1,zackyPremiumCanvasLight(ctx)?'#f5f8fb':'#0f172a');
+    grad.addColorStop(0,'#1a1a3a'); grad.addColorStop(1,'#0f172a');
     ctx.fillStyle = grad; ctx.fillRect(0,0,W,H);
 
     var cx = W/2, cy = H/2;
@@ -70743,7 +70954,7 @@ function drawSalud(canvas, evm, dist, tasks, popup) {
     var N=5;
 
     for(var lv=1;lv<=5;lv++){
-        var r=R*(lv/5);ctx.strokeStyle=zackyPremiumCanvasLight(ctx)?'rgba(51,65,85,0.16)':'rgba(255,255,255,'+(lv===5?0.12:0.05)+')';ctx.lineWidth=1;ctx.beginPath();
+        var r=R*(lv/5);ctx.strokeStyle='rgba(255,255,255,'+(lv===5?0.12:0.05)+')';ctx.lineWidth=1;ctx.beginPath();
         for(var a=0;a<N;a++){var ang=(Math.PI*2/N)*a-Math.PI/2;var x=cx+r*Math.cos(ang),y=cy+r*Math.sin(ang);if(a===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}
         ctx.closePath();ctx.stroke();
     }
@@ -70751,7 +70962,7 @@ function drawSalud(canvas, evm, dist, tasks, popup) {
     var radarPoints=[];
     for(var a=0;a<N;a++){
         var ang=(Math.PI*2/N)*a-Math.PI/2;
-        ctx.strokeStyle=zackyPremiumCanvasLight(ctx)?'rgba(51,65,85,0.16)':'rgba(255,255,255,0.06)';ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+R*Math.cos(ang),cy+R*Math.sin(ang));ctx.stroke();
+        ctx.strokeStyle='rgba(255,255,255,0.06)';ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+R*Math.cos(ang),cy+R*Math.sin(ang));ctx.stroke();
         var lx=cx+(R+22)*Math.cos(ang),ly=cy+(R+22)*Math.sin(ang);
         var parts=labels[a].split('\n');T(ctx,parts[0],lx,ly,9,'#cbd5e1');if(parts[1])T(ctx,parts[1],lx,ly+12,7,'#64748b');
         var val=values[a]/100;
@@ -70797,8 +71008,8 @@ function setupTooltips(canvas, popup, hitTest) {
             if(!tooltip){ 
                 tooltip=popup.document.createElement('div'); 
                 tooltip.style.position='fixed';
-                tooltip.style.background=popup.document.documentElement.dataset.zackyTheme==='light'?'#ffffff':'rgba(15,23,42,0.95)';
-                tooltip.style.color=popup.document.documentElement.dataset.zackyTheme==='light'?'#1b293c':'#e2e8f0';
+                tooltip.style.background='rgba(15,23,42,0.95)';
+                tooltip.style.color='#e2e8f0';
                 tooltip.style.padding='10px 14px';
                 tooltip.style.borderRadius='8px';
                 tooltip.style.fontSize='12px';
@@ -81014,8 +81225,8 @@ setInterval(function() {
         
         if (tarea && tarea.critical === true) {
             // Pintar de rojo
-            row.style.backgroundColor = 'var(--zx-status-bad)';
-            row.style.border = '1px solid var(--zx-border)'; row.style.borderLeft = '3px solid var(--zx-red)';
+            row.style.backgroundColor = '#ff0000';
+            row.style.border = '3px solid #ff0000';
             row.style.position = 'relative';
             
             // Agregar badge si no tiene

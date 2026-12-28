@@ -8,9 +8,7 @@
   const current = () => root.dataset.zackyTheme === 'light' ? 'light' : 'dark';
   function apply(theme, persist=false) {
     if (theme !== 'light' && theme !== 'dark') return;
-    const before = root.dataset.zackyTheme;
     root.dataset.zackyTheme = theme;
-    if(before!==theme && typeof document.dispatchEvent === "function" && typeof CustomEvent === "function") document.dispatchEvent(new CustomEvent("zackyThemeChanged",{detail:{theme}}));
     if (persist) { try { localStorage.setItem(key,theme); } catch (_) {} }
   }
   function updateLanguage() { root.dataset.zackyLang = isEnglish() ? 'en' : 'es'; }
