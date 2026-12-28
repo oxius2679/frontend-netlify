@@ -3944,8 +3944,10 @@ window.addEventListener('load', function () {
             console.log(`✅ Elemento editable activado: ${sel}`);
         });
 
-        // También buscar por texto en el dashboard (por si cambia el ID)
-        document.querySelectorAll('div, span, p, h3').forEach(el => {
+        // Only visit elements that can pass the existing total/time ancestor test.
+        // Leave the actual edit behavior unchanged; skip already initialized elements.
+        document.querySelectorAll(':is([class*="total"],[id*="total"],[class*="time"]) :is(div,span,p,h3), :is(div,span,p,h3):is([class*="total"],[id*="total"],[class*="time"])').forEach(el => {
+            if (el.dataset.editable) return;
             const texto = el.textContent?.trim();
             if (texto && /^\d+(\.\d+)?\s*h(oras?)?$/i.test(texto)) {
                 // Verificar que sea el "tiempo total" y no otro número
@@ -36135,27 +36137,26 @@ width: 480px;
     document.body.appendChild(mainContainer);
   }
 
-  // 3. Limpiar y agregar el Gantt
-  mainContainer.innerHTML = '';
-  mainContainer.appendChild(container);
+  // Prepare all Gantt markup, styles and the unified scrollport off-document.
+  // Mount once; the native controller groups the initial geometry reads in its first frame.
   window.__premiumTasks = executiveTasks;
-
   container.dataset.projectIndex = currentProjectIndex;
   container.dataset.ganttPastDays = DIAS_PASADO;
   container.dataset.ganttFutureDays = DIAS_FUTURO;
   container.style.setProperty('--zx-gantt-days-width', ANCHO_TOTAL + 'px');
   container.dataset.tasks = JSON.stringify(executiveTasks);
   container.dataset.projectName = yourProject.name;
-
-  // Renderizar acciones inmediatamente; calcular scroll una sola vez en la misma vista.
+  addPremiumStyles();
+  window.zxPrepareExecutiveGantt?.(container);
+  mainContainer.replaceChildren(container);
+  if (typeof applyFullViewStyles === 'function') applyFullViewStyles();
   if (typeof addPremiumFullscreenButton === 'function') addPremiumFullscreenButton();
-  const tasksContainer = container.querySelector('#premiumTasksContainer');
-  if (tasksContainer) {
-    const labelWidth = tasksContainer.querySelector('.zx-gantt-task-label')?.offsetWidth || 480;
-    const center = (DIAS_PASADO * PX_POR_DIA) - Math.max(0, tasksContainer.clientWidth - labelWidth) / 2;
-    tasksContainer.scrollLeft = Math.max(0, options?.preserveGanttScroll === true ? Number(options.x)||0 : center);
-    if(options?.preserveGanttScroll === true) tasksContainer.scrollTop = Math.max(0,Number(options.y)||0);
-  }
+
+  const initialScroll = {
+    todayOffset: DIAS_PASADO * PX_POR_DIA,
+    preserve: options?.preserveGanttScroll === true,
+    x: Number(options?.x)||0, y: Number(options?.y)||0
+  };
 
   console.log('📊 Proyecto cargado:', yourProject.name);
   console.log('📋 Tareas procesadas:', executiveTasks.length);
@@ -36166,12 +36167,19 @@ width: 480px;
 
 
 
-// V10: native sticky labels; synchronize only the date header scroll.
-  if (typeof window.zxMountExecutiveGantt === 'function') window.zxMountExecutiveGantt(container);
-
-  if (container.isConnected && !container.classList.contains('zx-gantt-native-v13')) enableTaskTooltips();
-  
-  addPremiumStyles();
+// V13: native sticky labels and a single scrollport.
+  if (typeof window.zxMountExecutiveGantt === 'function') window.zxMountExecutiveGantt(container, initialScroll);
+  if (container.isConnected && !container.classList.contains('zx-gantt-native-v13')) {
+    // Fallback for non-native renderers: retain previous centering and tooltips.
+    const tasksContainer = container.querySelector('#premiumTasksContainer');
+    if (tasksContainer) {
+      const labelWidth = tasksContainer.querySelector('.zx-gantt-task-label')?.offsetWidth || 480;
+      const center = initialScroll.todayOffset - Math.max(0, tasksContainer.clientWidth - labelWidth) / 2;
+      tasksContainer.scrollLeft = Math.max(0, initialScroll.preserve ? initialScroll.x : center);
+      if (initialScroll.preserve) tasksContainer.scrollTop = Math.max(0, initialScroll.y);
+    }
+    enableTaskTooltips();
+  }
 
 
 
@@ -69699,22 +69707,12 @@ function applyFullViewStyles() {
         return;
     }
     
-    // ESTILOS PARA VISTA COMPLETA
-    gantt.style.position = 'fixed';
-    gantt.style.top = '0';
-    gantt.style.left = '0';
-    gantt.style.width = '100vw';
-    gantt.style.height = '100vh';
-    gantt.style.margin = '0';
-    gantt.style.padding = '0';
-    gantt.style.borderRadius = '0';
-    gantt.style.transform = 'none';
-    gantt.style.zIndex = '99999';
-    gantt.style.boxShadow = 'none';
-    
-    // Ocultar scroll del body
-    document.body.style.overflow = 'hidden';
-    document.documentElement.style.overflow = 'hidden';
+    // Full-screen styles are set before the first layout and are idempotent.
+    const full={position:'fixed',top:'0px',left:'0px',width:'100vw',height:'100vh',
+        margin:'0px',padding:'0px',borderRadius:'0px',transform:'none',zIndex:'99999',boxShadow:'none'};
+    for (const [key,value] of Object.entries(full)) if (gantt.style[key] !== value) gantt.style[key]=value;
+    if(document.body.style.overflow!=='hidden')document.body.style.overflow='hidden';
+    if(document.documentElement.style.overflow!=='hidden')document.documentElement.style.overflow='hidden';
     
     // Let the browser render once after the style changes; no forced synchronous layout.
     
