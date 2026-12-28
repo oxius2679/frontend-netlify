@@ -389,34 +389,3 @@ html[data-zx-premium-window] .ct[style*="#8b5cf6"]{color:var(--zx-violet)!import
 html[data-zx-premium-window] :is(.btn-green,.btn-red){background:var(--zx-panel)!important;color:var(--zx-text)!important;border:1px solid var(--zx-border)!important}
 html[data-zx-premium-window] :is(.app,button,h1,span,div){font-family:"Zacky Executive Symbols",var(--zx-font,Inter,"Segoe UI",Arial,sans-serif)!important;font-variant-emoji:text}
 html[data-zx-premium-window] canvas{background:transparent!important}
-
-/* ZACKY Executive V7 — project selection and independent enterprise documents. */
-html[data-zacky-theme="light"]{--zx-embedded-scheme:light}
-html[data-zacky-theme="dark"]{--zx-embedded-scheme:dark}
-html[data-zacky-theme] body #projectSelectorOverlay{
- background:var(--zx-panel)!important;color:var(--zx-text)!important;border:1px solid var(--zx-border)!important;
- box-shadow:0 18px 50px #10243b28!important;border-radius:16px!important;max-width:calc(100vw - 28px)!important;
- max-height:calc(100dvh - 28px)!important;overflow:auto!important
-}
-html[data-zacky-theme] body #projectSelectorOverlay h2{color:var(--zx-text)!important;-webkit-text-fill-color:var(--zx-text)!important;background:none!important}
-html[data-zacky-theme] body #projectSelectorOverlay p,html[data-zacky-theme] body #projectSelectorOverlay .project-option div[style*="color: #95a5a6"]{color:var(--zx-muted)!important;-webkit-text-fill-color:var(--zx-muted)!important}
-html[data-zacky-theme] body #projectSelectorOverlay .project-option{background:var(--zx-inset)!important;color:var(--zx-text)!important;border:1px solid var(--zx-border)!important;box-shadow:none!important;text-shadow:none!important}
-html[data-zacky-theme] body #projectSelectorOverlay .project-option[style*="52, 152, 219"],html[data-zacky-theme] body #projectSelectorOverlay .project-option[style*="#3498db"],html[data-zacky-theme] body #projectSelectorOverlay .project-option[style*="rgb(52, 152, 219)"]{background:var(--zx-active)!important;border:1px solid var(--zx-blue)!important}
-html[data-zacky-theme] body #projectSelectorOverlay .project-option > div > div:last-child{background:var(--zx-border)!important}
-html[data-zacky-theme] body #projectSelectorOverlay .project-option[style*="52, 152, 219"] > div > div:last-child,html[data-zacky-theme] body #projectSelectorOverlay .project-option[style*="#3498db"] > div > div:last-child{background:#32658a!important;color:white!important}
-html[data-zacky-theme] body #projectSelectorOverlay button{background:var(--zx-inset)!important;color:var(--zx-text)!important;-webkit-text-fill-color:var(--zx-text)!important;border:1px solid var(--zx-border)!important;box-shadow:none!important;text-shadow:none!important}
-html[data-zacky-theme] body #projectSelectorOverlay #continueBtn{background:#315c7d!important;color:white!important;-webkit-text-fill-color:white!important;border-color:#315c7d!important}
-html[data-zacky-theme] body :is(section[role="dialog"][aria-label="PMO IMPACT"],section[role="dialog"][aria-label="OMEGA DATA INTELLIGENCE"],#zackyAurumVipShell,#zackySalaEjecutivaOverlay){background:var(--zx-bg)!important;color:var(--zx-text)!important;box-shadow:none!important}
-html[data-zacky-theme] body :is(section[role="dialog"][aria-label="PMO IMPACT"],section[role="dialog"][aria-label="OMEGA DATA INTELLIGENCE"])>div:first-child,html[data-zacky-theme] body #zackyAurumVipShell>div>div:first-child,html[data-zacky-theme] body #zackySalaEjecutivaOverlay .zse-hostbar{background:var(--zx-panel)!important;color:var(--zx-text)!important;border-color:var(--zx-border)!important}
-html[data-zacky-theme] body :is(section[role="dialog"][aria-label="PMO IMPACT"],section[role="dialog"][aria-label="OMEGA DATA INTELLIGENCE"],#zackyAurumVipShell,#zackySalaEjecutivaOverlay) button{background:var(--zx-panel)!important;color:var(--zx-text)!important;border-color:var(--zx-border)!important;box-shadow:none!important;-webkit-text-fill-color:var(--zx-text)!important}
-html[data-zacky-theme] body :is(iframe[title="PMO IMPACT"],iframe[title="OMEGA DATA INTELLIGENCE"],iframe[title="AURUM IMPERIUM VIP"],#zackySalaEjecutivaOverlay iframe){color-scheme:var(--zx-embedded-scheme)!important;background:var(--zx-bg)!important}
-
-html[data-zacky-theme] body #modalReportesEjecutivos{background:rgba(15,35,53,.42)!important}
-html[data-zacky-theme] body #modalReportesEjecutivos>div{background:var(--zx-bg)!important;color:var(--zx-text)!important;border-color:var(--zx-border)!important;border-radius:16px!important;box-shadow:0 12px 40px #13263c32!important}
-html[data-zacky-theme] body #modalReportesEjecutivos>div>div:first-child,html[data-zacky-theme] body #modalReportesEjecutivos>div>div:last-child{background:var(--zx-panel)!important;border-color:var(--zx-border)!important;color:var(--zx-muted)!important}
-html[data-zacky-theme] body #modalReportesEjecutivos :is(h2,h3){color:var(--zx-text)!important;-webkit-text-fill-color:var(--zx-text)!important;text-shadow:none!important}
-html[data-zacky-theme] body #modalReportesEjecutivos p{color:var(--zx-muted)!important;-webkit-text-fill-color:var(--zx-muted)!important}
-html[data-zacky-theme] body #modalReportesEjecutivos .reporte-tarjeta{background:var(--zx-panel)!important;color:var(--zx-text)!important;border-top:1px solid var(--zx-border)!important;border-right:1px solid var(--zx-border)!important;border-bottom:1px solid var(--zx-border)!important;border-radius:12px!important;box-shadow:none!important}
-html[data-zacky-theme] body #modalReportesEjecutivos .reporte-tarjeta>div:first-child{color:var(--zx-blue)!important;font-size:30px!important}
-html[data-zacky-theme] body #modalReportesEjecutivos :is(select,button){background:var(--zx-panel)!important;color:var(--zx-text)!important;border:1px solid var(--zx-border)!important;box-shadow:none!important;-webkit-text-fill-color:var(--zx-text)!important}
-html[data-zacky-theme] body :is(#projectSelectorOverlay,#modalReportesEjecutivos) :is(div,span,button,h2,h3,p){font-family:"Zacky Executive Symbols",var(--zx-font,Inter,"Segoe UI",Arial,sans-serif)!important;font-variant-emoji:text}
