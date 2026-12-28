@@ -294,7 +294,7 @@
             const mensaje = _t('opt_mensaje_acciones_aplicadas').replace('{acciones}', accionesStr).replace('{total}', cambios);
             alert(mensaje);
 
-            setTimeout(agregarContadoresColumnas, 500);
+            agregarContadoresColumnas();
         } else {
             alert(_t('opt_mensaje_no_seleccion'));
         }
@@ -303,57 +303,8 @@
     }
 
     function agregarContadoresColumnas() {
-        const columnas = document.querySelectorAll('.column');
-        let totalColumnas = 0;
-        let totalTareas = 0;
-
-        columnas.forEach(col => {
-            const titulo = col.querySelector('h3');
-            if (titulo) {
-                const tasksContainer = col.querySelector('.tasks');
-                if (tasksContainer) {
-                    const tasksWidth = tasksContainer.offsetWidth;
-                    const tasksStyle = window.getComputedStyle(tasksContainer);
-                    const tasksPaddingLeft = parseFloat(tasksStyle.paddingLeft) || 0;
-                    const tasksPaddingRight = parseFloat(tasksStyle.paddingRight) || 0;
-                    const tasksPaddingTotal = tasksPaddingLeft + tasksPaddingRight;
-                    const tituloWidth = tasksWidth - tasksPaddingTotal;
-
-                    titulo.style.width = tituloWidth + 'px';
-                    titulo.style.maxWidth = '100%';
-                    titulo.style.display = 'block';
-                    titulo.style.boxSizing = 'border-box';
-                    titulo.style.marginLeft = '0';
-                    titulo.style.marginRight = '0';
-                    titulo.style.paddingLeft = '0';
-                    titulo.style.paddingRight = '0';
-
-                    const tasks = tasksContainer.querySelectorAll('.task-card');
-                    const count = tasks.length;
-                    totalTareas += count;
-
-                    let contador = col.querySelector('.task-counter');
-                    if (!contador) {
-                        contador = document.createElement('span');
-                        contador.className = 'task-counter';
-                        contador.style.cssText = `
-                            margin-left: 12px;
-                            background: rgba(59, 130, 246, 0.2);
-                            padding: 2px 12px;
-                            border-radius: 20px;
-                            font-size: 13px;
-                            color: #94a3b8;
-                            font-weight: 600;
-                            border: 1px solid rgba(59, 130, 246, 0.2);
-                            display: inline-block;
-                        `;
-                        titulo.appendChild(contador);
-                    }
-                    contador.textContent = `(${count})`;
-                    totalColumnas++;
-                }
-            }
-        });
+        // Use the same coalesced, board-scoped implementation as script.js.
+        window.zxScheduleBoardCounters?.();
     }
 
     // ============================================================
@@ -593,7 +544,7 @@
 
         optimizarBtn.onclick = () => {
             mostrarPanel();
-            setTimeout(agregarContadoresColumnas, 300);
+            agregarContadoresColumnas();
         };
 
         const pmBtn = document.getElementById('boardUltimateBtn') || document.querySelector('button[onclick*="abrirModalPM"]');
@@ -626,18 +577,13 @@
     // ============================================================
     // 7. INTERCEPTAR renderKanbanTasks
     // ============================================================
-    if (typeof renderKanbanTasks === 'function') {
-        const originalRender = renderKanbanTasks;
-        renderKanbanTasks = function() {
-            originalRender();
-            setTimeout(agregarContadoresColumnas, 300);
-        };
-    }
+    // script.js already schedules board counters after renderKanbanTasks.
+    // Do not install a second wrapper.
 
     // ============================================================
     // 8. INICIALIZAR
     // ============================================================
-    setTimeout(agregarContadoresColumnas, 500);
+    agregarContadoresColumnas();
 
     console.log('%c✅ OPTIMIZAR AHORA con diccionario interno - Lista!', 'color: #10b981; font-size: 16px; font-weight: bold;');
     console.log('%c🌐 No depende de window.translations, usa su propio diccionario', 'color: #8b5cf6; font-size: 13px;');

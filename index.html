@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<script id="zx-performance-diagnostics-r4">
+<script id="zx-performance-diagnostics-r5">
 (function(){
   'use strict';
   if(new URLSearchParams(location.search).get('zxdiag')!=='1')return;
@@ -196,9 +196,9 @@
     if(!active)return;
     ended=P.now();active=false;if(rafId)native.caf.call(window,rafId);
     const summary=[...stats.values()].map(v=>({...v,totalMs:round(v.totalMs),maxMs:round(v.maxMs)})).sort((a,b)=>b.totalMs-a.totalMs);
-    const report={version:'R4',durationMs:round(ended-started),notes:'Tiempos de ejecución locales. Totales de callbacks pueden solaparse con acciones anidadas. No se incluyen nombres, datos, credenciales ni contenido de proyectos.',counts:{longTasks:longTasks.length,clicks:clicks.length,events:events.length,frameGaps:frameGaps.length},summary,slowCallbacks:slow,longTasks,events,frameGaps,clicks,popups};
+    const report={version:'R5',durationMs:round(ended-started),notes:'Tiempos de ejecución locales. Totales de callbacks pueden solaparse con acciones anidadas. No se incluyen nombres, datos, credenciales ni contenido de proyectos.',counts:{longTasks:longTasks.length,clicks:clicks.length,events:events.length,frameGaps:frameGaps.length},summary,slowCallbacks:slow,longTasks,events,frameGaps,clicks,popups};
     const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));
-    const a=document.createElement('a');a.href=url;a.download='zacky-perfil-r4.json';a.click();native.timeout.call(window,()=>URL.revokeObjectURL(url),2000);
+    const a=document.createElement('a');a.href=url;a.download='zacky-perfil-r5.json';a.click();native.timeout.call(window,()=>URL.revokeObjectURL(url),2000);
     monitor.textContent='Medición guardada: '+clicks.length+' acciones, '+longTasks.length+' bloqueos largos.';
     startButton.disabled=false;stopButton.disabled=true;
   }
@@ -2601,7 +2601,7 @@
 /* Short viewports retain the existing scrollable header as an accessibility fallback. */
 </style>
 <script src="omega-bridge-rc11.js?v=rc-omega-52"></script>
-<script src="script.js?v=appearance-v13-r4-restored-20261228"></script>
+<script src="script.js?v=20261228-r5-board-layout"></script>
    <script src="guardado-versionado.js"></script>
     <script src="colaboracion-tiempo-real.js?v=357C"></script>
     <script src="traducciones-completas.js"></script>
@@ -2645,11 +2645,11 @@
 
 
     <!-- 328: evm.js contiene un documento HTML, no un modulo JS. Se conserva el archivo original. -->
-  <script src="automations.js?v=20261228-r4-restored"></script>
+  <script src="automations.js?v=20261228-r5-board-layout"></script>
     <script src="reportes-ejecutivos.js"></script>
   <script src="health-predictive.js"></script>
      
-    <script src="hermes-x-completo.js?v=appearance-v2-20261227c"></script>
+    <script src="hermes-x-completo.js?v=20261228-r5-board-layout"></script>
  
     <script src="ia-avanzada.js?v=appearance-v2-20261227c"></script>
     <script src="evm-costos-fix.js?v=20261228-r4-restored"></script>
@@ -35856,7 +35856,7 @@ console.log('📌 MutationObserver como respaldo');
     
     let ganttActivo=null, timer=null, lastInput='';
     function pintarCriticas(gantt) {
-        if (!gantt || !gantt.isConnected || !gantt.getClientRects().length) return;
+        if (!gantt || !gantt.isConnected || gantt.hidden || gantt.style.display === 'none') return;
 
         if (document.getElementById('saveCriticalPathBtn') ||
             document.querySelector('.dependency-modal'))

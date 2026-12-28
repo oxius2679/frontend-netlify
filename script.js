@@ -6379,7 +6379,7 @@ console.log('✅ Código de reporte ejecutivo cargado correctamente');
             const mensaje = `✅ OPTIMIZACIÓN COMPLETADA\n\n${accionesRealizadas.join('\n')}\n\n📊 Total: ${cambios} acción(es) ejecutada(s)`;
             alert(mensaje);
             
-            setTimeout(agregarContadoresColumnas, 500);
+            window.zxScheduleBoardCounters();
         } else {
             alert('✅ No se seleccionaron acciones para ejecutar');
         }
@@ -6388,83 +6388,45 @@ console.log('✅ Código de reporte ejecutivo cargado correctamente');
     }
     
     // ========== 3. FUNCIÓN PARA AGREGAR CONTADORES Y AJUSTAR TÍTULOS ==========
+    // One board-only counter, shared by both legacy optimizer modules.
+    // No layout reads: the title width follows the column via CSS, even while hidden.
     function agregarContadoresColumnas() {
-        console.log('🔄 Actualizando contadores y ajustando títulos...');
-        
-        const columnas = document.querySelectorAll('.column');
-        let totalColumnas = 0;
-        let totalTareas = 0;
-        
-        columnas.forEach(col => {
+        const board = document.getElementById('boardView');
+        if (!board) return;
+        const columnas = board.querySelectorAll('.kanban-board > .column');
+        for (const col of columnas) {
             const titulo = col.querySelector('h3');
-            if (titulo) {
-                const tasksContainer = col.querySelector('.tasks');
-                if (tasksContainer) {
-                    // Obtener el ancho REAL del contenedor de tareas (incluyendo padding)
-                    const tasksWidth = tasksContainer.offsetWidth;
-                    
-                    // Obtener el padding del contenedor de tareas para ajustar exactamente
-                    const tasksStyle = window.getComputedStyle(tasksContainer);
-                    const tasksPaddingLeft = parseFloat(tasksStyle.paddingLeft) || 0;
-                    const tasksPaddingRight = parseFloat(tasksStyle.paddingRight) || 0;
-                    const tasksPaddingTotal = tasksPaddingLeft + tasksPaddingRight;
-                    
-                    // Calcular el ancho exacto que debe tener el título
-                    // Debe ser el ancho del contenedor menos el padding
-                    const tituloWidth = tasksWidth - tasksPaddingTotal;
-                    
-                    // Aplicar el ancho exacto al título
-                    titulo.style.width = tituloWidth + 'px';
-                    titulo.style.maxWidth = '100%';
-                    titulo.style.display = 'block';
-                    titulo.style.boxSizing = 'border-box';
-                    
-                    // Asegurar que el título no tenga margen que afecte el ancho
-                    titulo.style.marginLeft = '0';
-                    titulo.style.marginRight = '0';
-                    titulo.style.paddingLeft = '0';
-                    titulo.style.paddingRight = '0';
-                    
-                    // Mantener el margen inferior original para la altura
-                    // No modificamos marginBottom para mantener la altura original
-                    
-                    const tasks = tasksContainer.querySelectorAll('.task-card');
-                    const count = tasks.length;
-                    totalTareas += count;
-                    
-                    // Buscar o crear el contador
-                    let contador = col.querySelector('.task-counter');
-                    if (!contador) {
-                        contador = document.createElement('span');
-                        contador.className = 'task-counter';
-                        contador.style.cssText = `
-                            margin-left: 12px;
-                            background: rgba(59, 130, 246, 0.2);
-                            padding: 2px 12px;
-                            border-radius: 20px;
-                            font-size: 13px;
-                            color: #94a3b8;
-                            font-weight: 600;
-                            border: 1px solid rgba(59, 130, 246, 0.2);
-                            display: inline-block;
-                        `;
-                        titulo.appendChild(contador);
-                    }
-                    
-                    contador.textContent = `(${count})`;
-                    totalColumnas++;
-                }
+            const tasksContainer = col.querySelector('.tasks');
+            if (!titulo || !tasksContainer) continue;
+            if (titulo.dataset.zxCounterLayout !== '1') {
+                titulo.dataset.zxCounterLayout = '1';
+                Object.assign(titulo.style, {
+                    width: '100%', maxWidth: '100%', display: 'block',
+                    boxSizing: 'border-box', marginLeft: '0', marginRight: '0',
+                    paddingLeft: '0', paddingRight: '0'
+                });
             }
-        });
-        
-        if (totalColumnas === 0) {
-            console.log('⚠️ No se encontraron columnas. Reintentando...');
-            setTimeout(agregarContadoresColumnas, 1000);
-        } else {
-            console.log(`✅ Contadores actualizados: ${totalTareas} tareas en ${totalColumnas} columnas`);
+            const value = '(' + tasksContainer.querySelectorAll('.task-card').length + ')';
+            let contador = titulo.querySelector('.task-counter');
+            if (!contador) {
+                contador = document.createElement('span');
+                contador.className = 'task-counter';
+                contador.style.cssText = 'margin-left:12px;background:rgba(59,130,246,.2);padding:2px 12px;border-radius:20px;font-size:13px;color:#94a3b8;font-weight:600;border:1px solid rgba(59,130,246,.2);display:inline-block';
+                titulo.appendChild(contador);
+            }
+            if (contador.textContent !== value) contador.textContent = value;
         }
     }
-    
+
+    let zxBoardCounterTimer = null;
+    window.zxScheduleBoardCounters = function() {
+        if (zxBoardCounterTimer !== null) return;
+        zxBoardCounterTimer = setTimeout(function zxFlushBoardCounters() {
+            zxBoardCounterTimer = null;
+            agregarContadoresColumnas();
+        }, 100);
+    };
+
     // ========== 4. MOSTRAR PANEL CON CHECKBOXES ==========
     function mostrarPanel() {
         const acciones = analizarAcciones();
@@ -6697,7 +6659,7 @@ console.log('✅ Código de reporte ejecutivo cargado correctamente');
 
     optimizarBtn.onclick = () => {
         mostrarPanel();
-        setTimeout(agregarContadoresColumnas, 300);
+        window.zxScheduleBoardCounters();
     };
     
     function encontrarYBotonPmVirtual() {
@@ -6728,14 +6690,14 @@ console.log('✅ Código de reporte ejecutivo cargado correctamente');
     }
     
     // Agregar contadores automáticamente al cargar
-    setTimeout(agregarContadoresColumnas, 500);
+    window.zxScheduleBoardCounters();
     
     // Interceptar renderKanbanTasks para actualizar contadores
     if (typeof renderKanbanTasks === 'function') {
         const originalRender = renderKanbanTasks;
         renderKanbanTasks = function(...args) {
             const result = originalRender.apply(this, args);
-            setTimeout(agregarContadoresColumnas, 300);
+            window.zxScheduleBoardCounters();
             return result;
         };
     }
@@ -69754,8 +69716,7 @@ function applyFullViewStyles() {
     document.body.style.overflow = 'hidden';
     document.documentElement.style.overflow = 'hidden';
     
-    // Forzar redibujado
-    gantt.offsetHeight;
+    // Let the browser render once after the style changes; no forced synchronous layout.
     
     console.log('✅✅✅ GANTT CONFIGURADO COMO VISTA COMPLETA');
 }
@@ -71401,14 +71362,19 @@ window.debugMyEVMIssue = function() {
     console.log('✅ Filtros de Asignación de Horas poblados (si había datos)');
   };
 
-  // 4. Activar funcionalidad cuando la vista se muestre
+  // Activate once when this specific view is shown; never poll layout from other views.
+  let hoursVisibilityObserver = null;
+  let hoursFiltersActivated = false;
   const activateWhenVisible = () => {
+    if (hoursFiltersActivated) return;
     const view = document.getElementById('timeAllocationView');
-    if (!view || !view.classList.contains('active') && !view.offsetParent) {
-      // Reintentar en 500ms si no está lista
-      setTimeout(activateWhenVisible, 500);
-      return;
-    }
+    if (!view) return;
+    const visible = view.classList.contains('active') ||
+      (!view.classList.contains('hidden') && !view.hidden && view.style.display !== 'none');
+    if (!visible) return;
+    hoursFiltersActivated = true;
+    hoursVisibilityObserver?.disconnect();
+    hoursVisibilityObserver = null;
 
     console.log('✅ Vista de Asignación de Horas detectada y activa');
     fixPointerEvents();
@@ -71437,11 +71403,20 @@ window.debugMyEVMIssue = function() {
  
   };
 
-  // 5. Iniciar cuando el DOM esté listo
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', activateWhenVisible);
-  } else {
+  // The view is part of index.html. Watch its own visibility attributes, not the document.
+  const watchHoursView = () => {
+    const view = document.getElementById('timeAllocationView');
+    if (!view) return;
     activateWhenVisible();
+    if (!hoursFiltersActivated) {
+      hoursVisibilityObserver = new MutationObserver(activateWhenVisible);
+      hoursVisibilityObserver.observe(view, {attributes:true, attributeFilter:['class','style','hidden']});
+    }
+  };
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', watchHoursView, {once:true});
+  } else {
+    watchHoursView();
   }
 
  

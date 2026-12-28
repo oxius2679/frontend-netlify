@@ -353,7 +353,7 @@
     function obtenerTituloFromDOM(tarea) {
         const el = tarea.querySelector('.task-title, h4');
         if (el) {
-            let titulo = el.innerText.trim();
+            let titulo = el.textContent.trim();
             titulo = titulo.replace(/^[✅📌🎯⭐⚠️🔴🟢🟡🔄⏳📋]\s*/, '').trim();
             return titulo || 'Tarea';
         }
@@ -517,7 +517,7 @@
             const taskId = tarea.getAttribute('data-task-id') || generarIdFallback(tarea);
             if (notificadasAlta.has(taskId)) return;
 
-            const texto = tarea.innerText.toLowerCase();
+            const texto = tarea.textContent.toLowerCase(); // no synchronous layout
             const tieneAlta = texto.includes('alta') || texto.includes('priority-alta') || texto.includes('🔴');
 
             if (tieneAlta) {
@@ -566,7 +566,7 @@
             const taskId = tarea.getAttribute('data-task-id') || generarIdFallback(tarea);
             if (notificadasCEO.has(taskId)) return;
 
-            const texto = tarea.innerText.toLowerCase();
+            const texto = tarea.textContent.toLowerCase(); // no synchronous layout
             const esCritica = texto.includes('crítica') || texto.includes('critica') || texto.includes('critical');
 
             const fechaMatch = texto.match(/(\d{2})\/(\d{2})\/(\d{4})/);
@@ -621,7 +621,7 @@
             const taskId = tarea.getAttribute('data-task-id') || generarIdFallback(tarea);
             if (notificadasRiesgo.has(taskId)) return;
 
-            const texto = tarea.innerText.toLowerCase();
+            const texto = tarea.textContent.toLowerCase(); // no synchronous layout
             const tieneRiesgo = palabrasRiesgo.some(p => texto.includes(p));
 
             if (tieneRiesgo) {
