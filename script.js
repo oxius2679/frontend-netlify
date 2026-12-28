@@ -649,6 +649,7 @@ function escapeFinancialHtml(value) {
   tooltip.id = 'premium-tooltip';
   tooltip.style.cssText = `
     position: fixed;
+    left: 0; top: 0; display: none;
     background: rgba(15, 23, 42, 0.95);
     border: 1px solid rgba(139, 92, 246, 0.4);
     color: white;
@@ -656,7 +657,7 @@ function escapeFinancialHtml(value) {
     border-radius: 10px;
     font-size: 12px;
     pointer-events: none;
-    z-index: 999999;
+    z-index: 1000001;
     opacity: 0;
     transition: opacity .15s ease;
     box-shadow: 0 10px 30px rgba(0,0,0,.6);
@@ -670,18 +671,45 @@ function escapeFinancialHtml(value) {
     // Bypass silencioso — el sistema puede llamarlo sin efectos
   };
 
+  // One rich delegated tooltip. Coalesce pointer motion and measure once per row.
+  let currentRow=null, frame=0, x=0, y=0, size=null;
+  const dateFormatter=new Intl.DateTimeFormat('es-ES',{day:'2-digit',month:'short',year:'numeric'});
+  const esc=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[ch]);
+  function hide(){
+    if(frame)cancelAnimationFrame(frame);
+    frame=0;currentRow=null;size=null;
+    if(tooltip.style.display!=='none')tooltip.style.display='none';
+    tooltip.style.opacity='0';
+  }
+  window.zxHideRichGanttTooltip=hide;
+  function position(e){
+    x=e.clientX;y=e.clientY;
+    if(frame)return;
+    frame=requestAnimationFrame(()=>{
+      frame=0;
+      if(!currentRow?.isConnected){hide();return;}
+      if(!size)size={w:tooltip.offsetWidth||300,h:tooltip.offsetHeight||100};
+      let left=x+15,top=y+15;
+      if(left+size.w>window.innerWidth-10)left=x-size.w-15;
+      if(top+size.h>window.innerHeight-10)top=y-size.h-15;
+      tooltip.style.transform='translate3d('+Math.max(0,left)+'px,'+Math.max(0,top)+'px,0)';
+    });
+  }
+
   // 🔑 Event delegation: UN listener en document, no en cada tarea
   // (sobrevive a los re-renders del polling porque no depende de los nodos)
   document.addEventListener('mouseover', function(e) {
     const taskEl = e.target.closest && e.target.closest('.premium-task');
-    if (!taskEl) return;
+    if (!taskEl || (currentRow===taskEl && taskEl.contains(e.relatedTarget))) return;
+    if (currentRow===taskEl) return;
+    currentRow=taskEl; size=null;
 
     const id = taskEl.getAttribute('data-task-id');
     const tasks = window.__premiumTasks || [];
     const task = tasks.find(function(t) { return String(t.id) === String(id); });
 
     if (!task) {
-      tooltip.style.opacity = '0';
+      hide();
       return;
     }
 
@@ -703,9 +731,7 @@ if (deadlineRaw) {
       hoy.setHours(0, 0, 0, 0);
       const diffDias = Math.ceil((dl - hoy) / (1000 * 60 * 60 * 24));
 
-      const fechaFormateada = dl.toLocaleDateString('es-ES', {
-        day: '2-digit', month: 'short', year: 'numeric'
-      });
+      const fechaFormateada = dateFormatter.format(dl);
 
       let colorFecha = '#94a3b8';   // gris por defecto
       let iconoFecha = '📅';
@@ -740,28 +766,21 @@ if (deadlineRaw) {
 }
 
 tooltip.innerHTML = `
-  <div style="font-weight:700;font-size:13px;color:#e2e8f0;margin-bottom:6px;">${task.name}</div>
-  <div style="color:#94a3b8;">👤 ${assignee}</div>
-  <div style="color:#94a3b8;">⏱️ Estimado: ${estimated}h · Registrado: ${logged}h</div>
-  <div style="color:#94a3b8;">📌 Estado: ${status}</div>
+  <div style="font-weight:700;font-size:13px;color:#e2e8f0;margin-bottom:6px;">${esc(task.name)}</div>
+  <div style="color:#94a3b8;">👤 ${esc(assignee)}</div>
+  <div style="color:#94a3b8;">⏱️ Estimado: ${esc(estimated)}h · Registrado: ${esc(logged)}h</div>
+  <div style="color:#94a3b8;">📌 Estado: ${esc(status)}</div>
   ${deadlineHTML}
   ${depsCount > 0 ? `<div style="color:#c084fc;margin-top:4px;">🔗 ${depsCount} dependencia${depsCount !== 1 ? 's' : ''}</div>` : ''}
 `;
+    tooltip.style.display='block';
     tooltip.style.opacity = '1';
+    position(e);
   });
 
-  document.addEventListener('mousemove', function(e) {
-    if (tooltip.style.opacity !== '1') return;
-    // Ajustar posición para que no se salga de la pantalla
-    let left = e.clientX + 15;
-    let top = e.clientY + 15;
-    const tw = tooltip.offsetWidth || 300;
-    const th = tooltip.offsetHeight || 100;
-    if (left + tw > window.innerWidth - 10) left = e.clientX - tw - 15;
-    if (top + th > window.innerHeight - 10) top = e.clientY - th - 15;
-    tooltip.style.left = left + 'px';
-    tooltip.style.top  = top + 'px';
-  });
+  document.addEventListener('mousemove',function(e){
+    if(currentRow)position(e);
+  },{passive:true});
 
   document.addEventListener('mouseout', function(e) {
     const taskEl = e.target.closest && e.target.closest('.premium-task');
@@ -769,8 +788,11 @@ tooltip.innerHTML = `
     // Solo ocultar si salimos a un elemento fuera del .premium-task
     const related = e.relatedTarget;
     if (related && taskEl.contains(related)) return;
-    tooltip.style.opacity = '0';
+    hide();
   });
+  document.addEventListener('scroll',hide,{capture:true,passive:true});
+  document.addEventListener('pointerdown',hide,{capture:true,passive:true});
+  window.addEventListener('resize',()=>{size=null;hide();},{passive:true});
 
   console.log('%c💬 Tooltip limpio del Gantt activo (event delegation)', 'color:#c084fc;font-weight:bold');
 })();
@@ -3944,8 +3966,12 @@ window.addEventListener('load', function () {
             console.log(`✅ Elemento editable activado: ${sel}`);
         });
 
-        // También buscar por texto en el dashboard (por si cambia el ID)
-        document.querySelectorAll('div, span, p, h3').forEach(el => {
+        // Fallback text discovery only for the views which own total-time editing.
+        // Never traverse Gantt timelines, cost dialogs or analytics after each click.
+        if (document.getElementById('premiumExecutiveGantt')) return;
+        const eligible = 'aside, #dashboardView, #reportsView';
+        document.querySelectorAll(':is('+eligible+') :is([class*="total"],[id*="total"],[class*="time"]) :is(div,span,p,h3), :is('+eligible+') :is(div,span,p,h3):is([class*="total"],[id*="total"],[class*="time"])').forEach(el => {
+            if (el.dataset.editable) return;
             const texto = el.textContent?.trim();
             if (texto && /^\d+(\.\d+)?\s*h(oras?)?$/i.test(texto)) {
                 // Verificar que sea el "tiempo total" y no otro número
@@ -3968,7 +3994,11 @@ window.addEventListener('load', function () {
     setTimeout(hacerEditables, 2500);
 
     // Re-ejecutar cuando cambie el proyecto o la vista
-    document.addEventListener('click', () => setTimeout(hacerEditables, 800));
+    let editarTimer=null;
+    document.addEventListener('click', () => {
+        if (editarTimer!==null || document.getElementById('premiumExecutiveGantt')) return;
+        editarTimer=setTimeout(()=>{editarTimer=null;hacerEditables();},800);
+    });
     setInterval(hacerEditables, 3000);
 
     // Exponer función global para uso manual
@@ -9170,7 +9200,8 @@ if (originalSaveTaskChanges) {
     // Función que calcula y actualiza los pronósticos
     window.actualizarEVMCompleto = function() {
     if (window.ZackyLicenciasNavegacion?.puede?.('dashboardBasico') !== true) return;
-        console.log('🔮 Actualizando EVM completo...');
+        const dashboard=document.getElementById('dashboard-evm-premium');
+        if(!dashboard || window.__EVM_MODE__==='costs') return;
         
         const tasks = projects[currentProjectIndex]?.tasks || [];
         if (tasks.length === 0) return;
@@ -9190,21 +9221,22 @@ if (originalSaveTaskChanges) {
         const VAC = BAC - EAC;
         
         // Actualizar elementos
-        const eacEl = document.querySelector('#eacValue, [class*="EAC"]');
-        const etcEl = document.querySelector('#etcValue, [class*="ETC"]');
-        const vacEl = document.querySelector('#vacValue, [class*="VAC"]');
-        const narrative = document.querySelector('#forecastNarrative');
+        const eacEl = dashboard.querySelector('#eacValue, [class*="EAC"]');
+        const etcEl = dashboard.querySelector('#etcValue, [class*="ETC"]');
+        const vacEl = dashboard.querySelector('#vacValue, [class*="VAC"]');
+        const narrative = dashboard.querySelector('#forecastNarrative');
+        const setText=(el,value)=>{if(el&&el.textContent!==value)el.textContent=value;};
         
-        if (eacEl) eacEl.textContent = `${EAC.toFixed(2)} h`;
-        if (etcEl) etcEl.textContent = `${ETC.toFixed(2)} h`;
-        if (vacEl) vacEl.textContent = `${VAC >= 0 ? '+' : ''}${VAC.toFixed(2)} h`;
-        if (narrative) narrative.textContent = VAC < 0 ? '⚠️ El proyecto presenta riesgo de sobreconsumo de horas.' : '✅ El proyecto se mantiene dentro del plan de horas.';
+        setText(eacEl,`${EAC.toFixed(2)} h`);
+        setText(etcEl,`${ETC.toFixed(2)} h`);
+        setText(vacEl,`${VAC >= 0 ? '+' : ''}${VAC.toFixed(2)} h`);
+        setText(narrative,VAC < 0 ? '⚠️ El proyecto presenta riesgo de sobreconsumo de horas.' : '✅ El proyecto se mantiene dentro del plan de horas.');
         
         // Actualizar elementos con '—'
-        document.querySelectorAll('*').forEach(el => {
-            if (el.textContent === '—') {
+        dashboard.querySelectorAll('div,span,p,strong,b').forEach(el => {
+            if (!el.children.length && el.textContent === '—') {
                 const parent = el.parentElement;
-                const txt = parent ? parent.innerText : '';
+                const txt = parent ? parent.textContent : '';
                 if (txt.includes('EAC')) el.textContent = `${EAC.toFixed(2)} h`;
                 else if (txt.includes('ETC')) el.textContent = `${ETC.toFixed(2)} h`;
                 else if (txt.includes('VAC')) el.textContent = `${VAC >= 0 ? '+' : ''}${VAC.toFixed(2)} h`;
@@ -9221,28 +9253,28 @@ if (originalSaveTaskChanges) {
         alert(`📊 PRONÓSTICO EAC\n\nEstimado al finalizar: ${eac ? eac.textContent : 'N/A'}`);
     };
     
-    // Conectar el botón cuando exista
-    const conectarBoton = setInterval(() => {
-        const botones = document.querySelectorAll('button');
-        for (let btn of botones) {
-            if (btn.textContent.includes('Pronóstico') || btn.textContent.includes('EAC')) {
-                const nuevo = btn.cloneNode(true);
-                btn.parentNode.replaceChild(nuevo, btn);
-                nuevo.onclick = (e) => {
-                    e.preventDefault();
-                    window.mostrarPronosticoEAC();
-                };
-                console.log('✅ Botón Pronóstico EAC conectado');
-                clearInterval(conectarBoton);
-                break;
-            }
-        }
-    }, 1000);
-    
+    // Bind only the explicitly identified hours forecast button at mount, without cloning it.
+    function conectarPronostico(dashboard){
+        const button=dashboard.querySelector('button[onclick="showEVMForecast()"]');
+        if(!button||button.dataset.zxForecastBound==='1')return;
+        button.dataset.zxForecastBound='1';
+        button.onclick=e=>{
+            e.preventDefault();
+            if(window.ZackyLicenciasNavegacion?.puede?.('dashboardBasico')===true && window.__EVM_MODE__!=='costs')
+                window.mostrarPronosticoEAC();
+        };
+    }
+
     // También ejecutar cuando se abra el dashboard EVM
-    const observer = new MutationObserver(() => {
-        if (document.querySelector('#eacValue, [class*="EAC"]')) {
-            setTimeout(window.actualizarEVMCompleto, 100);
+    const queued=new WeakSet();
+    const observer = new MutationObserver(records => {
+        for(const record of records)for(const node of record.addedNodes){
+            if(node.nodeType!==1)continue;
+            const dashboard=node.matches?.('#dashboard-evm-premium')?node:node.querySelector?.('#dashboard-evm-premium');
+            if(!dashboard||queued.has(dashboard))continue;
+            queued.add(dashboard);
+            if(window.__EVM_MODE__!=='costs')conectarPronostico(dashboard);
+            setTimeout(()=>{if(dashboard.isConnected && document.getElementById('dashboard-evm-premium')===dashboard && window.__EVM_MODE__!=='costs')window.actualizarEVMCompleto();},100);
         }
     });
     observer.observe(document.body, { childList: true, subtree: true });
@@ -28159,8 +28191,6 @@ function inicializarEstadoTareas() {
 
 setTimeout(inicializarEstadoTareas, 2000);
 setInterval(verificarNuevasTareas, 3000);
-
-    setInterval(verificarNuevasTareas, 3000);
     console.log('✅ Monitoreo automático de tareas ACTIVADO');
 
     // ========== COMANDOS PARA EL USUARIO ==========
@@ -69738,24 +69768,12 @@ function applyFullViewStyles() {
     }
     
     // ESTILOS PARA VISTA COMPLETA
-    gantt.style.position = 'fixed';
-    gantt.style.top = '0';
-    gantt.style.left = '0';
-    gantt.style.width = '100vw';
-    gantt.style.height = '100vh';
-    gantt.style.margin = '0';
-    gantt.style.padding = '0';
-    gantt.style.borderRadius = '0';
-    gantt.style.transform = 'none';
-    gantt.style.zIndex = '99999';
-    gantt.style.boxShadow = 'none';
+    const full={position:'fixed',top:'0px',left:'0px',width:'100vw',height:'100vh',margin:'0px',padding:'0px',borderRadius:'0px',transform:'none',zIndex:'99999',boxShadow:'none'};
+    for(const [key,value] of Object.entries(full))if(gantt.style[key]!==value)gantt.style[key]=value;
     
     // Ocultar scroll del body
-    document.body.style.overflow = 'hidden';
-    document.documentElement.style.overflow = 'hidden';
-    
-    // Forzar redibujado
-    gantt.offsetHeight;
+    if(document.body.style.overflow!=='hidden')document.body.style.overflow='hidden';
+    if(document.documentElement.style.overflow!=='hidden')document.documentElement.style.overflow='hidden';
     
     console.log('✅✅✅ GANTT CONFIGURADO COMO VISTA COMPLETA');
 }

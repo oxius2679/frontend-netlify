@@ -2337,7 +2337,7 @@
 
 
     <script src="slack-notifier.js"></script>
-    <script src="evm-dashboard-fix.js"></script>
+    <script src="evm-dashboard-fix.js?v=20261228-r3"></script>
     <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
   <script src="security-hardening.js?v=357A"></script>
     <script src="financial-sync.js"></script>
@@ -2384,7 +2384,7 @@
 /* Short viewports retain the existing scrollable header as an accessibility fallback. */
 </style>
 <script src="omega-bridge-rc11.js?v=rc-omega-52"></script>
-<script src="script.js?v=appearance-v13-perf-gantt-r2-20261228"></script>
+<script src="script.js?v=appearance-v13-perf-response-r3-20261228"></script>
    <script src="guardado-versionado.js"></script>
     <script src="colaboracion-tiempo-real.js?v=357C"></script>
     <script src="traducciones-completas.js"></script>
@@ -2421,21 +2421,21 @@
     <script src="executive-views.js?v=rc-pmo-08"></script>
     <script src="cabildo-advanced-module.js?v=appearance-v2-20261227c"></script>
     <script src="executive-dashboard.js"></script>
-    <script src="data-science-evm.js"></script>
+    <script src="data-science-evm.js?v=20261228-r3"></script>
     <script src="executive-suite.js?v=359K6-QN-ESEN-R2-gantt-r2"></script>
    
 
 
 
     <!-- 328: evm.js contiene un documento HTML, no un modulo JS. Se conserva el archivo original. -->
-  <script src="automations.js?v=appearance-v2-20261227c"></script>
+  <script src="automations.js?v=20261228-r3"></script>
     <script src="reportes-ejecutivos.js"></script>
   <script src="health-predictive.js"></script>
      
     <script src="hermes-x-completo.js?v=appearance-v2-20261227c"></script>
  
     <script src="ia-avanzada.js?v=appearance-v2-20261227c"></script>
-    <script src="evm-costos-fix.js"></script>
+    <script src="evm-costos-fix.js?v=20261228-r3"></script>
     <script src="infinity-evm-panel.js?v=359K6-QN-ESEN-R2" defer></script>
     <script src="reporte-gantt.js"></script>
 
@@ -19746,6 +19746,10 @@ function traducirBotonGantt() {
     const botones = document.querySelectorAll('button, a, [onclick], [role="button"]');
     
     botones.forEach(btn => {
+        const title=btn.getAttribute('title')||'';
+        // Do not write attributes for unrelated buttons or traverse the native diagram's rows.
+        if(btn.closest('#premiumExecutiveGantt.zx-gantt-native-v13'))return;
+        if(!/gantt/i.test(btn.textContent||'')&&!/gantt/i.test(title))return;
         const walker = document.createTreeWalker(btn, NodeFilter.SHOW_TEXT, null, false);
         let node;
         while (node = walker.nextNode()) {
@@ -19776,15 +19780,15 @@ function traducirBotonGantt() {
         }
         
         // También traducir atributos title
-        const title = btn.getAttribute('title');
-        if (title) {
-            let nuevo = title;
+        const titleOriginal = btn.getAttribute('title');
+        if (titleOriginal) {
+            let nuevo = titleOriginal;
             if (lang === 'en') {
                 nuevo = nuevo.replace(/Gantt Ejecutivo/g, 'Executive Gantt');
             } else {
                 nuevo = nuevo.replace(/Executive Gantt/g, 'Gantt Ejecutivo');
             }
-            if (nuevo !== title) {
+            if (nuevo !== titleOriginal) {
                 btn.setAttribute('title', nuevo);
                 cambios++;
             }
@@ -31347,9 +31351,15 @@ console.log('📌 MutationObserver como respaldo');
     });
 
     let timeoutObserver;
-    const observer = new MutationObserver(() => {
+    const affectsTasks=records=>records.some(r=>{
+        if(r.target.closest?.('.task-card,#completedList,#boardView'))return true;
+        return [...r.addedNodes,...r.removedNodes].some(n=>n.nodeType===1&&(n.matches?.('.task-card,#completedList,#boardView')||n.querySelector?.('.task-card,#completedList,#boardView')));
+    });
+    const observer = new MutationObserver(records => {
+        if(!affectsTasks(records))return;
         if (timeoutObserver) clearTimeout(timeoutObserver);
         timeoutObserver = setTimeout(() => {
+            timeoutObserver=null;
             detectarTareaCompletada(); detectarAltaPrioridad(); detectarCEO(); detectarRiesgo();
         }, 500);
     });
@@ -35008,7 +35018,10 @@ console.log('📌 MutationObserver como respaldo');
     body.prepend(header);
     body.scrollLeft=x;body.scrollTop=y;
     active={root,body,content,layer,header,key:null};
-    bindTooltip(active);
+    if(typeof window.zxHideRichGanttTooltip==='function'){
+      window.zxHideRichGanttTooltip();
+      active.tooltipCleanup=window.zxHideRichGanttTooltip;
+    }else bindTooltip(active);
     if(typeof ResizeObserver==='function'){
       active.resize=new ResizeObserver(schedule);
       active.resize.observe(body);active.resize.observe(content);
@@ -36053,6 +36066,11 @@ html body .container > aside > #zacky-project-toggle-rc19:focus-visible{outline:
 <link rel="stylesheet" href="zacky-appearance-v2.css?v=appearance-v2-20261227c">
 <link rel="stylesheet" href="zacky-executive-v3.css?v=20261227">
 <link rel="stylesheet" href="zacky-executive-v4.css?v=20261228-v13-list-r2">
+<style id="zx-evm-response-r3">
+html[data-zacky-theme] body :is(#costConfigOverlay,#evmPreviewOverlay,#dashboard-evm-premium) {
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+</style>
 </body>
 </html>
  
