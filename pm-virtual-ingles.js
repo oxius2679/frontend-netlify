@@ -11031,7 +11031,7 @@ console.log('✅ renderIndicadoresCalidad traducido al inglés. Abre el modal y 
       return;
     }
 
-    container.setAttribute('style', 'background:#020617!important; color:#f8fafc!important; font-family:"Inter",sans-serif; width:100%; height:100%; overflow-y:auto; padding:0;');
+    container.setAttribute('style', 'background:var(--zx-bg,#020617)!important; color:var(--zx-text,#f8fafc)!important; font-family:"Inter",sans-serif; width:100%; height:100%; overflow-y:auto; padding:0;');
 
     var storageKey = 'vpi_master_v21_final';
     var scrumData = JSON.parse(localStorage.getItem(storageKey)) || { requirements: [], sprintsHistory: [] };
