@@ -2044,3 +2044,16 @@ html[data-zacky-theme] body > header:has(>.header-actions) :is(button:focus-visi
  }
  html[data-zacky-theme] body > header:has(>.header-actions) #configButton {width:35px!important;min-width:35px!important;padding:0!important;}
 }
+
+/* The existing settings control used absolute positioning in legacy CSS.
+   Keep it in the command bar flow, so it cannot cover another control. */
+html[data-zacky-theme] body > header:has(>.header-actions) #configButton {
+ position:relative!important;inset:auto!important;flex-shrink:0!important;
+}
+html[data-zacky-theme] body > header:has(>.header-actions) :is(#optimizar-ahora-btn,#boardUltimateBtn)::before {margin-right:5px!important;}
+@media(max-width:1450px) {
+ html[data-zacky-theme] body > header:has(>.header-actions) > .logo {margin-right:auto!important;}
+}
+@media(max-width:820px) {
+ html[data-zacky-theme] body > header:has(>.header-actions) > .logo {flex:1 0 100%!important;}
+}
