@@ -1657,3 +1657,216 @@ html[data-zacky-theme] body > header:has(>.header-actions) :is(.header-actions >
   transition:none!important;
   animation:none!important;
 }
+
+/* R9.7 — Executive Gantt corporate chrome only.
+ * Do not change calendar cells, task bars, dependency paths, critical lanes,
+ * scroll geometry, overlays or native-v13 layout. Palette is scoped to chrome. */
+html[data-zacky-theme] body #premiumExecutiveGantt > .zx-gantt-header {
+  --zx-panel:var(--zx-corporate-shell);
+  --zx-text:var(--zx-corporate-ink);
+  --zx-border:var(--zx-corporate-border);
+  --zx-muted:var(--zx-corporate-muted);
+  --zx-hover:var(--zx-corporate-hover);
+  --zx-gantt-report-bg:#205888;
+  --zx-gantt-report-ink:#ffffff;
+  --zx-gantt-burn-bg:var(--zx-corporate-hover);
+  --zx-gantt-burn-hover:var(--zx-corporate-panel);
+  --zx-gantt-burn-ink:var(--zx-corporate-ink);
+  --zx-gantt-return-bg:var(--zx-corporate-panel);
+  --zx-gantt-return-hover:var(--zx-corporate-hover);
+  --zx-gantt-return-ink:#9c3440;
+  --zx-gantt-return-border:1px solid #c9949a;
+  --zx-gantt-premium-bg:#e5c786;
+  --zx-gantt-premium-hover:#f1dba9;
+  --zx-gantt-premium-ink:#132d50;
+  --zx-gantt-chrome-shadow:none;
+  --zx-gantt-chrome-text-shadow:none;
+  background:var(--zx-corporate-shell)!important;
+  border-color:var(--zx-corporate-border)!important;
+  color:var(--zx-corporate-ink)!important;
+}
+html[data-zacky-theme="dark"] body #premiumExecutiveGantt > .zx-gantt-header {
+  --zx-gantt-report-bg:#316594;
+  --zx-gantt-return-ink:#f2a5ab;
+  --zx-gantt-return-border:1px solid #81515e;
+}
+html[data-zacky-theme] body #premiumExecutiveGantt > .zx-gantt-header h2 > span {
+  color:var(--zx-corporate-ink)!important;
+  -webkit-text-fill-color:var(--zx-corporate-ink)!important;
+}
+html[data-zacky-theme] body #premiumExecutiveGantt > .zx-gantt-header div[style*="background: linear-gradient(45deg, #3498db, #2ecc71)"] {
+  background:#205888!important;
+  color:#e5c786!important;
+  box-shadow:none!important;
+}
+html[data-zacky-theme] body #premiumExecutiveGantt > .zx-gantt-header :is(button[data-zacky-gantt-report-352="true"],button[onclick="exportGanttData()"]) {
+  background:var(--zx-gantt-report-bg)!important;
+  color:var(--zx-gantt-report-ink)!important;
+  -webkit-text-fill-color:var(--zx-gantt-report-ink)!important;
+  border-color:var(--zx-gantt-report-bg)!important;
+  box-shadow:none!important;
+}
+html[data-zacky-theme] body #premiumExecutiveGantt > .zx-gantt-header #burndownVentanaBtn {
+  color:var(--zx-gantt-burn-ink)!important;
+  -webkit-text-fill-color:var(--zx-gantt-burn-ink)!important;
+}
+html[data-zacky-theme] body #premiumExecutiveGantt > .zx-gantt-header button[onclick*="goBackToDashboard"] {
+  color:var(--zx-gantt-return-ink)!important;
+  -webkit-text-fill-color:var(--zx-gantt-return-ink)!important;
+}
+html[data-zacky-theme] body #premiumExecutiveGantt > .zx-gantt-header #premiumFullscreenBtn {
+  color:var(--zx-gantt-premium-ink)!important;
+  -webkit-text-fill-color:var(--zx-gantt-premium-ink)!important;
+}
+/* Same navy sidebar language as R9.6, with legible semantic accents. */
+html[data-zacky-theme] body #premiumExecutiveGantt .zx-gantt-side {
+  --zx-panel:#13375d;
+  --zx-inset:#193e65;
+  --zx-border:#395b7d;
+  --zx-text:#f0f5fc;
+  --zx-muted:#bbcee3;
+  --zx-hover:#244c75;
+  --zx-accent:#e5c786;
+  --zx-green:#83d7ab;
+  --zx-red:#f39a9e;
+  --zx-amber:#f2d18a;
+  background:linear-gradient(180deg,#0c2d52,#102740)!important;
+  border-color:var(--zx-border)!important;
+  color:var(--zx-text)!important;
+  scrollbar-color:#597a9a #102740;
+}
+html[data-zacky-theme="dark"] body #premiumExecutiveGantt .zx-gantt-side {
+  --zx-panel:#172f49;
+  --zx-inset:#1b3653;
+  --zx-border:#34516d;
+  --zx-hover:#244461;
+  background:linear-gradient(180deg,#102740,#0d1d30)!important;
+}
+html[data-zacky-theme] body #premiumExecutiveGantt .zx-gantt-side h3 > span:first-child {
+  color:#e5c786!important;
+  -webkit-text-fill-color:#e5c786!important;
+}
+html[data-zacky-theme] body #premiumExecutiveGantt .zx-gantt-side :is(span,div)[style*="color: #9b59b6"] {
+  color:#d5b9ef!important;
+  -webkit-text-fill-color:#d5b9ef!important;
+}
+html[data-zacky-theme] body #premiumExecutiveGantt .zx-gantt-side :is(span,div)[style*="color: #e74c3c"] {
+  color:var(--zx-red)!important;
+  -webkit-text-fill-color:var(--zx-red)!important;
+}
+html[data-zacky-theme] body #premiumExecutiveGantt .zx-gantt-side :is(span,div)[style*="color: #2ecc71"] {
+  color:var(--zx-green)!important;
+  -webkit-text-fill-color:var(--zx-green)!important;
+}
+html[data-zacky-theme] body #premiumExecutiveGantt .zx-gantt-side :is(span,div)[style*="color: #3498db"] {
+  color:#a0c9ee!important;
+  -webkit-text-fill-color:#a0c9ee!important;
+}
+html[data-zacky-theme] body #premiumExecutiveGantt > div:has(#zxGanttFooterProgress) {
+  --zx-shell:var(--zx-corporate-shell);
+  --zx-text:var(--zx-corporate-ink);
+  --zx-border:var(--zx-corporate-border);
+}
+
+/* R9.7 — theme harmony. The light navigation retains its approved brand blue;
+ * the dark navigation is a lower-chroma companion to the dark work area. */
+html[data-zacky-theme="dark"] body #zackySidebarRoot {
+  --zx-shell:#12263d;
+  --zx-panel:#1a304a;
+  --zx-hover:#243d59;
+  --zx-active:#2a4563;
+  --zx-border:#324c68;
+  --zx-text:#e7effb;
+  --zx-muted:#b2c7dc;
+  background:linear-gradient(180deg,#142c46,#101f33)!important;
+  border-right-color:var(--zx-border)!important;
+  scrollbar-color:#59748d #14263c;
+}
+html[data-zacky-theme="dark"] body #zackySidebarRoot :is(.methodology-section,#methodologySelector) {
+  background:#1a304a!important;
+  border-color:#324c68!important;
+}
+html[data-zacky-theme="dark"] body #zackySidebarRoot #zacky-project-toggle-rc19 .zacky-project-count-rc19 {
+  background:#2a4563!important;
+}
+html[data-zacky-theme="dark"] body #boardView .project-info {
+  background:linear-gradient(115deg,#152b45,#214460)!important;
+  border-color:#34506d!important;
+  box-shadow:none!important;
+}
+html[data-zacky-theme] body #appViews :is(#clearFiltersBtn,#clearFiltersBtnCalendar,#clearFiltersBtnList,#clearFiltersBtnGantt,#clearFiltersBtnReports) {
+  background:var(--zx-corporate-panel)!important;
+  color:var(--zx-corporate-ink)!important;
+  -webkit-text-fill-color:var(--zx-corporate-ink)!important;
+  border:1px solid var(--zx-corporate-border)!important;
+  box-shadow:none!important;
+  text-shadow:none!important;
+}
+html[data-zacky-theme] body #appViews :is(#clearFiltersBtn,#clearFiltersBtnCalendar,#clearFiltersBtnList,#clearFiltersBtnGantt,#clearFiltersBtnReports):hover {
+  background:var(--zx-corporate-hover)!important;
+}
+/* Real task progress markup uses spans accepted by the existing sanitizer.
+ * No changes to the security policy or progress computation. */
+html[data-zacky-theme] body #boardView .task-card .zacky-kanban-progress-r96 > .zacky-kanban-track-r97 {
+  display:block!important;
+  flex:1 1 0!important;
+  min-width:20px!important;
+  height:6px!important;
+  background:var(--zx-corporate-border)!important;
+  border:0!important;
+  border-radius:4px!important;
+  overflow:hidden!important;
+  box-shadow:none!important;
+}
+html[data-zacky-theme] body #boardView .task-card .zacky-kanban-progress-r96 > .zacky-kanban-track-r97 > .zacky-kanban-fill-r97 {
+  display:block!important;
+  height:100%!important;
+  background:var(--zx-r96-progress)!important;
+  border-radius:4px!important;
+  box-shadow:none!important;
+  transition:none!important;
+  animation:none!important;
+}
+html[data-zacky-theme] body #calendarView #calendar .fc-header-toolbar {
+  background:var(--zx-corporate-panel)!important;
+  border:1px solid var(--zx-corporate-border)!important;
+  box-shadow:none!important;
+  transform:none!important;
+  transition:none!important;
+}
+html[data-zacky-theme] body #calendarView #calendar .fc-toolbar-title {
+  color:var(--zx-corporate-ink)!important;
+  -webkit-text-fill-color:var(--zx-corporate-ink)!important;
+}
+html[data-zacky-theme] body #calendarView #calendar .fc-header-toolbar .fc-button {
+  background:var(--zx-corporate-panel)!important;
+  color:var(--zx-corporate-ink)!important;
+  -webkit-text-fill-color:var(--zx-corporate-ink)!important;
+  border:1px solid var(--zx-corporate-border)!important;
+  box-shadow:none!important;
+  text-shadow:none!important;
+  transform:none!important;
+  transition:none!important;
+}
+html[data-zacky-theme] body #calendarView #calendar .fc-header-toolbar .fc-button:not(:disabled):hover {
+  background:var(--zx-corporate-hover)!important;
+}
+html[data-zacky-theme] body #calendarView #calendar .fc-header-toolbar .fc-button:is(.fc-button-active,[aria-pressed="true"]) {
+  background:var(--zx-corporate-primary)!important;
+  color:var(--zx-corporate-primary-ink)!important;
+  -webkit-text-fill-color:var(--zx-corporate-primary-ink)!important;
+  border-color:var(--zx-corporate-primary)!important;
+}
+html[data-zacky-theme] body #calendarView #calendar .fc-header-toolbar :is(.fc-prev-button,.fc-next-button) .fc-icon::before {
+  font-family:var(--zx-font,Arial,sans-serif)!important;
+  color:var(--zx-corporate-ink)!important;
+  -webkit-text-fill-color:var(--zx-corporate-ink)!important;
+}
+html[data-zacky-theme] body #calendarView #calendar .fc-header-toolbar .fc-prev-button .fc-icon::before {content:"‹"!important;}
+html[data-zacky-theme] body #calendarView #calendar .fc-header-toolbar .fc-next-button .fc-icon::before {content:"›"!important;}
+/* Restore the light KPI surface while retaining the existing amber value. */
+html[data-zacky-theme="light"] body #dashboardView #dashboardContentForExport > div:has(> div > #totalTasksMetric) > div:has(> #budgetConsumption) {
+  background:var(--zx-corporate-panel)!important;
+  border-color:var(--zx-corporate-border)!important;
+  box-shadow:none!important;
+}

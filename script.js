@@ -579,12 +579,12 @@ function escapeFinancialHtml(value) {
   if (window.__reAplicarBotonVolver) return;
   window.__reAplicarBotonVolver = true;
 
-  const BG_NORMAL   = 'linear-gradient(135deg, #ef4444, #b91c1c)';
-  const BG_HOVER    = 'linear-gradient(135deg, #dc2626, #991b1b)';
-  const BORDER      = '1px solid rgba(248, 113, 113, 0.4)';
-  const COLOR       = '#ffffff';
-  const GLOW_NORMAL = '0 4px 12px rgba(239, 68, 68, 0.4)';
-  const GLOW_HOVER  = '0 8px 20px rgba(239, 68, 68, 0.65)';
+  const BG_NORMAL   = 'var(--zx-gantt-return-bg, linear-gradient(135deg, #ef4444, #b91c1c))';
+  const BG_HOVER    = 'var(--zx-gantt-return-hover, linear-gradient(135deg, #dc2626, #991b1b))';
+  const BORDER      = 'var(--zx-gantt-return-border, 1px solid rgba(248, 113, 113, 0.4))';
+  const COLOR       = 'var(--zx-gantt-return-ink, #ffffff)';
+  const GLOW_NORMAL = 'var(--zx-gantt-chrome-shadow, 0 4px 12px rgba(239, 68, 68, 0.4))';
+  const GLOW_HOVER  = 'var(--zx-gantt-chrome-shadow, 0 8px 20px rgba(239, 68, 68, 0.65))';
 
   function aplicarEstilo() {
     const btn = document.querySelector('button[onclick*="goBackToDashboard"]');
@@ -603,7 +603,7 @@ function escapeFinancialHtml(value) {
     btn.style.setProperty('transition', 'all 0.3s', 'important');
     btn.style.setProperty('font-size', '14px', 'important');
     btn.style.setProperty('box-shadow', GLOW_NORMAL, 'important');
-    btn.style.setProperty('text-shadow', '0 1px 2px rgba(127, 29, 29, 0.4)', 'important');
+    btn.style.setProperty('text-shadow', 'var(--zx-gantt-chrome-text-shadow, 0 1px 2px rgba(127, 29, 29, 0.4))', 'important');
 
     // Hover dinámico
     btn.addEventListener('mouseenter', function() {
@@ -797,12 +797,12 @@ function escapeFinancialHtml(value) {
   window.__volverAlTableroEstilizado = true;
 
   // 🎨 PALETA — Rojo Rubí bonito
-  const BG_NORMAL   = 'linear-gradient(135deg, #ef4444, #b91c1c)';
-  const BG_HOVER    = 'linear-gradient(135deg, #dc2626, #991b1b)';
-  const BORDER      = '1px solid rgba(248, 113, 113, 0.4)';
-  const COLOR       = '#ffffff';
-  const GLOW_NORMAL = '0 4px 12px rgba(239, 68, 68, 0.4)';
-  const GLOW_HOVER  = '0 8px 20px rgba(239, 68, 68, 0.65)';
+  const BG_NORMAL   = 'var(--zx-gantt-return-bg, linear-gradient(135deg, #ef4444, #b91c1c))';
+  const BG_HOVER    = 'var(--zx-gantt-return-hover, linear-gradient(135deg, #dc2626, #991b1b))';
+  const BORDER      = 'var(--zx-gantt-return-border, 1px solid rgba(248, 113, 113, 0.4))';
+  const COLOR       = 'var(--zx-gantt-return-ink, #ffffff)';
+  const GLOW_NORMAL = 'var(--zx-gantt-chrome-shadow, 0 4px 12px rgba(239, 68, 68, 0.4))';
+  const GLOW_HOVER  = 'var(--zx-gantt-chrome-shadow, 0 8px 20px rgba(239, 68, 68, 0.65))';
 
   let intentos = 0;
   const interval = setInterval(() => {
@@ -826,7 +826,7 @@ function escapeFinancialHtml(value) {
     btn.style.setProperty('font-size',     '14px', 'important');
     btn.style.setProperty('box-shadow',    GLOW_NORMAL, 'important');
     btn.style.setProperty('font-family',   "'Inter', system-ui, sans-serif", 'important');
-    btn.style.setProperty('text-shadow',   '0 1px 2px rgba(127, 29, 29, 0.4)', 'important');
+    btn.style.setProperty('text-shadow',   'var(--zx-gantt-chrome-text-shadow, 0 1px 2px rgba(127, 29, 29, 0.4))', 'important');
     btn.style.setProperty('outline',       'none', 'important');
 
     // ── Hover ──
@@ -1490,8 +1490,8 @@ window.addEventListener('load', function() {
     const COLOR_HOVER_A = '#d97706';
     const COLOR_HOVER_B = '#ea580c';
     const COLOR_HOVER_C = '#dc2626';
-    const GLOW_NORMAL = '0 4px 14px rgba(245, 158, 11, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.15)';
-    const GLOW_HOVER  = '0 8px 24px rgba(245, 158, 11, 0.6), 0 0 0 1px rgba(239, 68, 68, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.25)';
+    const GLOW_NORMAL = 'var(--zx-gantt-chrome-shadow, 0 4px 14px rgba(245, 158, 11, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.15))';
+    const GLOW_HOVER  = 'var(--zx-gantt-chrome-shadow, 0 8px 24px rgba(245, 158, 11, 0.6), 0 0 0 1px rgba(239, 68, 68, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.25))';
 
     const btn = document.createElement('button');
     btn.id = 'burndownVentanaBtn';
@@ -1500,9 +1500,9 @@ window.addEventListener('load', function() {
 
     const estilos = {
       'position':       'relative',
-      'background':     `linear-gradient(135deg, ${COLOR_GRAD_A} 0%, ${COLOR_GRAD_B} 50%, ${COLOR_GRAD_C} 100%)`,
+      'background':     `var(--zx-gantt-burn-bg, linear-gradient(135deg, ${COLOR_GRAD_A} 0%, ${COLOR_GRAD_B} 50%, ${COLOR_GRAD_C} 100%))`,
       'border':         'none',
-      'color':          '#ffffff',
+      'color':          'var(--zx-gantt-burn-ink, #ffffff)',
       'padding':        '12px 22px',
       'border-radius':  '10px',
       'font-weight':    '600',
@@ -1527,12 +1527,12 @@ window.addEventListener('load', function() {
     btn.addEventListener('mouseenter', () => {
       btn.style.setProperty('transform', 'translateY(-2px)', 'important');
       btn.style.setProperty('box-shadow', GLOW_HOVER, 'important');
-      btn.style.setProperty('background', `linear-gradient(135deg, ${COLOR_HOVER_A} 0%, ${COLOR_HOVER_B} 50%, ${COLOR_HOVER_C} 100%)`, 'important');
+      btn.style.setProperty('background', `var(--zx-gantt-burn-hover, linear-gradient(135deg, ${COLOR_HOVER_A} 0%, ${COLOR_HOVER_B} 50%, ${COLOR_HOVER_C} 100%))`, 'important');
     });
     btn.addEventListener('mouseleave', () => {
       btn.style.setProperty('transform', 'translateY(0)', 'important');
       btn.style.setProperty('box-shadow', GLOW_NORMAL, 'important');
-      btn.style.setProperty('background', `linear-gradient(135deg, ${COLOR_GRAD_A} 0%, ${COLOR_GRAD_B} 50%, ${COLOR_GRAD_C} 100%)`, 'important');
+      btn.style.setProperty('background', `var(--zx-gantt-burn-bg, linear-gradient(135deg, ${COLOR_GRAD_A} 0%, ${COLOR_GRAD_B} 50%, ${COLOR_GRAD_C} 100%))`, 'important');
     });
     btn.addEventListener('click', (e) => {
       e.preventDefault();
@@ -6082,7 +6082,7 @@ function renderKanbanTasks(tasks = null) {
                         ${statusText}
                     </span>
                 </div>
-                <div class="zacky-kanban-progress-r96"><progress max="100" value="${taskProgressR96}" aria-label="${es ? 'Avance de tarea' : 'Task progress'}"></progress><span>${taskProgressR96}%</span></div>
+                <div class="zacky-kanban-progress-r96"><span class="zacky-kanban-track-r97" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${taskProgressR96}" aria-label="${es ? 'Avance de tarea' : 'Task progress'}"><span class="zacky-kanban-fill-r97" style="width:${taskProgressR96}%"></span></span><span>${taskProgressR96}%</span></div>
                 ${deadlineText ? `
                 <div class="task-deadline">
                     <i class="fas fa-calendar-alt"></i> ${deadlineText}
@@ -44390,7 +44390,7 @@ function renderKanbanTasks(tasks = null) {
                     <span class="task-badge priority-badge ${task.priority || 'media'}">${priorityText}</span>
                     <span class="task-badge status-badge status-${status}">${statusText}</span>
                 </div>
-                <div class="zacky-kanban-progress-r96"><progress max="100" value="${taskProgressR96}" aria-label="${es ? 'Avance de tarea' : 'Task progress'}"></progress><span>${taskProgressR96}%</span></div>
+                <div class="zacky-kanban-progress-r96"><span class="zacky-kanban-track-r97" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${taskProgressR96}" aria-label="${es ? 'Avance de tarea' : 'Task progress'}"><span class="zacky-kanban-fill-r97" style="width:${taskProgressR96}%"></span></span><span>${taskProgressR96}%</span></div>
                 ${deadlineText ? `<div class="task-deadline"><i class="fas fa-calendar-alt"></i> ${deadlineText}</div>` : ''}
             </div>
             <div class="task-context-menu" id="task-menu-${task.id}">
@@ -69931,9 +69931,9 @@ function addPremiumFullscreenButton(){
 
     // ── Aplicar estilos INLINE con !important (gana a TODO) ──
     var estilos = {
-      'background':    'linear-gradient(45deg, #fbbf24, #d97706)',
+      'background':    'var(--zx-gantt-premium-bg, linear-gradient(45deg, #fbbf24, #d97706))',
       'border':        'none',
-      'color':         '#ffffff',
+      'color':         'var(--zx-gantt-premium-ink, #ffffff)',
       'padding':       '10px 20px',
       'border-radius': '8px',
       'cursor':        'pointer',
@@ -69944,8 +69944,8 @@ function addPremiumFullscreenButton(){
       'gap':           '8px',
       'transition':    'all 0.3s',
       'margin-left':   '10px',
-      'box-shadow':    '0 4px 12px rgba(251, 191, 36, 0.35)',
-      'text-shadow':   '0 1px 2px rgba(120, 53, 15, 0.4)',
+      'box-shadow':    'var(--zx-gantt-chrome-shadow, 0 4px 12px rgba(251, 191, 36, 0.35))',
+      'text-shadow':   'var(--zx-gantt-chrome-text-shadow, 0 1px 2px rgba(120, 53, 15, 0.4))',
       'font-family':   "'Inter', system-ui, sans-serif"
     };
     for (var prop in estilos) {
@@ -69955,13 +69955,13 @@ function addPremiumFullscreenButton(){
     // ── Hover ──
     btn.onmouseover=function(){
       this.style.setProperty('transform', 'translateY(-2px)', 'important');
-      this.style.setProperty('box-shadow', '0 8px 20px rgba(251, 191, 36, 0.55)', 'important');
-      this.style.setProperty('background', 'linear-gradient(45deg, #f59e0b, #b45309)', 'important');
+      this.style.setProperty('box-shadow', 'var(--zx-gantt-chrome-shadow, 0 8px 20px rgba(251, 191, 36, 0.55))', 'important');
+      this.style.setProperty('background', 'var(--zx-gantt-premium-hover, linear-gradient(45deg, #f59e0b, #b45309))', 'important');
     };
     btn.onmouseout=function(){
       this.style.setProperty('transform', 'translateY(0)', 'important');
-      this.style.setProperty('box-shadow', '0 4px 12px rgba(251, 191, 36, 0.35)', 'important');
-      this.style.setProperty('background', 'linear-gradient(45deg, #fbbf24, #d97706)', 'important');
+      this.style.setProperty('box-shadow', 'var(--zx-gantt-chrome-shadow, 0 4px 12px rgba(251, 191, 36, 0.35))', 'important');
+      this.style.setProperty('background', 'var(--zx-gantt-premium-bg, linear-gradient(45deg, #fbbf24, #d97706))', 'important');
     };
 
     // ── Click ──
