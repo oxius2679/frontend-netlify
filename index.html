@@ -1952,7 +1952,7 @@
           OXI Executive AI
       </button>
 
-      <button id="langToggleBtn" class="blue-btn lang-toggle" data-i18n="langToggle">ES/EN</button>
+      <button type="button" id="langToggleBtn" class="blue-btn lang-toggle" data-i18n="langToggle">ES/EN</button>
       <input type="file" id="backupUpload" accept=".json" style="display: none;">
       <button id="logoutBtn" class="blue-btn" style="background:#e74c3c;" data-i18n="logout">Cerrar Sesión</button>
     </div>
@@ -2640,7 +2640,7 @@
 /* Short viewports retain the existing scrollable header as an accessibility fallback. */
 </style>
 <script src="omega-bridge-rc11.js?v=rc-omega-52"></script>
-<script src="script.js?v=20261228-r91-startup-safe"></script>
+<script src="script.js?v=20261231-r910-language-stable"></script>
    <script src="guardado-versionado.js"></script>
     <script src="colaboracion-tiempo-real.js?v=357C"></script>
     <script src="traducciones-completas.js"></script>
@@ -3795,7 +3795,8 @@ pmv_no_project: "No project selected",
 window.translations = translations;
 
 // Variable de idioma actual
-let currentLang = localStorage.getItem('preferredLanguage') || 'es';
+let currentLang = localStorage.getItem('preferredLanguage') === 'en' ? 'en' : 'es';
+let translationTimeout = null;
 
 // Función de traducción CORREGIDA
 function t(key) {
@@ -3818,14 +3819,18 @@ function t(key) {
 
 // Exponer t globalmente
 window.t = t;
+// R9.10: una preferencia, un cambio y un evento; los módulos son consumidores.
 window.setLanguage = function(lang) {
-  if (lang === 'es' || lang === 'en') {
-    currentLang = lang;
-    localStorage.setItem('preferredLanguage', lang);
-    document.dispatchEvent(new CustomEvent('languageChanged', { detail: { lang } }));
-    updateTranslations();
-  }
+  if (lang !== 'es' && lang !== 'en') return;
+  const changed = currentLang !== lang;
+  currentLang = lang;
+  if (localStorage.getItem('preferredLanguage') !== lang) localStorage.setItem('preferredLanguage', lang);
+  updateTranslations();
+  if (changed) document.dispatchEvent(new CustomEvent('languageChanged', { detail: { lang } }));
 };
+window.addEventListener('storage', function(e) {
+  if (e.key === 'preferredLanguage' && (e.newValue === 'es' || e.newValue === 'en')) window.setLanguage(e.newValue);
+});
 
 
 
@@ -3836,6 +3841,7 @@ window.setLanguage = function(lang) {
     function updateTranslations() {
       const elements = document.querySelectorAll('[data-i18n]');
       elements.forEach(el => {
+        if (el.id === 'langToggleBtn') return;
         const key = el.getAttribute('data-i18n');
         let translation = t(key);
         if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') {
@@ -3878,20 +3884,22 @@ window.setLanguage = function(lang) {
 
       const langBtn = document.getElementById('langToggleBtn');
       if (langBtn) {
-        langBtn.textContent = currentLang === 'es' ? 'EN/ES' : 'ES/EN';
+        const label = currentLang === 'es' ? 'EN/ES' : 'ES/EN';
+        if (langBtn.textContent !== label) langBtn.textContent = label;
+        const description = currentLang === 'es' ? 'Cambiar idioma a inglés' : 'Switch language to Spanish';
+        langBtn.setAttribute('aria-label', description);
+        langBtn.title = description;
       }
-
-      localStorage.setItem('preferredLanguage', currentLang);
+      document.documentElement.lang = currentLang;
     }
 
     // ===== FUNCIÓN PARA REASIGNAR EL BOTÓN REPORTE EJECUTIVO =====
    
 
     function toggleLanguage() {
-      currentLang = currentLang === 'es' ? 'en' : 'es';
-      updateTranslations();
-      document.dispatchEvent(new CustomEvent('languageChanged', { detail: { lang: currentLang } }));
-      showTranslationNotification(currentLang === 'es' ? '🌐 Idioma cambiado a Español' : '🌐 Language changed to English');
+      const next = currentLang === 'es' ? 'en' : 'es';
+      window.setLanguage(next);
+      showTranslationNotification(next === 'es' ? '🌐 Idioma cambiado a Español' : '🌐 Language changed to English');
     }
 
     function showTranslationNotification(message) {
@@ -3909,24 +3917,22 @@ window.setLanguage = function(lang) {
 
     function loadSavedLanguage() {
       const saved = localStorage.getItem('preferredLanguage');
-      if (saved === 'en' || saved === 'es') {
-        currentLang = saved;
-      }
+      currentLang = saved === 'en' ? 'en' : 'es';
+      if (saved !== currentLang) localStorage.setItem('preferredLanguage', currentLang);
       updateTranslations();
     }
 
     document.addEventListener('DOMContentLoaded', function() {
       loadSavedLanguage();
 
-      const langBtn = document.getElementById('langToggleBtn');
-      if (langBtn) {
-        langBtn.onclick = function(e) {
-          e.preventDefault();
-          e.stopPropagation();
-          toggleLanguage();
-          return false;
-        };
-      }
+      // R9.10: una sola delegación, incluso si otro módulo reconstruye el header.
+      document.addEventListener('click', function(e) {
+        const button = e.target?.closest?.('#langToggleBtn');
+        if (!button || button.disabled) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        toggleLanguage();
+      }, true);
 
       function asegurarBotonReporteEjecutivo() {
         const reportBtn = document.getElementById('reportButtonBoard');
@@ -4008,14 +4014,7 @@ window.setLanguage = function(lang) {
     window.updateTranslations = updateTranslations;
     // 328: el enlace se instala dentro del alcance de asegurarBotonReporteEjecutivo.
 
-    window.setLanguage = function(lang) {
-      if (lang === 'es' || lang === 'en') {
-        currentLang = lang;
-        updateTranslations();
-      
-        localStorage.setItem('preferredLanguage', lang);
-      }
-    };
+    // setLanguage se define una sola vez (arriba).
 
     console.log('🌐 Sistema de traducción cargado. Idioma actual:', currentLang);
   </script>
@@ -28971,23 +28970,18 @@ console.log('📌 MutationObserver como respaldo');
     };
 
     // 2. Restaurar idioma guardado
-    let idiomaActual = localStorage.getItem('idiomaComandos') || 'es';
+    const preferred = () => localStorage.getItem('preferredLanguage') === 'en' ? 'en' : 'es';
+    let idiomaActual = preferred();
 
-    // 3. Función para cambiar idioma
     function cambiarIdioma(idioma) {
         if (!traducciones[idioma]) return;
         idiomaActual = idioma;
-        localStorage.setItem('idiomaComandos', idioma);
-        // Actualizar texto del botón si existe
-        const btn = document.getElementById('langToggleBtn');
-        if (btn) {
-            btn.textContent = idioma === 'es' ? 'EN/ES' : 'ES/EN';
-        }
-        console.log(`✅ Idioma cambiado a: ${idioma.toUpperCase()}`);
+        window.idiomaActual = idioma;
+        if (localStorage.getItem('idiomaComandos') !== idioma) localStorage.setItem('idiomaComandos', idioma);
     }
 
-    // 4. Nueva función ejecutarComandoRapido
     window.ejecutarComandoRapido = function(comando) {
+        idiomaActual = preferred();
         if (comando === 'limpiar') {
             const msg = idiomaActual === 'es' ? '¿Limpiar todo el historial del chat?' : 'Clear entire chat history?';
             if (confirm(msg)) {
@@ -29012,28 +29006,15 @@ console.log('📌 MutationObserver como respaldo');
     };
 
     // 5. Exponer función de cambio para uso manual
-    window.cambiarIdiomaComandos = cambiarIdioma;
+    window.cambiarIdiomaComandos = function(idioma) {
+        if (!traducciones[idioma]) return;
+        window.setLanguage(idioma);
+        cambiarIdioma(idioma);
+    };
 
-    // 6. Función para conectar el botón de idioma (se ejecuta cada vez que se abre el asistente)
-    function conectarBotonIdioma() {
-        const btn = document.getElementById('langToggleBtn');
-        if (!btn) {
-            console.warn('⚠️ Botón langToggleBtn no encontrado');
-            return;
-        }
-        // Reemplazar el botón por uno nuevo para eliminar eventos viejos
-        const clon = btn.cloneNode(true);
-        btn.parentNode.replaceChild(clon, btn);
-        // Asignar evento click
-        clon.addEventListener('click', function(e) {
-            e.preventDefault();
-            const nuevo = idiomaActual === 'es' ? 'en' : 'es';
-            cambiarIdioma(nuevo);
-        });
-        // Actualizar texto
-        clon.textContent = idiomaActual === 'es' ? 'EN/ES' : 'ES/EN';
-        console.log('✅ Botón de idioma conectado');
-    }
+    // Los comandos siguen la preferencia global. Nunca reemplazar el botón del header.
+    document.addEventListener('languageChanged', () => cambiarIdioma(preferred()));
+    document.addEventListener('DOMContentLoaded', () => cambiarIdioma(preferred()));
 
     // 7. Función para reasignar botones de comandos rápidos
     function reasignarBotonesComandos() {
@@ -29056,7 +29037,6 @@ console.log('📌 MutationObserver como respaldo');
 
     // 8. Función que se ejecuta al abrir el asistente
     function activarTraduccion() {
-        conectarBotonIdioma();
         reasignarBotonesComandos();
     }
 
@@ -29079,7 +29059,7 @@ console.log('📌 MutationObserver como respaldo');
     }
 
     console.log(`✅ Sistema de traducción activado permanentemente. Idioma actual: ${idiomaActual.toUpperCase()}`);
-    console.log('💡 El botón ES/EN cambiará el idioma de los comandos.');
+    console.log('💡 Los comandos siguen el idioma de Zacky.');
     console.log('💡 También puedes usar cambiarIdiomaComandos("en") desde consola.');
 })();
 </script>
@@ -29691,7 +29671,7 @@ console.log('📌 MutationObserver como respaldo');
     // ------------------------------------------------------------
     // 2. Estado y selectores
     // ------------------------------------------------------------
-    let currentLang = 'es';
+    const preferred = () => localStorage.getItem('preferredLanguage') === 'en' ? 'en' : 'es';
 
     const SELECT_IDS = {
       year: 'filterTimeAllocationYear',
@@ -29713,14 +29693,12 @@ console.log('📌 MutationObserver como respaldo');
       Object.keys(SELECT_IDS).forEach(key => {
         const selectId = SELECT_IDS[key];
         const label = document.querySelector(`label[for="${selectId}"]`);
-        if (label) {
-          const select = label.querySelector('select');
-          if (select) {
-            label.innerHTML = dict.labels[key] + ' ' + select.outerHTML;
-          } else {
-            label.textContent = dict.labels[key];
-          }
-        }
+          if (!label) return;
+          // No recrear el select: conserva su valor, listeners y referencias.
+          const labelText = Array.from(label.childNodes).find(node => node.nodeType === Node.TEXT_NODE && node.textContent.trim());
+          if (labelText) {
+            if (labelText.textContent !== dict.labels[key] + ' ') labelText.textContent = dict.labels[key] + ' ';
+          } else label.insertBefore(document.createTextNode(dict.labels[key] + ' '), label.firstChild);
       });
 
       // 3.2 Traducir botón "Aplicar Filtros"
@@ -29753,11 +29731,6 @@ console.log('📌 MutationObserver como respaldo');
         }
       });
 
-      // 3.4 Actualizar texto del botón toggle
-      const toggleBtn = document.getElementById('langToggleBtn');
-      if (toggleBtn) {
-        toggleBtn.textContent = lang === 'es' ? 'ES/EN' : 'EN/ES';
-      }
 
       console.log(`✅ Traducción aplicada: ${lang.toUpperCase()}`);
     }
@@ -29766,46 +29739,19 @@ console.log('📌 MutationObserver como respaldo');
     // 4. Parche para repoblar filtros
     // ------------------------------------------------------------
     function patchPopulate() {
-      if (typeof window.populateTimeAllocationFilters !== 'function') {
-        setTimeout(patchPopulate, 200);
-        return;
-      }
+      if (typeof window.populateTimeAllocationFilters !== 'function') return;
       const original = window.populateTimeAllocationFilters;
       window.populateTimeAllocationFilters = function() {
-        original.apply(this, arguments);
-        translateUI(currentLang);
+        const result = original.apply(this, arguments);
+        translateUI(preferred());
+        return result;
       };
-      console.log('✅ Parche aplicado a populateTimeAllocationFilters');
     }
-
-    // ------------------------------------------------------------
-    // 5. Configurar botón de alternancia
-    // ------------------------------------------------------------
-    function setupToggleButton() {
-      const toggleBtn = document.getElementById('langToggleBtn');
-      if (!toggleBtn) {
-        console.warn('⚠️ Botón #langToggleBtn no encontrado.');
-        return;
-      }
-
-      toggleBtn.addEventListener('click', function(e) {
-        e.preventDefault();
-        currentLang = (currentLang === 'es') ? 'en' : 'es';
-        translateUI(currentLang);
-      });
-    }
-
-    // ------------------------------------------------------------
-    // 6. Inicialización
-    // ------------------------------------------------------------
+    // ZACKY R9.10: consumir el idioma global, sin controlar el botón del header.
     function init() {
       patchPopulate();
-      setupToggleButton();
-
-      // Forzar traducción inicial (esperar a que los filtros estén listos)
-      setTimeout(function() {
-        translateUI('es');
-      }, 500); // Ajusta si es necesario (500ms suele ser suficiente)
+      document.addEventListener('languageChanged', () => translateUI(preferred()));
+      setTimeout(() => translateUI(preferred()), 500);
     }
 
     // Ejecutar cuando el DOM esté listo
@@ -29817,160 +29763,7 @@ console.log('📌 MutationObserver como respaldo');
   })();
 </script>
 
-<script>
-(function() {
-    // Diccionarios (exactamente los que probaste en consola)
-    const dictEN = {
-        labels: {
-            year: "Year:",
-            month: "Month:",
-            project: "Project:",
-            assignee: "Assigned to",
-            applyFilters: "Apply Filters"
-        },
-        all: "All",
-        unknown: "Unknown",
-        months: [
-            "January", "February", "March", "April", "May", "June",
-            "July", "August", "September", "October", "November", "December"
-        ]
-    };
-    const dictES = {
-        labels: {
-            year: "Año:",
-            month: "Mes:",
-            project: "Proyecto:",
-            assignee: "Asignado a",
-            applyFilters: "Aplicar Filtros"
-        },
-        all: "Todos",
-        unknown: "Desconocido",
-        months: [
-            "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
-            "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"
-        ]
-    };
-    const SELECT_IDS = {
-        year: 'filterTimeAllocationYear',
-        month: 'filterTimeAllocationMonth',
-        project: 'filterTimeAllocationProject',
-        assignee: 'filterTimeAllocationAssignee'
-    };
-
-    // Función de traducción (idéntica a la que funciona en consola)
-    function translateUI(dict) {
-        // Traducir etiquetas
-        Object.keys(SELECT_IDS).forEach(key => {
-            const selectId = SELECT_IDS[key];
-            const label = document.querySelector(`label[for="${selectId}"]`);
-            if (label) {
-                const select = label.querySelector('select');
-                if (select) {
-                    label.innerHTML = dict.labels[key] + ' ' + select.outerHTML;
-                } else {
-                    label.textContent = dict.labels[key];
-                }
-            }
-        });
-        // Botón aplicar filtros
-        const btn = document.getElementById('applyTimeAllocationFiltersBtn');
-        if (btn) btn.textContent = dict.labels.applyFilters;
-        // Opciones
-        Object.values(SELECT_IDS).forEach(selectId => {
-            const select = document.getElementById(selectId);
-            if (!select) return;
-            for (let opt of select.options) {
-                const val = opt.value;
-                if (val === 'all') {
-                    opt.textContent = dict.all;
-                } else if (selectId === SELECT_IDS.month) {
-                    const num = parseInt(val, 10);
-                    if (!isNaN(num) && num >= 1 && num <= 12) {
-                        opt.textContent = dict.months[num - 1];
-                    } else {
-                        opt.textContent = dict.unknown;
-                    }
-                }
-            }
-        });
-    }
-
-    // Estado: false = español, true = inglés
-    let isEnglish = false;
-
-    function setLanguage(eng) {
-        if (eng) {
-            translateUI(dictEN);
-            isEnglish = true;
-        } else {
-            translateUI(dictES);
-            isEnglish = false;
-        }
-        // Actualizar el texto del botón (mostrar el idioma destino)
-        const toggleBtn = document.getElementById('langToggleBtn');
-        if (toggleBtn) {
-            toggleBtn.textContent = eng ? 'EN/ES' : 'ES/EN';
-        }
-    }
-
-    // Alternar
-    function toggleLanguage() {
-        setLanguage(!isEnglish);
-    }
-
-    // Al cargar, detectar el estado actual del botón y aplicar el idioma correcto
-    function init() {
-        const toggleBtn = document.getElementById('langToggleBtn');
-        if (!toggleBtn) {
-            console.warn('Botón #langToggleBtn no encontrado.');
-            return;
-        }
-        // Leer el texto actual del botón para saber en qué idioma estamos
-        const txt = toggleBtn.textContent.trim();
-        if (txt.includes('EN/ES')) {
-            // El botón muestra EN/ES, significa que actualmente está en inglés?
-            // Pero según el comportamiento invertido, si muestra EN/ES al hacer clic va a español.
-            // Por lo tanto, el idioma actual debe ser inglés si el botón dice EN/ES (porque al hacer clic cambia a ES).
-            // Pero si el botón dice EN/ES y ya estamos en inglés, debemos aplicar inglés.
-            // Pero para resolver la inversión, vamos a determinar según el texto del botón:
-            // Si dice "ES/EN" -> al hacer clic va a EN, así que actualmente está en ES.
-            // Si dice "EN/ES" -> al hacer clic va a ES, así que actualmente está en EN.
-            // Por lo tanto, el estado actual isEnglish = (txt.includes('EN/ES'));
-            isEnglish = txt.includes('EN/ES');
-        } else {
-            isEnglish = false; // por defecto español
-        }
-        // Aplicar el idioma detectado
-        setLanguage(isEnglish);
-
-        // Asignar evento de clic
-        toggleBtn.addEventListener('click', function(e) {
-            e.preventDefault();
-            toggleLanguage();
-        });
-
-        // Parchear populateTimeAllocationFilters para re-traducir después de repoblar
-        if (typeof window.populateTimeAllocationFilters === 'function') {
-            const original = window.populateTimeAllocationFilters;
-            window.populateTimeAllocationFilters = function() {
-                original.apply(this, arguments);
-                // Reaplicar idioma actual
-                if (isEnglish) {
-                    translateUI(dictEN);
-                } else {
-                    translateUI(dictES);
-                }
-            };
-        }
-    }
-
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', init);
-    } else {
-        init();
-    }
-})();
-</script>
+<!-- ZACKY R9.10: el segundo controlador de idioma de horas era duplicado; usa languageChanged. -->
 <script>
 (function fixTimeAllocationI18n() {
     // Diccionario de traducciones para la vista de asignación de horas
