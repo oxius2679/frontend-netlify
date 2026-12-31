@@ -1870,3 +1870,59 @@ html[data-zacky-theme="light"] body #dashboardView #dashboardContentForExport > 
   border-color:var(--zx-corporate-border)!important;
   box-shadow:none!important;
 }
+
+/* ZACKY R9.8 — Enterprise intelligence: shared icon and text alignment.
+   Geometry only; keep original visibility, permissions, colors and handlers. */
+html[data-zacky-theme] body #zackySidebarRoot > ul.zacky-nav-list-rc17:is([data-zacky-nav-list="aurum"],[data-zacky-nav-list="direction"]) {
+ width:100%!important;max-width:100%!important;margin-inline:0!important;padding-inline:0!important;box-sizing:border-box!important;
+}
+html[data-zacky-theme] body #zackySidebarRoot > :is(#executiveViewsBtn,#quantumV10Btn,#exec-sidebar-btn),
+html[data-zacky-theme] body #zackySidebarRoot > ul.zacky-nav-list-rc17 > li:is(#zackyAurumPilotNav,#zackySalaEjecutivaNav,#showInicioView,#btnReportesSidebarContainer) {
+ width:100%!important;max-width:100%!important;min-width:0!important;margin-inline:0!important;box-sizing:border-box!important;
+}
+/* The dedicated controls have a 1px outer border; list entries have a
+   3px left border plus the inner control's 1px border. Compensate that
+   geometry so every icon starts 14px and every label 42px into the row. */
+html[data-zacky-theme] body #zackySidebarRoot > :is(#executiveViewsBtn,#quantumV10Btn) {
+ position:relative!important;padding-inline:41px 13px!important;gap:10px!important;
+ justify-content:flex-start!important;text-align:left!important;align-items:center!important;
+}
+html[data-zacky-theme] body #zackySidebarRoot > ul.zacky-nav-list-rc17 > li:is(#zackyAurumPilotNav,#zackySalaEjecutivaNav,#btnReportesSidebarContainer,#showInicioView:has(>a)) {
+ padding-inline:0!important;
+}
+html[data-zacky-theme] body #zackySidebarRoot > ul.zacky-nav-list-rc17 > li:is(#zackyAurumPilotNav,#zackySalaEjecutivaNav,#btnReportesSidebarContainer,#showInicioView) > :is(#zackyAurumPilotBtn,#zackySalaEjecutivaBtn,#btnReportesSidebar,a) {
+ position:relative!important;width:100%!important;max-width:100%!important;min-width:0!important;
+ margin-inline:0!important;padding-inline:38px 10px!important;gap:10px!important;
+ justify-content:flex-start!important;text-align:left!important;align-items:center!important;
+}
+html[data-zacky-theme] body #zackySidebarRoot > ul.zacky-nav-list-rc17 > #showInicioView:not(:has(>a)) {
+ position:relative!important;padding-inline:39px 11px!important;gap:10px!important;
+ justify-content:flex-start!important;text-align:left!important;align-items:center!important;
+}
+html[data-zacky-theme] body #zackySidebarRoot > #exec-sidebar-btn {
+ padding-inline:13px!important;
+}
+html[data-zacky-theme] body #zackySidebarRoot > #exec-sidebar-btn .exec-sb-inner {
+ position:relative!important;box-sizing:border-box!important;width:100%!important;min-width:0!important;
+ padding-inline:28px 0!important;gap:10px!important;justify-content:flex-start!important;text-align:left!important;
+}
+/* Use the existing icon nodes and pseudo-elements; keep their glyphs,
+   and reserve the same icon column even in the text-only 4D/OMEGA rows. */
+html[data-zacky-theme] body #zackySidebarRoot :is(#executiveViewsBtn > i,#zackyAurumPilotBtn > i,#zackySalaEjecutivaBtn > i,#showInicioView > a > i),
+html[data-zacky-theme] body #zackySidebarRoot :is(#quantumV10Btn,#btnReportesSidebar,#showInicioView:not(:has(>a)),#exec-sidebar-btn .exec-sb-inner)::before {
+ position:absolute!important;top:50%!important;transform:translateY(-50%)!important;
+ width:18px!important;min-width:18px!important;max-width:18px!important;margin:0!important;text-align:center!important;
+}
+html[data-zacky-theme] body #zackySidebarRoot #executiveViewsBtn > i,
+html[data-zacky-theme] body #zackySidebarRoot #quantumV10Btn::before {left:13px!important;}
+html[data-zacky-theme] body #zackySidebarRoot :is(#zackyAurumPilotBtn > i,#zackySalaEjecutivaBtn > i,#showInicioView > a > i),
+html[data-zacky-theme] body #zackySidebarRoot #btnReportesSidebar::before {left:10px!important;}
+html[data-zacky-theme] body #zackySidebarRoot #showInicioView:not(:has(>a))::before {left:11px!important;}
+html[data-zacky-theme] body #zackySidebarRoot #exec-sidebar-btn .exec-sb-inner::before {left:0!important;}
+/* Both Omega lines start in the text column. No synthetic labels. */
+html[data-zacky-theme] body #zackySidebarRoot > #quantumV10Btn[data-omega-sidebar="1"] {
+ padding-inline:41px 13px!important;flex-wrap:wrap!important;gap:3px 10px!important;
+}
+html[data-zacky-theme] body #zackySidebarRoot #quantumV10Btn[data-omega-sidebar="1"] > [data-omega-sidebar-label] {
+ flex:1 0 100%!important;width:100%!important;min-width:0!important;max-width:100%!important;margin:0!important;text-align:left!important;
+}
