@@ -1603,3 +1603,57 @@ html[data-zacky-theme] body #boardView .task-card :is(.task-assignee,.task-deadl
 @media (prefers-reduced-motion:reduce) {
   html[data-zacky-theme] body #boardView .task-card {transition:none!important;}
 }
+
+/* Actual task progress, separate from the existing subtasks progress meter. */
+html[data-zacky-theme] body #boardView .task-card .zacky-kanban-progress-r96 {
+  display:flex;
+  align-items:center;
+  gap:7px;
+  margin:8px 0 4px;
+  --zx-r96-progress:#397fb8;
+}
+html[data-zacky-theme="dark"] body #boardView .task-card .zacky-kanban-progress-r96 {
+  --zx-r96-progress:#79ace2;
+}
+html[data-zacky-theme] body #boardView .task-card:is([data-status="completed"],[data-status="completado"]) .zacky-kanban-progress-r96 {
+  --zx-r96-progress:var(--zx-corporate-strip-completed);
+}
+html[data-zacky-theme] body #boardView .task-card:is([data-status="overdue"],[data-status="rezagado"]) .zacky-kanban-progress-r96 {
+  --zx-r96-progress:var(--zx-corporate-strip-overdue);
+}
+html[data-zacky-theme] body #boardView .task-card .zacky-kanban-progress-r96 progress {
+  appearance:none;
+  -webkit-appearance:none;
+  flex:1 1 0;
+  min-width:0;
+  width:100%;
+  height:6px;
+  margin:0;
+  padding:0;
+  border:0;
+  border-radius:4px;
+  overflow:hidden;
+  color:var(--zx-r96-progress);
+  background:var(--zx-corporate-border);
+  accent-color:var(--zx-r96-progress);
+  box-shadow:none;
+  animation:none;
+  transition:none;
+}
+html[data-zacky-theme] body #boardView .task-card .zacky-kanban-progress-r96 progress::-webkit-progress-bar {background:var(--zx-corporate-border);border-radius:4px;}
+html[data-zacky-theme] body #boardView .task-card .zacky-kanban-progress-r96 progress::-webkit-progress-value {background:var(--zx-r96-progress);border-radius:4px;transition:none;}
+html[data-zacky-theme] body #boardView .task-card .zacky-kanban-progress-r96 progress::-moz-progress-bar {background:var(--zx-r96-progress);border-radius:4px;}
+html[data-zacky-theme] body #boardView .task-card .zacky-kanban-progress-r96 > span {
+  flex:0 0 auto;
+  color:var(--zx-corporate-muted)!important;
+  -webkit-text-fill-color:var(--zx-corporate-muted)!important;
+  font:700 11px/1.3 var(--zx-font);
+  font-variant-numeric:tabular-nums;
+}
+/* Do not interpolate a full board repaint on theme switching. */
+html[data-zacky-theme] body #boardView,
+html[data-zacky-theme] body #boardView :is(.project-info,.filter-bar,.filter-bar select,.filter-bar button,.kanban-board,.column,.column h3),
+html[data-zacky-theme] body > header:has(>.header-actions) :is(.header-actions > button,#optimizar-ahora-btn,#configButton) {
+  transition:none!important;
+  animation:none!important;
+}
