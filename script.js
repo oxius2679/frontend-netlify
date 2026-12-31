@@ -6031,6 +6031,8 @@ function renderKanbanTasks(tasks = null) {
         const priorityText = priorityMap[task.priority] || task.priority || labels.medium;
         const assigneeText = task.assignee ? `${labels.assignedTo} ${task.assignee}` : '';
         const deadlineText = task.deadline ? `${labels.deadline} ${formattedDeadline}` : '';
+        // R9.6: show the existing task-progress value; do not modify it.
+        const taskProgressR96 = Number(zacky346Valores(task).progress);
 
         // Crear tarjeta
         const card = document.createElement('div');
@@ -6080,6 +6082,7 @@ function renderKanbanTasks(tasks = null) {
                         ${statusText}
                     </span>
                 </div>
+                <div class="zacky-kanban-progress-r96"><progress max="100" value="${taskProgressR96}" aria-label="${es ? 'Avance de tarea' : 'Task progress'}"></progress><span>${taskProgressR96}%</span></div>
                 ${deadlineText ? `
                 <div class="task-deadline">
                     <i class="fas fa-calendar-alt"></i> ${deadlineText}
@@ -44346,6 +44349,8 @@ function renderKanbanTasks(tasks = null) {
         const priorityText = priorityMap[task.priority] || task.priority || labels.medium;
         const assigneeText = task.assignee ? `${labels.assignedTo} ${task.assignee}` : '';
         const deadlineText = task.deadline ? `${labels.deadline} ${formattedDeadline}` : '';
+        // R9.6: show the existing task-progress value; do not modify it.
+        const taskProgressR96 = Number(zacky346Valores(task).progress);
 
         // Crear tarjeta
         const card = document.createElement('div');
@@ -44385,6 +44390,7 @@ function renderKanbanTasks(tasks = null) {
                     <span class="task-badge priority-badge ${task.priority || 'media'}">${priorityText}</span>
                     <span class="task-badge status-badge status-${status}">${statusText}</span>
                 </div>
+                <div class="zacky-kanban-progress-r96"><progress max="100" value="${taskProgressR96}" aria-label="${es ? 'Avance de tarea' : 'Task progress'}"></progress><span>${taskProgressR96}%</span></div>
                 ${deadlineText ? `<div class="task-deadline"><i class="fas fa-calendar-alt"></i> ${deadlineText}</div>` : ''}
             </div>
             <div class="task-context-menu" id="task-menu-${task.id}">
