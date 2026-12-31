@@ -26755,7 +26755,7 @@ window.ZackyPMIdioma359K3B2B=(function makeSwitch(w,d,openES){
  const tabsAll=new Set('dashboard agents359a documentos control reuniones gantt recursos costos cambios hitos reportes desempeno habilidades reconocimientos riesgosMatriz acciones calidad encuestas portal checklist archivo transferencia scrum'.split(' '));
  const preferred=()=>w.localStorage.getItem('preferredLanguage')==='en'?'en':'es';
  function syncPreference(target){
-  try { w.localStorage.setItem('preferredLanguage',target); if(typeof w.setLanguage==='function')w.setLanguage(target); d.dispatchEvent(new w.CustomEvent('languageChanged',{detail:{lang:target}})); }
+   try { if(typeof w.setLanguage==='function')w.setLanguage(target); else { w.localStorage.setItem('preferredLanguage',target); d.dispatchEvent(new w.CustomEvent('languageChanged',{detail:{lang:target}})); } }
   catch(e){w.console?.warn?.('PM ES/EN preference:',e.message);}
  }
  const boundProjects=new WeakMap();
@@ -75969,9 +75969,10 @@ window.comandosTraducciones = {
 };
 
 // Restaurar idioma guardado o usar español por defecto
-window.idiomaActual = localStorage.getItem('idiomaComandos') || 'es';
+window.idiomaActual = localStorage.getItem('preferredLanguage') === 'en' ? 'en' : 'es';
 
 window.ejecutarComandoRapido = function(comando) {
+    window.idiomaActual = localStorage.getItem('preferredLanguage') === 'en' ? 'en' : 'es';
     if (comando === 'limpiar') {
         const msg = window.idiomaActual === 'es' 
             ? '¿Limpiar todo el historial del chat?' 
@@ -76009,24 +76010,11 @@ window.cambiarIdiomaComandos = function(idioma) {
     window.idiomaActual = idioma;
     localStorage.setItem('idiomaComandos', idioma);
     console.log(`✅ Idioma de comandos cambiado a: ${idioma.toUpperCase()}`);
-    // Actualizar texto del botón si existe
-    const btn = document.getElementById('langToggleBtn');
-    if (btn) {
-        btn.textContent = idioma === 'es' ? '🌐 EN/ES' : '🌐 ES/EN';
-    }
 };
 
-// Conectar el botón de idioma (si existe)
-document.addEventListener('DOMContentLoaded', function() {
-    const btn = document.getElementById('langToggleBtn');
-    if (btn) {
-        btn.addEventListener('click', function() {
-            const nuevo = window.idiomaActual === 'es' ? 'en' : 'es';
-            window.cambiarIdiomaComandos(nuevo);
-        });
-        // Actualizar texto inicial
-        btn.textContent = window.idiomaActual === 'es' ? '🌐 EN/ES' : '🌐 ES/EN';
-    }
+// R9.10: el asistente consume el idioma global; no enlaza ni reescribe el botón.
+document.addEventListener('languageChanged', function() {
+    window.idiomaActual = localStorage.getItem('preferredLanguage') === 'en' ? 'en' : 'es';
 });
 // ============================================
 // CERRAR ASISTENTE
