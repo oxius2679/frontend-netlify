@@ -1365,3 +1365,295 @@ html[data-zacky-theme="light"] body :is(#createTaskModal,#taskDetailsModal) :is(
   }
 }
 
+
+/* ZACKY R9.6 — Corporate appearance. Runtime-independent visual overrides.
+ * Scope: primary app shell, actual sidebar and actual board only.
+ * Existing navigation, permissions, filters, four columns, card markup and
+ * semantic badge colors are intentionally retained. No JS or additional requests
+ * beyond the existing, cached corporate logo. */
+html[data-zacky-theme="light"] {
+  --zx-corporate-bg:#e7eff7;
+  --zx-corporate-shell:#ffffff;
+  --zx-corporate-panel:#ffffff;
+  --zx-corporate-hover:#e3edf7;
+  --zx-corporate-border:#d0dce8;
+  --zx-corporate-ink:#173554;
+  --zx-corporate-muted:#506a82;
+  --zx-corporate-column:#edf3f9;
+  --zx-corporate-card:#ffffff;
+  --zx-corporate-card-border:#ceddea;
+  --zx-corporate-primary:#205888;
+  --zx-corporate-primary-ink:#ffffff;
+  --zx-corporate-strip-pending:#b68127;
+  --zx-corporate-strip-progress:#16868e;
+  --zx-corporate-strip-completed:#278663;
+  --zx-corporate-strip-overdue:#c14e58;
+}
+html[data-zacky-theme="dark"] {
+  --zx-corporate-bg:#101d31;
+  --zx-corporate-shell:#101f33;
+  --zx-corporate-panel:#172a41;
+  --zx-corporate-hover:#243c57;
+  --zx-corporate-border:#324c68;
+  --zx-corporate-ink:#e7effb;
+  --zx-corporate-muted:#b2c7dc;
+  --zx-corporate-column:#0e1c2f;
+  --zx-corporate-card:#1a304a;
+  --zx-corporate-card-border:#34506d;
+  --zx-corporate-primary:#e5c786;
+  --zx-corporate-primary-ink:#132d50;
+  --zx-corporate-strip-pending:#e1b45e;
+  --zx-corporate-strip-progress:#57c0c9;
+  --zx-corporate-strip-completed:#70cda0;
+  --zx-corporate-strip-overdue:#ec8791;
+}
+/* Header: no new buttons, no alteration of permissions or action handlers. */
+html[data-zacky-theme] body > header:has(>.header-actions) {
+  --zx-shell:var(--zx-corporate-shell);
+  --zx-panel:var(--zx-corporate-panel);
+  --zx-hover:var(--zx-corporate-hover);
+  --zx-border:var(--zx-corporate-border);
+  --zx-text:var(--zx-corporate-ink);
+  --zx-muted:var(--zx-corporate-muted);
+  --zx-primary:var(--zx-corporate-primary);
+  --zx-primary-ink:var(--zx-corporate-primary-ink);
+}
+html[data-zacky-theme] body .container,
+html[data-zacky-theme] body .container > main,
+html[data-zacky-theme] body #appViews,
+html[data-zacky-theme] body #boardView {
+  background:var(--zx-corporate-bg)!important;
+  background-image:none!important;
+}
+/* Keep the navigation blue in both themes. Reuse its existing palette consumers:
+   the more specific legacy styles, labels, icons and focus indicators inherit
+   these values without rewriting any nodes. */
+html[data-zacky-theme] body #zackySidebarRoot {
+  --zx-shell:#0b2449;
+  --zx-panel:#17385d;
+  --zx-hover:#244b78;
+  --zx-active:#2a507e;
+  --zx-border:#365981;
+  --zx-text:#eaf2fc;
+  --zx-muted:#b4cbe6;
+  --zx-accent:#e5c786;
+  --zx-primary:#e5c786;
+  --zx-primary-ink:#102c50;
+  background:linear-gradient(155deg,#092b60 0%,#0b2449 53%,#0a1e36 100%)!important;
+  background-image:linear-gradient(155deg,#092b60 0%,#0b2449 53%,#0a1e36 100%)!important;
+  border-right-color:#365981!important;
+  color:var(--zx-text)!important;
+  scrollbar-color:#597da4 #0b2449;
+}
+html[data-zacky-theme="dark"] body #zackySidebarRoot {
+  background:linear-gradient(155deg,#0b2b5b 0%,#0b2142 55%,#09182c 100%)!important;
+  background-image:linear-gradient(155deg,#0b2b5b 0%,#0b2142 55%,#09182c 100%)!important;
+}
+/* Decorative brand: a single static generated box, not a clickable node or DOM
+   insertion. Reuses the existing repository's official logo. */
+html[data-zacky-theme] body #zackySidebarRoot::before {
+  content:"ZACKY GANTT\A EXECUTIVE PRO";
+  display:block;
+  box-sizing:border-box;
+  flex:0 0 auto;
+  width:100%;
+  margin:0 0 7px;
+  padding:85px 8px 13px;
+  border-bottom:1px solid #ffffff24;
+  background:url("./logo-jackson.png") center 4px / 140px auto no-repeat;
+  color:#e5c786;
+  -webkit-text-fill-color:#e5c786;
+  white-space:pre-line;
+  text-align:center;
+  font:750 11px/1.5 var(--zx-font);
+  letter-spacing:1.6px;
+  pointer-events:none;
+}
+html[data-zacky-theme] body #zackySidebarRoot > h3 {
+  color:var(--zx-muted)!important;
+  border-color:#365981!important;
+  letter-spacing:1.05px!important;
+}
+/* Existing active states only. No display, pointer-event or visibility rules on
+   navigation commands. Hidden, locked and disabled modules stay as they are. */
+html[data-zacky-theme] body #zackySidebarRoot > ul:not(#projectList) > :is(li,#sCurveSidebarBtn) {
+  border-left:3px solid transparent!important;
+}
+html[data-zacky-theme] body #zackySidebarRoot > ul:not(#projectList) > :is(li.active,li[aria-current="page"]) {
+  background:linear-gradient(90deg,#2c5689,#1c3e6c)!important;
+  background-image:linear-gradient(90deg,#2c5689,#1c3e6c)!important;
+  border-left-color:var(--zx-accent)!important;
+}
+html[data-zacky-theme] body #zackySidebarRoot > ul:not(#projectList) > :is(li.active,li[aria-current="page"]) :is(i,svg),
+html[data-zacky-theme] body #zackySidebarRoot > ul:not(#projectList) > :is(li.active,li[aria-current="page"]) i::before {
+  color:var(--zx-accent)!important;
+  -webkit-text-fill-color:var(--zx-accent)!important;
+}
+html[data-zacky-theme] body #zackySidebarRoot > #zacky-project-toggle-rc19 {
+  background:linear-gradient(125deg,#204b80,#173c69)!important;
+  background-image:linear-gradient(125deg,#204b80,#173c69)!important;
+  border:1px solid #5276a1!important;
+  border-radius:8px!important;
+  color:#f0f5fc!important;
+}
+html[data-zacky-theme] body #zackySidebarRoot #zacky-project-toggle-rc19 .zacky-project-count-rc19 {
+  color:#e5c786!important;
+  background:#345f91!important;
+}
+html[data-zacky-theme] body #zackySidebarRoot .methodology-section,
+html[data-zacky-theme] body #zackySidebarRoot #methodologySelector {
+  background:#153454!important;
+  border-color:#42658a!important;
+  color:#eaf2fc!important;
+}
+/* Board: actual existing project heading, filters, four columns and draggable
+   cards. No new KPI values, no fake progress and no changes to any card field. */
+html[data-zacky-theme] body #boardView {
+  --zx-bg:var(--zx-corporate-bg);
+  --zx-shell:var(--zx-corporate-shell);
+  --zx-panel:var(--zx-corporate-panel);
+  --zx-hover:var(--zx-corporate-hover);
+  --zx-border:var(--zx-corporate-border);
+  --zx-text:var(--zx-corporate-ink);
+  --zx-muted:var(--zx-corporate-muted);
+  --zx-primary:var(--zx-corporate-primary);
+  --zx-primary-ink:var(--zx-corporate-primary-ink);
+}
+/* The legacy project-title routine sets colors with var(--zx-text) inline.
+   Scoped tokens keep that exact title readable without touching the routine. */
+html[data-zacky-theme] body #boardView .project-info {
+  --zx-text:#f2f6fd;
+  --zx-muted:#c6d9ee;
+  --zx-primary:#e5c786;
+  --zx-primary-ink:#142d50;
+  background:linear-gradient(115deg,#0b2348 0%,#123b70 72%,#255f9a 100%)!important;
+  border:1px solid #37618f!important;
+  border-radius:14px!important;
+  padding:18px 22px!important;
+  color:#f2f6fd!important;
+  box-shadow:0 3px 10px #0a244717!important;
+}
+html[data-zacky-theme] body #boardView .project-info :is(h2,h2 span,#projectName) {
+  color:#f2f6fd!important;
+  -webkit-text-fill-color:#f2f6fd!important;
+  text-shadow:none!important;
+  overflow-wrap:anywhere;
+}
+html[data-zacky-theme] body #boardView .project-info #newTaskBtn {
+  background:#e5c786!important;
+  background-image:none!important;
+  color:#142d50!important;
+  -webkit-text-fill-color:#142d50!important;
+  border:1px solid #e5c786!important;
+  box-shadow:none!important;
+}
+html[data-zacky-theme] body #boardView .filter-bar {
+  border:1px solid var(--zx-corporate-border)!important;
+  border-radius:10px!important;
+}
+html[data-zacky-theme] body #boardView .kanban-board > .column {
+  background:var(--zx-corporate-column)!important;
+  background-image:none!important;
+  border:1px solid var(--zx-corporate-border)!important;
+  border-radius:10px!important;
+  box-shadow:none!important;
+}
+html[data-zacky-theme] body #boardView .kanban-board > .column .task-card {
+  background:var(--zx-corporate-card)!important;
+  background-image:none!important;
+  color:var(--zx-corporate-ink)!important;
+  border:1px solid var(--zx-corporate-card-border)!important;
+  border-left:4px solid var(--zx-corporate-card-border)!important;
+  border-radius:8px!important;
+  box-shadow:none!important;
+  transition:border-color .12s,background-color .12s!important;
+  animation:none!important;
+}
+html[data-zacky-theme] body #boardView .kanban-board > .column .task-card:hover {
+  box-shadow:none!important;
+}
+html[data-zacky-theme] body #boardView .kanban-board > .column .task-card[data-status="pending"] {
+  border-left-color:var(--zx-corporate-strip-pending)!important;
+}
+html[data-zacky-theme] body #boardView .kanban-board > .column .task-card:is([data-status="inProgress"],[data-status="en progreso"]) {
+  border-left-color:var(--zx-corporate-strip-progress)!important;
+}
+html[data-zacky-theme] body #boardView .kanban-board > .column .task-card:is([data-status="completed"],[data-status="completado"]) {
+  border-left-color:var(--zx-corporate-strip-completed)!important;
+}
+html[data-zacky-theme] body #boardView .kanban-board > .column .task-card:is([data-status="overdue"],[data-status="rezagado"]) {
+  border-left-color:var(--zx-corporate-strip-overdue)!important;
+}
+/* Preserve the distinct, existing R9.5 badge colors; extend those exact hues to
+   the English aliases supported by the current task renderer. */
+html[data-zacky-theme] body #boardView .task-card .priority-badge.low {
+  background:#207e59!important;color:#fff!important;-webkit-text-fill-color:#fff!important;
+}
+html[data-zacky-theme] body #boardView .task-card .priority-badge.medium {
+  background:#edb84c!important;color:#302108!important;-webkit-text-fill-color:#302108!important;
+}
+html[data-zacky-theme] body #boardView .task-card .priority-badge.high {
+  background:#b64049!important;color:#fff!important;-webkit-text-fill-color:#fff!important;
+}
+html[data-zacky-theme] body #boardView .task-card :is(.task-assignee,.task-deadline) {
+  color:var(--zx-corporate-muted)!important;
+  -webkit-text-fill-color:var(--zx-corporate-muted)!important;
+  overflow-wrap:anywhere;
+}
+@media (prefers-reduced-motion:reduce) {
+  html[data-zacky-theme] body #boardView .task-card {transition:none!important;}
+}
+
+/* Actual task progress, separate from the existing subtasks progress meter. */
+html[data-zacky-theme] body #boardView .task-card .zacky-kanban-progress-r96 {
+  display:flex;
+  align-items:center;
+  gap:7px;
+  margin:8px 0 4px;
+  --zx-r96-progress:#397fb8;
+}
+html[data-zacky-theme="dark"] body #boardView .task-card .zacky-kanban-progress-r96 {
+  --zx-r96-progress:#79ace2;
+}
+html[data-zacky-theme] body #boardView .task-card:is([data-status="completed"],[data-status="completado"]) .zacky-kanban-progress-r96 {
+  --zx-r96-progress:var(--zx-corporate-strip-completed);
+}
+html[data-zacky-theme] body #boardView .task-card:is([data-status="overdue"],[data-status="rezagado"]) .zacky-kanban-progress-r96 {
+  --zx-r96-progress:var(--zx-corporate-strip-overdue);
+}
+html[data-zacky-theme] body #boardView .task-card .zacky-kanban-progress-r96 progress {
+  appearance:none;
+  -webkit-appearance:none;
+  flex:1 1 0;
+  min-width:0;
+  width:100%;
+  height:6px;
+  margin:0;
+  padding:0;
+  border:0;
+  border-radius:4px;
+  overflow:hidden;
+  color:var(--zx-r96-progress);
+  background:var(--zx-corporate-border);
+  accent-color:var(--zx-r96-progress);
+  box-shadow:none;
+  animation:none;
+  transition:none;
+}
+html[data-zacky-theme] body #boardView .task-card .zacky-kanban-progress-r96 progress::-webkit-progress-bar {background:var(--zx-corporate-border);border-radius:4px;}
+html[data-zacky-theme] body #boardView .task-card .zacky-kanban-progress-r96 progress::-webkit-progress-value {background:var(--zx-r96-progress);border-radius:4px;transition:none;}
+html[data-zacky-theme] body #boardView .task-card .zacky-kanban-progress-r96 progress::-moz-progress-bar {background:var(--zx-r96-progress);border-radius:4px;}
+html[data-zacky-theme] body #boardView .task-card .zacky-kanban-progress-r96 > span {
+  flex:0 0 auto;
+  color:var(--zx-corporate-muted)!important;
+  -webkit-text-fill-color:var(--zx-corporate-muted)!important;
+  font:700 11px/1.3 var(--zx-font);
+  font-variant-numeric:tabular-nums;
+}
+/* Do not interpolate a full board repaint on theme switching. */
+html[data-zacky-theme] body #boardView,
+html[data-zacky-theme] body #boardView :is(.project-info,.filter-bar,.filter-bar select,.filter-bar button,.kanban-board,.column,.column h3),
+html[data-zacky-theme] body > header:has(>.header-actions) :is(.header-actions > button,#optimizar-ahora-btn,#configButton) {
+  transition:none!important;
+  animation:none!important;
+}
