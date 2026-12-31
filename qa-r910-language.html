@@ -1,0 +1,1845 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><title>Zacky R9.10 QA</title><style>body{font:16px system-ui;margin:30px;background:#10243a;color:white} button,select{padding:10px} pre{white-space:pre-wrap}</style><body><h1>Prueba aislada del selector de idioma</h1><p>Datos ficticios, sin sesión ni conexión al backend.</p><header><button type="button" id="langToggleBtn" data-i18n="langToggle">ES/EN</button> <button id="logoutBtn" data-i18n="logout">Cerrar Sesión</button> <button id="other">Otro</button></header><div id="notification"></div><button id="reportButtonBoard">Reporte</button><div id="timeAllocationView"><label for="filterTimeAllocationMonth" data-i18n="month">Mes: <select id="filterTimeAllocationMonth"><option value="all" data-i18n="all">Todos</option><option value="1">Enero</option><option value="2">Febrero</option></select></label><button id="applyTimeAllocationFiltersBtn" data-i18n="applyFilters">Aplicar filtros</button></div><div id="result">Ejecutando…</div><pre id="details"></pre><script>
+localStorage.setItem('preferredLanguage','en');localStorage.setItem('idiomaComandos','es'); let calls=0, events=0, others=0, captured=0; const errors=[]; window.addEventListener('error',e=>errors.push(e.message));document.addEventListener('languageChanged',()=>events++);document.getElementById('other').addEventListener('click',()=>others++);window.populateTimeAllocationFilters=function(){calls++;return 'original-result'};window.preguntarAsistente=()=>{};
+</script><script>window.comandosTraducciones = {
+    es: {
+        'resumen': 'Dame un resumen general del estado de los proyectos',
+        'riesgos': 'Analiza los riesgos actuales del proyecto',
+        'equipo': '¿Cómo está el rendimiento del equipo?',
+        'prediccion': '¿Cuándo se completará el proyecto?',
+        'criticas': '¿Cuáles son las tareas críticas pendientes?',
+        'recomendaciones': '¿Qué recomendaciones tienes para mejorar?',
+        'limpiar': 'limpiar'
+    },
+    en: {
+        'resumen': 'Give me a general summary of project status',
+        'riesgos': 'Analyze current project risks',
+        'equipo': "How is the team's performance?",
+        'prediccion': 'When will the project be completed?',
+        'criticas': 'What are the pending critical tasks?',
+        'recomendaciones': 'What recommendations do you have to improve?',
+        'limpiar': 'clear'
+    }
+};
+
+// Restaurar idioma guardado o usar español por defecto
+window.idiomaActual = localStorage.getItem('preferredLanguage') === 'en' ? 'en' : 'es';
+
+window.ejecutarComandoRapido = function(comando) {
+    window.idiomaActual = localStorage.getItem('preferredLanguage') === 'en' ? 'en' : 'es';
+    if (comando === 'limpiar') {
+        const msg = window.idiomaActual === 'es' 
+            ? '¿Limpiar todo el historial del chat?' 
+            : 'Clear entire chat history?';
+        if (confirm(msg)) {
+            window.asistenteHistorial = [];
+            const chat = document.getElementById('asistenteChat');
+            if (chat) {
+                chat.innerHTML = `
+                    <div style="text-align:center; padding:40px; color:#94a3b8;">
+                        <div style="font-size:48px; margin-bottom:15px;">🗑️</div>
+                        <div>${window.idiomaActual === 'es' ? 'Chat limpiado. Haz una nueva consulta.' : 'Chat cleared. Ask a new question.'}</div>
+                    </div>
+                `;
+            }
+        }
+        return;
+    }
+    
+    // Obtener mensaje traducido
+    const mensaje = (window.comandosTraducciones[window.idiomaActual] && window.comandosTraducciones[window.idiomaActual][comando]) ||
+                    (window.comandosTraducciones.es && window.comandosTraducciones.es[comando]) ||
+                    comando;
+    
+    document.getElementById('asistentePregunta').value = mensaje;
+    window.preguntarAsistente();
+};
+
+// Función para cambiar idioma desde el botón o consola
+window.cambiarIdiomaComandos = function(idioma) {
+    if (!window.comandosTraducciones[idioma]) {
+        console.error('❌ Idioma no válido. Usa "es" o "en"');
+        return;
+    }
+    window.idiomaActual = idioma;
+    localStorage.setItem('idiomaComandos', idioma);
+    console.log(`✅ Idioma de comandos cambiado a: ${idioma.toUpperCase()}`);
+};
+
+// R9.10: el asistente consume el idioma global; no enlaza ni reescribe el botón.
+document.addEventListener('languageChanged', function() {
+    window.idiomaActual = localStorage.getItem('preferredLanguage') === 'en' ? 'en' : 'es';
+});
+</script><script>
+    // ================================================================
+    // 🌐 SISTEMA DE TRADUCCIÓN ESPAÑOL ↔ INGLÉS - COMPLETO Y FUNCIONAL
+    // ================================================================
+
+   const translations = {
+  es: {
+    appName: "Zacky Gantt Executive Pro",
+    menu: "Menú",
+    newProject: "Nuevo Proyecto",
+    voiceCommand: "Comando de Voz",
+    logout: "Cerrar Sesión",
+    langToggle: "ES/EN",
+    localBackup: "Respaldo local",
+    downloadBackup: "Descargar Respaldo",
+    uploadBackup: "Cargar desde archivo",
+    projectViews: "Vistas del Proyecto",
+    board: "Tablero",
+    list: "Lista",
+    calendar: "Calendario",
+    projectStatus: "Status del Proyecto",
+    profitability: "Rentabilidad del Proyecto",
+    dashboard: "Dashboard",
+    timeAllocation: "Asignación de Horas",
+    dashboard4d: "Dashboard 4D",
+    home: "Inicio",
+    projects: "Proyectos",
+    workMode: "Modo de Trabajo",
+    hybrid: "Híbrido",
+    agile: "Ágil",
+    traditional: "Tradicional",
+    project: "Proyecto:",
+    newTask: "Nueva Tarea",
+    assignedTo: "Asignado a",
+    all: "Todos",
+    priority: "Prioridad",
+    low: "Baja",
+    medium: "Media",
+    high: "Alta",
+    status: "Estado",
+    pending: "Pendiente",
+    inProgress: "En Progreso",
+    completed: "Completado",
+    overdue: "Rezagado",
+    clear: "Limpiar",
+    total: "Total",
+    startDate: "Fecha Inicio",
+    endDate: "Fecha Fin",
+    deadline: "Fecha Límite",
+    from: "Desde",
+    to: "Hasta",
+    task: "Tarea",
+    estimated: "Estimado",
+    logged: "Registrado",
+    remaining: "Restante",
+    estimatedTime: "Tiempo Estimado",
+    loggedTime: "Tiempo Registrado",
+    remainingTime: "Tiempo Restante",
+    totalTime: "Tiempo Total",
+    hours: "horas",
+    days: "días",
+    progress: "Avance",
+    risks: "Riesgos",
+    budgetTime: "Presupuesto en tiempo",
+    loading: "Cargando...",
+    onTime: "En tiempo",
+    projectStatistics: "Estadísticas del Proyecto",
+    projectProgressHours: "Avance del Proyecto (Basado en Horas Trabajadas)",
+    progressNote: "*Calculado como: (Horas Registradas / Horas Estimadas) × 100. Incluye trabajo en progreso.",
+    percentComplete: "0% Completado",
+    viewTaskProgress: "📋 Ver avance por tareas completadas",
+    viewScheduleStatus: "📅 Ver estado del cronograma",
+    generatePDF: "Generar Reporte PDF",
+    timeAllocationReport: "Reporte: Registro de horas trabajadas por proyecto",
+    year: "Año:",
+    month: "Mes:",
+    applyFilters: "Aplicar Filtros",
+    hoursLogged: "Horas Registradas",
+    january: "Enero",
+    february: "Febrero",
+    march: "Marzo",
+    april: "Abril",
+    may: "Mayo",
+    june: "Junio",
+    july: "Julio",
+    august: "Agosto",
+    september: "Septiembre",
+    october: "Octubre",
+    november: "Noviembre",
+    december: "Diciembre",
+    dashboardTitle: "🔁 Vista Completa del Proyecto",
+    dashboardSubtitle: "Combina avance y control",
+    projectProgress: "Progreso del Proyecto",
+    timeControl: "Control de Tiempo",
+    taskDistribution: "Distribución de Tareas",
+    burndownHours: "Burndown en Horas",
+    idealLine: "Línea Ideal",
+    actualProgress: "Progreso Real",
+    hoursTracking: "Seguimiento de Horas",
+    apply: "Aplicar",
+    avgPerDay: "Promedio/día",
+    lastRecord: "Último registro",
+    risksAndIssues: "Riesgos y Problemas",
+    reportNewRisk: "+ Reportar Nuevo Riesgo",
+    requiredActions: "Acciones Requeridas",
+    add: "+ Agregar",
+    hybridHelp: "En modo Híbrido, se muestra una visión completa del proyecto: avance, riesgos y control de tiempo.",
+    dashboard4dTitle: "📊 Dashboard 4D",
+    dashboard4dDesc: "Bienvenido al Dashboard 4D — aquí podrás visualizar datos avanzados.",
+    nameRequired: "Nombre*",
+    description: "Descripción",
+    assignTo: "Asignar a:",
+    storyPoints: "⏱️ Tiempo estimado (Story Points)",
+    estimatedTimeHours: "Tiempo Estimado (horas):",
+    estimateWithAI: "🧠 Estimar con IA",
+    attachFile: "Archivo adjunto:",
+    cancel: "Cancelar",
+    saveTask: "Guardar Tarea",
+    taskDetails: "Detalles de la Tarea",
+    executiveReport: "Reporte Ejecutivo",
+    templates: "Plantillas",
+    templatesTitle: "📋 Centro de Plantillas",
+    templatesSubtitle: "plantillas profesionales",
+    templatesCategory: "Categoría",
+    templatesPriority: "Prioridad",
+    templatesHours: "horas",
+    templatesTasks: "tareas",
+    templatesUse: "Usar Plantilla",
+    templatesClose: "Cerrar",
+    templatesSearch: "🔍 Buscar plantillas...",
+    templatesFilterCategory: "Filtrar por categoría",
+    templatesAllCategories: "Todas las categorías",
+    categoriaDesarrollo: "Desarrollo",
+    categoriaSeguridad: "Seguridad",
+    categoriaDevOps: "DevOps",
+    categoriaBI: "BI",
+    categoriaIA: "IA",
+    categoriaEcommerce: "E-commerce",
+    categoriaLogistica: "Logística",
+    categoriaGaming: "Gaming",
+    categoriaBlockchain: "Blockchain",
+    categoriaAutomatizacion: "Automatización",
+    categoriaDatos: "Datos",
+    categoriaIoT: "IoT",
+    categoriaFintech: "Fintech",
+    categoriaLegal: "Legal",
+    categoriaCloudNative: "Cloud-Native",
+    categoriaArquitectura: "Arquitectura",
+    categoriaIAM: "IA/ML",
+    categoriaMarketing: "Marketing",
+    categoriaNegocios: "Negocios",
+    categoriaFinanzas: "Finanzas",
+    categoriaVentas: "Ventas",
+    categoriaEstrategia: "Estrategia",
+    categoriaGestion: "Gestión",
+    categoriaRRHH: "RRHH",
+    categoriaOperaciones: "Operaciones",
+    categoriaCalidad: "Calidad",
+    categoriaDiseno: "Diseño",
+    categoriaEducacion: "Educación",
+    categoriaSalud: "Salud",
+    assistantChangeView: "🔄 Cambiar Vista",
+    assistantStatistics: "📊 Estadísticas",
+    assistantNewProject: "➕ Nuevo Proyecto",
+    assistantHelp: "❓ Ayuda",
+    assistantPlaceholder: "Escribe tu pregunta o comando...",
+    plantilla_DesarrolloWebFullStack: "Desarrollo Web Full Stack",
+    plantilla_AppMovil: "App Móvil iOS/Android",
+    plantilla_API: "API RESTful Completa",
+    plantilla_Microservicios: "Microservicios con Docker",
+    plantilla_BaseDatos: "Base de Datos SQL/NoSQL",
+    plantilla_Autenticacion: "Autenticación JWT/OAuth",
+    plantilla_CICD: "CI/CD Pipeline",
+    plantilla_DockerK8s: "Docker & Kubernetes",
+    plantilla_Dashboard: "Dashboard Analytics",
+    plantilla_Chatbot: "Chatbot con IA",
+    plantilla_Ecommerce: "E-commerce Completo",
+    plantilla_Inventario: "Sistema de Inventario",
+    plantilla_Videojuego2D: "Videojuego 2D",
+    plantilla_PWA: "PWA - Web App",
+    plantilla_Blockchain: "Blockchain / Web3",
+    plantilla_ML: "Machine Learning Model",
+    plantilla_Vision: "Visión Computacional",
+    plantilla_Voz: "Reconocimiento de Voz",
+    plantilla_NLP: "Procesamiento NLP",
+    plantilla_Cyberseguridad: "Cybersecurity Audit",
+    plantilla_WordPress: "WordPress Development",
+    plantilla_React: "React/Next.js App",
+    plantilla_Vue: "Vue.js/Nuxt App",
+    plantilla_Angular: "Angular Enterprise",
+    plantilla_NodeJS: "Backend Node.js",
+    plantilla_Django: "Python Django",
+    plantilla_SpringBoot: "Java Spring Boot",
+    plantilla_Flutter: "Flutter App",
+    plantilla_ReactNative: "React Native",
+    plantilla_Unity: "Unity 3D Game",
+    plantilla_WPPlugin: "WordPress Plugin",
+    plantilla_Shopify: "Shopify Store",
+    plantilla_WebScraping: "Web Scraping",
+    plantilla_RPA: "RPA Automation",
+    plantilla_ETL: "ETL Pipeline",
+    plantilla_DataWarehouse: "Data Warehouse",
+    plantilla_RealTime: "Real-time Analytics",
+    plantilla_Recomendacion: "Recommendation Engine",
+    plantilla_Fraude: "Fraud Detection",
+    plantilla_ReactEnterprise: "React Enterprise",
+    plantilla_VueDashboard: "Vue.js Dashboard",
+    plantilla_AngularCorporate: "Angular Corporate",
+    plantilla_Laravel: "PHP Laravel API",
+    plantilla_DotNet: ".NET Core Backend",
+    plantilla_SpringMicro: "Spring Boot Microservices",
+    plantilla_FastAPI: "FastAPI Backend",
+    plantilla_Ionic: "Ionic Hybrid App",
+    plantilla_Unreal: "Unreal Engine 5",
+    plantilla_Godot: "Godot Game",
+    plantilla_Arduino: "Arduino IoT",
+    plantilla_Raspberry: "Raspberry Pi Cluster",
+    plantilla_HomeAssistant: "Home Assistant",
+    plantilla_Grafana: "Grafana Dashboard",
+    plantilla_ELK: "ELK Stack",
+    plantilla_Prometheus: "Prometheus + Grafana",
+    plantilla_DockerCompose: "Docker Compose",
+    plantilla_Helm: "Helm Charts",
+    plantilla_Vault: "Vault Secrets",
+    plantilla_WAF: "WAF Implementation",
+    plantilla_2FA: "2FA Implementation",
+    plantilla_SIEM: "SIEM Integration",
+    plantilla_Serverless: "Serverless Architecture",
+    plantilla_Edge: "Edge Computing",
+    plantilla_EventDriven: "Event-Driven Microservices",
+    plantilla_WebAssembly: "WebAssembly",
+    plantilla_MultiCloud: "Multi-Cloud Strategy",
+    plantilla_ServiceMesh: "Service Mesh",
+    plantilla_MLOps: "MLOps Pipeline",
+    plantilla_LLMOps: "LLMOps",
+    plantilla_RAG: "RAG System",
+    plantilla_VectorDB: "Vector Database",
+    plantilla_LLM: "LLM Fine-tuning",
+    plantilla_AgentesAI: "Autonomous AI Agents",
+    plantilla_Multimodal: "Multi-modal AI",
+    plantilla_StableDiffusion: "Stable Diffusion",
+    plantilla_Whisper: "Whisper ASR",
+    plantilla_SEO: "SEO Avanzado",
+    plantilla_GoogleAds: "Google Ads Campaign",
+    plantilla_SocialMedia: "Social Media Strategy",
+    plantilla_EmailMarketing: "Email Marketing",
+    plantilla_ContentMarketing: "Content Marketing",
+    plantilla_Inbound: "Inbound Marketing",
+    plantilla_MarketingAnalytics: "Marketing Analytics",
+    plantilla_Branding: "Branding Corporativo",
+    plantilla_Influencer: "Influencer Marketing",
+    plantilla_VideoMarketing: "Video Marketing",
+    plantilla_Podcast: "Podcast Marketing",
+    plantilla_TikTok: "TikTok Strategy",
+    plantilla_LinkedIn: "LinkedIn B2B",
+    plantilla_EcommerceMarketing: "E-commerce Marketing",
+    plantilla_LocalSEO: "Local SEO",
+    plantilla_FacebookAds: "Facebook Ads",
+    plantilla_Instagram: "Instagram Marketing",
+    plantilla_Twitter: "Twitter Strategy",
+    plantilla_Spotify: "Spotify Marketing",
+    plantilla_YouTube: "YouTube Channel",
+    plantilla_YouTubeSEO: "YouTube SEO",
+    plantilla_SpotifyPromo: "Spotify Promotion",
+    plantilla_TikTokGrowth: "TikTok Growth",
+    plantilla_TwitterGrowth: "Twitter Growth",
+    plantilla_InstagramGrowth: "Instagram Growth",
+    plantilla_LinkedInGrowth: "LinkedIn Growth",
+    plantilla_ColdEmail: "Cold Email Campaign",
+    plantilla_ABM: "ABM Strategy",
+    plantilla_GrowthHacking: "Growth Hacking",
+    plantilla_ABTesting: "A/B Testing",
+    plantilla_MobileMarketing: "Mobile Marketing",
+    plantilla_WhatsApp: "WhatsApp Marketing",
+    plantilla_PushNotifications: "Push Notifications",
+    plantilla_MarketingAutomation: "Marketing Automation",
+    plantilla_Retargeting: "Retargeting Campaign",
+    plantilla_Snapchat: "Snapchat Ads",
+    plantilla_GamingMarketing: "Gaming Marketing",
+    plantilla_Loyalty: "Loyalty Program",
+    plantilla_CustomerJourney: "Customer Journey",
+    plantilla_VoiceSearch: "Voice Search SEO",
+    plantilla_AmazonFBA: "Amazon FBA",
+    plantilla_TikTokAds: "TikTok Ads",
+    plantilla_BusinessPlan: "Business Plan",
+    plantilla_FinancialPlan: "Financial Plan",
+    plantilla_SalesB2B: "Sales Strategy B2B",
+    plantilla_DigitalTransformation: "Digital Transformation",
+    plantilla_OKR: "OKR Implementation",
+    plantilla_TeamBuilding: "Team Building",
+    plantilla_KPI: "KPI Dashboard",
+    plantilla_OfficeRelocation: "Office Relocation",
+    plantilla_LegalCompliance: "Legal Compliance",
+    plantilla_ContractManagement: "Contract Management",
+    plantilla_InternationalExpansion: "International Expansion",
+    plantilla_SupplyChain: "Supply Chain",
+    plantilla_InvestorPitch: "Investor Pitch",
+    plantilla_MA: "M&A Integration",
+    plantilla_CustomerSuccess: "Customer Success",
+    plantilla_ProjectManagement: "Project Management",
+    plantilla_Agile: "Agile Transformation",
+    plantilla_SixSigma: "Six Sigma",
+    plantilla_Lean: "Lean Manufacturing",
+    plantilla_BusinessIntelligence: "Business Intelligence",
+    plantilla_OKRTracking: "OKR Tracking",
+    plantilla_KPIDefinition: "KPI Definition",
+    plantilla_Scrum: "Scrum Implementation",
+    plantilla_StrategicPlanning: "Strategic Planning",
+    plantilla_ColdCalling: "Cold Calling Script",
+    plantilla_SalesFunnel: "Sales Funnel",
+    plantilla_BusinessValuation: "Business Valuation",
+    plantilla_Fundraising: "Fundraising Round",
+    plantilla_IPO: "IPO Preparation",
+    plantilla_CorporateRestructuring: "Corporate Restructuring",
+    plantilla_Sustainability: "Sustainability Strategy",
+    plantilla_JointVenture: "Joint Venture",
+    plantilla_FactorySetup: "Factory Setup",
+    plantilla_UXResearch: "UX Research",
+    plantilla_UIDesign: "UI Design",
+    plantilla_BrandIdentity: "Brand Identity",
+    plantilla_LandingPage: "Landing Page Design",
+    plantilla_AppUIUX: "App UI/UX",
+    plantilla_DashboardDesign: "Dashboard Design",
+    plantilla_GameUIDesign: "Game UI Design",
+    plantilla_PresentationDesign: "Presentation Design",
+    plantilla_Illustration: "Illustration Pack",
+    plantilla_MotionGraphics: "Motion Graphics",
+    plantilla_BookCover: "Book Cover Design",
+    plantilla_LogoDesign: "Logo Design",
+    plantilla_BusinessCard: "Business Card Design",
+    plantilla_Brochure: "Brochure Design",
+    plantilla_Magazine: "Magazine Layout",
+    plantilla_SocialMediaGraphics: "Social Media Graphics",
+    plantilla_MobileAppUI: "Mobile App UI",
+    plantilla_WebDesign: "Web Design",
+    plantilla_EcommerceDesign: "E-commerce Design",
+    plantilla_EmailTemplate: "Email Template",
+    plantilla_ExplainerVideo: "Explainer Video",
+    plantilla_TVCommercial: "TV Commercial",
+    plantilla_CorporateVideo: "Corporate Video",
+    plantilla_PodcastCover: "Podcast Cover Art",
+    plantilla_InteriorDesign: "Interior Design 3D",
+    plantilla_IconDesign: "Icon Design",
+    plantilla_PackagingDesign: "Packaging Design",
+    plantilla_UIAnimation: "UI Animation",
+    plantilla_3DModeling: "3D Modeling",
+    plantilla_OfficeDesign: "Office Design",
+    plantilla_CharacterDesign: "Character Design",
+    plantilla_OnlineCourse: "Online Course",
+    plantilla_CodingBootcamp: "Coding Bootcamp",
+    plantilla_UniversityLMS: "University LMS",
+    plantilla_Certification: "Certification Program",
+    plantilla_CorporateTraining: "Corporate Training",
+    plantilla_LanguageCourse: "Language Course",
+    plantilla_ArtWorkshop: "Art Workshop",
+    plantilla_MusicLessons: "Music Lessons",
+    plantilla_Wellness: "Wellness Program",
+    plantilla_SustainabilityCourse: "Sustainability Course",
+    plantilla_BusinessSchool: "Business School",
+    plantilla_MBA: "MBA Program",
+    plantilla_FinanceCourse: "Finance Course",
+    plantilla_MarketingCourse: "Marketing Course",
+    plantilla_ITCertification: "IT Certification",
+    plantilla_CybersecurityCourse: "Cybersecurity Course",
+    plantilla_CloudComputing: "Cloud Computing",
+    plantilla_AICourse: "AI Course",
+    plantilla_MobileDevCourse: "Mobile Dev Course",
+    plantilla_GameDevCourse: "Game Dev Course",
+    plantilla_DataScience: "Data Science Bootcamp",
+    plantilla_MachineLearningCourse: "Machine Learning Course",
+    plantilla_PythonCourse: "Python Course",
+    plantilla_ExcelAdvanced: "Excel Advanced",
+    plantilla_LeadershipCourse: "Leadership Course",
+    plantilla_SalesTraining: "Sales Training",
+    plantilla_CommunicationSkills: "Communication Skills",
+    plantilla_NegotiationCourse: "Negotiation Course",
+    plantilla_TechnicalWriting: "Technical Writing",
+    plantilla_CreativeWriting: "Creative Writing",
+    plantilla_HIPAA: "HIPAA Compliance",
+    plantilla_GeneticTesting: "Genetic Testing Platform",
+    plantilla_LabSystem: "Lab Information System",
+    plantilla_PatientPortal: "Patient Portal",
+    plantilla_PrescriptionManagement: "Prescription Management",
+    plantilla_DentalPractice: "Dental Practice Software",
+    plantilla_EyeClinic: "Eye Clinic Software",
+    plantilla_PsychologyPractice: "Psychology Practice",
+    plantilla_MaternityTracker: "Maternity Tracker",
+    plantilla_PediatricTracker: "Pediatric Tracker",
+    plantilla_ElderCare: "Elder Care Platform",
+    plantilla_HospitalERP: "Hospital ERP",
+    plantilla_AmbulanceDispatch: "Ambulance Dispatch",
+    plantilla_BloodBank: "Blood Bank System",
+    plantilla_OrganDonation: "Organ Donation Registry",
+    plantilla_PublicHealth: "Public Health Dashboard",
+    plantilla_Epidemiology: "Epidemiology Tracker",
+    plantilla_VaccineManagement: "Vaccine Management",
+    plantilla_PrimaryCare: "Primary Care System",
+    plantilla_PharmacyPOS: "Pharmacy POS",
+    plantilla_MentalHealth: "Mental Health App",
+    plantilla_FitnessTracker: "Fitness Tracker",
+    plantilla_NutritionApp: "Nutrition App",
+    plantilla_MedicationReminder: "Medication Reminder",
+    plantilla_Telemedicine: "Telemedicine Platform",
+    plantilla_ClinicalTrial: "Clinical Trial Platform",
+    plantilla_BankingCore: "Banking Core System",
+    plantilla_PaymentGateway: "Payment Gateway",
+    plantilla_TradingPlatform: "Trading Platform",
+    plantilla_CryptoWallet: "Crypto Wallet",
+    plantilla_SmartContractAudit: "Smart Contract Audit",
+    plantilla_DeFi: "DeFi Platform",
+    plantilla_NFT: "NFT Marketplace",
+    plantilla_IdentityManagement: "Identity Management",
+    plantilla_PenetrationTesting: "Penetration Testing",
+    plantilla_SOC: "SOC Compliance",
+    assistantStatus: "Conectado",
+    plantilla_GDPR: "GDPR Compliance",
+    timeStatus: "Estado Tiempo",
+    taskDetails: {
+      title: "Detalles de la Tarea",
+      assignedTo: "Asignado a:",
+      startDate: "Fecha Inicio:",
+      deadline: "Fecha Límite:",
+      attachment: "Archivo adjunto:",
+      download: "Descargar",
+      estimatedTime: "Tiempo Estimado:",
+      loggedTime: "Tiempo Registrado:",
+      priority: "Prioridad:",
+      timeStatus: "Estado Tiempo:",
+      onTime: "En tiempo",
+      offTime: "Fuera de tiempo",
+      remainingHours: "restantes",
+      exceededHours: "excedidas",
+      description: "Descripción:",
+      subtasks: "Subtareas",
+      addSubtask: "Agregar",
+      newSubtask: "Nueva subtarea",
+      timeTracking: "Registro de Tiempo",
+      hoursWorked: "Horas trabajadas:",
+      comment: "Comentario:",
+      registerTime: "Registrar Tiempo",
+      history: "Historial de Tiempo",
+      noSubtasks: "No hay subtareas definidas",
+      noHistory: "No hay registros de tiempo",
+      cancel: "Cancelar",
+      save: "Guardar Cambios",
+      arView: "🎯 Ver en Realidad Aumentada",
+      titulo: "Centro de Reportes Ejecutivos",
+  subtitulo: "20 reportes profesionales • TODOS ACTIVOS",
+  footer1: "🎯 20 reportes ejecutivos - TODOS ACTIVOS",
+  footer2: "⚡ Todos con gráficos, tablas y recomendaciones",
+  dashboard: { nombre: "📊 Executive Dashboard", desc: "KPIs, gráficos y recomendaciones ejecutivas" },
+  evm: { nombre: "📈 EVM avanzado", desc: "Valor Ganado, tendencias y pronósticos" },
+  equipo: { nombre: "👥 Productividad equipo", desc: "Análisis individual y carga trabajo" },
+  proyectos: { nombre: "📁 Portfolio proyectos", desc: "Comparativa y ranking" },
+  riesgos: { nombre: "⚠️ Matriz riesgos", desc: "Identificación y mitigación" },
+  tiempo: { nombre: "⏱️ Control tiempo", desc: "Horas vs estimadas" },
+  calidad: { nombre: "✅ Indicadores calidad", desc: "Métricas y satisfacción" },
+  burndown: { nombre: "📉 Burndown chart", desc: "Progreso vs plan ideal" },
+  recursos: { nombre: "👥 Asignación recursos", desc: "Carga y distribución" },
+  costos: { nombre: "💰 Análisis costos", desc: "Financiero y presupuesto" },
+  hitos: { nombre: "🎯 Seguimiento hitos", desc: "Milestones y entregables" },
+  comunicaciones: { nombre: "📢 Plan comunicaciones", desc: "Estrategia ejecutiva" },
+  lecciones: { nombre: "📚 Lecciones aprendidas", desc: "Conocimiento organizacional" },
+  stakeholders: { nombre: "👥 Análisis stakeholders", desc: "Matriz poder/interés" },
+  forecast: { nombre: "🔮 Forecast proyecciones", desc: "Predicciones finalización" },
+  cumplimiento: { nombre: "✅ Cumplimiento plazos", desc: "Análisis entregas vs plan" },
+  satisfaccion: { nombre: "⭐ Satisfacción cliente", desc: "Métricas y mejoras" },
+  capacidad: { nombre: "📊 Capacidad equipo", desc: "Análisis disponibilidad" },
+  impactoEjecutivo: { nombre: "📊 IMPACTO EJECUTIVO", desc: "Dashboard para Directores" },
+  estrategia: { nombre: "🎯 Estrategia ejecutiva", desc: "Recomendaciones C-Level" },
+  riesgo_criticos: 'críticos',
+riesgo_completadas: 'completadas',
+riesgo_hace_dias: 'HACE {días} DÍAS',
+riesgo_vence_hoy: 'VENCE HOY',
+riesgo_dias_restantes: '{días} DÍAS',
+sentiment_recomendacion_muy_positivo: '✅ El equipo está motivado. Sigue así.',
+sentiment_recomendacion_positivo: '👍 Buen ambiente general.',
+sentiment_recomendacion_muy_negativo: '🔴 ¡ALERTA! Reúnete urgentemente con el equipo.',
+sentiment_recomendacion_negativo: '⚠️ Agenda una retrospectiva para abordar problemas.',
+sentiment_recomendacion_levemente_negativo: '📌 Monitorea las tareas con comentarios negativos.',
+sentiment_recomendacion_levemente_positivo: '💪 Buen rumbo. Sigue reforzando lo positivo.',
+sentiment_recomendacion_neutral: '📊 Sentimiento neutral. Fomenta más feedback.',
+pmv_title: "PM Virtual Ejecutivo",
+pmv_close: "✕ Cerrar",
+pmv_tab_dashboard: "📊 Dashboard",
+pmv_tab_documents: "📄 Documentos",
+pmv_tab_control: "⚙️ Control",
+pmv_tab_meetings: "🗓️ Reuniones",
+pmv_tab_gantt: "📅 Gantt",
+pmv_tab_resources: "👥 Recursos",
+pmv_tab_costs: "💰 Costos",
+pmv_tab_changes: "🔄 Cambios",
+pmv_tab_milestones: "🎯 Hitos",
+pmv_tab_reports: "📧 Reportes",
+pmv_tab_performance: "📊 Desempeño",
+pmv_tab_skills: "🧠 Habilidades",
+pmv_tab_recognition: "🏆 Reconocimientos",
+pmv_tab_riskmatrix: "⚠️ Matriz Riesgos",
+pmv_tab_preventive: "🛡️ Acciones Prev.",
+pmv_tab_quality: "📊 Calidad",
+pmv_tab_surveys: "📝 Encuestas",
+pmv_tab_portal: "🌐 Portal",
+pmv_tab_checklist: "✅ Checklist",
+pmv_tab_archive: "📁 Archivo",
+pmv_tab_transfer: "🔄 Transferencia",
+pmv_tab_scrum: "📊 Scrum",
+pmv_doc_kickoff: "🚀 Kickoff Meeting",
+pmv_doc_charter: "📑 Acta Constitutiva",
+pmv_doc_stakeholders: "👥 Registro Stakeholders",
+pmv_doc_plan: "📅 Plan Proyecto (con Gantt)",
+pmv_doc_wbs: "📋 WBS",
+pmv_doc_raci: "📊 Matriz RACI",
+pmv_doc_risks: "⚠️ Plan Riesgos",
+pmv_doc_quality: "✅ Plan Calidad",
+pmv_doc_comms: "📢 Plan Comunicaciones",
+pmv_doc_lessons: "📝 Lecciones Aprendidas",
+pmv_doc_closure: "🔚 Acta de Cierre",
+pmv_doc_final: "📊 Informe Final",
+pmv_doc_business: "📊 Business Case",
+pmv_doc_status: "📈 Status Report",
+pmv_doc_issues: "⚠️ Issue Log",
+pmv_doc_decisions: "📝 Decision Log",
+pmv_doc_resource: "👥 Resource Plan",
+pmv_doc_procurement: "📦 Procurement Plan",
+pmv_doc_changemgmt: "🔄 Change Management",
+pmv_doc_benefits: "🏆 Benefits Plan",
+pmv_docs_title: "📄 Generación de Documentos",
+pmv_stats_title: "📊 Estadísticas del Proyecto (PM Virtual)",
+pmv_stats_project: "Proyecto:",
+pmv_stats_total_tasks: "Total tareas",
+pmv_stats_completed: "Completadas",
+pmv_stats_pending: "Pendientes",
+pmv_stats_overdue: "Rezagadas",
+pmv_stats_progress: "Progreso",
+pmv_stats_time_control: "⏱️ Control de tiempo",
+pmv_stats_estimated: "Estimado:",
+pmv_stats_logged: "Registrado:",
+pmv_stats_budget: "Presupuesto:",
+pmv_stats_consumption: "Consumo:",
+pmv_stats_start: "Inicio:",
+pmv_stats_end: "Fin:",
+pmv_stats_days: "Días:",
+pmv_stats_status: "Estado:",
+pmv_stats_on_time: "En tiempo",
+pmv_stats_behind: "A destiempo",
+pmv_no_project: "No hay proyecto seleccionado",
+  close: "Cerrar"
+    }
+  },
+  en: {
+    appName: "Zacky Gantt Executive Pro",
+    menu: "Menu",
+    newProject: "New Project",
+    voiceCommand: "Voice Command",
+    logout: "Logout",
+    langToggle: "EN/ES",
+    localBackup: "Local Backup",
+    downloadBackup: "Download Backup",
+    uploadBackup: "Upload from file",
+    projectViews: "Project Views",
+    board: "Board",
+    list: "List",
+    calendar: "Calendar",
+    projectStatus: "Project Status",
+    profitability: "Project Profitability",
+    dashboard: "Dashboard",
+    timeAllocation: "Time Allocation",
+    dashboard4d: "Dashboard 4D",
+    home: "Home",
+    projects: "Projects",
+    workMode: "Work Mode",
+    hybrid: "Hybrid",
+    agile: "Agile",
+    traditional: "Traditional",
+    project: "Project:",
+    newTask: "New Task",
+    assignedTo: "Assigned to",
+    all: "All",
+    priority: "Priority",
+    low: "Low",
+    medium: "Medium",
+    high: "High",
+    status: "Status",
+    pending: "Pending",
+    inProgress: "In Progress",
+    completed: "Completed",
+    overdue: "Overdue",
+    clear: "Clear",
+    total: "Total",
+    startDate: "Start Date",
+    endDate: "End Date",
+    deadline: "Deadline",
+    from: "From",
+    to: "To",
+    task: "Task",
+    estimated: "Estimated",
+    logged: "Logged",
+    remaining: "Remaining",
+    estimatedTime: "Estimated Time",
+    loggedTime: "Logged Time",
+    remainingTime: "Remaining Time",
+    totalTime: "Total Time",
+    hours: "hours",
+    days: "days",
+    progress: "Progress",
+    risks: "Risks",
+    budgetTime: "Time Budget",
+    loading: "Loading...",
+    onTime: "On Time",
+    projectStatistics: "Project Statistics",
+    projectProgressHours: "Project Progress (Based on Hours Worked)",
+    progressNote: "*Calculated as: (Logged Hours / Estimated Hours) × 100. Includes work in progress.",
+    percentComplete: "0% Complete",
+    viewTaskProgress: "📋 View progress by completed tasks",
+    viewScheduleStatus: "📅 View schedule status",
+    generatePDF: "Generate PDF Report",
+    timeAllocationReport: "Report: Hours worked by project",
+    year: "Year:",
+    month: "Month:",
+    applyFilters: "Apply Filters",
+    hoursLogged: "Hours Logged",
+    january: "January",
+    february: "February",
+    march: "March",
+    april: "April",
+    may: "May",
+    june: "June",
+    july: "July",
+    august: "August",
+    september: "September",
+    october: "October",
+    november: "November",
+    december: "December",
+    dashboardTitle: "🔁 Complete Project View",
+    dashboardSubtitle: "Combines progress and control",
+    projectProgress: "Project Progress",
+    timeControl: "Time Control",
+    taskDistribution: "Task Distribution",
+    burndownHours: "Burndown in Hours",
+    idealLine: "Ideal Line",
+    actualProgress: "Actual Progress",
+    hoursTracking: "Hours Tracking",
+    apply: "Apply",
+    avgPerDay: "Avg/day",
+    lastRecord: "Last record",
+    risksAndIssues: "Risks and Issues",
+    reportNewRisk: "+ Report New Risk",
+    requiredActions: "Required Actions",
+    add: "+ Add",
+    hybridHelp: "In Hybrid mode, a complete view of the project is shown: progress, risks and time control.",
+    dashboard4dTitle: "📊 Dashboard 4D",
+    dashboard4dDesc: "Welcome to Dashboard 4D — here you can visualize advanced data.",
+    nameRequired: "Name*",
+    description: "Description",
+    assignTo: "Assign to:",
+    storyPoints: "⏱️ Estimated time (Story Points)",
+    estimatedTimeHours: "Estimated Time (hours):",
+    estimateWithAI: "🧠 Estimate with AI",
+    attachFile: "Attach file:",
+    cancel: "Cancel",
+    saveTask: "Save Task",
+    taskDetails: "Task Details",
+    executiveReport: "Executive Report",
+    templates: "Templates",
+    templatesTitle: "📋 Template Center",
+    templatesSubtitle: "professional templates",
+    templatesCategory: "Category",
+    templatesPriority: "Priority",
+    templatesHours: "hours",
+    templatesTasks: "tasks",
+    templatesUse: "Use Template",
+    templatesClose: "Close",
+    templatesSearch: "🔍 Search templates...",
+    templatesFilterCategory: "Filter by category",
+    templatesAllCategories: "All categories",
+    categoriaDesarrollo: "Development",
+    categoriaSeguridad: "Security",
+    categoriaDevOps: "DevOps",
+    categoriaBI: "BI",
+    categoriaIA: "AI",
+    categoriaEcommerce: "E-commerce",
+    categoriaLogistica: "Logistics",
+    categoriaGaming: "Gaming",
+    categoriaBlockchain: "Blockchain",
+    categoriaAutomatizacion: "Automation",
+    categoriaDatos: "Data",
+    categoriaIoT: "IoT",
+    categoriaFintech: "Fintech",
+    categoriaLegal: "Legal",
+    categoriaCloudNative: "Cloud-Native",
+    categoriaArquitectura: "Architecture",
+    categoriaIAM: "AI/ML",
+    categoriaMarketing: "Marketing",
+    categoriaNegocios: "Business",
+    categoriaFinanzas: "Finance",
+    categoriaVentas: "Sales",
+    categoriaEstrategia: "Strategy",
+    categoriaGestion: "Management",
+    categoriaRRHH: "HR",
+    categoriaOperaciones: "Operations",
+    categoriaCalidad: "Quality",
+    categoriaDiseno: "Design",
+    categoriaEducacion: "Education",
+    categoriaSalud: "Health",
+    assistantChangeView: "🔄 Change View",
+    assistantStatistics: "📊 Statistics",
+    assistantNewProject: "➕ New Project",
+    assistantHelp: "❓ Help",
+    assistantPlaceholder: "Type your question or command...",
+    plantilla_DesarrolloWebFullStack: "Web Full Stack Development",
+    plantilla_AppMovil: "Mobile App iOS/Android",
+    plantilla_API: "Complete RESTful API",
+    plantilla_Microservicios: "Microservices with Docker",
+    plantilla_BaseDatos: "SQL/NoSQL Database",
+    plantilla_Autenticacion: "JWT/OAuth Authentication",
+    plantilla_CICD: "CI/CD Pipeline",
+    plantilla_DockerK8s: "Docker & Kubernetes",
+    plantilla_Dashboard: "Analytics Dashboard",
+    plantilla_Chatbot: "AI Chatbot",
+    plantilla_Ecommerce: "Complete E-commerce",
+    plantilla_Inventario: "Inventory System",
+    plantilla_Videojuego2D: "2D Video Game",
+    plantilla_PWA: "PWA - Web App",
+    plantilla_Blockchain: "Blockchain / Web3",
+    plantilla_ML: "Machine Learning Model",
+    plantilla_Vision: "Computer Vision",
+    plantilla_Voz: "Speech Recognition",
+    plantilla_NLP: "NLP Processing",
+    plantilla_Cyberseguridad: "Cybersecurity Audit",
+    plantilla_WordPress: "WordPress Development",
+    plantilla_React: "React/Next.js App",
+    plantilla_Vue: "Vue.js/Nuxt App",
+    plantilla_Angular: "Angular Enterprise",
+    plantilla_NodeJS: "Node.js Backend",
+    plantilla_Django: "Python Django",
+    plantilla_SpringBoot: "Java Spring Boot",
+    plantilla_Flutter: "Flutter App",
+    plantilla_ReactNative: "React Native",
+    plantilla_Unity: "Unity 3D Game",
+    plantilla_WPPlugin: "WordPress Plugin",
+    plantilla_Shopify: "Shopify Store",
+    plantilla_WebScraping: "Web Scraping",
+    plantilla_RPA: "RPA Automation",
+    plantilla_ETL: "ETL Pipeline",
+    plantilla_DataWarehouse: "Data Warehouse",
+    plantilla_RealTime: "Real-time Analytics",
+    plantilla_Recomendacion: "Recommendation Engine",
+    plantilla_Fraude: "Fraud Detection",
+    plantilla_ReactEnterprise: "React Enterprise",
+    plantilla_VueDashboard: "Vue.js Dashboard",
+    plantilla_AngularCorporate: "Angular Corporate",
+    plantilla_Laravel: "PHP Laravel API",
+    plantilla_DotNet: ".NET Core Backend",
+    plantilla_SpringMicro: "Spring Boot Microservices",
+    plantilla_FastAPI: "FastAPI Backend",
+    plantilla_Ionic: "Ionic Hybrid App",
+    plantilla_Unreal: "Unreal Engine 5",
+    plantilla_Godot: "Godot Game",
+    plantilla_Arduino: "Arduino IoT",
+    plantilla_Raspberry: "Raspberry Pi Cluster",
+    plantilla_HomeAssistant: "Home Assistant",
+    plantilla_Grafana: "Grafana Dashboard",
+    plantilla_ELK: "ELK Stack",
+    plantilla_Prometheus: "Prometheus + Grafana",
+    plantilla_DockerCompose: "Docker Compose",
+    plantilla_Helm: "Helm Charts",
+    plantilla_Vault: "Vault Secrets",
+    plantilla_WAF: "WAF Implementation",
+    plantilla_2FA: "2FA Implementation",
+    plantilla_SIEM: "SIEM Integration",
+    plantilla_Serverless: "Serverless Architecture",
+    plantilla_Edge: "Edge Computing",
+    plantilla_EventDriven: "Event-Driven Microservices",
+    plantilla_WebAssembly: "WebAssembly",
+    plantilla_MultiCloud: "Multi-Cloud Strategy",
+    plantilla_ServiceMesh: "Service Mesh",
+    plantilla_MLOps: "MLOps Pipeline",
+    plantilla_LLMOps: "LLMOps",
+    plantilla_RAG: "RAG System",
+    plantilla_VectorDB: "Vector Database",
+    plantilla_LLM: "LLM Fine-tuning",
+    plantilla_AgentesAI: "Autonomous AI Agents",
+    plantilla_Multimodal: "Multi-modal AI",
+    plantilla_StableDiffusion: "Stable Diffusion",
+    plantilla_Whisper: "Whisper ASR",
+    plantilla_SEO: "Advanced SEO",
+    plantilla_GoogleAds: "Google Ads Campaign",
+    plantilla_SocialMedia: "Social Media Strategy",
+    plantilla_EmailMarketing: "Email Marketing",
+    plantilla_ContentMarketing: "Content Marketing",
+    plantilla_Inbound: "Inbound Marketing",
+    plantilla_MarketingAnalytics: "Marketing Analytics",
+    plantilla_Branding: "Corporate Branding",
+    plantilla_Influencer: "Influencer Marketing",
+    plantilla_VideoMarketing: "Video Marketing",
+    plantilla_Podcast: "Podcast Marketing",
+    plantilla_TikTok: "TikTok Strategy",
+    plantilla_LinkedIn: "LinkedIn B2B",
+    plantilla_EcommerceMarketing: "E-commerce Marketing",
+    plantilla_LocalSEO: "Local SEO",
+    plantilla_FacebookAds: "Facebook Ads",
+    plantilla_Instagram: "Instagram Marketing",
+    plantilla_Twitter: "Twitter Strategy",
+    plantilla_Spotify: "Spotify Marketing",
+    plantilla_YouTube: "YouTube Channel",
+    plantilla_YouTubeSEO: "YouTube SEO",
+    plantilla_SpotifyPromo: "Spotify Promotion",
+    plantilla_TikTokGrowth: "TikTok Growth",
+    plantilla_TwitterGrowth: "Twitter Growth",
+    plantilla_InstagramGrowth: "Instagram Growth",
+    plantilla_LinkedInGrowth: "LinkedIn Growth",
+    plantilla_ColdEmail: "Cold Email Campaign",
+    plantilla_ABM: "ABM Strategy",
+    plantilla_GrowthHacking: "Growth Hacking",
+    plantilla_ABTesting: "A/B Testing",
+    plantilla_MobileMarketing: "Mobile Marketing",
+    plantilla_WhatsApp: "WhatsApp Marketing",
+    plantilla_PushNotifications: "Push Notifications",
+    plantilla_MarketingAutomation: "Marketing Automation",
+    plantilla_Retargeting: "Retargeting Campaign",
+    plantilla_Snapchat: "Snapchat Ads",
+    plantilla_GamingMarketing: "Gaming Marketing",
+    plantilla_Loyalty: "Loyalty Program",
+    plantilla_CustomerJourney: "Customer Journey",
+    plantilla_VoiceSearch: "Voice Search SEO",
+    plantilla_AmazonFBA: "Amazon FBA",
+    plantilla_TikTokAds: "TikTok Ads",
+    plantilla_BusinessPlan: "Business Plan",
+    plantilla_FinancialPlan: "Financial Plan",
+    plantilla_SalesB2B: "B2B Sales Strategy",
+    plantilla_DigitalTransformation: "Digital Transformation",
+    plantilla_OKR: "OKR Implementation",
+    plantilla_TeamBuilding: "Team Building",
+    plantilla_KPI: "KPI Dashboard",
+    plantilla_OfficeRelocation: "Office Relocation",
+    plantilla_LegalCompliance: "Legal Compliance",
+    plantilla_ContractManagement: "Contract Management",
+    plantilla_InternationalExpansion: "International Expansion",
+    plantilla_SupplyChain: "Supply Chain",
+    plantilla_InvestorPitch: "Investor Pitch",
+    plantilla_MA: "M&A Integration",
+    plantilla_CustomerSuccess: "Customer Success",
+    plantilla_ProjectManagement: "Project Management",
+    plantilla_Agile: "Agile Transformation",
+    plantilla_SixSigma: "Six Sigma",
+    plantilla_Lean: "Lean Manufacturing",
+    plantilla_BusinessIntelligence: "Business Intelligence",
+    plantilla_OKRTracking: "OKR Tracking",
+    plantilla_KPIDefinition: "KPI Definition",
+    plantilla_Scrum: "Scrum Implementation",
+    plantilla_StrategicPlanning: "Strategic Planning",
+    plantilla_ColdCalling: "Cold Calling Script",
+    plantilla_SalesFunnel: "Sales Funnel",
+    plantilla_BusinessValuation: "Business Valuation",
+    plantilla_Fundraising: "Fundraising Round",
+    plantilla_IPO: "IPO Preparation",
+    plantilla_CorporateRestructuring: "Corporate Restructuring",
+    plantilla_Sustainability: "Sustainability Strategy",
+    plantilla_JointVenture: "Joint Venture",
+    plantilla_FactorySetup: "Factory Setup",
+    plantilla_UXResearch: "UX Research",
+    plantilla_UIDesign: "UI Design",
+    plantilla_BrandIdentity: "Brand Identity",
+    plantilla_LandingPage: "Landing Page Design",
+    plantilla_AppUIUX: "App UI/UX",
+    plantilla_DashboardDesign: "Dashboard Design",
+    plantilla_GameUIDesign: "Game UI Design",
+    plantilla_PresentationDesign: "Presentation Design",
+    plantilla_Illustration: "Illustration Pack",
+    plantilla_MotionGraphics: "Motion Graphics",
+    plantilla_BookCover: "Book Cover Design",
+    plantilla_LogoDesign: "Logo Design",
+    plantilla_BusinessCard: "Business Card Design",
+    plantilla_Brochure: "Brochure Design",
+    plantilla_Magazine: "Magazine Layout",
+    plantilla_SocialMediaGraphics: "Social Media Graphics",
+    plantilla_MobileAppUI: "Mobile App UI",
+    plantilla_WebDesign: "Web Design",
+    plantilla_EcommerceDesign: "E-commerce Design",
+    plantilla_EmailTemplate: "Email Template",
+    plantilla_ExplainerVideo: "Explainer Video",
+    plantilla_TVCommercial: "TV Commercial",
+    plantilla_CorporateVideo: "Corporate Video",
+    plantilla_PodcastCover: "Podcast Cover Art",
+    plantilla_InteriorDesign: "Interior Design 3D",
+    plantilla_IconDesign: "Icon Design",
+    plantilla_PackagingDesign: "Packaging Design",
+    plantilla_UIAnimation: "UI Animation",
+    plantilla_3DModeling: "3D Modeling",
+    plantilla_OfficeDesign: "Office Design",
+    plantilla_CharacterDesign: "Character Design",
+    plantilla_OnlineCourse: "Online Course",
+    plantilla_CodingBootcamp: "Coding Bootcamp",
+    plantilla_UniversityLMS: "University LMS",
+    plantilla_Certification: "Certification Program",
+    plantilla_CorporateTraining: "Corporate Training",
+    plantilla_LanguageCourse: "Language Course",
+    plantilla_ArtWorkshop: "Art Workshop",
+    plantilla_MusicLessons: "Music Lessons",
+    plantilla_Wellness: "Wellness Program",
+    plantilla_SustainabilityCourse: "Sustainability Course",
+    plantilla_BusinessSchool: "Business School",
+    plantilla_MBA: "MBA Program",
+    plantilla_FinanceCourse: "Finance Course",
+    plantilla_MarketingCourse: "Marketing Course",
+    plantilla_ITCertification: "IT Certification",
+    plantilla_CybersecurityCourse: "Cybersecurity Course",
+    plantilla_CloudComputing: "Cloud Computing",
+    plantilla_AICourse: "AI Course",
+    plantilla_MobileDevCourse: "Mobile Dev Course",
+    plantilla_GameDevCourse: "Game Dev Course",
+    plantilla_DataScience: "Data Science Bootcamp",
+    plantilla_MachineLearningCourse: "Machine Learning Course",
+    plantilla_PythonCourse: "Python Course",
+    plantilla_ExcelAdvanced: "Excel Advanced",
+    plantilla_LeadershipCourse: "Leadership Course",
+    plantilla_SalesTraining: "Sales Training",
+    plantilla_CommunicationSkills: "Communication Skills",
+    plantilla_NegotiationCourse: "Negotiation Course",
+    plantilla_TechnicalWriting: "Technical Writing",
+    plantilla_CreativeWriting: "Creative Writing",
+    plantilla_HIPAA: "HIPAA Compliance",
+    plantilla_GeneticTesting: "Genetic Testing Platform",
+    plantilla_LabSystem: "Lab Information System",
+    plantilla_PatientPortal: "Patient Portal",
+    plantilla_PrescriptionManagement: "Prescription Management",
+    plantilla_DentalPractice: "Dental Practice Software",
+    plantilla_EyeClinic: "Eye Clinic Software",
+    plantilla_PsychologyPractice: "Psychology Practice",
+    plantilla_MaternityTracker: "Maternity Tracker",
+    plantilla_PediatricTracker: "Pediatric Tracker",
+    plantilla_ElderCare: "Elder Care Platform",
+    plantilla_HospitalERP: "Hospital ERP",
+    plantilla_AmbulanceDispatch: "Ambulance Dispatch",
+    plantilla_BloodBank: "Blood Bank System",
+    plantilla_OrganDonation: "Organ Donation Registry",
+    plantilla_PublicHealth: "Public Health Dashboard",
+    plantilla_Epidemiology: "Epidemiology Tracker",
+    plantilla_VaccineManagement: "Vaccine Management",
+    plantilla_PrimaryCare: "Primary Care System",
+    plantilla_PharmacyPOS: "Pharmacy POS",
+    plantilla_MentalHealth: "Mental Health App",
+    plantilla_FitnessTracker: "Fitness Tracker",
+    plantilla_NutritionApp: "Nutrition App",
+    plantilla_MedicationReminder: "Medication Reminder",
+    plantilla_Telemedicine: "Telemedicine Platform",
+    plantilla_ClinicalTrial: "Clinical Trial Platform",
+    plantilla_BankingCore: "Banking Core System",
+    plantilla_PaymentGateway: "Payment Gateway",
+    plantilla_TradingPlatform: "Trading Platform",
+    plantilla_CryptoWallet: "Crypto Wallet",
+    plantilla_SmartContractAudit: "Smart Contract Audit",
+    plantilla_DeFi: "DeFi Platform",
+    plantilla_NFT: "NFT Marketplace",
+    plantilla_IdentityManagement: "Identity Management",
+    plantilla_PenetrationTesting: "Penetration Testing",
+    plantilla_SOC: "SOC Compliance",
+    assistantStatus: "Connected",
+    plantilla_GDPR: "GDPR Compliance",
+    timeStatus: "Time Status",
+    taskDetails: {
+      title: "Task Details",
+      assignedTo: "Assigned to:",
+      startDate: "Start Date:",
+      deadline: "Deadline:",
+      attachment: "Attachment:",
+      download: "Download",
+      estimatedTime: "Estimated Time:",
+      loggedTime: "Logged Time:",
+      priority: "Priority:",
+      timeStatus: "Time Status:",
+      onTime: "On Time",
+      offTime: "Off Time",
+      remainingHours: "remaining",
+      exceededHours: "exceeded",
+      description: "Description:",
+      subtasks: "Subtasks",
+      addSubtask: "Add",
+      newSubtask: "New subtask",
+      timeTracking: "Time Tracking",
+      hoursWorked: "Hours worked:",
+      comment: "Comment:",
+      registerTime: "Register Time",
+      history: "Time History",
+      noSubtasks: "No subtasks defined",
+      noHistory: "No time records",
+      cancel: "Cancel",
+      save: "Save Changes",
+      arView: "🎯 View in Augmented Reality",
+       titulo: "Executive Reports Center",
+  subtitulo: "20 professional reports • ALL ACTIVE",
+  footer1: "🎯 20 executive reports - ALL ACTIVE",
+  footer2: "⚡ All with charts, tables and recommendations",
+  dashboard: { nombre: "📊 Executive Dashboard", desc: "KPIs, charts and executive recommendations" },
+  evm: { nombre: "📈 Advanced EVM", desc: "Earned Value, trends and forecasts" },
+  equipo: { nombre: "👥 Team Productivity", desc: "Individual analysis and workload" },
+  proyectos: { nombre: "📁 Project Portfolio", desc: "Comparison and ranking" },
+  riesgos: { nombre: "⚠️ Risk Matrix", desc: "Identification and mitigation" },
+  tiempo: { nombre: "⏱️ Time Control", desc: "Hours vs estimates" },
+  calidad: { nombre: "✅ Quality Indicators", desc: "Metrics and satisfaction" },
+  burndown: { nombre: "📉 Burndown Chart", desc: "Progress vs ideal plan" },
+  recursos: { nombre: "👥 Resource Allocation", desc: "Load and distribution" },
+  costos: { nombre: "💰 Cost Analysis", desc: "Financial and budget" },
+  hitos: { nombre: "🎯 Milestone Tracking", desc: "Milestones and deliverables" },
+  comunicaciones: { nombre: "📢 Communications Plan", desc: "Executive strategy" },
+  lecciones: { nombre: "📚 Lessons Learned", desc: "Organizational knowledge" },
+  stakeholders: { nombre: "👥 Stakeholder Analysis", desc: "Power/interest matrix" },
+  forecast: { nombre: "🔮 Forecast Projections", desc: "Completion predictions" },
+  cumplimiento: { nombre: "✅ Deadline Compliance", desc: "Deliveries vs plan" },
+  satisfaccion: { nombre: "⭐ Customer Satisfaction", desc: "Metrics and improvements" },
+  capacidad: { nombre: "📊 Team Capacity", desc: "Availability analysis" },
+  impactoEjecutivo: { nombre: "📊 EXECUTIVE IMPACT", desc: "Dashboard for Directors" },
+  estrategia: { nombre: "🎯 Executive Strategy", desc: "C-Level recommendations" },
+riesgo_criticos: 'critical',
+riesgo_completadas: 'completed',
+riesgo_hace_dias: '{días} DAYS AGO',
+riesgo_vence_hoy: 'DUE TODAY',
+riesgo_dias_restantes: '{días} DAYS',
+sentiment_recomendacion_muy_positivo: '✅ Team is motivated. Keep it up.',
+sentiment_recomendacion_positivo: '👍 Good general environment.',
+sentiment_recomendacion_muy_negativo: '🔴 ALERT! Meet urgently with the team.',
+sentiment_recomendacion_negativo: '⚠️ Schedule a retrospective to address issues.',
+sentiment_recomendacion_levemente_negativo: '📌 Monitor tasks with negative comments.',
+sentiment_recomendacion_levemente_positivo: '💪 Good direction. Keep reinforcing the positive.',
+sentiment_recomendacion_neutral: '📊 Neutral sentiment. Encourage more feedback.',
+pmv_title: "Executive Virtual PM",
+pmv_close: "✕ Close",
+pmv_tab_dashboard: "📊 Dashboard",
+pmv_tab_documents: "📄 Documents",
+pmv_tab_control: "⚙️ Control",
+pmv_tab_meetings: "🗓️ Meetings",
+pmv_tab_gantt: "📅 Gantt",
+pmv_tab_resources: "👥 Resources",
+pmv_tab_costs: "💰 Costs",
+pmv_tab_changes: "🔄 Changes",
+pmv_tab_milestones: "🎯 Milestones",
+pmv_tab_reports: "📧 Reports",
+pmv_tab_performance: "📊 Performance",
+pmv_tab_skills: "🧠 Skills",
+pmv_tab_recognition: "🏆 Recognition",
+pmv_tab_riskmatrix: "⚠️ Risk Matrix",
+pmv_tab_preventive: "🛡️ Preventive Actions",
+pmv_tab_quality: "📊 Quality",
+pmv_tab_surveys: "📝 Surveys",
+pmv_tab_portal: "🌐 Portal",
+pmv_tab_checklist: "✅ Checklist",
+pmv_tab_archive: "📁 Archive",
+pmv_tab_transfer: "🔄 Transfer",
+pmv_tab_scrum: "📊 Scrum",
+pmv_doc_kickoff: "🚀 Kickoff Meeting",
+pmv_doc_charter: "📑 Project Charter",
+pmv_doc_stakeholders: "👥 Stakeholder Register",
+pmv_doc_plan: "📅 Project Plan (with Gantt)",
+pmv_doc_wbs: "📋 WBS",
+pmv_doc_raci: "📊 RACI Matrix",
+pmv_doc_risks: "⚠️ Risk Plan",
+pmv_doc_quality: "✅ Quality Plan",
+pmv_doc_comms: "📢 Communications Plan",
+pmv_doc_lessons: "📝 Lessons Learned",
+pmv_doc_closure: "🔚 Closure Act",
+pmv_doc_final: "📊 Final Report",
+pmv_doc_business: "📊 Business Case",
+pmv_doc_status: "📈 Status Report",
+pmv_doc_issues: "⚠️ Issue Log",
+pmv_doc_decisions: "📝 Decision Log",
+pmv_doc_resource: "👥 Resource Plan",
+pmv_doc_procurement: "📦 Procurement Plan",
+pmv_doc_changemgmt: "🔄 Change Management",
+pmv_doc_benefits: "🏆 Benefits Plan",
+pmv_docs_title: "📄 Document Generation",
+pmv_stats_title: "📊 Project Statistics (Virtual PM)",
+pmv_stats_project: "Project:",
+pmv_stats_total_tasks: "Total tasks",
+pmv_stats_completed: "Completed",
+pmv_stats_pending: "Pending",
+pmv_stats_overdue: "Overdue",
+pmv_stats_progress: "Progress",
+pmv_stats_time_control: "⏱️ Time Control",
+pmv_stats_estimated: "Estimated:",
+pmv_stats_logged: "Logged:",
+pmv_stats_budget: "Budget:",
+pmv_stats_consumption: "Consumption:",
+pmv_stats_start: "Start:",
+pmv_stats_end: "End:",
+pmv_stats_days: "Days:",
+pmv_stats_status: "Status:",
+pmv_stats_on_time: "On Time",
+pmv_stats_behind: "Behind Schedule",
+pmv_no_project: "No project selected",
+      close: "Close"
+    }
+  }
+};
+
+
+   // Asignar a window para que sea accesible desde script.js
+window.translations = translations;
+
+// Variable de idioma actual
+let currentLang = localStorage.getItem('preferredLanguage') === 'en' ? 'en' : 'es';
+let translationTimeout = null;
+
+// Función de traducción CORREGIDA
+function t(key) {
+  if (!key) return key;
+  
+  const keys = key.split('.');
+  let value = window.translations[currentLang];
+  
+  for (const k of keys) {
+    if (value && value[k] !== undefined) {
+      value = value[k];
+    } else {
+      // Si no encuentra la clave, devolver la misma clave
+      return key;
+    }
+  }
+  
+  return value || key;
+}
+
+// Exponer t globalmente
+window.t = t;
+// R9.10: una preferencia, un cambio y un evento; los módulos son consumidores.
+window.setLanguage = function(lang) {
+  if (lang !== 'es' && lang !== 'en') return;
+  const changed = currentLang !== lang;
+  currentLang = lang;
+  if (localStorage.getItem('preferredLanguage') !== lang) localStorage.setItem('preferredLanguage', lang);
+  updateTranslations();
+  if (changed) document.dispatchEvent(new CustomEvent('languageChanged', { detail: { lang } }));
+};
+window.addEventListener('storage', function(e) {
+  if (e.key === 'preferredLanguage' && (e.newValue === 'es' || e.newValue === 'en')) window.setLanguage(e.newValue);
+});
+
+
+
+
+
+
+
+    function updateTranslations() {
+      const elements = document.querySelectorAll('[data-i18n]');
+      elements.forEach(el => {
+        if (el.id === 'langToggleBtn') return;
+        const key = el.getAttribute('data-i18n');
+        let translation = t(key);
+        if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') {
+          if (el.type === 'text' || el.type === 'number' || el.type === 'email' || el.type === 'password') {
+            el.placeholder = translation;
+          } else if (el.type === 'submit' || el.type === 'button') {
+            el.value = translation;
+          }
+        } else if (el.tagName === 'SELECT') {
+          const options = el.querySelectorAll('option[data-i18n]');
+          options.forEach(opt => {
+            const optKey = opt.getAttribute('data-i18n');
+            opt.textContent = t(optKey);
+          });
+        } else {
+          const childNodes = el.childNodes;
+          let hasTextChild = false;
+          for (const node of childNodes) {
+            if (node.nodeType === Node.TEXT_NODE && node.textContent.trim()) {
+              node.textContent = translation;
+              hasTextChild = true;
+              break;
+            }
+          }
+          if (!hasTextChild) {
+            el.textContent = translation;
+
+
+          }
+        }
+      });
+
+      document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+        el.placeholder = t(el.getAttribute('data-i18n-placeholder'));
+      });
+
+      document.querySelectorAll('[data-i18n-title]').forEach(el => {
+        el.title = t(el.getAttribute('data-i18n-title'));
+      });
+
+      const langBtn = document.getElementById('langToggleBtn');
+      if (langBtn) {
+        const label = currentLang === 'es' ? 'EN/ES' : 'ES/EN';
+        if (langBtn.textContent !== label) langBtn.textContent = label;
+        const description = currentLang === 'es' ? 'Cambiar idioma a inglés' : 'Switch language to Spanish';
+        langBtn.setAttribute('aria-label', description);
+        langBtn.title = description;
+      }
+      document.documentElement.lang = currentLang;
+    }
+
+    // ===== FUNCIÓN PARA REASIGNAR EL BOTÓN REPORTE EJECUTIVO =====
+   
+
+    function toggleLanguage() {
+      const next = currentLang === 'es' ? 'en' : 'es';
+      window.setLanguage(next);
+      showTranslationNotification(next === 'es' ? '🌐 Idioma cambiado a Español' : '🌐 Language changed to English');
+    }
+
+    function showTranslationNotification(message) {
+      const notif = document.getElementById('notification');
+      if (notif) {
+        notif.textContent = message;
+        notif.style.display = 'block';
+        notif.style.background = '#6c5ce7';
+        clearTimeout(translationTimeout);
+        translationTimeout = setTimeout(() => {
+          notif.style.display = 'none';
+        }, 2000);
+      }
+    }
+
+    function loadSavedLanguage() {
+      const saved = localStorage.getItem('preferredLanguage');
+      currentLang = saved === 'en' ? 'en' : 'es';
+      if (saved !== currentLang) localStorage.setItem('preferredLanguage', currentLang);
+      updateTranslations();
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+      loadSavedLanguage();
+
+      // R9.10: una sola delegación, incluso si otro módulo reconstruye el header.
+      document.addEventListener('click', function(e) {
+        const button = e.target?.closest?.('#langToggleBtn');
+        if (!button || button.disabled) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        toggleLanguage();
+      }, true);
+
+      function asegurarBotonReporteEjecutivo() {
+        const reportBtn = document.getElementById('reportButtonBoard');
+        if (!reportBtn) {
+          console.warn('⚠️ Botón reportButtonBoard no encontrado');
+          return;
+        }
+
+        reportBtn.onclick = function(e) {
+          e.preventDefault();
+          e.stopPropagation();
+          console.log('📊 Reporte Ejecutivo clickeado');
+
+          if (typeof window.generarReporteEjecutivo === 'function') {
+            return window.generarReporteEjecutivo();
+          }
+          if (typeof generarReporteEjecutivo === 'function') {
+            return generarReporteEjecutivo();
+          }
+          if (typeof window.abrirReporteEjecutivo === 'function') {
+            return window.abrirReporteEjecutivo();
+          }
+
+          alert('📊 Función de Reporte Ejecutivo no encontrada.\nVerifica que el archivo reportes-ejecutivos.js esté cargado.');
+          console.warn('⚠️ No se encontró la función generarReporteEjecutivo');
+          return false;
+        };
+
+        reportBtn.addEventListener('click', function(e) {
+          e.preventDefault();
+          e.stopPropagation();
+        }, true);
+
+        console.log('✅ Botón de Reporte Ejecutivo activado');
+      }
+
+      window.reasignarEventoReporte = asegurarBotonReporteEjecutivo;
+      setTimeout(function() {
+      asegurarBotonReporteEjecutivo();
+      }, 500);
+
+      const observer = new MutationObserver(function(mutations) {
+        let shouldUpdate = false;
+        mutations.forEach(mutation => {
+          if (mutation.addedNodes.length > 0) {
+            mutation.addedNodes.forEach(node => {
+              if (node.nodeType === Node.ELEMENT_NODE) {
+                if (node.querySelector && node.querySelector('[data-i18n]')) {
+                  shouldUpdate = true;
+                }
+                if (node.hasAttribute && node.hasAttribute('data-i18n')) {
+                  shouldUpdate = true;
+                }
+                if (node.id === 'reportButtonBoard' || (node.querySelector && node.querySelector('#reportButtonBoard'))) {
+                  shouldUpdate = true;
+                }
+              }
+            });
+          }
+        });
+        if (shouldUpdate) {
+          requestAnimationFrame(() => {
+            updateTranslations();
+            
+            asegurarBotonReporteEjecutivo();
+          });
+        }
+      });
+
+      observer.observe(document.body, {
+        childList: true,
+        subtree: true
+      });
+    });
+
+    window.t = t;
+    window.currentLang = () => currentLang;
+    window.toggleLanguage = toggleLanguage;
+    window.updateTranslations = updateTranslations;
+    // 328: el enlace se instala dentro del alcance de asegurarBotonReporteEjecutivo.
+
+    // setLanguage se define una sola vez (arriba).
+
+    console.log('🌐 Sistema de traducción cargado. Idioma actual:', currentLang);
+  </script>
+<script>
+// ==========================================================
+// TRADUCCIÓN DE COMANDOS RÁPIDOS - VERSIÓN PERMANENTE
+// ==========================================================
+(function() {
+    // 1. Traducciones
+    const traducciones = {
+        es: {
+            'resumen': 'Dame un resumen general del estado de los proyectos',
+            'riesgos': 'Analiza los riesgos actuales del proyecto',
+            'equipo': '¿Cómo está el rendimiento del equipo?',
+            'prediccion': '¿Cuándo se completará el proyecto?',
+            'criticas': '¿Cuáles son las tareas críticas pendientes?',
+            'recomendaciones': '¿Qué recomendaciones tienes para mejorar?',
+            'limpiar': 'limpiar'
+        },
+        en: {
+            'resumen': 'Give me a general summary of project status',
+            'riesgos': 'Analyze current project risks',
+            'equipo': "How is the team's performance?",
+            'prediccion': 'When will the project be completed?',
+            'criticas': 'What are the pending critical tasks?',
+            'recomendaciones': 'What recommendations do you have to improve?',
+            'limpiar': 'clear'
+        }
+    };
+
+    // 2. Restaurar idioma guardado
+    const preferred = () => localStorage.getItem('preferredLanguage') === 'en' ? 'en' : 'es';
+    let idiomaActual = preferred();
+
+    function cambiarIdioma(idioma) {
+        if (!traducciones[idioma]) return;
+        idiomaActual = idioma;
+        window.idiomaActual = idioma;
+        if (localStorage.getItem('idiomaComandos') !== idioma) localStorage.setItem('idiomaComandos', idioma);
+    }
+
+    window.ejecutarComandoRapido = function(comando) {
+        idiomaActual = preferred();
+        if (comando === 'limpiar') {
+            const msg = idiomaActual === 'es' ? '¿Limpiar todo el historial del chat?' : 'Clear entire chat history?';
+            if (confirm(msg)) {
+                window.asistenteHistorial = [];
+                const chat = document.getElementById('asistenteChat');
+                if (chat) {
+                    chat.innerHTML = `<div style="text-align:center;padding:40px;color:#94a3b8;"><div style="font-size:48px;margin-bottom:15px;">🗑️</div><div>${idiomaActual === 'es' ? 'Chat limpiado. Haz una nueva consulta.' : 'Chat cleared. Ask a new question.'}</div></div>`;
+                }
+            }
+            return;
+        }
+        const mensaje = (traducciones[idiomaActual] && traducciones[idiomaActual][comando]) ||
+                        (traducciones.es && traducciones.es[comando]) ||
+                        comando;
+        const input = document.getElementById('asistentePregunta');
+        if (input) {
+            input.value = mensaje;
+            if (typeof window.preguntarAsistente === 'function') {
+                window.preguntarAsistente();
+            }
+        }
+    };
+
+    // 5. Exponer función de cambio para uso manual
+    window.cambiarIdiomaComandos = function(idioma) {
+        if (!traducciones[idioma]) return;
+        window.setLanguage(idioma);
+        cambiarIdioma(idioma);
+    };
+
+    // Los comandos siguen la preferencia global. Nunca reemplazar el botón del header.
+    document.addEventListener('languageChanged', () => cambiarIdioma(preferred()));
+    document.addEventListener('DOMContentLoaded', () => cambiarIdioma(preferred()));
+
+    // 7. Función para reasignar botones de comandos rápidos
+    function reasignarBotonesComandos() {
+        document.querySelectorAll('[onclick*="ejecutarComandoRapido"]').forEach(btn => {
+            const match = btn.getAttribute('onclick').match(/ejecutarComandoRapido\s*\(\s*['"]([^'"]+)['"]\s*\)/);
+            if (match) {
+                const comando = match[1];
+                btn.removeAttribute('onclick');
+                const clon = btn.cloneNode(true);
+                clon.removeAttribute('onclick');
+                clon.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    window.ejecutarComandoRapido(comando);
+                });
+                btn.parentNode.replaceChild(clon, btn);
+            }
+        });
+        console.log('✅ Botones de comandos reasignados');
+    }
+
+    // 8. Función que se ejecuta al abrir el asistente
+    function activarTraduccion() {
+        reasignarBotonesComandos();
+    }
+
+    // 9. Observar la creación del overlay
+    const observer = new MutationObserver(function(mutations) {
+        mutations.forEach(function(mutation) {
+            mutation.addedNodes.forEach(function(node) {
+                if (node.nodeType === 1 && node.id === 'asistenteOverlay') {
+                    // El overlay se ha creado, esperar un poco a que se renderice
+                    setTimeout(activarTraduccion, 300);
+                }
+            });
+        });
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+
+    // 10. Si el asistente ya está abierto al cargar la página, activar ahora
+    if (document.getElementById('asistenteOverlay')) {
+        setTimeout(activarTraduccion, 300);
+    }
+
+    console.log(`✅ Sistema de traducción activado permanentemente. Idioma actual: ${idiomaActual.toUpperCase()}`);
+    console.log('💡 Los comandos siguen el idioma de Zacky.');
+    console.log('💡 También puedes usar cambiarIdiomaComandos("en") desde consola.');
+})();
+</script>
+<script>
+  (function() {
+    "use strict";
+
+    // ------------------------------------------------------------
+    // 1. Diccionarios
+    // ------------------------------------------------------------
+    const DICT = {
+      es: {
+        labels: {
+          year: "Año:",
+          month: "Mes:",
+          project: "Proyecto:",
+          assignee: "Asignado a",
+          applyFilters: "Aplicar Filtros"
+        },
+        all: "Todos",
+        unknown: "Desconocido",
+        months: [
+          "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
+          "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"
+        ]
+      },
+      en: {
+        labels: {
+          year: "Year:",
+          month: "Month:",
+          project: "Project:",
+          assignee: "Assigned to",
+          applyFilters: "Apply Filters"
+        },
+        all: "All",
+        unknown: "Unknown",
+        months: [
+          "January", "February", "March", "April", "May", "June",
+          "July", "August", "September", "October", "November", "December"
+        ]
+      }
+    };
+
+    // ------------------------------------------------------------
+    // 2. Estado y selectores
+    // ------------------------------------------------------------
+    const preferred = () => localStorage.getItem('preferredLanguage') === 'en' ? 'en' : 'es';
+
+    const SELECT_IDS = {
+      year: 'filterTimeAllocationYear',
+      month: 'filterTimeAllocationMonth',
+      project: 'filterTimeAllocationProject',
+      assignee: 'filterTimeAllocationAssignee'
+    };
+
+    // ------------------------------------------------------------
+    // 3. Función principal de traducción
+    // ------------------------------------------------------------
+    function translateUI(lang) {
+      const dict = DICT[lang];
+      if (!dict) return;
+
+      console.log(`🔄 Traduciendo a ${lang.toUpperCase()}...`);
+
+      // 3.1 Traducir etiquetas <label>
+      Object.keys(SELECT_IDS).forEach(key => {
+        const selectId = SELECT_IDS[key];
+        const label = document.querySelector(`label[for="${selectId}"]`);
+          if (!label) return;
+          // No recrear el select: conserva su valor, listeners y referencias.
+          const labelText = Array.from(label.childNodes).find(node => node.nodeType === Node.TEXT_NODE && node.textContent.trim());
+          if (labelText) {
+            if (labelText.textContent !== dict.labels[key] + ' ') labelText.textContent = dict.labels[key] + ' ';
+          } else label.insertBefore(document.createTextNode(dict.labels[key] + ' '), label.firstChild);
+      });
+
+      // 3.2 Traducir botón "Aplicar Filtros"
+      const applyBtn = document.getElementById('applyTimeAllocationFiltersBtn');
+      if (applyBtn) {
+        applyBtn.textContent = dict.labels.applyFilters;
+      }
+
+      // 3.3 Traducir opciones de selects
+      Object.values(SELECT_IDS).forEach(selectId => {
+        const select = document.getElementById(selectId);
+        if (!select) return;
+
+        for (let opt of select.options) {
+          const val = opt.value;
+
+          if (val === 'all') {
+            opt.textContent = dict.all;
+            continue;
+          }
+
+          if (selectId === SELECT_IDS.month) {
+            const num = parseInt(val, 10);
+            if (!isNaN(num) && num >= 1 && num <= 12) {
+              opt.textContent = dict.months[num - 1];
+            } else {
+              opt.textContent = dict.unknown;
+            }
+          }
+        }
+      });
+
+
+      console.log(`✅ Traducción aplicada: ${lang.toUpperCase()}`);
+    }
+
+    // ------------------------------------------------------------
+    // 4. Parche para repoblar filtros
+    // ------------------------------------------------------------
+    function patchPopulate() {
+      if (typeof window.populateTimeAllocationFilters !== 'function') return;
+      const original = window.populateTimeAllocationFilters;
+      window.populateTimeAllocationFilters = function() {
+        const result = original.apply(this, arguments);
+        translateUI(preferred());
+        return result;
+      };
+    }
+    // ZACKY R9.10: consumir el idioma global, sin controlar el botón del header.
+    function init() {
+      patchPopulate();
+      document.addEventListener('languageChanged', () => translateUI(preferred()));
+      setTimeout(() => translateUI(preferred()), 500);
+    }
+
+    // Ejecutar cuando el DOM esté listo
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', init);
+    } else {
+      init();
+    }
+  })();
+</script>
+<script>
+(function fixTimeAllocationI18n() {
+    // Diccionario de traducciones para la vista de asignación de horas
+    const translations = {
+        es: {
+            year: 'Año:',
+            month: 'Mes:',
+            project: 'Proyecto:',
+            assignedTo: 'Asignado a',
+            all: 'Todos',
+            applyFilters: 'Aplicar Filtros',
+            // Para los meses si se usan textos fijos (opcional)
+            january: 'Enero',
+            february: 'Febrero',
+            march: 'Marzo',
+            april: 'Abril',
+            may: 'Mayo',
+            june: 'Junio',
+            july: 'Julio',
+            august: 'Agosto',
+            september: 'Septiembre',
+            october: 'Octubre',
+            november: 'Noviembre',
+            december: 'Diciembre',
+            unknown: 'Desconocido'
+        },
+        en: {
+            year: 'Year:',
+            month: 'Month:',
+            project: 'Project:',
+            assignedTo: 'Assigned to',
+            all: 'All',
+            applyFilters: 'Apply Filters',
+            january: 'January',
+            february: 'February',
+            march: 'March',
+            april: 'April',
+            may: 'May',
+            june: 'June',
+            july: 'July',
+            august: 'August',
+            september: 'September',
+            october: 'October',
+            november: 'November',
+            december: 'December',
+            unknown: 'Unknown'
+        }
+    };
+
+    function getCurrentLang() {
+        return localStorage.getItem('preferredLanguage') || 'es';
+    }
+
+
+    // LIC-02A: Traduccion sin mutaciones repetitivas
+    function translateTimeAllocationView() {
+        const lang = getCurrentLang();
+        const t = translations[lang] || translations.es;
+        let cambios = 0;
+
+        function actualizarTexto(elemento, texto) {
+            if (elemento && elemento.textContent !== texto) {
+                elemento.textContent = texto;
+                cambios++;
+            }
+        }
+
+        // 1. Traducir etiquetas conservando sus elementos internos
+        document.querySelectorAll('#timeAllocationView [data-i18n]').forEach(el => {
+            const key = el.getAttribute('data-i18n');
+
+            if (t[key] === undefined) return;
+
+            const isLabel = key === 'year' ||
+                            key === 'month' ||
+                            key === 'project' ||
+                            key === 'assignedTo';
+
+            const texto = isLabel ? t[key] + ' ' : t[key];
+
+            for (const node of el.childNodes) {
+                if (node.nodeType === Node.TEXT_NODE &&
+                    node.textContent.trim() !== '') {
+                    actualizarTexto(node, texto);
+                }
+            }
+        });
+
+        // 2. Traducir la opcion Todos / All
+        document.querySelectorAll(
+            '#timeAllocationView select option[value="all"]'
+        ).forEach(opt => {
+            actualizarTexto(opt, t.all);
+        });
+
+        // 3. Traducir el boton Aplicar Filtros
+        const applyBtn = document.querySelector(
+            '#timeAllocationView button[data-i18n="applyFilters"]'
+        );
+
+        actualizarTexto(applyBtn, t.applyFilters);
+
+        // 4. Traducir opciones desconocidas
+        document.querySelectorAll(
+            '#timeAllocationView select option'
+        ).forEach(opt => {
+            if (opt.textContent === 'Desconocido' ||
+                opt.textContent === 'Unknown') {
+                actualizarTexto(opt, t.unknown);
+            }
+        });
+
+        // Registrar solamente traducciones que produzcan cambios
+        if (cambios > 0) {
+            console.log(
+                'LIC-02A: Traduccion de filtros aplicada:',
+                lang.toUpperCase(),
+                'Cambios:',
+                cambios
+            );
+        }
+    }
+
+    // Evitar acumulacion de traducciones pendientes
+    let traduccionPendiente = false;
+
+    function programarTraduccion() {
+        if (traduccionPendiente) return;
+
+        traduccionPendiente = true;
+
+        setTimeout(() => {
+            try {
+                translateTimeAllocationView();
+            } finally {
+                traduccionPendiente = false;
+            }
+        }, 100);
+    }
+
+    // Ejecutar al cargar
+    translateTimeAllocationView();
+
+    // Escuchar cambios de idioma
+    document.addEventListener(
+        'languageChanged',
+        programarTraduccion
+    );
+
+    // Observar cambios dinamicos sin generar un ciclo continuo
+    const observer = new MutationObserver(function(mutations) {
+        const hayNodosNuevos = mutations.some(
+            mut => mut.addedNodes.length > 0
+        );
+
+        if (hayNodosNuevos) {
+            programarTraduccion();
+        }
+    });
+
+    const timeView = document.getElementById('timeAllocationView');
+
+    if (timeView) {
+        observer.observe(timeView, {
+            childList: true,
+            subtree: true
+        });
+    }
+
+
+
+    // Forzar traducción cuando la vista se activa (por si se cambia de pestaña)
+    const originalShowView = window.showView;
+    if (originalShowView) {
+        window.showView = function(view) {
+    if (window.ZackyLicenciasNavegacion?.modo !== 'nuevo' || window.ZackyLicenciasNavegacion?.puedeVista?.(view) !== true) return;
+            originalShowView(view);
+            if (view === 'timeAllocation') {
+                setTimeout(translateTimeAllocationView, 200);
+            }
+        };
+    }
+
+    console.log('✅ Fix de i18n para filtros de Asignación de Horas cargado');
+})();
+</script><script>
+window.addEventListener('load',async()=>{const checks=[];function check(condition,label){checks.push((condition?'PASS ':'FAIL ')+label);if(!condition)document.getElementById('result').style.color='salmon'}const wait=ms=>new Promise(r=>setTimeout(r,ms));const btn=()=>document.getElementById('langToggleBtn');const month=document.getElementById('filterTimeAllocationMonth');month.value='2';month.addEventListener('change',()=>captured++);await wait(700);
+const verify=(lang,label)=>{check(localStorage.getItem('preferredLanguage')===lang&&window.currentLang()===lang&&document.documentElement.lang===lang&&btn().textContent===(lang==='en'?'ES/EN':'EN/ES')&&document.getElementById('logoutBtn').textContent===(lang==='en'?'Logout':'Cerrar Sesión')&&month.options[2].textContent===(lang==='en'?'February':'Febrero')&&localStorage.getItem('idiomaComandos')===lang,label)};
+check(window.currentLang()==='en'&&btn().textContent==='ES/EN'&&localStorage.getItem('idiomaComandos')==='en','restore English and align stale commands');const start=events;
+for(const theme of ['light','dark']){document.documentElement.dataset.zackyTheme=theme;for(let i=0;i<8;i++){const next=window.currentLang()==='es'?'en':'es';btn().click();await wait(130);verify(next,theme+' toggle '+(i+1));}}
+check(events-start===16,'one languageChanged per header click');
+const originalButton=btn();for(let i=0;i<3;i++){const overlay=document.createElement('div');overlay.id='asistenteOverlay';overlay.innerHTML='<input id="asistentePregunta"><button onclick="ejecutarComandoRapido(\'resumen\')">Resumen</button>';document.body.appendChild(overlay);await wait(400);check(btn()===originalButton,'assistant opening preserves header '+i);const lang=window.currentLang()==='en'?'es':'en';btn().click();await wait(130);verify(lang,'toggle with assistant '+i);overlay.querySelector('button').click();check(document.getElementById('asistentePregunta').value.startsWith(lang==='en'?'Give me':'Dame'),'assistant command language '+i);overlay.remove();await wait(100);}
+const replacement=btn().cloneNode(true);let unwanted=0;replacement.addEventListener('click',()=>unwanted++);btn().replaceWith(replacement);const next=window.currentLang()==='es'?'en':'es';btn().click();await wait(150);verify(next,'reconstructed header');check(unwanted===0,'legacy competing click blocked');
+const old=events;window.setLanguage('en');await wait(120);verify('en','programmatic language switch');const e1=events;window.setLanguage('en');check(events===e1,'no redundant languageChanged');
+check(window.populateTimeAllocationFilters()==='original-result'&&calls===1,'original filter method and return intact');check(document.getElementById('filterTimeAllocationMonth')===month&&month.value==='2','filter node identity and selected value retained');month.dispatchEvent(new Event('change'));check(captured===1,'filter listener retained');document.getElementById('other').click();check(others===1,'other header buttons unaffected');check(errors.length===0,'no uncaught errors '+errors.join(';'));
+document.getElementById('details').textContent=checks.join('\n');document.getElementById('result').textContent=checks.filter(i=>i.startsWith('PASS')).length+' / '+checks.length+' passed';document.title=checks.every(i=>i.startsWith('PASS'))?'QA PASS':'QA FAIL';});
+</script></body></html>
