@@ -79,6 +79,23 @@ async function extract(s,file,origin){
 }
 const assignmentData=(s,method)=>({action:'assign',method,kind:s.kind,taskId:s.taskId||null,mission:s.mission.trim(),lang:lang(),visibility:s.visibility,useMemory:method==='ai'&&s.memory,consent:method==='ai',reportDigest:s.data.reportDigest,...(method==='ai'&&s.document?{document:s.document}:{})});
 function cancelAI(s){s.approval=null;s.consentBox?.replaceChildren()}
+function creditMessage(c){
+ const states={ready:L('IA y saldo verificados','AI and balance verified'),blocked:L('IA bloqueada por protección del presupuesto o conciliación pendiente. No se realizará otra generación.','AI blocked by budget protection or pending reconciliation. No new generation will be submitted.'),exhausted:L('No hay créditos disponibles.','No credits available.'),license:L('La licencia actual no autoriza este servicio de IA.','The current licence does not authorize this AI service.'),unavailable:L('No se pudo verificar el servicio de IA. No se realizará otra generación.','AI service could not be verified. No new generation will be submitted.')};
+ let msg=states[c?.state]||states.unavailable;
+ if(Number.isSafeInteger(c?.available)&&Number.isSafeInteger(c?.reserved))msg+=' · '+L('Disponible: ','Available: ')+c.available+' · '+L('Reservado: ','Reserved: ')+c.reserved;
+ if(c?.attempt){const descriptions={not_reserved:L('Misión consultada: sin reserva registrada.','Selected mission: no reservation recorded.'),reserved:L('Misión consultada: reserva pendiente de conciliación. No repetir sin verificar el consumo.','Selected mission: reservation pending reconciliation. Do not retry without checking usage.'),settled:L('Misión consultada: consumo liquidado.','Selected mission: usage settled.'),unknown:L('Misión consultada: reserva no verificable.','Selected mission: reservation unconfirmed.')};msg+=' · '+(descriptions[c.attempt.state]||descriptions.unknown)}
+ return msg;
+}
+async function verifyCredits(s,draft=null){
+ cancelAI(s);await op(s,async ctl=>{
+  note(s,L('Verificando IA y saldo sin consumo…','Checking AI and balance without spending…'));
+  const item=s.item?.method==='ai'?s.item.id:null;
+  const x=await request(s,route(s,'?credits=1&page='+s.page+(item?'&id='+encodeURIComponent(item):'')),ctl);
+  if(!validResponse(x,s)||!x.creditStatus)throw Error('DATA');
+  note(s,creditMessage(x.creditStatus));
+  if(draft&&x.creditStatus.state==='ready'&&x.reportDigest===s.data.reportDigest&&JSON.stringify(draft)===JSON.stringify(assignmentData(s,'ai')))showAIConsent(s,draft);
+ });
+}
 function showAIConsent(s,body){
  cancelAI(s);const box=s.consentBox;if(!box?.isConnected)return;
  const approval={project:s.selected.id,signature:JSON.stringify(body)};s.approval=approval;
@@ -92,7 +109,7 @@ async function assign(s,method,approval=null){
  const draft=assignmentData(s,method);
  if(method==='ai'){
   if(!s.data.aiReady||!canAI()){cancelAI(s);return}
-  if(!approval){showAIConsent(s,draft);return}
+  if(!approval){await verifyCredits(s,draft);return}
   if(approval!==s.approval||!s.consentBox?.isConnected||approval.project!==s.selected.id||approval.signature!==JSON.stringify(draft)){cancelAI(s);note(s,L('La misión cambió. Revisa y autoriza de nuevo antes de usar IA.','The mission changed. Review and authorize again before using AI.'));return}
  }
  cancelAI(s);
@@ -113,7 +130,7 @@ function renderItem(s){
  const item=s.item;if(!item)return null;
  const a=item.artifact,stale=item.reportDigest!==s.data.reportDigest;
  const panel1=panel(L('Entrega de la misión','Mission delivery'),row(badge(fmt(item.state),states()[item.state]||item.state),badge('blue',item.method==='ai'?L('IA · créditos de licencia','AI · licence credits'):L('Sin IA','Without AI')),badge('blue',item.visibility==='team'?L('Compartido','Shared'):L('Privado','Private'))),el('h4','',a?.title||names()[item.kind]||item.kind),p(item.mission),row(...item.events.map(e=>badge('blue',stage(e.stage)))),item.usage?.totalTokens!=null?p(L('Tokens registrados: ','Recorded tokens: ')+item.usage.totalTokens):null,stale?p(L('Corte histórico: los datos actuales han cambiado. Se conserva el documento original, sin alterar el proyecto.','Historical snapshot: current data changed. Original document retained; project unchanged.')):null);
- if(!a){panel1.append(p(item.state==='running'?L('Trabajo en segundo plano. Puedes volver más tarde.','Working in background. You can return later.'):L('Resultado no confirmado. No repetir automáticamente ni asumir que no se consumieron créditos.','Result unconfirmed. Do not automatically retry or presume no credits were used.')));return panel1}
+ if(!a){const errors={CREDITS_EXHAUSTED:L('Créditos agotados.','Credits exhausted.'),GLOBAL_LIMIT:L('Protección del presupuesto IA activada.','AI budget protection active.'),PENDING_PREVIOUS_PERIOD:L('Consumo anterior pendiente de conciliación.','Prior usage pending reconciliation.'),FEATURE_NOT_ALLOWED:L('Prestación IA no incluida en la licencia.','AI feature not included in licence.'),PLAN_NOT_ALLOWED:L('Licencia no disponible.','Licence unavailable.'),ACCESS_CHANGED:L('El acceso o los datos cambiaron antes de ejecutar.','Access or data changed before execution.')};if(errors[item.error])panel1.append(p(errors[item.error]));panel1.append(p(item.state==='running'?L('Trabajo en segundo plano. Puedes volver más tarde.','Working in background. You can return later.'):L('Resultado no confirmado. No repetir automáticamente ni asumir que no se consumieron créditos.','Result unconfirmed. Do not automatically retry or presume no credits were used.')));return panel1}
  for(const sec of a.sections||[])panel1.append(add(el('div','nx-section'),el('strong','',sec.heading),el('div','nx-text',sec.body),p((sec.sources||[]).map(x=>'['+x+']').join(' '))));
  if(a.missing?.length)panel1.append(add(el('div','nx-section nx-missing'),el('strong','',L('Evidencia pendiente','Outstanding evidence')),...a.missing.map(t=>p(t))));
  if(a.verification?.length)panel1.append(add(el('div','nx-section'),el('strong','',L('Verificación antes de utilizar','Verification before use')),...a.verification.map(t=>p(t))));
@@ -136,7 +153,7 @@ function render(s){
  s.localButton=lockable(btn(L('Preparar y guardar sin IA','Prepare and save without AI'),()=>assign(s,'local')),invalid);
  s.aiButton=lockable(btn(L('Delegar a @ZackyNexus con IA','Delegate to @ZackyNexus with AI'),()=>assign(s,'ai'),'nx-primary'),invalid||!x.aiReady||!canAI());
  s.consentBox=el('div');s.consentBox.setAttribute('aria-live','polite');
- s.content.append(panel(L('Asignar una misión','Assign a mission'),row(field(L('Tipo de trabajo','Work type'),kind),field(L('Actividad vinculada','Linked activity'),taskSelect)),task?p(L('Responsable humano: ','Human owner: ')+(task.owner||'—')+' · '+L('Fecha límite: ','Due: ')+(task.due||'—')+' · '+(task.progress==null?'—':task.progress+'%')):null,field(L('Instrucción de trabajo','Work instruction'),mission),field(L('Visibilidad','Visibility'),visibility),add(el('label','nx-check'),memory,el('span','',L('IA: utilizar hasta 3 documentos aceptados del mismo proyecto como memoria.','AI: use up to 3 accepted products in this project as memory.'))),row(s.aiButton,s.localButton),s.consentBox,p(L('Sin IA se prepara un expediente de plantilla con datos del servidor; la instrucción libre requiere IA. No se modifican tareas, fechas, presupuesto ni destinatarios.','Without AI a template-based dossier uses server data; free-form instructions require AI. Tasks, dates, budgets and recipients are not modified.'))));
+ s.content.append(panel(L('Asignar una misión','Assign a mission'),row(field(L('Tipo de trabajo','Work type'),kind),field(L('Actividad vinculada','Linked activity'),taskSelect)),task?p(L('Responsable humano: ','Human owner: ')+(task.owner||'—')+' · '+L('Fecha límite: ','Due: ')+(task.due||'—')+' · '+(task.progress==null?'—':task.progress+'%')):null,field(L('Instrucción de trabajo','Work instruction'),mission),field(L('Visibilidad','Visibility'),visibility),add(el('label','nx-check'),memory,el('span','',L('IA: utilizar hasta 3 documentos aceptados del mismo proyecto como memoria.','AI: use up to 3 accepted products in this project as memory.'))),row(s.aiButton,s.localButton,lockable(btn(L('Comprobar IA y créditos','Check AI and credits'),()=>verifyCredits(s)),!canAI())),s.consentBox,p(L('Sin IA se prepara un expediente de plantilla con datos del servidor; la instrucción libre requiere IA. No se modifican tareas, fechas, presupuesto ni destinatarios.','Without AI a template-based dossier uses server data; free-form instructions require AI. Tasks, dates, budgets and recipients are not modified.'))));
  // Existing upload endpoint; no document is extracted or transmitted without confirmation.
  const file=lockable(el('input'),!x.enabled||!canAI());file.type='file';file.accept='.pdf,.docx,.xlsx,.xls,.csv';
  const extractButton=lockable(btn(L('Extraer texto','Extract text'),()=>{if(s.file)void extract(s,s.file,'uploaded')}),!s.file||!x.enabled||!canAI());
